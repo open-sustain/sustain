@@ -5814,7 +5814,7 @@ The GNU General Public License does not permit incorporating your program into p
 Applies to:
 
 - [libsqlite3-sys 0.40.0](https://github.com/rusqlite/rusqlite)
-- [rusqlite 0.42.0](https://github.com/rusqlite/rusqlite)
+- [rusqlite 0.43.0](https://github.com/rusqlite/rusqlite)
 
 ```text
 Copyright (c) 2014 The rusqlite developers
@@ -6052,8 +6052,8 @@ DEALINGS IN THE SOFTWARE.
 
 Applies to:
 
-- [zbus 6.3.0](https://github.com/z-galaxy/zbus/)
-- [zbus_macros 6.3.0](https://github.com/z-galaxy/zbus/)
+- [zbus 6.4.0](https://github.com/z-galaxy/zbus/)
+- [zbus_macros 6.5.0](https://github.com/z-galaxy/zbus/)
 - [zbus_utils 6.1.0](https://github.com/z-galaxy/zbus/)
 
 ```text
@@ -6091,7 +6091,7 @@ DEALINGS IN THE SOFTWARE.
 
 Applies to:
 
-- [zcheapstr 1.2.0](https://github.com/z-galaxy/zcheapstr/)
+- [zcheapstr 1.4.0](https://github.com/z-galaxy/zcheapstr/)
 
 ```text
 Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
