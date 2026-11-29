@@ -181,6 +181,16 @@ impl DeviceLayout {
         Self::offered_for(kind)[0]
     }
 
+    /// Whether the layout holds tracks that are in no synced playlist, so
+    /// it can take the entire library. One folder per playlist has nowhere
+    /// to put them.
+    pub const fn holds_tracks_outside_playlists(self) -> bool {
+        match self {
+            Self::M3u | Self::Pioneer | Self::Ipod => true,
+            Self::FolderPerPlaylist => false,
+        }
+    }
+
     /// Short label for the UI layout chooser.
     pub const fn label(self) -> &'static str {
         match self {
@@ -313,9 +323,23 @@ pub struct SyncDevice {
     /// Sub-path under the device root to sync into. Empty = device root.
     pub sub_path: DeviceRelativePath,
     pub files_per_folder_cap: FilesPerFolderCap,
+    /// Whether the user asked for every library track on the device, on
+    /// top of the ticked playlists and artists, which still choose the
+    /// playlists written. See [`Self::syncs_entire_library`].
+    pub sync_entire_library: bool,
     /// Filesystem volume id, used only to re-recognise a device whose
     /// marker file was deleted. `None` until first observed.
     pub volume_id: Option<String>,
+}
+
+impl SyncDevice {
+    /// Whether a sync sends every library track: the user asked for it,
+    /// and the layout has room for tracks outside the synced playlists.
+    /// The choice is kept under a layout that has no such room, for when
+    /// the device returns to one that has.
+    pub const fn syncs_entire_library(&self) -> bool {
+        self.sync_entire_library && self.layout.holds_tracks_outside_playlists()
+    }
 }
 
 /// The files of a device's catalogue that Sustain last wrote, besides the
@@ -427,6 +451,29 @@ mod tests {
             DeviceLayout::default_for(DeviceKind::Ipod),
             DeviceLayout::Ipod
         );
+    }
+
+    #[test]
+    fn the_entire_library_goes_only_where_the_layout_holds_tracks_outside_playlists() {
+        let device = |layout| SyncDevice {
+            id: SyncDeviceId::new("d").expect("id"),
+            label: "Drive".to_owned(),
+            kind: DeviceKind::UsbDrive,
+            layout,
+            sub_path: DeviceRelativePath::root(),
+            files_per_folder_cap: FilesPerFolderCap::Unlimited,
+            sync_entire_library: true,
+            volume_id: None,
+        };
+        for layout in [DeviceLayout::M3u, DeviceLayout::Pioneer, DeviceLayout::Ipod] {
+            assert!(device(layout).syncs_entire_library());
+        }
+        assert!(!device(DeviceLayout::FolderPerPlaylist).syncs_entire_library());
+        let not_asked = SyncDevice {
+            sync_entire_library: false,
+            ..device(DeviceLayout::M3u)
+        };
+        assert!(!not_asked.syncs_entire_library());
     }
 
     #[test]

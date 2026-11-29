@@ -186,6 +186,7 @@ fn runtime_with_saved_device() -> (
             layout: sustain_domain::DeviceLayout::M3u,
             sub_path: DeviceRelativePath::root(),
             files_per_folder_cap: sustain_domain::FilesPerFolderCap::Unlimited,
+            sync_entire_library: false,
             volume_id: None,
         })
         .expect("save the device");

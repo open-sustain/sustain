@@ -13,20 +13,21 @@ use sustain_domain::{MusicalKey, TrackMetadata};
 use crate::{
     StoreError, StoreResult,
     schema::{
-        ADD_SYNC_DEVICE_ARTISTS_SQL, ADD_SYNC_MANIFEST_ANLZ_SQL, ADD_SYNC_PIONEER_EXPORT_SQL,
-        ADD_SYNC_PLAYLIST_FILES_SQL, ADD_TRACK_BEAT_GRID_SQL, ADD_TRACK_BIT_DEPTH_SQL,
-        ADD_TRACK_BPM_SET_BY_USER_SQL, ADD_TRACK_COLUMN_SORT_SQL, ADD_TRACK_KEY_ORIGIN_SQL,
-        BACKFILL_GENERATED_SORT_FIELDS_SQL, INDEX_PLAYLIST_ENTRIES_BY_TRACK_SQL,
-        MOVE_WAVEFORMS_TO_CACHE_SQL, NORMALIZE_EMPTY_TRACK_METADATA_SQL,
-        RECORD_CHECKED_LIBRARY_ROOT_SQL, RECORD_TAG_MIRROR_FIELDS_SQL,
-        RENAME_SYNC_CATALOGUE_RECORD_SQL, RETRY_EMPTY_CONTAINER_ANALYSIS_ATTEMPTS_SQL,
-        RETRY_EMPTY_FLAC_ANALYSIS_ATTEMPTS_SQL, RETRY_HIGH_RATE_MP4_ANALYSIS_ATTEMPTS_SQL,
-        SCHEMA_SQL, STORE_BPM_IN_HUNDREDTHS_SQL, STORE_SMART_PLAYLIST_RULE_DATES_AS_DAYS_SQL,
-        VERSION_ANALYSIS_PER_CAPABILITY_SQL, VERSION_ONLINE_ATTEMPTS_PER_CAPABILITY_SQL,
+        ADD_SYNC_DEVICE_ARTISTS_SQL, ADD_SYNC_DEVICE_ENTIRE_LIBRARY_SQL,
+        ADD_SYNC_MANIFEST_ANLZ_SQL, ADD_SYNC_PIONEER_EXPORT_SQL, ADD_SYNC_PLAYLIST_FILES_SQL,
+        ADD_TRACK_BEAT_GRID_SQL, ADD_TRACK_BIT_DEPTH_SQL, ADD_TRACK_BPM_SET_BY_USER_SQL,
+        ADD_TRACK_COLUMN_SORT_SQL, ADD_TRACK_KEY_ORIGIN_SQL, BACKFILL_GENERATED_SORT_FIELDS_SQL,
+        INDEX_PLAYLIST_ENTRIES_BY_TRACK_SQL, MOVE_WAVEFORMS_TO_CACHE_SQL,
+        NORMALIZE_EMPTY_TRACK_METADATA_SQL, RECORD_CHECKED_LIBRARY_ROOT_SQL,
+        RECORD_TAG_MIRROR_FIELDS_SQL, RENAME_SYNC_CATALOGUE_RECORD_SQL,
+        RETRY_EMPTY_CONTAINER_ANALYSIS_ATTEMPTS_SQL, RETRY_EMPTY_FLAC_ANALYSIS_ATTEMPTS_SQL,
+        RETRY_HIGH_RATE_MP4_ANALYSIS_ATTEMPTS_SQL, SCHEMA_SQL, STORE_BPM_IN_HUNDREDTHS_SQL,
+        STORE_SMART_PLAYLIST_RULE_DATES_AS_DAYS_SQL, VERSION_ANALYSIS_PER_CAPABILITY_SQL,
+        VERSION_ONLINE_ATTEMPTS_PER_CAPABILITY_SQL,
     },
 };
 
-pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 27;
+pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 28;
 
 #[derive(Clone, Copy)]
 struct Migration {
@@ -182,6 +183,11 @@ const MIGRATIONS: &[Migration] = &[
         version: 27,
         description: "name the device catalogue record for every layout that keeps one",
         step: MigrationStep::Sql(RENAME_SYNC_CATALOGUE_RECORD_SQL),
+    },
+    Migration {
+        version: 28,
+        description: "remember whether a device takes the entire library",
+        step: MigrationStep::Sql(ADD_SYNC_DEVICE_ENTIRE_LIBRARY_SQL),
     },
 ];
 
@@ -1767,6 +1773,58 @@ mod tests {
     }
 
     #[test]
+    fn upgrade_from_v27_keeps_each_device_on_its_ticked_selection() {
+        let connection = Connection::open_in_memory().expect("connection");
+        apply_pending_from_registry(&connection, &MIGRATIONS[..27]).expect("schema version 27");
+        connection
+            .execute_batch(
+                "INSERT INTO sync_devices
+                     (id, label, kind, layout, sub_path, files_per_folder_cap, volume_id)
+                 VALUES ('d', 'Drive', 2, 3, 'Music', 0, 'vol');
+                 INSERT INTO sync_device_artists VALUES ('d', 'Daft Punk', 0);",
+            )
+            .expect("seed a device");
+
+        apply_pending(&connection).expect("upgrade");
+
+        let device: (String, i64, i64, String, Option<String>, bool) = connection
+            .query_row(
+                "SELECT label, kind, layout, sub_path, volume_id, sync_entire_library
+                 FROM sync_devices WHERE id = 'd'",
+                [],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                        row.get(5)?,
+                    ))
+                },
+            )
+            .expect("device");
+        assert_eq!(
+            device,
+            (
+                "Drive".to_owned(),
+                2,
+                3,
+                "Music".to_owned(),
+                Some("vol".to_owned()),
+                false
+            )
+        );
+        let artists: i64 = connection
+            .query_row("SELECT count(*) FROM sync_device_artists", [], |row| {
+                row.get(0)
+            })
+            .expect("artists");
+        assert_eq!(artists, 1);
+        assert_eq!(schema_text(&connection), fresh_schema_text());
+    }
+
+    #[test]
     fn upgrade_from_v25_attempts_again_every_empty_analysis_of_a_container_that_records_its_length()
     {
         let connection = Connection::open_in_memory().expect("connection");
@@ -2477,6 +2535,7 @@ WHERE track_id IN (SELECT id FROM tracks WHERE musical_key IS NOT NULL);
         0x58747e3863d8be1c,
         0x370d1352548850b5,
         0xb12528bf671282f3,
+        0xe86e07c8cd47db43,
     ];
 
     fn migration_fingerprint(migration: &Migration) -> u64 {

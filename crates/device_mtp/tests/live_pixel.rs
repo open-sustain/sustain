@@ -201,6 +201,7 @@ fn engine_sync_lays_out_android_paths() {
         layout: DeviceLayout::M3u,
         sub_path: DeviceRelativePath::root(),
         files_per_folder_cap: FilesPerFolderCap::Unlimited,
+        sync_entire_library: false,
         volume_id: None,
     };
     let request = SyncRequest {

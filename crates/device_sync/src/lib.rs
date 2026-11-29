@@ -131,6 +131,7 @@ mod tests {
             layout,
             sub_path: DeviceRelativePath::root(),
             files_per_folder_cap: FilesPerFolderCap::Unlimited,
+            sync_entire_library: false,
             volume_id: None,
         }
     }

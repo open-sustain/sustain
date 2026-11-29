@@ -204,37 +204,15 @@ impl ApplicationRuntime {
             .unwrap_or_default()
     }
 
-    /// The deduplicated set of library tracks the device's ticked
-    /// playlists and artists resolve to, in first-seen order — a track in
-    /// several selected sources counts once. Smart playlists and artist
-    /// names are evaluated live. Drives the status-bar track/duration/size
+    /// The library tracks a sync of the device sends, each once: the
+    /// ticked playlists' and artists', then the rest of the library if the
+    /// device takes all of it. Drives the status-bar track/duration/size
     /// summary while the device view is shown.
     pub fn device_selected_tracks(&self, id: &SyncDeviceId) -> Vec<Track> {
-        let mut seen = HashSet::new();
-        let mut tracks = Vec::new();
-        for item in self.device_selection(id) {
-            let Some(track_ids) = self.playlist_item_track_ids(item) else {
-                continue;
-            };
-            for tid in track_ids {
-                if seen.insert(tid)
-                    && let Some(track) = self.library_track(tid)
-                {
-                    tracks.push(track.clone());
-                }
-            }
-        }
-        let by_artist = ArtistTracks::of(&self.library_tracks);
-        for artist in self.device_artist_selection(id) {
-            for &tid in by_artist.by(&artist) {
-                if seen.insert(tid)
-                    && let Some(track) = self.library_track(tid)
-                {
-                    tracks.push(track.clone());
-                }
-            }
-        }
-        tracks
+        self.device_selection_track_ids(id)
+            .into_iter()
+            .filter_map(|tid| self.library_track(tid).cloned())
+            .collect()
     }
 
     /// True while a device sync is running on the background worker.
@@ -324,6 +302,7 @@ impl ApplicationRuntime {
             sub_path: DeviceRelativePath::new(connected.kind.default_sub_path())
                 .expect("static device default sub-path is safe"),
             files_per_folder_cap: FilesPerFolderCap::Unlimited,
+            sync_entire_library: false,
             volume_id: connected.volume_id.clone(),
         };
         store
@@ -365,6 +344,18 @@ impl ApplicationRuntime {
     ) -> ApplicationRuntimeResult<()> {
         let mut device = self.device_config_or_default(&id);
         device.files_per_folder_cap = cap;
+        self.persist_device(&device)?;
+        self.invalidate_device_sync_plan();
+        Ok(())
+    }
+
+    pub(crate) fn set_device_sync_entire_library(
+        &mut self,
+        id: SyncDeviceId,
+        enabled: bool,
+    ) -> ApplicationRuntimeResult<()> {
+        let mut device = self.device_config_or_default(&id);
+        device.sync_entire_library = enabled;
         self.persist_device(&device)?;
         self.invalidate_device_sync_plan();
         Ok(())
@@ -441,6 +432,7 @@ impl ApplicationRuntime {
             layout: DeviceLayout::M3u,
             sub_path: DeviceRelativePath::root(),
             files_per_folder_cap: FilesPerFolderCap::Unlimited,
+            sync_entire_library: false,
             volume_id: None,
         })
     }
@@ -654,7 +646,10 @@ impl ApplicationRuntime {
             return Ok(());
         };
         let device = self.ensure_device_config(&connected)?;
-        if self.device_selection(&id).is_empty() && self.device_artist_selection(&id).is_empty() {
+        if !device.syncs_entire_library()
+            && self.device_selection(&id).is_empty()
+            && self.device_artist_selection(&id).is_empty()
+        {
             self.push_ephemeral_notification(
                 NotificationCategory::DeviceSync,
                 NotificationSeverity::Info,
@@ -774,10 +769,12 @@ impl ApplicationRuntime {
 
     // --- Resolution helpers ---
 
-    /// Distinct track ids across a device's ticked playlists/artists
-    /// (available tracks only), order-preserving.
+    /// Distinct track ids across a device's ticked playlists and artists,
+    /// then the rest of the library if the device takes all of it, in
+    /// first-seen order: a track in several selected sources counts once.
+    /// Smart playlists and artist names are evaluated live.
     fn device_selection_track_ids(&self, id: &SyncDeviceId) -> Vec<sustain_domain::TrackId> {
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = HashSet::new();
         let mut ids = Vec::new();
         for item in self.device_selection(id) {
             let Some(track_ids) = self.playlist_item_track_ids(item) else {
@@ -794,6 +791,16 @@ impl ApplicationRuntime {
             for &tid in by_artist.by(&artist) {
                 if seen.insert(tid) {
                     ids.push(tid);
+                }
+            }
+        }
+        if self
+            .device_config(id)
+            .is_some_and(|device| device.syncs_entire_library())
+        {
+            for track in &self.library_tracks {
+                if seen.insert(track.id) {
+                    ids.push(track.id);
                 }
             }
         }
@@ -1075,7 +1082,8 @@ fn build_worker_sync_request(
                 error = format!("{error:?}")
             )
         })?;
-    if selection.is_empty() && artist_selection.is_empty() {
+    let entire_library = device.syncs_entire_library();
+    if !entire_library && selection.is_empty() && artist_selection.is_empty() {
         return Ok(Some(SyncRequest {
             device,
             tracks: Vec::new(),
@@ -1198,6 +1206,24 @@ fn build_worker_sync_request(
             name: artist,
             track_indices: indices,
         });
+    }
+    // The rest of the library goes as tracks of no playlist: the ticked
+    // sources above still choose the playlists written.
+    if entire_library {
+        let every_track = library_tracks.iter().map(|track| track.id).collect();
+        if resolve_sync_track_indices(
+            store,
+            &by_id,
+            &mut index_of,
+            &mut tracks,
+            library_path,
+            every_track,
+            cancelled,
+        )?
+        .is_none()
+        {
+            return Ok(None);
+        }
     }
     Ok(Some(SyncRequest {
         device,
@@ -1608,6 +1634,7 @@ mod tests {
                 layout: DeviceLayout::Pioneer,
                 sub_path: DeviceRelativePath::root(),
                 files_per_folder_cap: FilesPerFolderCap::Unlimited,
+                sync_entire_library: false,
                 volume_id: None,
             },
             tracks: source_paths
@@ -1691,6 +1718,7 @@ mod tests {
             layout: DeviceLayout::Pioneer,
             sub_path: DeviceRelativePath::root(),
             files_per_folder_cap: FilesPerFolderCap::Unlimited,
+            sync_entire_library: false,
             volume_id: None,
         };
         store.save_sync_device(&device).expect("save device");
@@ -1790,6 +1818,7 @@ mod tests {
             layout: DeviceLayout::M3u,
             sub_path: DeviceRelativePath::root(),
             files_per_folder_cap: FilesPerFolderCap::Unlimited,
+            sync_entire_library: false,
             volume_id: None,
         };
         store.save_sync_device(&device).expect("save device");
@@ -1829,6 +1858,84 @@ mod tests {
             request.tracks[0].track_id,
             TrackId::new(1).expect("track id")
         );
+    }
+
+    #[test]
+    fn the_entire_library_goes_beside_the_ticked_playlists() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        std::fs::write(temp.path().join("artist-track.mp3"), b"audio").expect("source file");
+        std::fs::write(temp.path().join("other-track.mp3"), b"audio").expect("source file");
+
+        let store = SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store");
+        store
+            .save_track(library_track(1, "artist-track.mp3", "Artist A"))
+            .expect("save ticked artist's track");
+        store
+            .save_track(library_track(2, "other-track.mp3", "Other Artist"))
+            .expect("save track of no ticked source");
+        let request_for = |device: &SyncDevice| {
+            store.save_sync_device(device).expect("save device");
+            build_worker_sync_request(
+                &store,
+                &DeviceMountIdentity {
+                    device_id: device.id.clone(),
+                    target: DeviceTarget::Filesystem {
+                        mount_path: "/tmp/device".into(),
+                    },
+                    volume_id: None,
+                },
+                Some(temp.path()),
+                &crate::LocalClock,
+                "2026-11-29".to_owned(),
+                false,
+                &|| false,
+            )
+            .expect("request result")
+            .expect("not cancelled")
+        };
+        let track_ids = |request: &SyncRequest| -> Vec<i64> {
+            request
+                .tracks
+                .iter()
+                .map(|track| track.track_id.get())
+                .collect()
+        };
+
+        let ticked = SyncDevice {
+            id: SyncDeviceId::new("ticked").expect("device id"),
+            label: "USB".to_owned(),
+            kind: DeviceKind::UsbDrive,
+            layout: DeviceLayout::M3u,
+            sub_path: DeviceRelativePath::root(),
+            files_per_folder_cap: FilesPerFolderCap::Unlimited,
+            sync_entire_library: true,
+            volume_id: None,
+        };
+        store.save_sync_device(&ticked).expect("save device");
+        store
+            .save_device_artist_selection(&ticked.id, &["Artist A".to_owned()])
+            .expect("save artist selection");
+        let request = request_for(&ticked);
+        assert_eq!(track_ids(&request), [1, 2]);
+        assert_eq!(request.playlists.len(), 1);
+        assert_eq!(request.playlists[0].name, "Artist A");
+        assert_eq!(request.playlists[0].track_indices, vec![0]);
+
+        // Nothing ticked: the library alone, and no playlist.
+        let library_only = SyncDevice {
+            id: SyncDeviceId::new("library-only").expect("device id"),
+            ..ticked.clone()
+        };
+        let request = request_for(&library_only);
+        assert_eq!(track_ids(&request), [1, 2]);
+        assert!(request.playlists.is_empty());
+
+        // One folder per playlist has no place for the rest of the library.
+        let folders = SyncDevice {
+            layout: DeviceLayout::FolderPerPlaylist,
+            ..ticked
+        };
+        assert_eq!(track_ids(&request_for(&folders)), [1]);
     }
 
     /// A drive first seen before Sustain told iPods apart is an iPod once
@@ -2105,6 +2212,7 @@ mod tests {
             layout: DeviceLayout::Pioneer,
             sub_path: DeviceRelativePath::root(),
             files_per_folder_cap: FilesPerFolderCap::Unlimited,
+            sync_entire_library: false,
             volume_id: None,
         };
         store.save_sync_device(&device).expect("save device");

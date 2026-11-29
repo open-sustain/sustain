@@ -160,6 +160,12 @@ pub enum ApplicationCommand {
         device_id: SyncDeviceId,
         cap: FilesPerFolderCap,
     },
+    /// Choose whether every library track goes to a device, on top of
+    /// its ticked playlists and artists.
+    SetDeviceSyncEntireLibrary {
+        device_id: SyncDeviceId,
+        enabled: bool,
+    },
     /// Replace the ticked playlists/smart-playlists for a device.
     SetDeviceSelection {
         device_id: SyncDeviceId,

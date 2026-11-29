@@ -809,6 +809,14 @@ ALTER TABLE sync_pioneer_databases RENAME TO sync_catalogue_databases;
 ALTER TABLE sync_pioneer_artwork RENAME TO sync_catalogue_artwork;
 "#;
 
+// Migration 28 records whether every library track goes to a device, on
+// top of its ticked playlists and artists (#406). A device saved before
+// syncs what it synced: its ticked selection alone.
+pub(super) const ADD_SYNC_DEVICE_ENTIRE_LIBRARY_SQL: &str = r#"
+ALTER TABLE sync_devices ADD COLUMN sync_entire_library INTEGER NOT NULL DEFAULT 0
+    CHECK (sync_entire_library IN (0, 1));
+"#;
+
 // Migration 5 heals libraries that captured empty metadata strings from file
 // tags before Sustain normalized them at the read boundary. Empty tag values
 // are semantically absent and not all target containers can round-trip them.

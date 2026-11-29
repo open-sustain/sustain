@@ -241,6 +241,7 @@ impl DeviceSyncPanel {
                 layout: DeviceLayout::default_for(device.kind),
                 sub_path: sustain_app_runtime::DeviceRelativePath::root(),
                 files_per_folder_cap: FilesPerFolderCap::Unlimited,
+                sync_entire_library: false,
                 volume_id: device.volume_id.clone(),
             });
 
@@ -318,6 +319,9 @@ impl DeviceSyncPanel {
             format_group.append(&radio);
         }
         settings_column.append(&format_group);
+        if config.layout.holds_tracks_outside_playlists() {
+            self.append_entire_library(&settings_column, device, config.sync_entire_library);
+        }
         match config.layout {
             DeviceLayout::FolderPerPlaylist => {
                 self.append_folder_cap(&settings_column, device, config.files_per_folder_cap)
@@ -330,6 +334,41 @@ impl DeviceSyncPanel {
 
         // --- Bottom bar (occupation + actions) ---
         self.refresh_bottom_bar(device);
+    }
+
+    /// The tick that sends every library track, as iTunes' "Entire music
+    /// library" did. The ticked playlists and artists keep choosing the
+    /// playlists written, so the lists stay live beside it.
+    fn append_entire_library(&self, container: &gtk::Box, device: &ConnectedDevice, current: bool) {
+        container.append(&section_label(&gettext("Library")));
+        let tick = gtk::CheckButton::with_label(&gettext("Sync entire library"));
+        // Set state before wiring the handler so this construction-time
+        // activation does not dispatch a redundant command.
+        tick.set_active(current);
+        {
+            let panel = self.clone();
+            let device = device.clone();
+            tick.connect_toggled(move |tick| {
+                if panel.command_controller.dispatch_succeeded(
+                    ApplicationCommand::SetDeviceSyncEntireLibrary {
+                        device_id: device.id.clone(),
+                        enabled: tick.is_active(),
+                    },
+                ) {
+                    panel.request_plan(&device);
+                }
+                panel.refresh_selection_derived(&device);
+                panel.fire_summary_refresh();
+            });
+        }
+        container.append(&tick);
+        let caption = gtk::Label::new(Some(&gettext(
+            "Ticked playlists and artists still go as playlists.",
+        )));
+        caption.set_xalign(0.0);
+        caption.set_wrap(true);
+        caption.add_css_class("dim-label");
+        container.append(&caption);
     }
 
     fn append_folder_cap(

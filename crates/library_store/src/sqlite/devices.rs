@@ -15,14 +15,16 @@ pub(super) fn save_sync_device(connection: &Connection, device: &SyncDevice) -> 
         .execute(
             r#"
                 INSERT INTO sync_devices
-                    (id, label, kind, layout, sub_path, files_per_folder_cap, volume_id)
-                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                    (id, label, kind, layout, sub_path, files_per_folder_cap,
+                     sync_entire_library, volume_id)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
                 ON CONFLICT(id) DO UPDATE SET
                     label = excluded.label,
                     kind = excluded.kind,
                     layout = excluded.layout,
                     sub_path = excluded.sub_path,
                     files_per_folder_cap = excluded.files_per_folder_cap,
+                    sync_entire_library = excluded.sync_entire_library,
                     volume_id = excluded.volume_id
                 "#,
             params![
@@ -32,6 +34,7 @@ pub(super) fn save_sync_device(connection: &Connection, device: &SyncDevice) -> 
                 device.layout.as_db(),
                 device.sub_path.as_str(),
                 device.files_per_folder_cap.as_db(),
+                device.sync_entire_library,
                 device.volume_id,
             ],
         )
@@ -45,7 +48,8 @@ pub(super) fn sync_device(
 ) -> StoreResult<Option<SyncDevice>> {
     let mut statement = connection
         .prepare(
-            "SELECT id, label, kind, layout, sub_path, files_per_folder_cap, volume_id \
+            "SELECT id, label, kind, layout, sub_path, files_per_folder_cap, \
+             sync_entire_library, volume_id \
              FROM sync_devices WHERE id = ?1",
         )
         .map_err(StoreError::from)?;
@@ -61,7 +65,8 @@ pub(super) fn sync_device(
 pub(super) fn sync_devices(connection: &Connection) -> StoreResult<Vec<SyncDevice>> {
     let mut statement = connection
         .prepare(
-            "SELECT id, label, kind, layout, sub_path, files_per_folder_cap, volume_id \
+            "SELECT id, label, kind, layout, sub_path, files_per_folder_cap, \
+             sync_entire_library, volume_id \
              FROM sync_devices ORDER BY label, id",
         )
         .map_err(StoreError::from)?;
@@ -464,7 +469,8 @@ fn device_from_row(row: &rusqlite::Row<'_>) -> StoreResult<SyncDevice> {
         .ok_or_else(|| StoreError::InvalidStoredEnum(format!("device sub-path: {raw_sub_path}")))?;
     let files_per_folder_cap = FilesPerFolderCap::from_db(row.get(5).map_err(StoreError::from)?)
         .ok_or_else(|| StoreError::InvalidStoredEnum("files-per-folder cap".to_owned()))?;
-    let volume_id = optional_string(row, 6)?;
+    let sync_entire_library = row.get(6).map_err(StoreError::from)?;
+    let volume_id = optional_string(row, 7)?;
     Ok(SyncDevice {
         id,
         label,
@@ -472,6 +478,7 @@ fn device_from_row(row: &rusqlite::Row<'_>) -> StoreResult<SyncDevice> {
         layout,
         sub_path,
         files_per_folder_cap,
+        sync_entire_library,
         volume_id,
     })
 }
@@ -519,6 +526,7 @@ mod tests {
             layout: DeviceLayout::Pioneer,
             sub_path: DeviceRelativePath::root(),
             files_per_folder_cap: FilesPerFolderCap::N128,
+            sync_entire_library: true,
             volume_id: Some("VOL-1".into()),
         }
     }

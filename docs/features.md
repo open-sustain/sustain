@@ -1345,7 +1345,12 @@ classic iPods, and Android phones (over MTP). Selecting one opens its sync panel
 column: tick-lists of playlists, smart playlists, and artists to send to the
 device, the on-drive format, and a Sync button. An artist the library spells
 several ways (`Daft Punk`, `DAFT PUNK`) is listed once and sends the tracks of
-every spelling. Mounted USB devices also get a
+every spelling. A **Sync entire library** tick (*iTunes-adjacent*)
+sends every library track as well. Unlike iTunes' "Entire music library",
+which also sent every playlist, the ticked playlists and artists still
+choose the playlists the device gets. The tick is offered for every format
+except one folder per playlist, which has no place for a track outside a
+playlist. Mounted USB devices also get a
 sidebar eject control that delegates to the desktop's normal eject/unmount
 machinery. The same GUI-driven workflow iTunes used for iPod sync, generalised
 to any removable drive or phone.
@@ -1361,7 +1366,8 @@ the files on the device.
 
 Re-syncing is **incremental**. Per device, Sustain keeps a manifest of what it
 wrote there (track → on-device path + content fingerprint), resolves the ticked
-playlists and artists to a track set (smart playlists and artist selections are
+playlists and artists, and the whole library when the tick asks for it, to a
+track set (smart playlists, artist selections and the library are
 re-evaluated every sync), diffs it
 against the manifest and what is actually on the drive, and copies only what
 changed. The panel's meter shows the space the selection takes on the device

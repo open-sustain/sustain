@@ -272,6 +272,9 @@ impl ApplicationRuntime {
             ApplicationCommand::SetDeviceFilesPerFolderCap { device_id, cap } => {
                 self.set_device_files_per_folder_cap(device_id, cap)?;
             }
+            ApplicationCommand::SetDeviceSyncEntireLibrary { device_id, enabled } => {
+                self.set_device_sync_entire_library(device_id, enabled)?;
+            }
             ApplicationCommand::SetDeviceSelection {
                 device_id,
                 selection,
