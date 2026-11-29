@@ -4,7 +4,9 @@
 //! A surface floating over content, drawn as frosted glass: the content
 //! behind it shows through blurred, under the surface's own child. The
 //! status bar floats over the bottom of the content this way (#316), and
-//! the play-queue popover over the window.
+//! the play-queue popover over the window. A window's copy holds its
+//! titlebar and content but not its popovers, so the popover never blurs
+//! itself.
 //!
 //! GTK has no CSS backdrop filter, so the widget draws that content itself,
 //! from a [`gtk::WidgetPaintable`] of the widget it floats over: clipped to

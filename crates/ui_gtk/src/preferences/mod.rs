@@ -9,7 +9,7 @@ use gtk::{gdk, gio, glib};
 use sustain_i18n::{gettext, pgettext};
 
 use super::{
-    PREFERENCES_WIDTH, WINDOW_SHADOW_MARGIN, command_controller::SharedCommandController,
+    PREFERENCES_WIDTH, command_controller::SharedCommandController,
     library_consolidation::LibraryConsolidationRequestedCallback,
     library_scan::LibraryScanRequestedCallback, shortcuts::register_preferences_accelerator,
 };
@@ -232,22 +232,15 @@ fn open_preferences_window(
     }
     let window = gtk::Window::builder()
         .title(gettext("Preferences"))
-        .decorated(false)
         .transient_for(parent)
         .modal(true)
-        .default_width(PREFERENCES_WIDTH + WINDOW_SHADOW_MARGIN * 2)
+        .default_width(PREFERENCES_WIDTH)
         .resizable(false)
         .build();
-    window.add_css_class("app-window");
 
-    let frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    frame.add_css_class("preferences-frame");
-    frame.set_hexpand(true);
-    frame.set_vexpand(true);
-    frame.set_margin_top(WINDOW_SHADOW_MARGIN);
-    frame.set_margin_end(WINDOW_SHADOW_MARGIN);
-    frame.set_margin_bottom(WINDOW_SHADOW_MARGIN);
-    frame.set_margin_start(WINDOW_SHADOW_MARGIN);
+    let pages = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    pages.set_hexpand(true);
+    pages.set_vexpand(true);
     // Width is pinned here, and this floor is the SOLE reason the chrome
     // stays a stable width across tab switches: every page is built to fit
     // within `PREFERENCES_WIDTH`, so this minimum dominates them all. The
@@ -255,19 +248,13 @@ fn open_preferences_window(
     // so do not weaken or remove this floor without restoring some other
     // width pin. Height is free (`-1`) so the window auto-sizes to the
     // visible tab, per the issue #17 spec.
-    frame.set_size_request(PREFERENCES_WIDTH, -1);
-
-    let panel = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    panel.add_css_class("preferences-panel");
-    panel.set_hexpand(true);
-    panel.set_vexpand(true);
-    panel.set_overflow(gtk::Overflow::Hidden);
+    pages.set_size_request(PREFERENCES_WIDTH, -1);
 
     let stack = gtk::Stack::new();
     stack.add_css_class("preferences-stack");
     // Both dimensions are deliberately NON-homogeneous. Variable height
     // (`vhomogeneous = false`) lets the window snap to the visible page's
-    // natural height (issue #17); stable width comes from the frame's
+    // natural height (issue #17); stable width comes from the `pages` box's
     // `PREFERENCES_WIDTH` floor above, not from the stack.
     //
     // ⚠ DO NOT set `hhomogeneous = true`. Combined with
@@ -276,7 +263,7 @@ fn open_preferences_window(
     // monitor width when a page far shorter than the others (About)
     // becomes visible — but ONLY on a fractional-scaled (HiDPI) Wayland
     // surface. It is invisible at 1x, so `cargo test` and headless CI will
-    // never catch a regression here: any change to the stack/frame sizing
+    // never catch a regression here: any change to the stack/pages sizing
     // must be checked on a real HiDPI display. See #53.
     stack.set_hhomogeneous(false);
     stack.set_vhomogeneous(false);
@@ -312,10 +299,10 @@ fn open_preferences_window(
     let (tab_strip, tabs) = build_tab_strip(&stack, &window);
     tabs.show(initial_tab);
 
-    panel.append(&tab_strip);
-    panel.append(&stack);
-    frame.append(&panel);
-    window.set_child(Some(&frame));
+    // The tab strip is the window's titlebar, so GTK frames the window.
+    window.set_titlebar(Some(&tab_strip));
+    pages.append(&stack);
+    window.set_child(Some(&pages));
 
     // The controller belongs to the window and reaches it through itself,
     // not a capture (#370).

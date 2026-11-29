@@ -94,7 +94,6 @@ use super::{
         RowReorderCallback, RowReorderDrop, RowSetUpdate, TrackActivatedCallback, TrackActivation,
         TrackTable, TrackTableRow, build_track_table,
     },
-    window_chrome::{install_resize_handles, install_window_state_chrome},
     youtube_audio_replacement::{
         youtube_audio_replacement_callback, youtube_audio_replacement_visibility,
     },
@@ -224,14 +223,11 @@ pub(crate) fn build_main_window(
         .unwrap_or(DEFAULT_WINDOW_SIZE);
     let window = gtk::ApplicationWindow::builder()
         .application(app)
-        .decorated(false)
         .title(gettext("Sustain"))
         .default_width(i32::try_from(window_size.width).unwrap_or(i32::MAX))
         .default_height(i32::try_from(window_size.height).unwrap_or(i32::MAX))
         .maximized(initial_ui_settings.window_maximized)
         .build();
-    window.add_css_class("app-window");
-    window.set_resizable(true);
     install_app_icon();
     window.set_icon_name(Some(APP_ID));
     install_app_css();
@@ -341,12 +337,6 @@ pub(crate) fn build_main_window(
         app.clone(),
         window.clone(),
     );
-
-    let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    root.add_css_class("app-shell");
-    root.set_hexpand(true);
-    root.set_vexpand(true);
-    root.set_overflow(gtk::Overflow::Hidden);
 
     let sidebar = PlaylistSidebar::new(
         runtime.clone(),
@@ -758,7 +748,7 @@ pub(crate) fn build_main_window(
         let playback_changed = playback_changed.clone();
         let next_button = titlebar.next_button();
         let previous_button = titlebar.previous_button();
-        let window_content = root.clone().upcast::<gtk::Widget>();
+        let window = window.clone();
         let queue_view_holder = queue_view_holder.clone();
         Box::new(move || {
             // The queue popover opens on a secondary click on the Next
@@ -771,7 +761,7 @@ pub(crate) fn build_main_window(
                 playback_changed,
                 &next_button,
                 &previous_button,
-                &window_content,
+                window.upcast_ref(),
             );
             queue_view_holder.replace(Some(queue_view));
         })
@@ -963,7 +953,10 @@ pub(crate) fn build_main_window(
         track_context_invocation,
     });
 
-    root.append(&titlebar.widget);
+    // The top bar is the window's titlebar: GTK draws the window's frame
+    // around it, so the shadow, the rounded corners and the resize edges
+    // are the desktop's own, and the shadow is not part of the window (#404).
+    window.set_titlebar(Some(&titlebar.widget));
     // The status bar floats over the bottom of the content, which scrolls
     // under it blurred (#316); each view's main scroller carries
     // `STATUS_BAR_INSET` so its last row can scroll clear of the bar.
@@ -972,23 +965,7 @@ pub(crate) fn build_main_window(
     let status_bar_layer = BackdropBlur::new(&status_bar.widget(), &content_area);
     status_bar_layer.set_valign(gtk::Align::End);
     content_layer.add_overlay(&status_bar_layer);
-    root.append(&content_layer);
-
-    // `window_frame` is the visible window: it carries `.window-frame`
-    // (shadow + rounded corners) and hosts the resize-handle overlays so the
-    // handles snap to the actual visible edges. `shadow_gutter` is the outer
-    // box whose only job is to provide the inset where the shadow renders.
-    let window_frame = gtk::Overlay::new();
-    window_frame.set_child(Some(&root));
-    install_resize_handles(&window_frame, &window);
-    install_window_state_chrome(&window, &window_frame);
-
-    let shadow_gutter = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    shadow_gutter.add_css_class("csd");
-    shadow_gutter.set_hexpand(true);
-    shadow_gutter.set_vexpand(true);
-    shadow_gutter.append(&window_frame);
-    window.set_child(Some(&shadow_gutter));
+    window.set_child(Some(&content_layer));
 
     // Any debounced save scheduled within the debounce window of shutdown,
     // and any inline edit still open or waiting for its write, would

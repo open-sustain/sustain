@@ -1,32 +1,18 @@
-.app-window {
-    background-color: transparent;
+/* GNOME's window corners: libadwaita rounds all four by 15px. GTK's own
+   theme, which Sustain uses, rounds only the top two, by 8px. A maximized,
+   fullscreen or tiled window keeps its square corners. */
+window.csd {
+    border-radius: 15px;
 }
 
-.window-frame {
-    border-radius: 10px;
-    box-shadow:
-        0 6px 18px 0 alpha(black, 0.30),
-        0 1px 6px 0 alpha(black, 0.22);
-}
-
-.preferences-frame {
-    border-radius: 10px;
-    box-shadow:
-        0 6px 18px 0 alpha(black, 0.30),
-        0 1px 6px 0 alpha(black, 0.22);
-}
-
-.app-shell {
-    background-color: @theme_bg_color;
-}
-
-.window-frame .app-shell {
-    border-radius: 10px;
-}
-
-.preferences-panel {
-    background-color: @theme_bg_color;
-    border-radius: 10px;
+window.csd.maximized,
+window.csd.fullscreen,
+window.csd.tiled,
+window.csd.tiled-top,
+window.csd.tiled-right,
+window.csd.tiled-bottom,
+window.csd.tiled-left {
+    border-radius: 0;
 }
 
 button.media-control {

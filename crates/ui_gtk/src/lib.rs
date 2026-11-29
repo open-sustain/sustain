@@ -75,7 +75,6 @@ mod track_table;
 mod util;
 mod verified_duplicates;
 mod wall_clock_alarm;
-mod window_chrome;
 mod youtube_audio_replacement;
 
 const TITLEBAR_HEIGHT: i32 = 72;
@@ -96,8 +95,6 @@ const NOW_PLAYING_MIN_WIDTH: i32 = NOW_PLAYING_WIDTH / 2;
 const PREFERENCES_WIDTH: i32 = 560;
 const SMART_PLAYLIST_EDITOR_WIDTH: i32 = 620;
 const SMART_PLAYLIST_EDITOR_HEIGHT: i32 = 360;
-const RESIZE_CORNER_SIZE: i32 = 18;
-const RESIZE_EDGE_THICKNESS: i32 = 6;
 const SIDEBAR_DEFAULT_WIDTH: i32 = 220;
 const SIDEBAR_MIN_WIDTH: i32 = 150;
 const SIDEBAR_MAX_WIDTH: i32 = 300;
@@ -105,7 +102,6 @@ const VOLUME_WIDTH: i32 = 192;
 /// How narrow the volume slider gets in a narrow window.
 const VOLUME_MIN_WIDTH: i32 = VOLUME_WIDTH / 2;
 const VOLUME_MAGNET_THRESHOLD: f64 = 0.90;
-const WINDOW_SHADOW_MARGIN: i32 = 24;
 /// Fixed reverse-DNS id of the installed `.desktop` entry / icon theme name.
 ///
 /// This is the value used when **looking up the application's icon** (window

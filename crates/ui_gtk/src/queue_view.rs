@@ -149,7 +149,7 @@ impl QueueView {
         playback_changed: PlaybackChangedCallback,
         next_button: &gtk::Button,
         previous_button: &gtk::Button,
-        window_content: &gtk::Widget,
+        window: &gtk::Window,
     ) -> Self {
         let store = gio::ListStore::new::<glib::BoxedAnyObject>();
         let stack = gtk::Stack::new();
@@ -232,7 +232,7 @@ impl QueueView {
         content.add_css_class("queue-popover-content");
         content.append(&stack);
         // Frosted glass: the window shows through the popover blurred.
-        popover.set_child(Some(&BackdropBlur::new(&content, window_content)));
+        popover.set_child(Some(&BackdropBlur::new(&content, window)));
         popover.set_parent(next_button);
 
         {
@@ -979,7 +979,7 @@ mod tests {
                 std::rc::Rc::new(|| {}),
                 &next,
                 &previous,
-                controls.upcast_ref(),
+                &window,
             );
 
             let controllers = next.observe_controllers();
@@ -1121,7 +1121,7 @@ mod tests {
             std::rc::Rc::new(|| {}),
             &next,
             &previous,
-            controls.upcast_ref(),
+            &window,
         );
         let controllers = next.observe_controllers();
         let keys = (0..controllers.n_items())
