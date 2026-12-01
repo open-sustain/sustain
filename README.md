@@ -103,7 +103,7 @@ Pre-built artefacts are attached to each [GitHub release](https://github.com/ope
 sudo apt install ./sustain_<version>_<arch>.deb
 ```
 
-**Any other Linux distribution (Fedora, openSUSE, Elementary, Zorin, Mint, …)**: install the Flatpak bundle from the same release. It runs against the `org.gnome.Platform//48` runtime and brings its own GTK 4 / GStreamer stack.
+**Any other Linux distribution (Fedora, openSUSE, Elementary, Zorin, Mint, …)**: install the Flatpak bundle from the same release. It runs against the `org.gnome.Platform//51` runtime and brings its own GTK 4 / GStreamer stack.
 
 ```sh
 flatpak install --user ./sustain.flatpak

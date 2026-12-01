@@ -1,9 +1,9 @@
 # Sustain — Flatpak manifest
 #
 # Built and bundled by `.github/workflows/release.yml` as `sustain.flatpak`
-# and attached to each tagged GitHub release. Targets the GNOME 48
-# platform runtime, which ships GTK 4.18+ (matching the workspace's
-# `gtk4 = { features = ["v4_18"] }` requirement) and a recent GStreamer
+# and attached to each tagged GitHub release. Targets the GNOME 51
+# platform runtime, which ships GTK 4.24 (above the workspace's
+# `gtk4 = { features = ["v4_18"] }` floor) and a recent GStreamer
 # that covers the audio codecs Sustain consumes (MP3, FLAC, Ogg, Opus,
 # MP4/AAC).
 #
@@ -14,7 +14,7 @@
 
 id: io.github.open_sustain.sustain
 runtime: org.gnome.Platform
-runtime-version: '48'
+runtime-version: '51'
 sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable

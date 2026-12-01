@@ -250,8 +250,8 @@ jobs:
           done
 
   # Distro-agnostic build for users on Elementary / Zorin / Mint /
-  # Fedora / openSUSE / etc. Targets the org.gnome.Platform//48
-  # runtime (GTK 4.18+). Cargo source pinning is regenerated from
+  # Fedora / openSUSE / etc. Targets the org.gnome.Platform//51
+  # runtime (GTK 4.24). Cargo source pinning is regenerated from
   # Cargo.lock at build time via flatpak-cargo-generator.py so the
   # offline cargo build inside flatpak-builder is reproducible and
   # locked to the same revisions cargo would pick on a developer
@@ -262,12 +262,12 @@ jobs:
     container:
       # The flatpak-builder container moved from Docker Hub
       # (bilelmoussaoui/flatpak-github-actions) to the flathub-infra
-      # org on ghcr.io. Pinned by immutable digest (tag: gnome-48) so a
+      # org on ghcr.io. Pinned by immutable digest (tag: gnome-51) so a
       # mutated upstream tag cannot alter release artifacts; bump the
       # digest deliberately when adopting a newer runtime. The image
       # already bundles the generator's Python deps (aiohttp, tomlkit,
       # PyYAML), so no mutable `pip install` runs at release time.
-      image: ghcr.io/flathub-infra/flatpak-github-actions@sha256:50fea670968fd3ec4aeeb3a91d9d807d0af6eab3c3b44c33d4c40c311832c8fa # gnome-48
+      image: ghcr.io/flathub-infra/flatpak-github-actions@sha256:c9ef2bd7f2458a5c9066ad991017f3b7545f8ba6cffdac262f0785f952ff682f # gnome-51
       options: --privileged
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
