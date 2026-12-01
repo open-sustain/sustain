@@ -228,6 +228,31 @@ design and analysis notes stay off it. Published pages link to each other with
 relative `.md` links, which work both on GitHub and on the site; a link to a
 file outside `docs/` breaks on the site, so point it at GitHub instead.
 
+# Testing on other distributions
+
+CI builds and installs the packages but never launches Sustain outside Debian.
+To check a release artifact on another distribution (Fedora, Ubuntu, openSUSE,
+Arch, …), use a throwaway container on Ulmus, one of the maintainer's Proxmox
+VE hosts (Ryzen 9 9950X3D2, RTX 4090), at `root@192.168.1.102` on the LAN:
+
+- Ulmus is usually powered off. Wake it with Wake-on-LAN: a magic packet to
+  `d8:43:ae:23:fb:ed`, UDP broadcast to `192.168.1.255` port 9. SSH answers
+  after about 45 s. Ask the maintainer before powering it off.
+- Other containers on it use the GPU for inference. Check what is running
+  (`pct list`, `nvidia-smi`) and never stop or disturb them.
+- Create an unprivileged CT from a `pveam` template, named `tmp-…`, with
+  `onboot=0` and a `#TEMPORARY` line in its Notes. Flatpak needs
+  `features: nesting=1,fuse=1` and `lxc.mount.auto: proc:rw sys:mixed`
+  (bwrap writes to `/proc/sys`).
+- Launch the app under a headless Weston (`--backend=headless
+  --renderer=pixman`). Leave the GPU alone unless the test is about it.
+- Destroy the CT when done.
+
+A container shares the host's kernel and GPU driver, so it cannot test those;
+use a VM when the question is about the kernel (SELinux, for example). Such a
+check is a one-off: it does not mean every release is tested on that
+distribution.
+
 # Git
 
 Before committing, run the same gate CI runs: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets --locked -- -D warnings && GDK_BACKEND=x11 GDK_DISABLE=gl GSK_RENDERER=cairo xvfb-run -a cargo test --workspace --locked --no-fail-fast && RUSTDOCFLAGS="-D warnings" cargo doc --workspace --locked --no-deps --document-private-items`.
