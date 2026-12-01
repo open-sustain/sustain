@@ -693,6 +693,12 @@ play/pause/next/prev media keys, the GNOME Now Playing widget, and any
 MPRIS-aware lock screen all drive Sustain transparently. The service
 uses the fixed bus name `org.mpris.MediaPlayer2.sustain`.
 
+In the Flatpak, this needs `xdg-dbus-proxy` 0.1.6 or newer on the host. On
+Ubuntu 24.04 and the distributions built on it, and on Debian 12, the
+service does not start unless Sustain is given direct access to the session
+bus (see the
+[install notes](https://github.com/open-sustain/sustain#install)).
+
 ### Pause when the audio output goes away — *iTunes-adjacent*
 When the device Sustain plays to disappears — Bluetooth headphones
 switched off or out of range — or another application's priority stream

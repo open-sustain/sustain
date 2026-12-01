@@ -110,7 +110,15 @@ flatpak install --user ./sustain.flatpak
 flatpak run io.github.open_sustain.sustain
 ```
 
-A Flathub submission will follow once the application stabilises.
+**Media keys on older distributions.** Some distributions ship an `xdg-dbus-proxy` older than 0.1.6: Ubuntu 24.04 and the distributions built on it (Linux Mint 22, elementary OS 8, Zorin OS 18), and Debian 12. There, the Flatpak cannot register its MPRIS service, so media keys, the desktop's media controls and the lock-screen player do not see Sustain. Everything else works. To enable them, give Sustain direct access to the session bus, then restart it:
+
+```sh
+flatpak override --user --socket=session-bus io.github.open_sustain.sustain
+```
+
+This lifts the sandbox's session-bus filtering for Sustain only. To undo it, run `flatpak override --user --nosocket=session-bus io.github.open_sustain.sustain`. See [#412](https://github.com/open-sustain/sustain/issues/412).
+
+A Flathub submission is not possible: Flathub does not accept applications written or documented with AI assistance.
 
 ## Key locations
 

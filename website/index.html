@@ -392,6 +392,9 @@
         <p>The Flatpak runs on the <code>org.gnome.Platform//51</code> runtime and brings its own GTK 4 / GStreamer stack, so it works regardless of how old your system's GTK is.</p>
         <pre><code>flatpak install --user ./sustain.flatpak
 flatpak run io.github.open_sustain.sustain</code></pre>
+        <p><strong>Media keys on older distributions.</strong> Some distributions ship an <code>xdg-dbus-proxy</code> older than 0.1.6: Ubuntu 24.04 and the distributions built on it (Linux Mint 22, elementary OS 8, Zorin OS 18), and Debian 12. There, the Flatpak cannot register its MPRIS service, so media keys, the desktop's media controls and the lock-screen player do not see Sustain. Everything else works. To enable them, give Sustain direct access to the session bus, then restart it:</p>
+        <pre><code>flatpak override --user --socket=session-bus io.github.open_sustain.sustain</code></pre>
+        <p class="muted">This lifts the sandbox's session-bus filtering for Sustain only. To undo it, run <code>flatpak override --user --nosocket=session-bus io.github.open_sustain.sustain</code>.</p>
         <p class="muted">A Flathub submission is not possible due to their "no AI code and no AI documentation" policy.</p>
       </div>
     </section>
