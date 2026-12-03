@@ -5183,7 +5183,7 @@ Applies to:
 - [ogg_pager 0.8.0](https://github.com/Serial-ATA/lofty-rs)
 - [paste 1.0.15](https://github.com/dtolnay/paste)
 - [pastey 0.2.3](https://github.com/as1100k/pastey)
-- [pin-project-lite 0.2.17](https://github.com/taiki-e/pin-project-lite)
+- [pin-project-lite 0.2.19](https://github.com/taiki-e/pin-project-lite)
 - [prettyplease 0.2.37](https://github.com/dtolnay/prettyplease)
 - [proc-macro2 1.0.106](https://github.com/dtolnay/proc-macro2)
 - [quote 1.0.45](https://github.com/dtolnay/quote)
