@@ -269,7 +269,19 @@ jobs:
       # PyYAML), so no mutable `pip install` runs at release time.
       image: ghcr.io/flathub-infra/flatpak-github-actions@sha256:c9ef2bd7f2458a5c9066ad991017f3b7545f8ba6cffdac262f0785f952ff682f # gnome-51
       options: --privileged
+    env:
+      # The image bakes the runtimes into a lower overlayfs layer. Once
+      # Flathub publishes a newer one, updating it in place fails with
+      # "Invalid cross-device link" and flatpak-builder crashes. A fresh
+      # system installation in the writable layer installs the current
+      # runtimes instead of updating stale ones.
+      FLATPAK_SYSTEM_DIR: /var/lib/flatpak-fresh
     steps:
+      - name: Add Flathub to the fresh installation
+        # flatpak-builder's action adds a remote only for a non-Flathub
+        # URL: it assumes the image's own installation already has it.
+        run: flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref || github.ref }}
