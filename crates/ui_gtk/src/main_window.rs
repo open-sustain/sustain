@@ -28,7 +28,7 @@ use super::{
     OnlineProgressReceiver, OpticalDiscoveryResultReceiver, PLAYLISTS_VIEW,
     PlaybackChangedCallback, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
     SONGS_VIEW, STATISTICS_VIEW, SharedMprisService, SharedRuntime, ShowAlbumAction,
-    ShowAlbumHolder, SmartPlaylistTrackStatus, SmartShuffleRebuildResultReceiver,
+    ShowAlbumHolder, SmartPlaylistTrackStatus, SmartShuffleRebuildResultReceiver, TITLEBAR_HEIGHT,
     TrackUpdatedReceiver, YoutubeAudioDownloadResultReceiver,
     accent::install_accent_css,
     albums::AlbumsView,
@@ -907,6 +907,7 @@ pub(crate) fn build_main_window(
     // drag handle survive untouched. Construct the controller before
     // wiring shortcuts so Ctrl+N / Ctrl+Alt+N can re-expand a
     // collapsed sidebar before arming a row rename.
+    sidebar_widget.set_margin_top(TITLEBAR_HEIGHT);
     let content_area = build_content_area(&sidebar_widget, &main_content);
     let collapse_controller = SidebarCollapseController::new(
         content_area.clone(),
@@ -953,15 +954,26 @@ pub(crate) fn build_main_window(
         track_context_invocation,
     });
 
-    // The top bar is the window's titlebar: GTK draws the window's frame
-    // around it, so the shadow, the rounded corners and the resize edges
-    // are the desktop's own, and the shadow is not part of the window (#404).
-    window.set_titlebar(Some(&titlebar.widget));
-    // The status bar floats over the bottom of the content, which scrolls
-    // under it blurred (#316); each view's main scroller carries
-    // `STATUS_BAR_INSET` so its last row can scroll clear of the bar.
+    // The top bar floats over the top of the content, and the status bar
+    // over its bottom, both frosted: the content scrolls under them blurred
+    // (#316, #416). Albums and Statistics scroll under the top bar; the
+    // other pages and the sidebar start below it. Each view's main
+    // scroller carries `STATUS_BAR_INSET` so its last row can scroll clear
+    // of the status bar.
+    //
+    // An empty titlebar, hidden, keeps GTK's frame around the window, so
+    // the shadow, the rounded corners and the resize edges are the
+    // desktop's own, and the shadow is not part of the window (#404).
+    let no_titlebar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    no_titlebar.set_visible(false);
+    window.set_titlebar(Some(&no_titlebar));
     let content_layer = gtk::Overlay::new();
     content_layer.set_child(Some(&content_area));
+    let top_bar_layer = BackdropBlur::new(&titlebar.widget, &content_area);
+    top_bar_layer.set_valign(gtk::Align::Start);
+    content_layer.add_overlay(&top_bar_layer);
+    // The window stays as wide as the top bar needs.
+    content_layer.set_measure_overlay(&top_bar_layer, true);
     let status_bar_layer = BackdropBlur::new(&status_bar.widget(), &content_area);
     status_bar_layer.set_valign(gtk::Align::End);
     content_layer.add_overlay(&status_bar_layer);

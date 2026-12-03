@@ -1156,13 +1156,16 @@ Albums.
 Sustain replaces the standard GTK title bar with a single top strip
 that holds the transport buttons, volume slider, now-playing tile, and
 search. The bar is intentionally taller than default GTK chrome so the
-controls are large enough to use without zooming.
+controls are large enough to use without zooming. It floats over the top
+of the content as frosted glass, like the status bar (*Sustain-native*):
+Albums and Statistics scroll under it blurred; the tables, whose column
+headers stay at their top, start below it, as does the sidebar. The search
+field on it is translucent too.
 
-### Custom window frame — *Sustain-native*
-Because the title bar is replaced, Sustain also paints its own window
-chrome: a soft drop shadow when the window is floating (removed when
-maximized or fullscreen) and explicit resize handles on every edge and
-corner. The Preferences window uses the same frame style.
+### Window frame — *Sustain-native*
+GTK draws the window's frame: the desktop's own shadow, resize edges and
+rounded corners, which square off when the window is maximized, tiled or
+fullscreen. Sustain gives every window GNOME's 15 px corners.
 
 ### Status bar with notifications lane — *iTunes-adjacent*
 The bottom bar keeps the sidebar toggle and Settings entry on the left,

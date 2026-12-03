@@ -131,6 +131,7 @@ pub(crate) fn build_titlebar(now_playing: gtk::Box, initial_volume: VolumePercen
     let now_playing = FlexibleWidth::new(&now_playing, NOW_PLAYING_MIN_WIDTH, NOW_PLAYING_WIDTH);
     let topbar = CenteredBar::new(&start, &now_playing, &end);
     topbar.add_css_class("titlebar");
+    topbar.add_css_class("top-bar");
     topbar.set_hexpand(true);
     topbar.set_height_request(TITLEBAR_HEIGHT);
 

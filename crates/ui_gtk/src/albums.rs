@@ -23,7 +23,7 @@ use super::{
     missing_track::LocateMissingTrackCallback,
     track_context::TrackRowContextMenu,
 };
-use crate::STATUS_BAR_INSET;
+use crate::{STATUS_BAR_INSET, TITLEBAR_HEIGHT, scroll_under_top_bar};
 use model::{
     AlbumKey, AlbumViewModel, album_subtitle, album_track, group_albums, replace_tracks_in_albums,
 };
@@ -228,6 +228,7 @@ impl AlbumsView {
         let scroller = gtk::ScrolledWindow::new();
         scroller.add_css_class("albums-view");
         scroller.add_css_class(STATUS_BAR_INSET);
+        scroll_under_top_bar(&scroller);
         scroller.set_vexpand(true);
         scroller.set_hexpand(true);
         // Rows are rebuilt around the current allocation. Allowing temporary
@@ -826,7 +827,8 @@ impl AlbumsView {
     }
 
     fn row_layouts(&self) -> Vec<(usize, i32, i32)> {
-        let mut y = ALBUM_GRID_MARGIN;
+        // The grid starts below the top bar, and scrolls under it.
+        let mut y = TITLEBAR_HEIGHT + ALBUM_GRID_MARGIN;
         let mut layouts = Vec::with_capacity(self.row_store.n_items() as usize);
         for position in 0..self.row_store.n_items() as usize {
             let height = self.row_height(position);
@@ -1816,10 +1818,13 @@ fn content_height(layouts: &[(usize, i32, i32)]) -> i32 {
 }
 
 /// Where to scroll to bring a row at `row_y` to the top of a
-/// `page_size` view of `content_height`: the row's own top, unless the
-/// grid ends before it can reach the top, in which case the grid's end.
+/// `page_size` view of `content_height`, just below the top bar floating
+/// over it, unless the grid ends before the row can get there, in which
+/// case the grid's end.
 fn album_scroll_target(row_y: f64, content_height: f64, page_size: f64) -> f64 {
-    row_y.min((content_height - page_size).max(0.0))
+    (row_y - f64::from(TITLEBAR_HEIGHT))
+        .max(0.0)
+        .min((content_height - page_size).max(0.0))
 }
 
 /// Positions of the rows in `layouts` that overlap `top..=bottom`.
@@ -2059,12 +2064,16 @@ mod tests {
         shift_positions_after_insertion, shift_positions_after_removal,
         tile_list_position_for_tile_row,
     };
+    use crate::TITLEBAR_HEIGHT;
 
     #[test]
-    fn a_scroll_brings_the_row_to_the_top_where_the_grid_allows() {
+    fn a_scroll_brings_the_row_below_the_top_bar_where_the_grid_allows() {
+        let bar = f64::from(TITLEBAR_HEIGHT);
         // A 1000 px grid in a 400 px view: 600 px is as far as it scrolls.
-        assert_eq!(album_scroll_target(250.0, 1000.0, 400.0), 250.0);
-        assert_eq!(album_scroll_target(600.0, 1000.0, 400.0), 600.0);
+        assert_eq!(album_scroll_target(250.0, 1000.0, 400.0), 250.0 - bar);
+        assert_eq!(album_scroll_target(600.0 + bar, 1000.0, 400.0), 600.0);
+        // A row already within the bar's height of the top does not scroll.
+        assert_eq!(album_scroll_target(bar - 10.0, 1000.0, 400.0), 0.0);
         // A row too near the end stops the scroll at the grid's end.
         assert_eq!(album_scroll_target(800.0, 1000.0, 400.0), 600.0);
         // A grid shorter than the view does not scroll.

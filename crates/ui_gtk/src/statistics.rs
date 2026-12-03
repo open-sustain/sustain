@@ -42,11 +42,11 @@ use sustain_app_runtime::{
 };
 use sustain_i18n::{gettext, ngettext, pgettext, plural_count, tr_format};
 
-use crate::STATUS_BAR_INSET;
 use crate::SharedRuntime;
 use crate::chart::{self, ChartBar, ChartColumn, ChartTone, ColumnSegment, DonutSlice};
 use crate::status_bar::{duration_text, file_size_text, grouped};
 use crate::track_summary::TrackSummary;
+use crate::{STATUS_BAR_INSET, TITLEBAR_HEIGHT, scroll_under_top_bar};
 
 /// Gap between cards, in pixels, both within the donut grid and above the
 /// full-width histograms.
@@ -66,9 +66,11 @@ impl StatisticsView {
         let content = gtk::Box::new(gtk::Orientation::Vertical, CARD_SPACING);
         content.add_css_class("statistics-page");
         content.set_hexpand(true);
+        content.set_margin_top(TITLEBAR_HEIGHT);
 
         let scroller = gtk::ScrolledWindow::new();
         scroller.add_css_class(STATUS_BAR_INSET);
+        scroll_under_top_bar(&scroller);
         scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
         scroller.set_hexpand(true);
         scroller.set_vexpand(true);

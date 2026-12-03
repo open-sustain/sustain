@@ -127,6 +127,15 @@ const DUPLICATES_VIEW: &str = "duplicates";
 /// clear of it.
 const STATUS_BAR_INSET: &str = "status-bar-inset";
 
+/// Let `scroller` run under the top bar, which floats over the top of the
+/// content as frosted glass (#416): its scrollbar starts below the bar,
+/// and the view in it starts its content [`TITLEBAR_HEIGHT`] down, so the
+/// first row rests clear of the bar until scrolled under it. The pages
+/// that do not scroll under the bar start below it instead.
+fn scroll_under_top_bar(scroller: &gtk::ScrolledWindow) {
+    scroller.vscrollbar().set_margin_top(TITLEBAR_HEIGHT);
+}
+
 pub(crate) type SharedRuntime = Rc<RefCell<ApplicationRuntime>>;
 /// Applies the view work a batch of committed library changes calls for.
 pub(crate) type LibraryViewUpdateCallback = Rc<dyn Fn(&library_view_update::LibraryViewUpdate)>;

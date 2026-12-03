@@ -17,7 +17,7 @@ use gtk::prelude::*;
 
 use super::{
     ALBUMS_VIEW, CD_IMPORT_VIEW, DEVICES_VIEW, DUPLICATES_VIEW, PLAYLISTS_VIEW, SONGS_VIEW,
-    STATISTICS_VIEW,
+    STATISTICS_VIEW, TITLEBAR_HEIGHT,
 };
 
 #[derive(Clone, Debug)]
@@ -44,15 +44,22 @@ impl ContentStack {
         stack.set_hhomogeneous(false);
         stack.set_vhomogeneous(false);
 
-        for (page, name) in [
-            (songs_view.upcast_ref::<gtk::Widget>(), SONGS_VIEW),
-            (albums_view.upcast_ref(), ALBUMS_VIEW),
-            (duplicates_view.upcast_ref(), DUPLICATES_VIEW),
-            (statistics_view.upcast_ref(), STATISTICS_VIEW),
-            (playlists_view.upcast_ref(), PLAYLISTS_VIEW),
-            (devices_view.upcast_ref(), DEVICES_VIEW),
-            (cd_import_view.upcast_ref(), CD_IMPORT_VIEW),
+        // The top bar floats over the top of the pages. Albums and
+        // Statistics scroll under it (`scroll_under_top_bar`); the others
+        // start below it. A table cannot: its rows never pass under its
+        // column headers, which stay at its top (#416).
+        for (page, name, under_top_bar) in [
+            (songs_view.upcast_ref::<gtk::Widget>(), SONGS_VIEW, false),
+            (albums_view.upcast_ref(), ALBUMS_VIEW, true),
+            (duplicates_view.upcast_ref(), DUPLICATES_VIEW, false),
+            (statistics_view.upcast_ref(), STATISTICS_VIEW, true),
+            (playlists_view.upcast_ref(), PLAYLISTS_VIEW, false),
+            (devices_view.upcast_ref(), DEVICES_VIEW, false),
+            (cd_import_view.upcast_ref(), CD_IMPORT_VIEW, false),
         ] {
+            if !under_top_bar {
+                page.set_margin_top(TITLEBAR_HEIGHT);
+            }
             // Hidden before it is added, so the stack never switches to it
             // on its own.
             page.set_visible(name == SONGS_VIEW);
