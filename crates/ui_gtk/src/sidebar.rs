@@ -1467,6 +1467,7 @@ fn build_row_factory(
 /// position rather than by hiding the sidebar widget.
 pub(crate) fn build_content_area(sidebar: &gtk::Box, main_content: &gtk::Box) -> gtk::Paned {
     let content_area = gtk::Paned::new(gtk::Orientation::Horizontal);
+    content_area.add_css_class("sidebar-split");
     content_area.set_hexpand(true);
     content_area.set_vexpand(true);
     content_area.set_wide_handle(false);

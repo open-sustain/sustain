@@ -445,6 +445,16 @@ scrolledwindow.status-bar-inset > scrollbar.vertical {
     border-right: 1px solid alpha(@theme_fg_color, 0.12);
 }
 
+/* The sidebar's own right border is the line between it and the content:
+   it starts below the frosted top bar, as the sidebar does. The split's
+   separator runs the full height, through the top bar (#416), so it draws
+   nothing and takes no width; the split still grabs a drag a few pixels
+   either side of it. */
+paned.sidebar-split > separator {
+    min-width: 0;
+    background: none;
+}
+
 .albums-view {
     background-color: @theme_bg_color;
 }
