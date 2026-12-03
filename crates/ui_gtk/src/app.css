@@ -348,7 +348,7 @@ button.preferences-tab-button:checked {
    through it blurred (`BackdropBlur`, #316); a faint veil of the window
    background keeps the summary legible over it. */
 .status-bar {
-    min-height: 28px;
+    min-height: 32px;
     background-color: alpha(@theme_bg_color, 0.6);
 }
 
@@ -359,11 +359,11 @@ scrolledwindow.status-bar-inset > listview,
 scrolledwindow.status-bar-inset > gridview,
 scrolledwindow.status-bar-inset > columnview > listview,
 scrolledwindow.status-bar-inset > viewport > * {
-    padding-bottom: 28px;
+    padding-bottom: 32px;
 }
 
 scrolledwindow.status-bar-inset > scrollbar.vertical {
-    margin-bottom: 28px;
+    margin-bottom: 32px;
 }
 
 .topbar-search,
