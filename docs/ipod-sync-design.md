@@ -66,8 +66,8 @@ is HMAC-SHA1, and the dependency tree had no SHA-1. The plan on #391 said "no
 dependencies added"; that was wrong.
 
 `SysInfoExtended` is not parsed. Reading it would need an XML plist parser,
-and the first tester's device has no such file. The model table covers the
-same facts.
+and the first tester's device has no such file. The model table and the USB
+product ids cover the same facts.
 
 ## 4. Device identification
 
@@ -78,7 +78,12 @@ same facts.
   `UsbDrive`.
 - **Everything else is resolved on the sync worker**, from the opened
   `DeviceRoot`, so it describes the very root being written and is current:
-  - The model, from `iPod_Control/Device/SysInfo`.
+  - The model, from `ModelNumStr` in `iPod_Control/Device/SysInfo`. An iPod
+    restored by iTunes leaves that file empty (the first tester's Classic
+    did), so without it the family comes from the USB product id of the
+    root's own device: Apple `05ac` with `1261` (Classic, every revision),
+    `1262` (nano 3G) or `1263` (nano 4G). Older iPods share product ids
+    across families, but their firmware writes `ModelNumStr` itself.
   - The filesystem type and read-only state, from `fstatfs`/`fstatvfs` on the
     root fd. Mount options parsed at discovery could go stale, for example if
     the kernel remounts a damaged FAT volume read-only.
@@ -87,6 +92,10 @@ same facts.
     USB `serial` of the root's own device: from `fstat` `st_dev`, through
     `/sys/dev/block/MAJ:MIN`, up to the nearest USB ancestor. On the
     tester's device the USB serial is the expected source.
+  - Before the first write, a GUID is checked against the small signed
+    catalogue a restore leaves, if there is one. A GUID that did not sign
+    it would sign a library the firmware shows as empty, so the sync is
+    refused.
 - The volume facts are exposed as defaulted `DeviceTransport` methods, so
   engine tests can fake them. `SyncRequest` gains no iPod field.
 
@@ -205,6 +214,8 @@ text in `sync_blocker_text`:
 - `UnsupportedIpod`: the model is unknown or out of scope.
 - `UnidentifiedIpod`: the iPod's serial number, needed to sign its
   library, could not be read.
+- `MismatchedIpodSerial`: the serial number read does not sign the
+  catalogue iTunes left on the iPod.
 - `ForeignIpodLibrary`: the iPod holds a library from iTunes or Finder.
   Restoring it erases it, recordings included, so they should be copied off
   first.

@@ -32,7 +32,7 @@ use sustain_domain::{DeviceRelativePath, SourceFileStat};
 use crate::{
     model::DeviceCapacity,
     source::ensure_source_unchanged,
-    transport::{DeviceTransport, DirectoryWorkBudget, VolumeFacts},
+    transport::{DeviceTransport, DirectoryWorkBudget, UsbDevice, VolumeFacts},
 };
 
 /// The kernel's magic number for HFS+ (`HFSPLUS_SUPER_MAGIC`).
@@ -96,7 +96,7 @@ impl DeviceRoot {
         Ok(VolumeFacts {
             hfs_plus: i128::from(filesystem.f_type) == HFSPLUS_SUPER_MAGIC,
             read_only: mount.f_flag.contains(StatVfsMountFlags::RDONLY),
-            usb_serial: usb_serial(major(device), minor(device)),
+            usb_device: usb_device(major(device), minor(device)),
         })
     }
 
@@ -426,19 +426,27 @@ impl DeviceTransport for DeviceRoot {
     }
 }
 
-/// The serial number of the USB device holding block device
-/// `major:minor`: the `serial` of the nearest USB device (one with an
-/// `idVendor`) above it in sysfs. `None` for a filesystem on no USB device,
-/// or on one sysfs does not describe.
-fn usb_serial(major: u32, minor: u32) -> Option<String> {
+/// The USB device holding block device `major:minor`: the nearest device
+/// with an `idVendor` above it in sysfs. `None` for a filesystem on no USB
+/// device, or on one sysfs does not describe.
+fn usb_device(major: u32, minor: u32) -> Option<UsbDevice> {
     let block = std::fs::canonicalize(format!("/sys/dev/block/{major}:{minor}")).ok()?;
-    block
+    let usb = block
         .ancestors()
         .take_while(|path| path.starts_with("/sys/devices"))
-        .find(|path| path.join("idVendor").is_file())
-        .and_then(|usb| std::fs::read_to_string(usb.join("serial")).ok())
-        .map(|serial| serial.trim().to_owned())
-        .filter(|serial| !serial.is_empty())
+        .find(|path| path.join("idVendor").is_file())?;
+    let attribute = |name: &str| {
+        std::fs::read_to_string(usb.join(name))
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+    };
+    let usb_id = |name: &str| attribute(name).and_then(|id| u16::from_str_radix(&id, 16).ok());
+    Some(UsbDevice {
+        vendor_id: usb_id("idVendor")?,
+        product_id: usb_id("idProduct")?,
+        serial: attribute("serial"),
+    })
 }
 
 fn split_parent(path: &DeviceRelativePath) -> io::Result<(DeviceRelativePath, &str)> {

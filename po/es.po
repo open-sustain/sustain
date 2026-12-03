@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-11-29 15:29+0100\n"
+"POT-Creation-Date: 2026-12-03 09:20+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Spanish\n"
@@ -140,7 +140,7 @@ msgstr "Acerca de"
 msgid "Add Artwork…"
 msgstr "Añadir portada…"
 
-#: crates/ui_gtk/src/smart_playlist_editor.rs:649
+#: crates/ui_gtk/src/smart_playlist_editor.rs:650
 #, rust-format
 msgid "Add rule"
 msgstr "Añadir regla"
@@ -497,7 +497,7 @@ msgstr "Calculando el plan de sincronización del dispositivo…"
 
 #: crates/ui_gtk/src/confirmation.rs:25
 #: crates/ui_gtk/src/duplicate_consolidation.rs:218
-#: crates/ui_gtk/src/smart_playlist_editor.rs:454
+#: crates/ui_gtk/src/smart_playlist_editor.rs:455
 #: crates/ui_gtk/src/status_bar.rs:182 crates/ui_gtk/src/status_bar.rs:186
 #: crates/ui_gtk/src/track_info/multi.rs:73 crates/ui_gtk/src/track_info.rs:142
 #: crates/ui_gtk/src/verified_duplicates.rs:76
@@ -566,7 +566,7 @@ msgid "Choose the CD import format"
 msgstr "Elige el formato de importación de CD"
 
 #: crates/ui_gtk/src/preferences/mod.rs:382
-#: crates/ui_gtk/src/smart_playlist_editor.rs:618
+#: crates/ui_gtk/src/smart_playlist_editor.rs:619
 #, rust-format
 msgid "Close"
 msgstr "Cerrar"
@@ -786,12 +786,12 @@ msgstr "Detalles…"
 msgid "Device"
 msgstr "Dispositivo"
 
-#: crates/app_runtime/src/notifications.rs:1228
+#: crates/app_runtime/src/notifications.rs:1233
 #, rust-format
 msgid "Device already up to date."
 msgstr "El dispositivo ya está actualizado."
 
-#: crates/app_runtime/src/notifications.rs:1225
+#: crates/app_runtime/src/notifications.rs:1230
 #, rust-format
 msgid "Device already up to date; {unplayable}."
 msgstr "El dispositivo ya está actualizado; {unplayable}."
@@ -1420,7 +1420,7 @@ msgstr "El análisis de la biblioteca no está disponible en esta compilación."
 msgid "Licensed under GPL-3.0-or-later"
 msgstr "Publicado bajo la licencia GPL-3.0-or-later"
 
-#: crates/ui_gtk/src/smart_playlist_editor.rs:400
+#: crates/ui_gtk/src/smart_playlist_editor.rs:401
 #, rust-format
 msgid "Limit to"
 msgstr "Limitar a"
@@ -1525,7 +1525,7 @@ msgstr "Vista principal de la biblioteca con el tema oscuro del sistema"
 msgid "Main library view in the system light theme"
 msgstr "Vista principal de la biblioteca con el tema claro del sistema"
 
-#: crates/ui_gtk/src/smart_playlist_editor.rs:363
+#: crates/ui_gtk/src/smart_playlist_editor.rs:364
 #, rust-format
 msgid "Match"
 msgstr "Coincidir con"
@@ -1675,7 +1675,7 @@ msgid "Next, right-click to display the queue"
 msgstr "Siguiente; clic derecho para ver la cola"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:839
-#: crates/ui_gtk/src/smart_playlist_editor.rs:108
+#: crates/ui_gtk/src/smart_playlist_editor.rs:109
 #: crates/ui_gtk/src/track_table/columns.rs:255
 #, rust-format
 msgid "No"
@@ -1795,7 +1795,7 @@ msgid "Number of tracks per release decade, split by genre."
 msgstr "Número de pistas por década de lanzamiento, desglosado por género."
 
 #: crates/ui_gtk/src/import_failures_dialog.rs:76
-#: crates/ui_gtk/src/smart_playlist_editor.rs:455
+#: crates/ui_gtk/src/smart_playlist_editor.rs:456
 #: crates/ui_gtk/src/track_info/multi.rs:74 crates/ui_gtk/src/track_info.rs:143
 #, rust-format
 msgid "OK"
@@ -2229,7 +2229,7 @@ msgstr "Quitar de la lista de reproducción"
 msgid "Remove from queue"
 msgstr "Quitar de la cola"
 
-#: crates/ui_gtk/src/smart_playlist_editor.rs:645
+#: crates/ui_gtk/src/smart_playlist_editor.rs:646
 #, rust-format
 msgid "Remove rule"
 msgstr "Quitar regla"
@@ -2500,7 +2500,7 @@ msgstr "Saltos"
 msgid "Skips"
 msgstr "Saltos"
 
-#: crates/ui_gtk/src/smart_playlist_editor.rs:336
+#: crates/ui_gtk/src/smart_playlist_editor.rs:337
 #, rust-format
 msgid "Smart Playlist"
 msgstr "Lista inteligente"
@@ -2689,12 +2689,12 @@ msgstr "Sincronizar y quitar"
 msgid "Sync anyway"
 msgstr "Sincronizar de todos modos"
 
-#: crates/app_runtime/src/notifications.rs:1253
+#: crates/app_runtime/src/notifications.rs:1258
 #, rust-format
 msgid "Sync complete: {changes}."
 msgstr "Sincronización completada: {changes}."
 
-#: crates/app_runtime/src/notifications.rs:1255
+#: crates/app_runtime/src/notifications.rs:1260
 #, rust-format
 msgid "Sync complete: {changes}; {unplayable}."
 msgstr "Sincronización completada: {changes}; {unplayable}."
@@ -2709,17 +2709,17 @@ msgstr "Sincronizar dispositivo"
 msgid "Sync entire library"
 msgstr "Sincronizar toda la biblioteca"
 
-#: crates/app_runtime/src/notifications.rs:1259
+#: crates/app_runtime/src/notifications.rs:1264
 #, rust-format
 msgid "Sync partial: {changes}."
 msgstr "Sincronización parcial: {changes}."
 
-#: crates/app_runtime/src/notifications.rs:1261
+#: crates/app_runtime/src/notifications.rs:1266
 #, rust-format
 msgid "Sync partial: {changes}; {unplayable}."
 msgstr "Sincronización parcial: {changes}; {unplayable}."
 
-#: crates/app_runtime/src/notifications.rs:1207
+#: crates/app_runtime/src/notifications.rs:1212
 #, rust-format
 msgid "Sync stopped: {changes}."
 msgstr "Sincronización detenida: {changes}."
@@ -3096,6 +3096,14 @@ msgstr ""
 "La carpeta de biblioteca seleccionada no admite los movimientos por enlace "
 "duro que requiere el modo de biblioteca organizada."
 
+#: crates/app_runtime/src/notifications.rs:1189
+#, rust-format
+msgid ""
+"The serial number Sustain read from this iPod does not match the library on "
+"it, so the iPod would show a library Sustain writes as empty. Sustain cannot "
+"sync this iPod yet."
+msgstr "El número de serie que Sustain leyó de este iPod no coincide con su biblioteca, así que el iPod mostraría vacía una biblioteca escrita por Sustain. Sustain aún no puede sincronizar este iPod."
+
 #: crates/app_runtime/src/notifications.rs:1073
 #, rust-format
 msgid "The smart playlist could not be updated."
@@ -3195,7 +3203,7 @@ msgstr ""
 "carpetas PIONEER/rekordbox y PIONEER/Artwork de la unidad para sincronizar. "
 "Los ajustes del reproductor que hay junto a ellas pueden quedarse."
 
-#: crates/app_runtime/src/notifications.rs:1189
+#: crates/app_runtime/src/notifications.rs:1194
 #, rust-format
 msgid ""
 "This iPod holds a library from iTunes or Finder, which syncing would erase. "
@@ -3450,7 +3458,7 @@ msgid "Year added"
 msgstr "Año de adición"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:839
-#: crates/ui_gtk/src/smart_playlist_editor.rs:107
+#: crates/ui_gtk/src/smart_playlist_editor.rs:108
 #: crates/ui_gtk/src/track_table/columns.rs:255
 #, rust-format
 msgid "Yes"
@@ -3572,7 +3580,7 @@ msgid "could not open the device: {error}"
 msgstr "no se pudo abrir el dispositivo: {error}"
 
 #. Translators: follows the day count of "is in the last [7] days".
-#: crates/ui_gtk/src/smart_playlist_editor.rs:155
+#: crates/ui_gtk/src/smart_playlist_editor.rs:156
 #, rust-format
 msgid "days"
 msgstr "días"
@@ -3760,7 +3768,7 @@ msgstr "de"
 msgid "of music"
 msgstr "de música"
 
-#: crates/ui_gtk/src/smart_playlist_editor.rs:378
+#: crates/ui_gtk/src/smart_playlist_editor.rs:379
 #, rust-format
 msgid "of the following rules:"
 msgstr "las siguientes reglas:"
@@ -3783,7 +3791,7 @@ msgctxt "smart playlist limit"
 msgid "random"
 msgstr "aleatoria"
 
-#: crates/ui_gtk/src/smart_playlist_editor.rs:405
+#: crates/ui_gtk/src/smart_playlist_editor.rs:406
 #, rust-format
 msgid "songs, selected by"
 msgstr "pistas, selección:"
@@ -3835,7 +3843,7 @@ msgstr "lista sin título"
 msgid "untitled smart playlist"
 msgstr "lista inteligente sin título"
 
-#: crates/ui_gtk/src/smart_playlist_editor.rs:78
+#: crates/ui_gtk/src/smart_playlist_editor.rs:79
 #, rust-format
 msgid "value"
 msgstr "valor"
@@ -4142,7 +4150,7 @@ msgstr[0] "{count} pista"
 msgstr[1] "{count} pistas"
 
 #: crates/app_runtime/src/notifications.rs:722
-#: crates/app_runtime/src/notifications.rs:1235
+#: crates/app_runtime/src/notifications.rs:1240
 #, rust-format
 msgid "{count} track added"
 msgid_plural "{count} tracks added"
@@ -4163,7 +4171,7 @@ msgid_plural "{count} tracks indexed ({percent}% audio profiled)"
 msgstr[0] "{count} pista indexada ({percent} % con perfil de audio)"
 msgstr[1] "{count} pistas indexadas ({percent} % con perfil de audio)"
 
-#: crates/app_runtime/src/notifications.rs:1215
+#: crates/app_runtime/src/notifications.rs:1220
 #, rust-format
 msgid "{count} track left off: the device cannot play its format"
 msgid_plural "{count} tracks left off: the device cannot play their format"

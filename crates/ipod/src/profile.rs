@@ -4,10 +4,12 @@
 //! Which iPod a device is, and what its firmware needs.
 //!
 //! An iPod names its model in `iPod_Control/Device/SysInfo`
-//! (`ModelNumStr: xB562`). The model number gives the family, and the
-//! family gives what the catalogue must carry. Only the families Sustain
-//! supports are in the table: an iPod shuffle, a nano 5G or later, or a
-//! touch has no entry and is reported as unsupported.
+//! (`ModelNumStr: xB562`); a restored iPod classic or nano 3G/4G leaves
+//! that file empty, and is known by its USB product id instead. Either
+//! gives the family, and the family gives what the catalogue must carry.
+//! Only the families Sustain supports are in the tables: an iPod shuffle, a
+//! nano 5G or later, or a touch has no entry and is reported as
+//! unsupported.
 //!
 //! The model numbers and families are libgpod's (`itdb_device.c`); see
 //! `PROVENANCE.md`.
@@ -35,12 +37,9 @@ pub enum Family {
     Video1,
     /// iPod with video, late 2006 ("5.5th generation").
     Video2,
-    /// iPod classic 80 and 160 GB, 2007.
-    Classic1,
-    /// iPod classic 120 GB, 2008.
-    Classic2,
-    /// iPod classic 160 GB, late 2009.
-    Classic3,
+    /// iPod classic, every revision (2007–2009): one firmware lineage,
+    /// and one USB product id.
+    Classic,
     /// iPod nano with video.
     Nano3,
     Nano4,
@@ -63,12 +62,27 @@ impl Family {
             .map(|&(_, family)| family)
     }
 
+    /// The family of the USB device `vendor_id:product_id`, if Sustain
+    /// supports it and the id names it alone. A restored iPod classic or
+    /// nano 3G/4G leaves its `SysInfo` empty, but Apple gave each of those
+    /// families its own product id. Older iPods share theirs across
+    /// families, and name their model in `SysInfo` instead.
+    pub fn from_usb_product(vendor_id: u16, product_id: u16) -> Option<Self> {
+        if vendor_id != APPLE_USB_VENDOR_ID {
+            return None;
+        }
+        match product_id {
+            0x1261 => Some(Self::Classic),
+            0x1262 => Some(Self::Nano3),
+            0x1263 => Some(Self::Nano4),
+            _ => None,
+        }
+    }
+
     /// What the firmware of this family needs.
     pub const fn profile(self) -> Profile {
         let checksum = match self {
-            Self::Classic1 | Self::Classic2 | Self::Classic3 | Self::Nano3 | Self::Nano4 => {
-                Checksum::Hash58
-            }
+            Self::Classic | Self::Nano3 | Self::Nano4 => Checksum::Hash58,
             Self::First
             | Self::Second
             | Self::Third
@@ -83,25 +97,16 @@ impl Family {
         };
         let plays_video = matches!(
             self,
-            Self::Video1
-                | Self::Video2
-                | Self::Classic1
-                | Self::Classic2
-                | Self::Classic3
-                | Self::Nano3
-                | Self::Nano4
+            Self::Video1 | Self::Video2 | Self::Classic | Self::Nano3 | Self::Nano4
         );
         // Families from the nano 3G on let tracks share one artwork
         // image; older firmwares look a cover up by the track that owns it.
-        let sparse_artwork = matches!(
-            self,
-            Self::Classic1 | Self::Classic2 | Self::Classic3 | Self::Nano3 | Self::Nano4
-        );
+        let sparse_artwork = matches!(self, Self::Classic | Self::Nano3 | Self::Nano4);
         let cover_formats: &'static [CoverFormat] = match self {
             Self::Photo => &PHOTO_COVERS,
             Self::Video1 | Self::Video2 => &VIDEO_COVERS,
             Self::Nano1 | Self::Nano2 => &NANO_COVERS,
-            Self::Classic1 | Self::Classic2 | Self::Classic3 | Self::Nano3 => &CLASSIC_COVERS,
+            Self::Classic | Self::Nano3 => &CLASSIC_COVERS,
             Self::Nano4 => &NANO4_COVERS,
             Self::First | Self::Second | Self::Third | Self::Fourth | Self::Mini1 | Self::Mini2 => {
                 &[]
@@ -261,6 +266,9 @@ impl SysInfo {
     }
 }
 
+/// Apple's USB vendor id.
+const APPLE_USB_VENDOR_ID: u16 = 0x05ac;
+
 /// Model numbers of the supported iPods, from libgpod's table.
 const MODEL_NUMBERS: &[(&str, Family)] = &[
     ("8513", Family::First),
@@ -325,14 +333,14 @@ const MODEL_NUMBERS: &[(&str, Family)] = &[
     ("A725", Family::Nano2),
     ("A726", Family::Nano2),
     ("A497", Family::Nano2),
-    ("B029", Family::Classic1),
-    ("B147", Family::Classic1),
-    ("B145", Family::Classic1),
-    ("B150", Family::Classic1),
-    ("B562", Family::Classic2),
-    ("B565", Family::Classic2),
-    ("C293", Family::Classic3),
-    ("C297", Family::Classic3),
+    ("B029", Family::Classic),
+    ("B147", Family::Classic),
+    ("B145", Family::Classic),
+    ("B150", Family::Classic),
+    ("B562", Family::Classic),
+    ("B565", Family::Classic),
+    ("C293", Family::Classic),
+    ("C297", Family::Classic),
     ("A978", Family::Nano3),
     ("A980", Family::Nano3),
     ("B261", Family::Nano3),
@@ -373,7 +381,7 @@ mod tests {
     #[test]
     fn the_testers_classic_is_a_signed_video_capable_family() {
         let family = Family::from_model_number("xB562").expect("supported");
-        assert_eq!(family, Family::Classic2);
+        assert_eq!(family, Family::Classic);
         let profile = family.profile();
         assert_eq!(profile.checksum, Checksum::Hash58);
         assert!(profile.plays_video);
@@ -381,7 +389,7 @@ mod tests {
 
     #[test]
     fn the_region_letter_is_skipped_and_case_is_ignored() {
-        assert_eq!(Family::from_model_number("Mb562 "), Some(Family::Classic2));
+        assert_eq!(Family::from_model_number("Mb562 "), Some(Family::Classic));
         assert_eq!(Family::from_model_number("PA350"), Some(Family::Nano1));
     }
 
@@ -394,8 +402,38 @@ mod tests {
     }
 
     #[test]
+    fn the_signed_families_are_known_by_their_usb_product_id() {
+        assert_eq!(
+            Family::from_usb_product(0x05ac, 0x1261),
+            Some(Family::Classic)
+        );
+        assert_eq!(
+            Family::from_usb_product(0x05ac, 0x1262),
+            Some(Family::Nano3)
+        );
+        assert_eq!(
+            Family::from_usb_product(0x05ac, 0x1263),
+            Some(Family::Nano4)
+        );
+    }
+
+    #[test]
+    fn other_usb_products_have_no_family() {
+        // A nano 5G, an iPod with video (an id shared by two families), a
+        // shuffle, and the classic's id under another vendor.
+        for (vendor, product) in [
+            (0x05ac, 0x1265),
+            (0x05ac, 0x1209),
+            (0x05ac, 0x1300),
+            (0x1234, 0x1261),
+        ] {
+            assert_eq!(Family::from_usb_product(vendor, product), None);
+        }
+    }
+
+    #[test]
     fn the_classic_shows_covers_in_three_sizes_with_a_padded_smallest() {
-        let profile = Family::Classic2.profile();
+        let profile = Family::Classic.profile();
         let ids: Vec<u32> = profile
             .cover_formats
             .iter()
@@ -433,7 +471,7 @@ mod tests {
             Family::Photo,
             Family::Video1,
             Family::Nano1,
-            Family::Classic1,
+            Family::Classic,
             Family::Nano4,
         ] {
             for format in family.profile().cover_formats {

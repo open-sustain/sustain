@@ -39,6 +39,7 @@ fn device_base(req: &SyncRequest) -> DeviceRelativePath {
 fn writable_ipod(transport: &dyn DeviceTransport, req: &SyncRequest) -> Result<Ipod, SyncError> {
     let ipod = ipod_library::identify(transport)?;
     ipod_library::ensure_library_is_ours(transport, &req.previous_catalogue)?;
+    ipod_library::ensure_key_signs_the_catalogue(transport, &ipod)?;
     Ok(ipod)
 }
 

@@ -6,7 +6,7 @@
 //! publishes.
 
 use super::*;
-use crate::transport::VolumeFacts;
+use crate::transport::{UsbDevice, VolumeFacts};
 
 /// An iPod classic 120 GB, which needs a signed catalogue.
 const CLASSIC_SYSINFO: &str = "ModelNumStr: xB562\nBuildID: 0x00000000\n";
@@ -14,6 +14,10 @@ const CLASSIC_SYSINFO: &str = "ModelNumStr: xB562\nBuildID: 0x00000000\n";
 const VIDEO_SYSINFO: &str = "ModelNumStr: xA002\n";
 /// A classic's USB serial number: its FireWire GUID.
 const CLASSIC_SERIAL: &str = "000A27001A2B3C4D";
+/// The USB product id of every iPod classic.
+const CLASSIC_USB_PRODUCT: u16 = 0x1261;
+/// The USB product id of the iPod nano 5G, which Sustain does not support.
+const NANO5_USB_PRODUCT: u16 = 0x1265;
 
 /// A scratch volume posing as an iPod: `facts` stand for what the
 /// filesystem would report.
@@ -95,7 +99,11 @@ fn ipod(dest: &Path, sysinfo: Option<&str>) -> FakeIpod {
     FakeIpod {
         root: transport(dest),
         facts: VolumeFacts {
-            usb_serial: Some(CLASSIC_SERIAL.to_owned()),
+            usb_device: Some(UsbDevice {
+                vendor_id: 0x05ac,
+                product_id: CLASSIC_USB_PRODUCT,
+                serial: Some(CLASSIC_SERIAL.to_owned()),
+            }),
             ..VolumeFacts::default()
         },
     }
@@ -300,7 +308,8 @@ fn a_read_only_ipod_is_refused_before_anything_is_written() {
 fn an_ipod_of_unknown_model_is_refused_before_anything_is_written() {
     for sysinfo in [None, Some("ModelNumStr: xZ999\n")] {
         let fx = fixture(1);
-        let device = ipod(fx.dest.path(), sysinfo);
+        let mut device = ipod(fx.dest.path(), sysinfo);
+        device.facts.usb_device.as_mut().expect("usb").product_id = NANO5_USB_PRODUCT;
         let req = ipod_request(&fx);
         assert_eq!(blocker(&device, &req), Some(SyncBlocker::UnsupportedIpod));
         let failure = sync_ipod(&device, &req).expect_err("refused");
@@ -309,16 +318,78 @@ fn an_ipod_of_unknown_model_is_refused_before_anything_is_written() {
 }
 
 #[test]
+fn a_restored_classic_with_an_empty_sysinfo_is_known_by_its_usb_product_id() {
+    let fx = fixture(1);
+    let device = ipod(fx.dest.path(), Some(""));
+    let req = ipod_request(&fx);
+    assert_eq!(blocker(&device, &req), None);
+    sync_ipod(&device, &req).expect("sync");
+    let guid = sustain_ipod::FirewireGuid::parse(CLASSIC_SERIAL).expect("valid GUID");
+    assert_eq!(
+        sustain_ipod::hash58::is_signed_by(&itunesdb(fx.dest.path()), guid),
+        Some(true)
+    );
+}
+
+/// Leave on `dest` the empty catalogue a restore leaves, signed for the
+/// device with `serial`.
+fn restored_catalogue(dest: &Path, serial: &str) {
+    let library = sustain_ipod::IpodLibrary {
+        name: "iPod".into(),
+        library_id: 1,
+        master_playlist_id: 2,
+        tracks: Vec::new(),
+        playlists: Vec::new(),
+    };
+    let guid = sustain_ipod::FirewireGuid::parse(serial).expect("valid GUID");
+    let bytes = sustain_ipod::write(
+        &library,
+        sustain_ipod::Family::Classic.profile(),
+        Some(guid),
+    )
+    .expect("write the catalogue");
+    let path = dest.join(sustain_ipod::ITUNESDB_RELATIVE_PATH);
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("create the iTunes folder");
+    std::fs::write(path, bytes).expect("write the catalogue");
+}
+
+#[test]
+fn a_serial_that_did_not_sign_the_restored_catalogue_is_refused() {
+    let fx = fixture(1);
+    restored_catalogue(fx.dest.path(), "000A27001C0FFEE5");
+    let device = ipod(fx.dest.path(), Some(""));
+    let req = ipod_request(&fx);
+    assert_eq!(
+        blocker(&device, &req),
+        Some(SyncBlocker::MismatchedIpodSerial)
+    );
+    let failure = sync_ipod(&device, &req).expect_err("refused");
+    assert_untouched(fx.dest.path(), &failure, SyncBlocker::MismatchedIpodSerial);
+}
+
+#[test]
+fn a_serial_that_signed_the_restored_catalogue_syncs() {
+    let fx = fixture(1);
+    restored_catalogue(fx.dest.path(), CLASSIC_SERIAL);
+    let device = ipod(fx.dest.path(), Some(""));
+    sync_ipod(&device, &ipod_request(&fx)).expect("sync");
+    assert_eq!(
+        sustain_ipod::track_count(&itunesdb(fx.dest.path())),
+        Some(1)
+    );
+}
+
+#[test]
 fn a_classic_without_a_readable_serial_is_refused_and_an_unsigned_model_is_not() {
     let fx = fixture(1);
     let mut device = ipod(fx.dest.path(), Some(CLASSIC_SYSINFO));
-    device.facts.usb_serial = None;
+    device.facts.usb_device = None;
     let failure = sync_ipod(&device, &ipod_request(&fx)).expect_err("refused");
     assert_untouched(fx.dest.path(), &failure, SyncBlocker::UnidentifiedIpod);
 
     let fx = fixture(1);
     let mut device = ipod(fx.dest.path(), Some(VIDEO_SYSINFO));
-    device.facts.usb_serial = None;
+    device.facts.usb_device = None;
     sync_ipod(&device, &ipod_request(&fx)).expect("an unsigned catalogue needs no serial");
 }
 
@@ -327,7 +398,7 @@ fn the_serial_in_sysinfo_signs_when_the_usb_serial_is_unreadable() {
     let fx = fixture(1);
     let sysinfo = format!("{CLASSIC_SYSINFO}FirewireGuid: 0x{CLASSIC_SERIAL}\n");
     let mut device = ipod(fx.dest.path(), Some(&sysinfo));
-    device.facts.usb_serial = None;
+    device.facts.usb_device = None;
     sync_ipod(&device, &ipod_request(&fx)).expect("sync");
 }
 
@@ -509,7 +580,7 @@ fn the_plan_counts_the_space_covers_need_beyond_those_on_the_ipod() {
         .iter()
         .map(|track| track.source.stat.size_bytes)
         .sum();
-    let per_cover = sustain_ipod::Family::Classic2.profile().bytes_per_cover();
+    let per_cover = sustain_ipod::Family::Classic.profile().bytes_per_cover();
     // The fixture's two tracks are on two albums.
     assert_eq!(
         plan(&device, &req).expect("plan").bytes_to_copy,

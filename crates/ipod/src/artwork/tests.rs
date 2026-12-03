@@ -20,7 +20,7 @@ fn jpeg(width: u32, height: u32, rgb: [u8; 3]) -> Vec<u8> {
 }
 
 fn classic() -> Profile {
-    Family::Classic2.profile()
+    Family::Classic.profile()
 }
 
 fn covers() -> CoverSet {

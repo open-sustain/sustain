@@ -42,7 +42,9 @@ pub use model::{
     SyncRequest, SyncStage, SyncTrackFailure, calendar_date,
 };
 pub use source::{ensure_source_unchanged, resolve_source_fingerprint, source_file_stat};
-pub use transport::{DeviceTarget, DeviceTransport, DirectoryWorkBudget, MtpTarget, VolumeFacts};
+pub use transport::{
+    DeviceTarget, DeviceTransport, DirectoryWorkBudget, MtpTarget, UsbDevice, VolumeFacts,
+};
 
 #[cfg(test)]
 mod tests {

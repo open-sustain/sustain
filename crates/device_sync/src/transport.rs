@@ -64,8 +64,17 @@ pub struct VolumeFacts {
     pub hfs_plus: bool,
     /// The filesystem is mounted read-only.
     pub read_only: bool,
-    /// The serial number of the USB device that holds the filesystem.
-    pub usb_serial: Option<String>,
+    /// The USB device that holds the filesystem.
+    pub usb_device: Option<UsbDevice>,
+}
+
+/// A USB device, as sysfs describes it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UsbDevice {
+    pub vendor_id: u16,
+    pub product_id: u16,
+    /// `None` when the device reports no serial number.
+    pub serial: Option<String>,
 }
 
 /// Root-relative storage operations the sync engine needs from a device.

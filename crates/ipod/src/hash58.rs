@@ -171,6 +171,25 @@ pub fn sign(database: &mut [u8], guid: FirewireGuid) -> Result<(), SignError> {
     Ok(())
 }
 
+/// Whether `database`, a catalogue found on a device, carries the hash58
+/// signature of the device with `guid`; `None` when it is not a database
+/// signed with hash58, so there is nothing to compare.
+///
+/// The catalogue iTunes leaves on a restored iPod is signed with the
+/// device's own GUID, so a GUID read some other way can be checked against
+/// it before Sustain signs a catalogue the firmware would show as empty.
+pub fn is_signed_by(database: &[u8], guid: FirewireGuid) -> Option<bool> {
+    if database.len() < SIGNATURE.end
+        || !database.starts_with(b"mhbd")
+        || database[HASHING_SCHEME] != SCHEME_HASH58.to_le_bytes()
+    {
+        return None;
+    }
+    let mut resigned = database.to_vec();
+    sign_written(&mut resigned, guid);
+    Some(resigned[SIGNATURE] == database[SIGNATURE])
+}
+
 /// Sign a database whose `mhbd` header is known to be complete — one the
 /// writer just produced.
 pub(crate) fn sign_written(database: &mut [u8], guid: FirewireGuid) {
@@ -195,7 +214,10 @@ pub(crate) fn sign_written(database: &mut [u8], guid: FirewireGuid) {
 
 #[cfg(test)]
 mod tests {
-    use super::{FORWARD_SBOX, FirewireGuid, INVERSE_SBOX, SIGNATURE, SignError, sign};
+    use super::{
+        FORWARD_SBOX, FirewireGuid, HASHING_SCHEME, INVERSE_SBOX, SIGNATURE, SignError,
+        is_signed_by, sign,
+    };
 
     /// An empty catalogue libgpod 0.8.3 (Debian `libgpod4t64` 0.8.3-24)
     /// wrote and signed for a synthetic Classic 120 GB. See `PROVENANCE.md`.
@@ -246,6 +268,24 @@ mod tests {
             database[..SIGNATURE.start],
             LIBGPOD_EMPTY_CLASSIC[..SIGNATURE.start]
         );
+    }
+
+    #[test]
+    fn a_signature_is_checked_against_a_guid() {
+        let right = FirewireGuid::parse(LIBGPOD_GUID).expect("valid GUID");
+        let wrong = FirewireGuid::parse("000A27001C0FFEE6").expect("valid GUID");
+        assert_eq!(is_signed_by(LIBGPOD_EMPTY_CLASSIC, right), Some(true));
+        assert_eq!(is_signed_by(LIBGPOD_EMPTY_CLASSIC, wrong), Some(false));
+    }
+
+    #[test]
+    fn an_unsigned_database_or_other_bytes_cannot_be_checked() {
+        let guid = FirewireGuid::parse(LIBGPOD_GUID).expect("valid GUID");
+        let mut unsigned = LIBGPOD_EMPTY_CLASSIC.to_vec();
+        unsigned[HASHING_SCHEME].fill(0);
+        assert_eq!(is_signed_by(&unsigned, guid), None);
+        assert_eq!(is_signed_by(&[0u8; 0x6b], guid), None);
+        assert_eq!(is_signed_by(b"not a database", guid), None);
     }
 
     #[test]

@@ -69,11 +69,13 @@ pub(crate) fn identify(transport: &dyn DeviceTransport) -> Result<Ipod, SyncErro
     if volume.read_only {
         return Err(SyncError::Blocked(SyncBlocker::ReadOnlyDevice));
     }
+    let usb = volume.usb_device.as_ref();
     let sysinfo = read_sysinfo(transport)?;
     let profile = sysinfo
         .model_number
         .as_deref()
         .and_then(Family::from_model_number)
+        .or_else(|| usb.and_then(|usb| Family::from_usb_product(usb.vendor_id, usb.product_id)))
         .ok_or(SyncError::Blocked(SyncBlocker::UnsupportedIpod))?
         .profile();
     let guid = match profile.checksum {
@@ -81,11 +83,43 @@ pub(crate) fn identify(transport: &dyn DeviceTransport) -> Result<Ipod, SyncErro
         Checksum::Hash58 => Some(
             sysinfo
                 .firewire_guid
-                .or_else(|| volume.usb_serial.as_deref().and_then(guid_of_serial))
+                .or_else(|| {
+                    usb.and_then(|usb| usb.serial.as_deref())
+                        .and_then(guid_of_serial)
+                })
                 .ok_or(SyncError::Blocked(SyncBlocker::UnidentifiedIpod))?,
         ),
     };
     Ok(Ipod { profile, guid })
+}
+
+/// Fails with [`SyncBlocker::MismatchedIpodSerial`] when `ipod` signs its
+/// catalogue and holds a small signed one — the one iTunes leaves on a
+/// restored iPod — that the key Sustain read did not sign: a catalogue
+/// Sustain signed with that key would show as empty. Run once
+/// [`ensure_library_is_ours`] passed, so a library to restore is reported
+/// as that first. A large catalogue is Sustain's own by then, signed with
+/// the same key, and is left unread.
+pub(crate) fn ensure_key_signs_the_catalogue(
+    transport: &dyn DeviceTransport,
+    ipod: &Ipod,
+) -> Result<(), SyncError> {
+    let Some(guid) = ipod.guid else {
+        return Ok(());
+    };
+    let path = itunesdb_path();
+    let io_error = |error| SyncError::io(path.as_str(), error);
+    let Some(len) = transport.regular_file_len(&path).map_err(io_error)? else {
+        return Ok(());
+    };
+    if len > EMPTY_CATALOGUE_LIMIT {
+        return Ok(());
+    }
+    let bytes = transport.read_file(&path, len).map_err(io_error)?;
+    match sustain_ipod::hash58::is_signed_by(&bytes, guid) {
+        Some(false) => Err(SyncError::Blocked(SyncBlocker::MismatchedIpodSerial)),
+        Some(true) | None => Ok(()),
+    }
 }
 
 /// What the iPod's `SysInfo` says; nothing, when it has none.

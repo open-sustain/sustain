@@ -76,7 +76,7 @@ fn unsigned() -> Profile {
 }
 
 fn signed() -> Profile {
-    Family::Classic2.profile()
+    Family::Classic.profile()
 }
 
 fn guid() -> FirewireGuid {

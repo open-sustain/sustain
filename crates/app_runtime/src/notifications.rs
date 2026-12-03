@@ -1185,6 +1185,11 @@ pub fn sync_blocker_text(blocker: sustain_device_sync::SyncBlocker) -> String {
             "Sustain could not read this iPod's serial number, which it needs to sign the \
              iPod's library. Unplug the iPod, plug it back in, and try again.",
         ),
+        sustain_device_sync::SyncBlocker::MismatchedIpodSerial => gettext(
+            "The serial number Sustain read from this iPod does not match the library on it, \
+             so the iPod would show a library Sustain writes as empty. Sustain cannot sync \
+             this iPod yet.",
+        ),
         sustain_device_sync::SyncBlocker::ForeignIpodLibrary => gettext(
             "This iPod holds a library from iTunes or Finder, which syncing would erase. To \
              sync it with Sustain, restore it with iTunes first. Restoring erases everything \

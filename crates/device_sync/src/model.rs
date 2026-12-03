@@ -410,6 +410,9 @@ pub enum SyncBlocker {
     /// The iPod's library must be signed with its serial number, and the
     /// serial number could not be read.
     UnidentifiedIpod,
+    /// The serial number read from the iPod does not sign the library
+    /// iTunes left on it, so a library signed with it would show as empty.
+    MismatchedIpodSerial,
     /// The iPod holds a library Sustain did not write — iTunes' or
     /// Finder's. Writing Sustain's would orphan its music; the user must
     /// restore the iPod first, after copying off anything to keep.
@@ -435,6 +438,10 @@ impl std::fmt::Display for SyncBlocker {
             Self::UnidentifiedIpod => write!(
                 f,
                 "the iPod's serial number, needed to sign its library, could not be read"
+            ),
+            Self::MismatchedIpodSerial => write!(
+                f,
+                "the iPod's serial number does not match the signature of its library"
             ),
             Self::ForeignIpodLibrary => write!(
                 f,
