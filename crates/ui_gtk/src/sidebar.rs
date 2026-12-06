@@ -20,7 +20,7 @@ use super::{
     SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, SharedRuntime,
     leading_icon::LeadingIcon, sidebar_context::SidebarContextMenu,
 };
-use crate::STATUS_BAR_INSET;
+use crate::{STATUS_BAR_INSET, list_playback::ListPlayer};
 
 mod drag_drop;
 mod model;
@@ -113,6 +113,9 @@ type AnalysisRunCallbackHolder = Rc<RefCell<Option<SidebarAnalysisRunCallback>>>
 type OnlineRunCallbackHolder = Rc<RefCell<Option<SidebarOnlineRunCallback>>>;
 type AnalysisEnabledQueryHolder = Rc<RefCell<Option<SidebarAnalysisEnabledQuery>>>;
 type OnlineBusyQueryHolder = Rc<RefCell<Option<SidebarOnlineBusyQuery>>>;
+type ListPlayerHolder = Rc<RefCell<Option<ListPlayer>>>;
+/// Plays the list the view just opened shows, from its start.
+type OpenAndPlayHolder = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 
 /// Which row under the Library section is currently active. Mutually
 /// exclusive with a playlist selection in the list view.
@@ -149,6 +152,8 @@ pub(crate) struct PlaylistSidebar {
     on_online_run: OnlineRunCallbackHolder,
     analysis_enabled_query: AnalysisEnabledQueryHolder,
     online_busy_query: OnlineBusyQueryHolder,
+    list_player: ListPlayerHolder,
+    open_and_play: OpenAndPlayHolder,
     pending_rename: Rc<RefCell<Option<PlaylistItem>>>,
     /// Fold state of the Playlists disclosure section.
     playlists_section_collapsed: Rc<Cell<bool>>,
@@ -251,6 +256,8 @@ impl PlaylistSidebar {
         let on_online_run: OnlineRunCallbackHolder = Rc::new(RefCell::new(None));
         let analysis_enabled_query: AnalysisEnabledQueryHolder = Rc::new(RefCell::new(None));
         let online_busy_query: OnlineBusyQueryHolder = Rc::new(RefCell::new(None));
+        let list_player: ListPlayerHolder = Rc::new(RefCell::new(None));
+        let open_and_play: OpenAndPlayHolder = Rc::new(RefCell::new(None));
         let pending_rename: Rc<RefCell<Option<PlaylistItem>>> = Rc::new(RefCell::new(None));
         let list_view = gtk::ListView::new(
             Some(selection.clone()),
@@ -264,12 +271,23 @@ impl PlaylistSidebar {
                 on_online_run.clone(),
                 analysis_enabled_query.clone(),
                 online_busy_query.clone(),
+                list_player.clone(),
                 pending_rename.clone(),
             )),
         );
         list_view.add_css_class("playlist-sidebar-list");
         list_view.set_vexpand(true);
         list_view.set_single_click_activate(false);
+        // A double-click or Enter on a playlist row opens it and plays it.
+        let selection_for_activate = selection.clone();
+        let open_and_play_for_activate = open_and_play.clone();
+        list_view.connect_activate(move |_, position| {
+            selection_for_activate.set_selected(position);
+            let open_and_play = open_and_play_for_activate.borrow().clone();
+            if let Some(open_and_play) = open_and_play {
+                open_and_play();
+            }
+        });
 
         let scroller = gtk::ScrolledWindow::new();
         scroller.add_css_class(STATUS_BAR_INSET);
@@ -298,6 +316,7 @@ impl PlaylistSidebar {
         connect_library_row(
             &music_row,
             LibraryRowState::Music,
+            Some(open_and_play.clone()),
             &music_row,
             &albums_row,
             &statistics_row,
@@ -309,6 +328,7 @@ impl PlaylistSidebar {
         connect_library_row(
             &albums_row,
             LibraryRowState::Albums,
+            Some(open_and_play.clone()),
             &music_row,
             &albums_row,
             &statistics_row,
@@ -320,6 +340,7 @@ impl PlaylistSidebar {
         connect_library_row(
             &statistics_row,
             LibraryRowState::Statistics,
+            None,
             &music_row,
             &albums_row,
             &statistics_row,
@@ -359,7 +380,7 @@ impl PlaylistSidebar {
         let statistics_row_for_duplicates = statistics_row.clone();
         let on_selection_changed_for_duplicates = on_selection_changed.clone();
         let on_duplicates_selected_for_gesture = on_duplicates_selected.clone();
-        connect_row_activation(&duplicates_row, move |_| {
+        connect_row_activation(&duplicates_row, move |_, _| {
             activate_transient_view_state(
                 TransientSubject::Duplicates,
                 &duplicates_sidebar_row,
@@ -399,6 +420,8 @@ impl PlaylistSidebar {
             on_online_run,
             analysis_enabled_query,
             online_busy_query,
+            list_player,
+            open_and_play,
             pending_rename,
             playlists_section_collapsed,
             devices_header,
@@ -454,6 +477,18 @@ impl PlaylistSidebar {
 
     pub(crate) fn set_delete_callback(&self, callback: SidebarDeleteCallback) {
         self.on_delete.replace(Some(callback));
+    }
+
+    /// Gives playlist rows their Play, Shuffle, Play Next and Add to Queue
+    /// menu items.
+    pub(crate) fn set_list_player(&self, list_player: ListPlayer) {
+        self.list_player.replace(Some(list_player));
+    }
+
+    /// What a double-click or Enter on Music, Albums or a playlist row does
+    /// once the row's view is open: play the list it shows.
+    pub(crate) fn set_open_and_play_callback(&self, callback: Rc<dyn Fn()>) {
+        self.open_and_play.replace(Some(callback));
     }
 
     pub(crate) fn set_tracks_drop_callback(&self, callback: SidebarTracksDropCallback) {
@@ -593,7 +628,7 @@ impl PlaylistSidebar {
                     self.rebind_active_device_row(&subject, &row);
                     let sidebar = self.clone();
                     let device = device.clone();
-                    connect_row_activation(&row, move |sidebar_row| {
+                    connect_row_activation(&row, move |sidebar_row, _| {
                         sidebar.activate_transient_view(
                             TransientSubject::Device(subject.clone()),
                             sidebar_row,
@@ -629,7 +664,7 @@ impl PlaylistSidebar {
                     self.rebind_active_device_row(&subject, &row);
                     let sidebar = self.clone();
                     let snapshot = snapshot.clone();
-                    connect_row_activation(&row, move |sidebar_row| {
+                    connect_row_activation(&row, move |sidebar_row, _| {
                         sidebar.activate_transient_view(
                             TransientSubject::Device(subject.clone()),
                             sidebar_row,
@@ -886,24 +921,42 @@ impl PlaylistSidebar {
     }
 }
 
+/// How a standalone sidebar row was activated.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum RowActivation {
+    /// A click: open the row.
+    Open,
+    /// A double-click or Enter: open the row and play what it lists.
+    OpenAndPlay,
+}
+
 /// Make a standalone sidebar row (a Library destination, a Devices row)
 /// activate on a primary click, and on Enter once focused, both through
-/// `on_activate`. Not Space: that is play/pause everywhere.
+/// `on_activate`, which learns whether the user also asked to play. Not
+/// Space: that is play/pause everywhere.
 ///
 /// The handler reaches its row through the controller rather than a
 /// captured clone: the row owns its controllers, so a clone would keep
 /// every row a device refresh removes alive.
-fn connect_row_activation(row: &gtk::Box, on_activate: impl Fn(&gtk::Widget) + 'static) {
+fn connect_row_activation(
+    row: &gtk::Box,
+    on_activate: impl Fn(&gtk::Widget, RowActivation) + 'static,
+) {
     let on_activate = Rc::new(on_activate);
     row.set_focusable(true);
 
     let gesture = gtk::GestureClick::new();
     gesture.set_button(gdk::BUTTON_PRIMARY);
     let on_click = on_activate.clone();
-    gesture.connect_pressed(move |gesture, _n_press, _x, _y| {
+    gesture.connect_pressed(move |gesture, n_press, _x, _y| {
         gesture.set_state(gtk::EventSequenceState::Claimed);
+        let activation = if n_press == 2 {
+            RowActivation::OpenAndPlay
+        } else {
+            RowActivation::Open
+        };
         if let Some(row) = gesture.widget() {
-            on_click(&row);
+            on_click(&row, activation);
         }
     });
     row.add_controller(gesture);
@@ -912,7 +965,7 @@ fn connect_row_activation(row: &gtk::Box, on_activate: impl Fn(&gtk::Widget) + '
     keys.add_shortcut(gtk::Shortcut::new(
         gtk::ShortcutTrigger::parse_string("Return|KP_Enter"),
         Some(gtk::CallbackAction::new(move |row, _| {
-            on_activate(row);
+            on_activate(row, RowActivation::OpenAndPlay);
             glib::Propagation::Stop
         })),
     ));
@@ -1229,10 +1282,13 @@ fn activate_transient_view_state(
     }));
 }
 
+/// Wire a Library row. `open_and_play` is `Some` for a row whose view
+/// lists tracks to play.
 #[allow(clippy::too_many_arguments)]
 fn connect_library_row(
     target_row: &gtk::Box,
     target_state: LibraryRowState,
+    open_and_play: Option<OpenAndPlayHolder>,
     music_row: &gtk::Box,
     albums_row: &gtk::Box,
     statistics_row: &gtk::Box,
@@ -1247,7 +1303,7 @@ fn connect_library_row(
     let library_state = library_state.clone();
     let selection = selection.clone();
     let launch_selection = launch_selection.clone();
-    connect_row_activation(target_row, move |_| {
+    connect_row_activation(target_row, move |_, activation| {
         launch_selection.set(None);
         let already_active = library_state.get() == target_state;
         if !already_active {
@@ -1259,6 +1315,14 @@ fn connect_library_row(
             && let Some(selection) = library_row_selection(target_state)
         {
             callback(Some(selection));
+        }
+        if activation == RowActivation::OpenAndPlay {
+            let play = open_and_play
+                .as_ref()
+                .and_then(|holder| holder.borrow().clone());
+            if let Some(play) = play {
+                play();
+            }
         }
     });
 }
@@ -1314,6 +1378,7 @@ fn build_row_factory(
     on_online_run: OnlineRunCallbackHolder,
     analysis_enabled_query: AnalysisEnabledQueryHolder,
     online_busy_query: OnlineBusyQueryHolder,
+    list_player: ListPlayerHolder,
     pending_rename: Rc<RefCell<Option<PlaylistItem>>>,
 ) -> gtk::SignalListItemFactory {
     let current_indicator: SharedDropIndicator = Rc::new(RefCell::new(None));
@@ -1377,6 +1442,7 @@ fn build_row_factory(
                 on_online_run: on_online_run.clone(),
                 analysis_enabled_query: analysis_enabled_query.clone(),
                 online_busy_query: online_busy_query.clone(),
+                list_player: list_player.clone(),
             },
         );
     });
@@ -1508,7 +1574,7 @@ mod tests {
     use sustain_app_runtime::{ApplicationRuntime, PlaylistId, PlaylistItem};
 
     use super::{
-        PlaylistSidebar, SidebarDeviceEntry, SidebarSelection, build_row_factory,
+        PlaylistSidebar, RowActivation, SidebarDeviceEntry, SidebarSelection, build_row_factory,
         build_standalone_sidebar_row, connect_row_activation, sidebar_eject_button,
     };
     use sustain_app_runtime::{
@@ -1520,9 +1586,11 @@ mod tests {
     fn a_standalone_row_activates_on_enter_once_focused() {
         crate::test_support::with_gtk(|| {
             let row = build_standalone_sidebar_row("Statistics", "sustain-statistics-symbolic");
-            let activated = Rc::new(std::cell::Cell::new(0));
-            let counter = activated.clone();
-            connect_row_activation(&row, move |_| counter.set(counter.get() + 1));
+            let activated = Rc::new(RefCell::new(Vec::new()));
+            let activations = activated.clone();
+            connect_row_activation(&row, move |_, activation| {
+                activations.borrow_mut().push(activation);
+            });
             assert!(row.is_focusable(), "a keyboard user can reach it");
 
             let controllers = row.observe_controllers();
@@ -1550,7 +1618,52 @@ mod tests {
             );
 
             assert!(activated_by_key);
-            assert_eq!(activated.get(), 1, "as a click does");
+            assert_eq!(
+                *activated.borrow(),
+                [RowActivation::OpenAndPlay],
+                "as a double-click does"
+            );
+        });
+    }
+
+    #[test]
+    fn activating_a_playlist_row_opens_it_then_plays_it() {
+        crate::test_support::with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(Vec::new());
+            runtime
+                .borrow_mut()
+                .handle_command(sustain_app_runtime::ApplicationCommand::CreatePlaylist {
+                    name: "Mix".to_owned(),
+                    parent_folder_id: None,
+                })
+                .expect("create the playlist");
+            let sidebar = PlaylistSidebar::new(runtime, false);
+            let events = Rc::new(RefCell::new(Vec::new()));
+            sidebar.set_selection_changed(Rc::new({
+                let events = events.clone();
+                move |selection| events.borrow_mut().push(format!("open {selection:?}"))
+            }));
+            sidebar.set_open_and_play_callback(Rc::new({
+                let events = events.clone();
+                move || events.borrow_mut().push("play".to_owned())
+            }));
+            // Installing the callback reports the current selection.
+            events.borrow_mut().clear();
+            let playlist = PlaylistItem::Playlist(PlaylistId::new(1).expect("positive id"));
+            let position =
+                super::model::row_position(&sidebar.selection, playlist).expect("a row shows it");
+
+            sidebar
+                .list_view
+                .emit_by_name::<()>("activate", &[&position]);
+
+            assert_eq!(
+                *events.borrow(),
+                [
+                    format!("open {:?}", Some(SidebarSelection::Item(playlist))),
+                    "play".to_owned()
+                ]
+            );
         });
     }
 
@@ -1588,6 +1701,7 @@ mod tests {
     fn widgets_of_rows_that_leave_the_sidebar_are_released() {
         crate::test_support::with_gtk(|| {
             let factory = build_row_factory(
+                Default::default(),
                 Default::default(),
                 Default::default(),
                 Default::default(),

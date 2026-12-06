@@ -93,15 +93,7 @@ pub(super) fn playlists_queue_source(
     search_text: &str,
 ) -> Option<PlaybackQueueSource> {
     let listed = match selection? {
-        SidebarSelection::Item(PlaylistItem::Playlist(playlist_id)) => {
-            PlaybackQueueSource::Playlist(playlist_id)
-        }
-        SidebarSelection::Item(PlaylistItem::SmartPlaylist(smart_playlist_id)) => {
-            PlaybackQueueSource::SmartPlaylist(smart_playlist_id)
-        }
-        SidebarSelection::Item(PlaylistItem::Folder(folder_id)) => {
-            PlaybackQueueSource::PlaylistFolder(folder_id)
-        }
+        SidebarSelection::Item(item) => PlaybackQueueSource::of_playlist_item(item),
         // The table mirrors the Songs rows for the Music entry.
         SidebarSelection::Music => PlaybackQueueSource::Library,
         SidebarSelection::Albums | SidebarSelection::Statistics => return None,
@@ -235,14 +227,20 @@ impl VisibleViewQueues {
     /// visible list, or of the first album. `None` when that view has no
     /// playable track to anchor on. See issue #60.
     fn play_request(&self, runtime: &SharedRuntime) -> Option<(TrackId, PlaybackQueueRequest)> {
-        if self.visible_view().as_deref() == Some(ALBUMS_VIEW) {
-            return self.albums_view.first_album_play_request();
-        }
         // Resolved before the runtime is borrowed: bringing a stale Songs
         // list up to date rebuilds its rows.
-        let queue = self.listed_queue_request()?;
+        let queue = self.list_request()?;
         let track_id = first_playable_track(&runtime.borrow(), &queue)?;
         Some((track_id, queue))
+    }
+
+    /// The list the visible view plays from its start: the visible track
+    /// list, or on Albums the first album.
+    fn list_request(&self) -> Option<PlaybackQueueRequest> {
+        if self.visible_view().as_deref() == Some(ALBUMS_VIEW) {
+            return self.albums_view.first_album_queue_request();
+        }
+        self.listed_queue_request()
     }
 
     /// The queue a cleared search widens to: the visible list, now
@@ -289,6 +287,23 @@ impl VisibleViewQueues {
     fn visible_view(&self) -> Option<glib::GString> {
         self.content_stack.visible_child_name()
     }
+}
+
+/// What a double-click or Enter on a sidebar row does once its view is
+/// open: play the list the view shows, from its start and in order.
+pub(super) fn make_open_and_play(
+    command_controller: &SharedCommandController,
+    view_queues: &VisibleViewQueues,
+    playback_changed: &PlaybackChangedCallback,
+) -> Rc<dyn Fn()> {
+    let command_controller = command_controller.clone();
+    let view_queues = view_queues.clone();
+    let playback_changed = playback_changed.clone();
+    Rc::new(move || {
+        if let Some(queue) = view_queues.list_request() {
+            crate::list_playback::play_list(&command_controller, queue, false, &playback_changed);
+        }
+    })
 }
 
 /// Build the closure that backs both the top-bar Play button and the

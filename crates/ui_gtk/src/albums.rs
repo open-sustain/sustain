@@ -23,7 +23,11 @@ use super::{
     missing_track::LocateMissingTrackCallback,
     track_context::TrackRowContextMenu,
 };
-use crate::{STATUS_BAR_INSET, TITLEBAR_HEIGHT, scroll_under_top_bar};
+use crate::{
+    STATUS_BAR_INSET, TITLEBAR_HEIGHT,
+    list_playback::{ListPlaybackAction, ListPlayer},
+    scroll_under_top_bar,
+};
 use model::{
     AlbumKey, AlbumViewModel, album_subtitle, album_track, group_albums, replace_tracks_in_albums,
 };
@@ -48,6 +52,7 @@ pub(crate) struct AlbumsView {
     runtime: SharedRuntime,
     command_controller: SharedCommandController,
     playback_changed: PlaybackChangedCallback,
+    list_player: ListPlayer,
     context_menu: TrackRowContextMenu,
     locate_missing_track: LocateMissingTrackCallback,
     /// All grouped albums from the most recent group pass, unfiltered.
@@ -253,6 +258,7 @@ impl AlbumsView {
             content,
             row_store,
             runtime,
+            list_player: ListPlayer::new(&command_controller, &playback_changed),
             command_controller,
             playback_changed,
             context_menu,
@@ -544,31 +550,22 @@ impl AlbumsView {
         self.rebuild_rows();
     }
 
-    /// Resolve the cold-start play request for the Albums view: the
-    /// first playable track of the first album in the current
-    /// (search-filtered) ordering, with the rest of that album pinned
-    /// behind it as the queue. Mirrors [`play_album`] but targets
-    /// whichever album currently leads the grid. Returns `None` when no
-    /// album is visible or the leading album has no playable track —
-    /// used by the top-bar Play button when nothing is loaded yet
-    /// (issue #60).
-    pub(crate) fn first_album_play_request(&self) -> Option<(TrackId, PlaybackQueueRequest)> {
+    /// The queue playing the shown album `album_key` names, if any.
+    fn album_queue(&self, album_key: Option<&AlbumKey>) -> Option<PlaybackQueueRequest> {
+        let album_key = album_key?;
         let albums = self.albums.borrow();
-        let first = albums.first()?;
-        let ordered_track_ids: Vec<TrackId> = first
-            .tracks
-            .iter()
-            .filter(|track| !track.is_missing)
-            .map(|track| track.id)
-            .collect();
-        let track_id = *ordered_track_ids.first()?;
-        Some((
-            track_id,
-            PlaybackQueueRequest {
-                source: PlaybackQueueSource::Album,
-                ordered_track_ids,
-            },
-        ))
+        let album = albums.iter().find(|album| &album.key == album_key)?;
+        Some(album_queue_request(album))
+    }
+
+    /// The queue of the album leading the grid in its current
+    /// (search-filtered) ordering, as its Play button would play it: what
+    /// the Albums view plays from its start, from the top-bar Play button
+    /// when nothing is loaded yet (issue #60) or from the sidebar. `None`
+    /// when no album is visible.
+    pub(crate) fn first_album_queue_request(&self) -> Option<PlaybackQueueRequest> {
+        let albums = self.albums.borrow();
+        Some(album_queue_request(albums.first()?))
     }
 
     pub(crate) fn set_playing_track_id(&self, playing_track_id: Option<TrackId>) {
@@ -1578,6 +1575,47 @@ impl AlbumTileSlot {
             };
             view_for_click.select_album(album_key);
         });
+        // A double-click plays the album: the first click has opened it.
+        // Watched before the button handles the press, which it claims.
+        let double_click = gtk::GestureClick::new();
+        double_click.set_button(gtk::gdk::BUTTON_PRIMARY);
+        double_click.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let bound_album_key_for_play = bound_album_key.clone();
+        let view_for_play = view.clone();
+        double_click.connect_pressed(move |_, n_press, _, _| {
+            if n_press != 2 {
+                return;
+            }
+            if let Some(queue) =
+                view_for_play.album_queue(bound_album_key_for_play.borrow().as_ref())
+            {
+                view_for_play
+                    .list_player
+                    .perform(queue, ListPlaybackAction::Play);
+            }
+        });
+        button.add_controller(double_click);
+        let context_click = gtk::GestureClick::new();
+        context_click.set_button(gtk::gdk::BUTTON_SECONDARY);
+        let bound_album_key_for_menu = bound_album_key.clone();
+        let view_for_menu = view.clone();
+        context_click.connect_pressed(move |gesture, _, x, y| {
+            let Some(anchor) = gesture.widget() else {
+                return;
+            };
+            gesture.set_state(gtk::EventSequenceState::Claimed);
+            // The album the tile shows now: the tile is reused as the grid
+            // scrolls.
+            let album_key = bound_album_key_for_menu.borrow().clone();
+            let view = view_for_menu.clone();
+            view_for_menu.list_player.popup_menu(
+                &anchor,
+                x,
+                y,
+                Rc::new(move || view.album_queue(album_key.as_ref())),
+            );
+        });
+        button.add_controller(context_click);
 
         Self {
             container,
@@ -2021,13 +2059,18 @@ fn play_album(
 ) {
     crate::list_playback::play_list(
         command_controller,
-        PlaybackQueueRequest {
-            source: PlaybackQueueSource::Album,
-            ordered_track_ids: album.tracks.iter().map(|track| track.id).collect(),
-        },
+        album_queue_request(album),
         shuffle,
         playback_changed,
     );
+}
+
+/// The queue playing `album` alone.
+fn album_queue_request(album: &AlbumViewModel) -> PlaybackQueueRequest {
+    PlaybackQueueRequest {
+        source: PlaybackQueueSource::Album,
+        ordered_track_ids: album.tracks.iter().map(|track| track.id).collect(),
+    }
 }
 
 pub(crate) fn ensure_shuffle_disabled(command_controller: &SharedCommandController) {

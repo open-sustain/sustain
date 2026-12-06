@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::{PlaylistFolderId, PlaylistId, SmartPlaylistId, TrackId};
+use crate::{PlaylistFolderId, PlaylistId, PlaylistItem, SmartPlaylistId, TrackId};
 
 use super::{PlayableId, PlaybackOptions, RepeatMode, ShuffleMode, shuffle::shuffled_track_ids};
 
@@ -30,6 +30,17 @@ pub enum PlaybackQueueSource {
 }
 
 impl PlaybackQueueSource {
+    /// The source naming a sidebar playlist, smart playlist or folder.
+    pub fn of_playlist_item(item: PlaylistItem) -> Self {
+        match item {
+            PlaylistItem::Playlist(playlist_id) => Self::Playlist(playlist_id),
+            PlaylistItem::SmartPlaylist(smart_playlist_id) => {
+                Self::SmartPlaylist(smart_playlist_id)
+            }
+            PlaylistItem::Folder(folder_id) => Self::PlaylistFolder(folder_id),
+        }
+    }
+
     /// True for queue sources where Smart Shuffle is meaningful — a
     /// stable library-scale corpus where engagement signals carry across
     /// sessions. Smart is silently downgraded to pure random for ad-hoc

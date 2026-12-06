@@ -230,7 +230,10 @@ album artist is set; compilations without one share a bucket), so two
 releases with the same title and artist share a tile, which shows the
 first year any of its tracks carries. Clicking a tile opens its detail
 panel below the row, whose Play and Shuffle buttons play the album in
-isolation; a track there plays from that track. The grid intentionally
+isolation; a track there plays from that track. Double-clicking a tile
+opens the album and plays it; right-clicking it offers Play, Shuffle,
+and, while a track plays, Play Next and Add to Queue for the whole
+album. The grid intentionally
 searches album-level fields only (title, artist, year), not individual
 track titles.
 
@@ -359,6 +362,16 @@ it never affects cold start.
 Selecting any row under the PLAYLISTS section opens that playlist's
 track table to the right of the sidebar, with a header strip
 summarising the playlist.
+
+### Play from the sidebar — *iso-iTunes*
+Double-clicking Music, Albums, a playlist, a smart playlist or a folder
+in the sidebar, or pressing Enter on it, opens it and plays what it
+shows from the start, in order: on Albums, the first album. Right-clicking
+a playlist, smart playlist or folder offers Play and Shuffle and, while a
+track plays, Play Next and Add to Queue. They act on the whole entry in
+its own order, whatever entry is open and whatever the search filters,
+and a smart playlist's tracks are the ones its rules select at that
+moment.
 
 ### Sidebar collapse toggle — *Sustain-native*
 A floating button in the bottom-left corner of the content area

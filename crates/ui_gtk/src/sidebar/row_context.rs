@@ -15,8 +15,8 @@ use sustain_i18n::{gettext, pgettext, tr_format};
 use super::model::{bound_playlist_item, bound_tree_node};
 use super::{
     AnalysisEnabledQueryHolder, AnalysisRunCallbackHolder, DeleteCallbackHolder,
-    EditSmartPlaylistCallbackHolder, OnlineBusyQueryHolder, OnlineRunCallbackHolder,
-    RenameCallbackHolder,
+    EditSmartPlaylistCallbackHolder, ListPlayerHolder, OnlineBusyQueryHolder,
+    OnlineRunCallbackHolder, RenameCallbackHolder,
 };
 
 const ROW_CONTEXT_ACTION_GROUP: &str = "playlist-row-context";
@@ -55,6 +55,7 @@ pub(super) struct SidebarRowActions {
     pub(super) on_online_run: OnlineRunCallbackHolder,
     pub(super) analysis_enabled_query: AnalysisEnabledQueryHolder,
     pub(super) online_busy_query: OnlineBusyQueryHolder,
+    pub(super) list_player: ListPlayerHolder,
 }
 
 /// Wire a row's context menu once, when the row is set up. The menu
@@ -129,7 +130,20 @@ fn row_context_menu_model(
     anchor: &gtk::Widget,
 ) -> gio::Menu {
     let menu = gio::Menu::new();
+    if let Some(player) = context.actions.list_player.borrow().clone() {
+        let item = context.item;
+        let player_for_queue = player.clone();
+        menu.append_section(
+            None,
+            &player.menu_section(
+                action_group,
+                local_action_group,
+                Rc::new(move || player_for_queue.playlist_item_queue(item)),
+            ),
+        );
+    }
 
+    let edit_section = gio::Menu::new();
     if let PlaylistItem::SmartPlaylist(smart_playlist_id) = context.item {
         let on_edit = context.actions.on_edit_smart_playlist.clone();
         add_local_action(action_group, EDIT_ACTION, true, move || {
@@ -138,7 +152,7 @@ fn row_context_menu_model(
             }
         });
         append_local_action_item(
-            &menu,
+            &edit_section,
             &gettext("Edit\u{2026}"),
             local_action_group,
             EDIT_ACTION,
@@ -151,7 +165,12 @@ fn row_context_menu_model(
     add_local_action(action_group, RENAME_ACTION, true, move || {
         begin_rename(&name_stack_for_rename, &label_for_rename, &entry_for_rename);
     });
-    append_local_action_item(&menu, &gettext("Rename"), local_action_group, RENAME_ACTION);
+    append_local_action_item(
+        &edit_section,
+        &gettext("Rename"),
+        local_action_group,
+        RENAME_ACTION,
+    );
 
     let anchor_for_delete = anchor.clone();
     let item_for_delete = context.item;
@@ -166,11 +185,12 @@ fn row_context_menu_model(
         );
     });
     append_local_action_item(
-        &menu,
+        &edit_section,
         &delete_label_for(context.item),
         local_action_group,
         DELETE_ACTION,
     );
+    menu.append_section(None, &edit_section);
 
     if matches!(
         context.item,
@@ -577,12 +597,20 @@ mod tests {
                 anchor.upcast_ref(),
             );
 
-            assert_eq!(menu.n_items(), 3);
-            assert_menu_item_action(&menu, 0, "Rename", "playlist-row-context.rename");
-            assert_menu_item_action(&menu, 1, "Delete Playlist", "playlist-row-context.delete");
+            assert_eq!(menu.n_items(), 2);
+            let edit_section = menu
+                .item_link(0, "section")
+                .expect("playlist rows include an edit section");
+            assert_menu_item_action(&edit_section, 0, "Rename", "playlist-row-context.rename");
+            assert_menu_item_action(
+                &edit_section,
+                1,
+                "Delete Playlist",
+                "playlist-row-context.delete",
+            );
 
             let run_section = menu
-                .item_link(2, "section")
+                .item_link(1, "section")
                 .expect("playlist rows include a run section");
             assert_eq!(run_section.n_items(), 2);
             assert_menu_item_label(&run_section, 0, "Analyze…");
@@ -639,9 +667,17 @@ mod tests {
                 anchor.upcast_ref(),
             );
 
-            assert_eq!(menu.n_items(), 2);
-            assert_menu_item_action(&menu, 0, "Rename", "playlist-row-context.rename");
-            assert_menu_item_action(&menu, 1, "Delete Folder…", "playlist-row-context.delete");
+            assert_eq!(menu.n_items(), 1);
+            let edit_section = menu
+                .item_link(0, "section")
+                .expect("folder rows include an edit section");
+            assert_menu_item_action(&edit_section, 0, "Rename", "playlist-row-context.rename");
+            assert_menu_item_action(
+                &edit_section,
+                1,
+                "Delete Folder…",
+                "playlist-row-context.delete",
+            );
         });
     }
 
@@ -949,6 +985,7 @@ mod tests {
                 on_online_run: Rc::new(RefCell::new(None)),
                 analysis_enabled_query: Rc::new(RefCell::new(None)),
                 online_busy_query: Rc::new(RefCell::new(None)),
+                list_player: Rc::new(RefCell::new(None)),
             },
         }
     }

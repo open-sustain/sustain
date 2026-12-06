@@ -48,6 +48,7 @@ use super::{
         LIBRARY_DROP_INDICATOR_CLASS, install_file_drop_target, library_import_requested_callback,
     },
     library_scan::library_scan_requested_callback,
+    list_playback::ListPlayer,
     local_time_zone_monitor::LocalTimeZoneMonitor,
     missing_track::{
         LocateMissingTrackCallback, PendingLocatedPlaybacks, locate_missing_track_callback,
@@ -120,9 +121,9 @@ pub(crate) use sidebar_collapse::SidebarCollapseController;
 use mpris_bridge::{install_mpris_command_consumer, now_playing_to_mpris_metadata};
 use playback::{
     VisibleViewQueues, current_track_metadata_changed_callback, install_playback_event_callback,
-    install_playlists_header_playback, install_queue_resort, make_toggle_or_start_playback,
-    playback_changed_callback, playlists_queue_source, songs_queue_source,
-    track_activated_callback, update_play_pause_sensitivity,
+    install_playlists_header_playback, install_queue_resort, make_open_and_play,
+    make_toggle_or_start_playback, playback_changed_callback, playlists_queue_source,
+    songs_queue_source, track_activated_callback, update_play_pause_sensitivity,
 };
 use playlists::{
     PlaylistsViewRefreshContext, add_to_playlist_callback, add_to_playlist_provider,
@@ -611,6 +612,12 @@ pub(crate) fn build_main_window(
         &view_queues,
         &playback_changed,
     );
+    sidebar.set_list_player(ListPlayer::new(&command_controller, &playback_changed));
+    sidebar.set_open_and_play_callback(make_open_and_play(
+        &command_controller,
+        &view_queues,
+        &playback_changed,
+    ));
     // The Play button's behaviour depends on the visible view, which now
     // exists. One shared closure drives both the button and the Space
     // shortcut so the two surfaces never diverge.
