@@ -6,9 +6,10 @@ directory.
 
 ```
 website/
-├── index.html      # the page
-├── style.css       # all styling (light + dark via prefers-color-scheme)
-└── assets/         # logo, icon, screenshots (each .png paired with a .webp)
+├── index.html          # the page
+├── style.css           # all styling (light + dark via prefers-color-scheme)
+├── fullscreen-shot.py  # turns a window capture into a fullscreen one
+└── assets/             # logo, icon, screenshots (each .png paired with a .webp)
 ```
 
 ## Screenshots
@@ -43,7 +44,16 @@ cp "$([ "$(stat -c%s /tmp/ll.webp)" -le "$(stat -c%s /tmp/lossy.webp)" ] \
       && echo /tmp/ll.webp || echo /tmp/lossy.webp)" assets/<name>.webp
 ```
 
-then reference it from `index.html` with the `<picture>` block above. The logo
+then reference it from `index.html` with the `<picture>` block above.
+
+The two hero shots sit in laptop mockups, which show Sustain fullscreen:
+their PNG is not the window capture itself but the window alone, cropped
+out of its shadow margin with square corners. Make it in place of the `cp`
+above, then generate the WebP as usual:
+
+```sh
+python3 fullscreen-shot.py ../.github/assets/<name>.png assets/<name>.png
+``` The logo
 and favicon are the vector `assets/logo.svg` (a copy of the app icon,
 `data/icons/hicolor/scalable/apps/io.github.open_sustain.sustain.svg`); the
 `og:image` social preview stays PNG — crawlers don't accept SVG there.

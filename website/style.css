@@ -201,12 +201,10 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 /* Laptop mockup around a hero screenshot, drawn in CSS: a lid (rim, black
    bezel, screen) over a hinged base with a thumb scoop. Space gray by
    default; .laptop--silver swaps the aluminium for the light model. The
-   screen colour is the desktop behind the window capture, which shows
-   through the capture's transparent shadow margin. */
+   screenshot fills the screen: Sustain fullscreen, no window shadow. */
 .laptop {
   --laptop-rim:         #64666b;
   --laptop-bezel:       #0f1012;
-  --laptop-desktop:     #1c1e22;
   --laptop-glare:       #c5c9d22b;
   --laptop-drop:        #0b0c0f65;
   --laptop-base-drop:   #0b0c0f4d;
@@ -221,7 +219,6 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 }
 .laptop--silver {
   --laptop-rim:         #b9bcc2;
-  --laptop-desktop:     #e4e7eb;
   --laptop-glare:       #ffffff40;
   --laptop-drop:        #0b0c0f40;
   --laptop-base-drop:   #0b0c0f30;
@@ -245,7 +242,6 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 .laptop-screen {
   border-radius: clamp(.36rem, .6vw, .58rem);
   overflow: clip;
-  background: var(--laptop-desktop);
 }
 .laptop-screen img {
   display: block;
