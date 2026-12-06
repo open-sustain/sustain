@@ -18,7 +18,8 @@ use sustain_i18n::gettext;
 
 use super::{
     SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, SharedRuntime,
-    leading_icon::LeadingIcon, sidebar_context::SidebarContextMenu,
+    leading_icon::{self, LeadingIcon},
+    sidebar_context::SidebarContextMenu,
 };
 use crate::{STATUS_BAR_INSET, list_playback::ListPlayer};
 
@@ -1035,11 +1036,7 @@ fn build_standalone_sidebar_row_parts(
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     row.add_css_class("playlist-sidebar-row");
 
-    let indent_slot = gtk::Image::from_icon_name(SIDEBAR_TREE_INDENT_ICON);
-    indent_slot.set_opacity(0.0);
-    indent_slot.set_can_target(false);
-
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let content = gtk::Box::new(gtk::Orientation::Horizontal, SIDEBAR_ROW_SPACING);
     content.set_hexpand(true);
 
     let icon = gtk::Image::from_icon_name(icon_name);
@@ -1052,7 +1049,6 @@ fn build_standalone_sidebar_row_parts(
 
     content.append(&icon);
     content.append(&label);
-    row.append(&indent_slot);
     row.append(&content);
 
     StandaloneSidebarRowParts { row, content }
@@ -1159,10 +1155,9 @@ const SECTION_EXPANDED_ICON: &str = "pan-down-symbolic";
 /// Caret icon for a collapsed (folded) disclosure section — points to
 /// the inline-end edge (right in LTR).
 const SECTION_COLLAPSED_ICON: &str = "pan-end-symbolic";
-/// Invisible slot used by standalone top-level rows to align their content
-/// with depth-0 playlist rows, whose real [`gtk::TreeExpander`] prepends an
-/// expander or indent node before the row content.
-const SIDEBAR_TREE_INDENT_ICON: &str = "pan-end-symbolic";
+/// Space between a sidebar row's icon, name and count. A playlist row's
+/// icon is drawn by [`LeadingIcon`], which keeps the same space.
+const SIDEBAR_ROW_SPACING: i32 = leading_icon::SPACING;
 
 /// Paints a section's current fold state: swaps the caret glyph and
 /// shows or hides every body widget belonging to the section.
@@ -1503,13 +1498,17 @@ fn build_row_factory(
         // The icon is drawn by the row itself; see `LeadingIcon`. The frame
         // (padding, border-radius, drop indicators) lives on the TreeExpander
         // below so it spans the full row width.
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, SIDEBAR_ROW_SPACING);
         content.append(&name_stack);
         content.append(&counts_for_setup.new_label());
         let row = LeadingIcon::new(&content);
         row.add_css_class("playlist-sidebar-icon");
 
+        // Only a folder shows a disclosure triangle, ahead of its icon; a
+        // row without one keeps no room for it, so top-level icons line up
+        // with the section headings and the Library rows.
         let expander = gtk::TreeExpander::new();
+        expander.set_indent_for_icon(false);
         expander.add_css_class("playlist-sidebar-row");
         expander.set_child(Some(&row));
         list_item.set_child(Some(&expander));

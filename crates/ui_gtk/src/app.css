@@ -718,8 +718,8 @@ listview.album-track-table > row:focus-visible {
 /* Shared section-header row geometry. Static headers only use this spacing;
    the Playlists disclosure header also uses it as the click/focus target. */
 .playlist-sidebar-section-header-row {
-    margin: 10px 8px 4px 8px;
-    padding: 2px 4px;
+    margin: 14px 8px 3px 8px;
+    padding: 2px 8px;
     border-radius: 4px;
 }
 
@@ -743,11 +743,20 @@ listview.album-track-table > row:focus-visible {
 /* Shared chrome for every selectable sidebar row — standalone rows under
    Library/Devices and every playlist/folder/smart-playlist row under Playlists.
    The accent selection painted by accent.rs fills this frame: a pill with
-   rounded ends, inset from both sides of the sidebar. */
+   rounded ends, inset from both sides of the sidebar, a pixel clear of
+   the rows above and below. */
 .playlist-sidebar-row {
-    margin: 0 6px;
-    padding: 4px 6px;
+    margin: 1px 8px;
+    padding: 5px 8px;
     border-radius: 6px;
+}
+
+/* A playlist folder's disclosure triangle and each step of a nested
+   list's indent take the same width, so a folder's lists sit under its
+   icon. GTK's own theme makes an indent step half the triangle's width. */
+treeexpander.playlist-sidebar-row > expander,
+treeexpander.playlist-sidebar-row > indent {
+    -gtk-icon-size: 16px;
 }
 
 /* A standalone sidebar row (Library destination, Devices row) takes
@@ -1394,7 +1403,7 @@ listview.device-sync-checklist > row {
    one width so counts line up. A selected row's label colour reaches it
    too; the opacity keeps it quieter than the name. */
 .playlist-sidebar-count {
-    opacity: 0.55;
+    opacity: 0.7;
     font-size: 0.9em;
     font-feature-settings: "tnum";
 }

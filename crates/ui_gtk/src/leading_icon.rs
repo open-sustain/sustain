@@ -25,7 +25,7 @@ use gtk::{gdk, glib, graphene, gsk};
 const ICON_SIZE: i32 = 16;
 
 /// Space between the icon and the child.
-const SPACING: i32 = 6;
+pub(crate) const SPACING: i32 = 8;
 
 /// The width the icon takes before the child.
 const LEAD: i32 = ICON_SIZE + SPACING;
