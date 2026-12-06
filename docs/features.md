@@ -499,7 +499,8 @@ folder asks for confirmation and removes every playlist, smart playlist,
 and folder inside it, while the tracks stay in the library. A single click
 on the name of the **already-selected** row also renames it, as a click on
 a selected song's cell edits it; a double-click still plays. A new
-playlist or folder opens on its name, ready to type.
+playlist or folder opens on its name, ready to type. The folders left
+folded shut open folded at the next launch.
 
 Selecting a folder lists the tracks of every playlist and smart playlist
 nested in it, subfolders included, in sidebar order; a track held by

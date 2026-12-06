@@ -158,7 +158,8 @@ impl SidebarTree {
         self.collapse(&collapsed);
     }
 
-    fn collapsed_folders(&self) -> HashSet<PlaylistFolderId> {
+    /// The folders whose rows show folded shut.
+    pub(super) fn collapsed_folders(&self) -> HashSet<PlaylistFolderId> {
         (0..self.model.n_items())
             .filter_map(|position| self.model.row(position))
             .filter(|row| row.is_expandable() && !row.is_expanded())
@@ -166,7 +167,8 @@ impl SidebarTree {
             .collect()
     }
 
-    fn collapse(&self, folders: &HashSet<PlaylistFolderId>) {
+    /// Fold the rows of `folders` shut.
+    pub(super) fn collapse(&self, folders: &HashSet<PlaylistFolderId>) {
         // Collapsing a row removes its children after it, so the walk
         // re-reads the length as it goes.
         let mut position = 0;

@@ -425,6 +425,8 @@ struct UiSettingsDocument {
     library_section_collapsed: bool,
     #[serde(default)]
     playlists_section_collapsed: bool,
+    #[serde(default)]
+    collapsed_playlist_folders: Vec<i64>,
     #[serde(default = "default_view_visible")]
     sidebar_show_artists: bool,
     #[serde(default = "default_view_visible")]
@@ -456,6 +458,7 @@ impl Default for UiSettingsDocument {
             artist_list_width: None,
             library_section_collapsed: false,
             playlists_section_collapsed: false,
+            collapsed_playlist_folders: Vec::new(),
             sidebar_show_artists: default_view_visible(),
             sidebar_show_duplicates: default_view_visible(),
             sidebar_show_statistics: default_view_visible(),
@@ -682,6 +685,12 @@ impl SettingsDocument {
                 artist_list_width: settings.ui.artist_list_width,
                 library_section_collapsed: settings.ui.library_section_collapsed,
                 playlists_section_collapsed: settings.ui.playlists_section_collapsed,
+                collapsed_playlist_folders: settings
+                    .ui
+                    .collapsed_playlist_folders
+                    .iter()
+                    .map(|id| id.get())
+                    .collect(),
                 sidebar_show_artists: settings.ui.sidebar_show_artists,
                 sidebar_show_duplicates: settings.ui.sidebar_show_duplicates,
                 sidebar_show_statistics: settings.ui.sidebar_show_statistics,
@@ -740,6 +749,12 @@ impl SettingsDocument {
                 artist_list_width: self.ui.artist_list_width,
                 library_section_collapsed: self.ui.library_section_collapsed,
                 playlists_section_collapsed: self.ui.playlists_section_collapsed,
+                collapsed_playlist_folders: self
+                    .ui
+                    .collapsed_playlist_folders
+                    .into_iter()
+                    .filter_map(PlaylistFolderId::new)
+                    .collect(),
                 sidebar_show_artists: self.ui.sidebar_show_artists,
                 sidebar_show_duplicates: self.ui.sidebar_show_duplicates,
                 sidebar_show_statistics: self.ui.sidebar_show_statistics,
@@ -870,9 +885,10 @@ mod tests {
     use super::{
         AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange, CdReadMode,
         DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings, InMemorySettingsStore,
-        LibraryManagementMode, OnlineSettings, PlaylistId, PlaylistItem, SettingsStore,
-        ShuffleMode, SmartShuffleEntropy, TomlSettingsStore, UiSettings, UiSidebarSelection,
-        UiWindowSize, UserSettings, VolumePercent, atomic_replace, create_temporary_sibling_file,
+        LibraryManagementMode, OnlineSettings, PlaylistFolderId, PlaylistId, PlaylistItem,
+        SettingsStore, ShuffleMode, SmartShuffleEntropy, TomlSettingsStore, UiSettings,
+        UiSidebarSelection, UiWindowSize, UserSettings, VolumePercent, atomic_replace,
+        create_temporary_sibling_file,
     };
 
     #[test]
@@ -1063,6 +1079,10 @@ mod tests {
                 artist_list_width: Some(320),
                 library_section_collapsed: false,
                 playlists_section_collapsed: true,
+                collapsed_playlist_folders: vec![
+                    PlaylistFolderId::new(2).expect("positive folder id"),
+                    PlaylistFolderId::new(5).expect("positive folder id"),
+                ],
                 // Non-default values so the round-trip proves these
                 // persist rather than silently falling back to defaults.
                 sidebar_show_artists: false,

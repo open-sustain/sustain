@@ -4544,6 +4544,7 @@ fn runtime_saves_ui_settings_with_settings_store() {
         artist_list_width: Some(280),
         library_section_collapsed: true,
         playlists_section_collapsed: false,
+        collapsed_playlist_folders: Vec::new(),
         sidebar_show_artists: false,
         sidebar_show_duplicates: false,
         sidebar_show_statistics: true,

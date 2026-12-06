@@ -11,8 +11,8 @@ use gtk::{gdk, glib};
 
 use sustain_app_runtime::{
     AnalysisCapability, AnalysisRunRequest, ConnectedDevice, DeviceKind, DeviceTarget,
-    DiscIdentity, OnlineRunRequest, PlaylistItem, PlaylistTreeNode, SmartPlaylistId, SyncDeviceId,
-    TocSnapshot, TrackId, UiSettings,
+    DiscIdentity, OnlineRunRequest, PlaylistFolderId, PlaylistItem, PlaylistTreeNode,
+    SmartPlaylistId, SyncDeviceId, TocSnapshot, TrackId, UiSettings,
 };
 use sustain_i18n::gettext;
 
@@ -483,6 +483,18 @@ impl PlaylistSidebar {
     /// Whether the Playlists disclosure section is currently folded shut.
     pub(crate) fn playlists_section_collapsed(&self) -> bool {
         self.playlists_section_collapsed.get()
+    }
+
+    /// The playlist folders folded shut, in id order.
+    pub(crate) fn collapsed_playlist_folders(&self) -> Vec<PlaylistFolderId> {
+        let mut folders: Vec<_> = self.tree.collapsed_folders().into_iter().collect();
+        folders.sort_unstable();
+        folders
+    }
+
+    /// Fold `folders` shut, as a session left them.
+    pub(crate) fn collapse_playlist_folders(&self, folders: &[PlaylistFolderId]) {
+        self.tree.collapse(&folders.iter().copied().collect());
     }
 
     pub(crate) fn widget(&self) -> gtk::Box {
@@ -1767,6 +1779,42 @@ mod tests {
                     "play".to_owned()
                 ]
             );
+        });
+    }
+
+    /// The folders a session left folded open folded at the next launch;
+    /// the others open expanded.
+    #[test]
+    fn a_folded_folder_is_reported_and_restored() {
+        crate::test_support::with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(Vec::new());
+            for name in ["Folded", "Open"] {
+                runtime
+                    .borrow_mut()
+                    .handle_command(
+                        sustain_app_runtime::ApplicationCommand::CreatePlaylistFolder {
+                            name: name.to_owned(),
+                            parent_folder_id: None,
+                        },
+                    )
+                    .expect("create the folder");
+            }
+            let folded = runtime
+                .borrow()
+                .playlist_folders()
+                .iter()
+                .find(|folder| folder.name == "Folded")
+                .expect("the folder exists")
+                .id;
+            let sidebar = PlaylistSidebar::new(runtime.clone(), false);
+            assert!(sidebar.collapsed_playlist_folders().is_empty());
+
+            sidebar.collapse_playlist_folders(&[folded]);
+
+            assert_eq!(sidebar.collapsed_playlist_folders(), [folded]);
+            let relaunched = PlaylistSidebar::new(runtime, false);
+            relaunched.collapse_playlist_folders(&sidebar.collapsed_playlist_folders());
+            assert_eq!(relaunched.collapsed_playlist_folders(), [folded]);
         });
     }
 

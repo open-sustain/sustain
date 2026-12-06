@@ -348,6 +348,7 @@ pub(crate) fn build_main_window(
         runtime.clone(),
         initial_ui_settings.playlists_section_collapsed,
     );
+    sidebar.collapse_playlist_folders(&initial_ui_settings.collapsed_playlist_folders);
     let sidebar_widget = sidebar.widget();
 
     let artwork_changed_holder: ArtworkChangedHolder = Rc::new(RefCell::new(None));
@@ -1818,6 +1819,7 @@ fn ui_settings_from_widgets(
         artist_list_width: Some(artists_view.artist_list_width()),
         library_section_collapsed: sidebar.library_section_collapsed(),
         playlists_section_collapsed: sidebar.playlists_section_collapsed(),
+        collapsed_playlist_folders: sidebar.collapsed_playlist_folders(),
         // View-preference toggles are set in the Views tab, not derived
         // from any widget here, so carry the current values forward
         // unchanged — otherwise this close-time save would reset them.

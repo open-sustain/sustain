@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::{PlaylistItem, ShuffleMode, VolumePercent};
+use crate::{PlaylistFolderId, PlaylistItem, ShuffleMode, VolumePercent};
 
 /// Volume picked the first time the app runs, before any persisted value
 /// exists. 80% matches the previous UI-side constant and is loud enough to
@@ -123,6 +123,9 @@ pub struct UiSettings {
     /// Whether the Playlists disclosure section (the playlist tree) is
     /// folded shut. Independent of [`Self::library_section_collapsed`].
     pub playlists_section_collapsed: bool,
+    /// The playlist folders folded shut in the sidebar; every other
+    /// folder opens expanded.
+    pub collapsed_playlist_folders: Vec<PlaylistFolderId>,
     /// Whether the sidebar's Library → Artists row is shown. On by
     /// default.
     pub sidebar_show_artists: bool,
@@ -166,6 +169,7 @@ impl Default for UiSettings {
             artist_list_width: None,
             library_section_collapsed: false,
             playlists_section_collapsed: false,
+            collapsed_playlist_folders: Vec::new(),
             sidebar_show_artists: true,
             sidebar_show_duplicates: true,
             sidebar_show_statistics: true,
