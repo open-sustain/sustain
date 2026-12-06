@@ -23,6 +23,19 @@ pub(super) fn build(
 
     let initial = command_controller.runtime().borrow().settings().ui.clone();
 
+    let artists_row = build_switch_row(
+        &gettext("Show Artists in the sidebar"),
+        &gettext("Lists the Artists view in the left column's Library section."),
+        initial.sidebar_show_artists,
+    );
+    wire_view_switch(
+        &artists_row.switch,
+        command_controller.clone(),
+        view_settings_changed.clone(),
+        ViewFlag::SidebarArtists,
+    );
+    content.append(&artists_row.container);
+
     let duplicates_row = build_switch_row(
         &gettext("Show Duplicates in the sidebar"),
         &gettext("Lists the Duplicates view in the left column's Library section."),
@@ -96,6 +109,7 @@ pub(super) fn build(
 
 #[derive(Clone, Copy)]
 enum ViewFlag {
+    SidebarArtists,
     SidebarDuplicates,
     SidebarStatistics,
     SidebarHistory,
@@ -106,6 +120,7 @@ enum ViewFlag {
 impl ViewFlag {
     fn of(self, settings: &mut UserSettings) -> &mut bool {
         match self {
+            Self::SidebarArtists => &mut settings.ui.sidebar_show_artists,
             Self::SidebarDuplicates => &mut settings.ui.sidebar_show_duplicates,
             Self::SidebarStatistics => &mut settings.ui.sidebar_show_statistics,
             Self::SidebarHistory => &mut settings.ui.sidebar_show_history,

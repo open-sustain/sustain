@@ -213,7 +213,7 @@ sandbox, which cannot execute host-installed tools.
 
 Sustain has a single navigation surface: a sidebar to the left of the
 main content. The sidebar's LIBRARY section lists **Music**, **Albums**,
-**Duplicates**, **Statistics**, and **History**; the PLAYLISTS section lists every playlist, smart
+**Artists**, **Duplicates**, **Statistics**, and **History**; the PLAYLISTS section lists every playlist, smart
 playlist, and folder. Clicking any entry swaps the right-hand content.
 There is no separate horizontal mode switcher.
 
@@ -236,6 +236,23 @@ and, while a track plays, Play Next and Add to Queue for the whole
 album. The grid intentionally
 searches album-level fields only (title, artist, year), not individual
 track titles.
+
+### Artists — *iso-iTunes*
+The Artists entry under LIBRARY lists the library's artists on the left,
+each beside the cover of their latest album, filed the way the Albums
+grid files albums: compilations without an album artist come together
+under Various Artists. The right side stays empty until an artist is
+selected, then shows the artist's name, Play and Shuffle buttons and
+what their albums hold, above each of their albums, oldest first: the
+cover beside its title, year, Play and Shuffle buttons, and its tracks,
+in one column, or in two when the window is wide enough for both. A
+track plays from that track on through the artist's albums.
+Double-clicking an artist, or pressing Enter on it, plays their albums;
+right-clicking it offers Play, Shuffle and, while a track plays, Play
+Next and Add to Queue. The search filters artists the way it filters
+the Albums grid: searching an artist's name shows all their albums,
+searching an album's title or year shows only that album. Preferences
+can hide the entry.
 
 ### Duplicates — *iTunes-adjacent*
 The Duplicates entry under LIBRARY runs a deferred, off-thread scan and
@@ -392,9 +409,10 @@ track table to the right of the sidebar, with a header strip
 summarising the playlist.
 
 ### Play from the sidebar — *iso-iTunes*
-Double-clicking Music, Albums, a playlist, a smart playlist or a folder
-in the sidebar, or pressing Enter on it, opens it and plays what it
-shows from the start, in order: on Albums, the first album. Right-clicking
+Double-clicking Music, Albums, Artists, a playlist, a smart playlist or
+a folder in the sidebar, or pressing Enter on it, opens it and plays
+what it shows from the start, in order: on Albums, the first album; on
+Artists, the selected artist, or else the first one. Right-clicking
 a playlist, smart playlist or folder offers Play and Shuffle and, while a
 track plays, Play Next and Add to Queue. They act on the whole entry in
 its own order, whatever entry is open and whatever the search filters,
@@ -416,18 +434,18 @@ The PLAYLISTS header is a disclosure row: it carries a caret (▾ open,
 ▸ folded) and the whole row is the toggle. Clicking it folds the
 section, hiding its rows. With the header focused, **Left** folds it and
 **Right** unfolds it. The fold state is persisted across launches. The
-LIBRARY heading is static. Preferences can hide the Duplicates,
-Statistics and History entries.
+LIBRARY heading is static. Preferences can hide the Artists,
+Duplicates, Statistics and History entries.
 
 ### Sidebar counts — *Sustain-native*
 Music and every playlist, smart playlist and folder show how many songs
 they hold at the right of their row, as their view lists them: a folder
 counts each song of its lists once. Albums shows how many albums the
-Albums view holds. The counts follow the library as it changes.
+Albums view holds, and Artists how many artists the Artists view lists. The counts follow the library as it changes.
 Preferences can turn them off.
 
 ### Selection persistence — *Sustain-native*
-The sidebar's active row (Music, Albums, Statistics, or a specific playlist), its
+The sidebar's active row (Music, Albums, Artists, Statistics, or a specific playlist), its
 collapsed state, and the fold state of the PLAYLISTS section are restored
 on next launch. Transient views such as Duplicates,
 History, and connected devices are deliberately not restored.

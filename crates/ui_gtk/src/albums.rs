@@ -28,10 +28,7 @@ use crate::{
     list_playback::{ListPlaybackAction, ListPlayer},
     scroll_under_top_bar,
 };
-use model::{
-    AlbumKey, AlbumViewModel, album_subtitle, album_track, group_albums, replace_tracks_in_albums,
-};
-use track_list::AlbumTrackListView;
+use model::album_subtitle;
 
 mod cover;
 mod detail;
@@ -40,11 +37,16 @@ mod track_list;
 
 use cover::{album_cover_with, resize_cover_widget};
 pub(crate) use cover::{apply_cover_texture, build_cover_widget};
+pub(crate) use detail::detail_icon_button;
 use detail::{
     ALBUM_DETAIL_ARROW_HEIGHT, album_detail_arrow_row, album_detail_palette_provider,
-    apply_palette_class, detail_icon_button, install_palette_provider,
+    apply_palette_class, install_palette_provider,
 };
-pub(crate) use model::{album_count, list_cover_source};
+pub(crate) use model::{
+    AlbumKey, AlbumTrackViewModel, AlbumViewModel, album_and_artist_counts, album_track,
+    group_albums, list_cover_source, replace_tracks_in_albums,
+};
+pub(crate) use track_list::AlbumTrackListView;
 
 #[derive(Clone)]
 pub(crate) struct AlbumsView {
@@ -118,14 +120,14 @@ pub(crate) struct AlbumsView {
     playing_track_id: Rc<Cell<Option<TrackId>>>,
 }
 
-/// What a hidden grid owes its next showing, the larger change covering
-/// the smaller.
+/// What a hidden Albums or Artists view owes its next showing, the larger
+/// change covering the smaller.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-enum HiddenChanges {
+pub(crate) enum HiddenChanges {
     None,
-    /// The search changed: filter the albums again.
+    /// The search changed: filter again.
     Search,
-    /// The library changed: group the albums again, then filter them.
+    /// The library changed: group again, then filter.
     Library,
 }
 
@@ -182,7 +184,7 @@ impl AlbumRowRefresh<'_> {
 const ALBUM_TILE_WIDTH: i32 = 150;
 const ALBUM_TILE_HORIZONTAL_PADDING: i32 = 16;
 const ALBUM_TILE_MIN_WIDTH: i32 = ALBUM_TILE_WIDTH + ALBUM_TILE_HORIZONTAL_PADDING;
-const ALBUM_TILE_COVER_SIZE: i32 = 132;
+pub(crate) const ALBUM_TILE_COVER_SIZE: i32 = 132;
 // Sized so the title sits at the same vertical position whether the tile is
 // selected or not. Non-selected: 8 px button padding + 132 cover = 140. The
 // selected tile drops button padding to 0, so the cover size must equal 140
@@ -1418,27 +1420,20 @@ impl AlbumsView {
         lists.set_hexpand(true);
 
         let split_index = album.tracks.len().div_ceil(2);
-        let playing_track_id = self.playing_track_id.get();
-        let ordered_track_ids: Vec<TrackId> = album.tracks.iter().map(|track| track.id).collect();
-
-        let left = AlbumTrackListView::new(
-            &album.tracks[..split_index],
-            ordered_track_ids.clone(),
-            self.context_menu.clone(),
-            self.command_controller.clone(),
-            self.playback_changed.clone(),
-            self.locate_missing_track.clone(),
-            playing_track_id,
-        );
-        let right = AlbumTrackListView::new(
-            &album.tracks[split_index..],
-            ordered_track_ids,
-            self.context_menu.clone(),
-            self.command_controller.clone(),
-            self.playback_changed.clone(),
-            self.locate_missing_track.clone(),
-            playing_track_id,
-        );
+        let queue = album_queue_request(album);
+        let track_list = |tracks: &[AlbumTrackViewModel]| {
+            let list = AlbumTrackListView::new(
+                self.context_menu.clone(),
+                self.command_controller.clone(),
+                self.playback_changed.clone(),
+                self.locate_missing_track.clone(),
+            );
+            list.set_playing_track_id(self.playing_track_id.get());
+            list.set_tracks(tracks, queue.clone());
+            list
+        };
+        let left = track_list(&album.tracks[..split_index]);
+        let right = track_list(&album.tracks[split_index..]);
 
         let left_widget = left.widget();
         let right_widget = right.widget();
@@ -2068,7 +2063,7 @@ fn play_album(
 }
 
 /// The queue playing `album` alone.
-fn album_queue_request(album: &AlbumViewModel) -> PlaybackQueueRequest {
+pub(crate) fn album_queue_request(album: &AlbumViewModel) -> PlaybackQueueRequest {
     PlaybackQueueRequest {
         source: PlaybackQueueSource::Album,
         ordered_track_ids: album.tracks.iter().map(|track| track.id).collect(),
@@ -2577,6 +2572,7 @@ mod tests {
                 AlbumViewModel {
                     title: format!("Album {index}"),
                     artist: format!("Artist {index}"),
+                    grouping_artist: format!("Artist {index}"),
                     key,
                     year: None,
                     tracks: Vec::new(),

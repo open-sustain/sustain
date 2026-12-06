@@ -317,6 +317,7 @@ impl ApplicationRuntime {
     ///   nothing more, nothing less" (#78); an album is never built from a
     ///   search filter, so there is nothing to widen and widening it would
     ///   break that contract no matter which view the user cleared from.
+    ///   An artist queue, the artist's albums, holds to the same contract.
     /// - The widened request does not contain the playing track — the
     ///   browsing context changed (e.g. the user switched views before
     ///   clearing the search); widening to it would orphan the queue's
@@ -328,7 +329,10 @@ impl ApplicationRuntime {
         let Some(current_track_id) = self.playback_queue.current_track_id() else {
             return;
         };
-        if matches!(self.playback_queue.source(), PlaybackQueueSource::Album) {
+        if matches!(
+            self.playback_queue.source(),
+            PlaybackQueueSource::Album | PlaybackQueueSource::Artist
+        ) {
             return;
         }
         let (source, ordered_track_ids) = self.resolve_playback_queue_request(request);
@@ -894,7 +898,7 @@ impl ApplicationRuntime {
     /// — the view's sort order, a rolled shuffle, the curated Up Next.
     ///
     /// Only the library and a playlist can gain tracks: the runtime knows
-    /// their membership. The other sources (Album, SmartPlaylist,
+    /// their membership. The other sources (Album, Artist, SmartPlaylist,
     /// PlaylistFolder, SearchResults, Duplicates, History) are lists the user started from a view;
     /// the runtime cannot re-derive them without UI context, so they only
     /// shed tracks.
@@ -949,6 +953,7 @@ impl ApplicationRuntime {
                     .collect()
             }
             PlaybackQueueSource::Album
+            | PlaybackQueueSource::Artist
             | PlaybackQueueSource::SmartPlaylist(_)
             | PlaybackQueueSource::PlaylistFolder(_)
             | PlaybackQueueSource::SearchResults { .. }

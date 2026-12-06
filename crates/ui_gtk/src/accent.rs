@@ -205,6 +205,17 @@ fn accent_css(palette: AccentPalette) -> String {
             color: {foreground};
         }}
 
+        /* The Artists view's artist list selects like the sidebar. */
+        listview.artist-list > row:selected {{
+            background-color: {background};
+            color: {foreground};
+        }}
+
+        listview.artist-list > row:selected label,
+        listview.artist-list > row:selected .artist-thumbnail {{
+            color: {foreground};
+        }}
+
         /* A playlist popover is parented below its anchor row, so the broad
            selected-row label rule above also reaches into the menu. Restore
            theme foreground inside the popover: selected-row contrast belongs

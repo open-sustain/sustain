@@ -7,7 +7,7 @@
 use super::*;
 
 /// Wires the topbar SearchEntry to a debounced callback that re-filters
-/// all three content pages (Music, Albums, Playlists) plus the
+/// the content pages (Music, Albums, Artists, Playlists) plus the
 /// status-bar summary against the new query. The visible page rebuilds
 /// at once; a hidden one rebuilds when it is next shown, so switching
 /// pages mid-query never shows stale unfiltered content.
@@ -17,6 +17,8 @@ use super::*;
 ///   [`sustain_app_runtime::SearchIndex`] document holds.
 /// - Albums view filters by album-level fields only (title, artist,
 ///   year) via [`AlbumsView::set_search_text`].
+/// - Artists view lists the artists with an album the same album-level
+///   search admits, via [`ArtistsView::set_search_text`].
 /// - Playlist view filters within the currently selected playlist /
 ///   smart playlist, again on track fields.
 ///
@@ -30,6 +32,7 @@ pub(super) struct SearchWiringContext {
     pub(super) runtime: SharedRuntime,
     pub(super) songs_refresh: SongsViewRefresh,
     pub(super) albums_view: AlbumsView,
+    pub(super) artists_view: ArtistsView,
     pub(super) playlists_refresh: PlaylistsViewRefreshContext,
     pub(super) sidebar: PlaylistSidebar,
     pub(super) view_queues: VisibleViewQueues,
@@ -43,6 +46,7 @@ pub(super) fn install_search_wiring(titlebar: &Titlebar, context: SearchWiringCo
         runtime,
         songs_refresh,
         albums_view,
+        artists_view,
         playlists_refresh,
         sidebar,
         view_queues,
@@ -68,6 +72,7 @@ pub(super) fn install_search_wiring(titlebar: &Titlebar, context: SearchWiringCo
                 "search: Albums view update phase ({} albums)",
                 albums_view.visible_album_count()
             );
+            artists_view.set_search_text(new_text.clone());
 
             let playlists_profile = sustain_profiler::ProfileScope::start();
             let playlists_refreshed = refresh_playlists_view_if_visible(

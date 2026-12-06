@@ -1,0 +1,918 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 AnnoyingTechnology
+
+//! The Artists view (#396): the library's artists listed on the left, and
+//! the albums of the one selected on the right, each beside its cover with
+//! its tracks in one column, or in two where the pane is wide enough.
+//!
+//! The view costs nothing until first shown: grouping the library and
+//! building rows wait for it. Both lists are virtualized, so an artist
+//! filed with hundreds of compilations builds only the sections around
+//! those on screen.
+
+mod album_section;
+mod model;
+
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::rc::{Rc, Weak};
+
+use gtk::prelude::*;
+use gtk::{gdk, gio, glib};
+use sustain_app_runtime::{PlaybackQueueRequest, TrackId};
+use sustain_i18n::{gettext, npgettext, phrase_list, plural_count, tr_format};
+
+use crate::albums::{
+    AlbumTrackViewModel, HiddenChanges, album_track, group_albums, replace_tracks_in_albums,
+};
+use crate::artwork_loader::{ArtworkLoader, ArtworkSource};
+use crate::cell_registry::{BindingRegistry, CellBinding};
+use crate::command_controller::SharedCommandController;
+use crate::list_playback::{ListPlaybackAction, ListPlayer};
+use crate::missing_track::LocateMissingTrackCallback;
+use crate::playlists_header::header_icon_button;
+use crate::status_bar::{duration_text, grouped, songs_text};
+use crate::track_context::TrackRowContextMenu;
+use crate::track_summary::TrackSummary;
+use crate::{PlaybackChangedCallback, STATUS_BAR_INSET, SharedRuntime};
+use album_section::{AlbumSectionItem, ArtistAlbumSection, TWO_COLUMN_MIN_WIDTH};
+use model::{ArtistViewModel, ShownArtist, group_artists, shown_artists};
+
+/// The width of the artist list.
+const ARTIST_LIST_WIDTH: i32 = 240;
+/// The side of an artist's thumbnail in the list.
+const ARTIST_THUMBNAIL_SIZE: i32 = 32;
+const ARTIST_PLACEHOLDER_ICON: &str = "avatar-default-symbolic";
+const EMPTY_PAGE: &str = "empty";
+const ARTIST_PAGE: &str = "artist";
+
+/// What an album section needs to play and offer its tracks.
+#[derive(Clone)]
+struct SectionServices {
+    context_menu: TrackRowContextMenu,
+    command_controller: SharedCommandController,
+    playback_changed: PlaybackChangedCallback,
+    locate_missing_track: LocateMissingTrackCallback,
+    artwork_loader: ArtworkLoader,
+    list_player: ListPlayer,
+}
+
+/// What a row of the artist list shows.
+struct ArtistRow {
+    name: String,
+    artwork_source: Option<ArtworkSource>,
+}
+
+#[derive(Clone)]
+pub(crate) struct ArtistsView {
+    inner: Rc<Inner>,
+}
+
+struct Inner {
+    root: gtk::Box,
+    runtime: SharedRuntime,
+    list_player: ListPlayer,
+    artwork_loader: ArtworkLoader,
+    artist_store: gio::ListStore,
+    artist_selection: gtk::SingleSelection,
+    artist_list: gtk::ListView,
+    detail: gtk::Stack,
+    header_title: gtk::Label,
+    header_subtitle: gtk::Label,
+    album_store: gio::ListStore,
+    album_list: gtk::GridView,
+    album_scroller: gtk::ScrolledWindow,
+    /// The album sections built, to lay out and mark anew in place.
+    sections: BindingRegistry<SectionBinding>,
+    /// Every artist of the library, from the last grouping. Empty until
+    /// the view is first shown.
+    artists: RefCell<Vec<ArtistViewModel>>,
+    /// The artists the list shows under the current search, in order.
+    shown: RefCell<Vec<ShownArtist>>,
+    search_text: RefCell<String>,
+    /// Whether the view was ever shown, and so grouped.
+    activated: Cell<bool>,
+    /// Whether the Artists page is the visible view.
+    page_shown: Cell<bool>,
+    /// What changed while the built view was hidden.
+    hidden_changes: Cell<HiddenChanges>,
+    /// How many columns the album sections lay their tracks out in.
+    columns: Cell<usize>,
+    /// Whether a layout sync is queued for the next frame.
+    layout_sync_queued: Cell<bool>,
+    playing_track_id: Cell<Option<TrackId>>,
+    /// The queue the selected artist's tracks play in, which every album
+    /// section shown holds.
+    artist_queue: RefCell<Option<Rc<PlaybackQueueRequest>>>,
+}
+
+struct SectionBinding {
+    section: glib::WeakRef<ArtistAlbumSection>,
+}
+
+impl CellBinding for SectionBinding {
+    type Live = ArtistAlbumSection;
+
+    fn upgrade(&self) -> Option<Self::Live> {
+        self.section.upgrade()
+    }
+}
+
+impl ArtistsView {
+    pub(crate) fn new(
+        runtime: SharedRuntime,
+        command_controller: SharedCommandController,
+        playback_changed: PlaybackChangedCallback,
+        context_menu: TrackRowContextMenu,
+        locate_missing_track: LocateMissingTrackCallback,
+        artwork_loader: ArtworkLoader,
+    ) -> Self {
+        let list_player = ListPlayer::new(&command_controller, &playback_changed);
+        let services = SectionServices {
+            context_menu,
+            command_controller,
+            playback_changed,
+            locate_missing_track,
+            artwork_loader: artwork_loader.clone(),
+            list_player: list_player.clone(),
+        };
+
+        let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        root.add_css_class("artists-view");
+        root.set_hexpand(true);
+        root.set_vexpand(true);
+
+        let artist_store = gio::ListStore::new::<glib::BoxedAnyObject>();
+        let artist_selection = gtk::SingleSelection::new(Some(artist_store.clone()));
+        artist_selection.set_autoselect(false);
+        artist_selection.set_can_unselect(true);
+        let artist_list =
+            gtk::ListView::new(Some(artist_selection.clone()), None::<gtk::ListItemFactory>);
+        artist_list.add_css_class("artist-list");
+        artist_list.set_single_click_activate(false);
+        let artist_scroller = gtk::ScrolledWindow::new();
+        artist_scroller.add_css_class(STATUS_BAR_INSET);
+        artist_scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+        artist_scroller.set_size_request(ARTIST_LIST_WIDTH, -1);
+        artist_scroller.set_vexpand(true);
+        artist_scroller.set_child(Some(&artist_list));
+        root.append(&artist_scroller);
+        root.append(&gtk::Separator::new(gtk::Orientation::Vertical));
+
+        let (header, header_title, header_subtitle, play_button, shuffle_button) =
+            build_artist_header();
+        let album_store = gio::ListStore::new::<glib::BoxedAnyObject>();
+        // A one-column grid rather than a list view: a GtkListView keeps up
+        // to 200 rows built whatever it shows, and a section, with its
+        // cover and track lists, is too heavy to build 200 of for an artist
+        // filed with hundreds of compilations. A grid keeps 30 rows a column.
+        let album_list = gtk::GridView::new(
+            Some(gtk::NoSelection::new(Some(album_store.clone()))),
+            None::<gtk::ListItemFactory>,
+        );
+        album_list.set_max_columns(1);
+        album_list.add_css_class("artist-albums");
+        let album_scroller = gtk::ScrolledWindow::new();
+        album_scroller.add_css_class(STATUS_BAR_INSET);
+        album_scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+        album_scroller.set_vexpand(true);
+        album_scroller.set_hexpand(true);
+        album_scroller.set_child(Some(&album_list));
+        let artist_page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        artist_page.append(&header);
+        artist_page.append(&album_scroller);
+
+        let empty_page = gtk::Label::new(Some(&gettext("Select an artist")));
+        empty_page.add_css_class("album-empty-state");
+        let detail = gtk::Stack::new();
+        detail.set_hexpand(true);
+        detail.set_vexpand(true);
+        detail.set_hhomogeneous(false);
+        detail.add_named(&empty_page, Some(EMPTY_PAGE));
+        detail.add_named(&artist_page, Some(ARTIST_PAGE));
+        detail.set_visible_child_name(EMPTY_PAGE);
+        root.append(&detail);
+
+        let view = Self {
+            inner: Rc::new(Inner {
+                root,
+                runtime,
+                list_player,
+                artwork_loader,
+                artist_store,
+                artist_selection,
+                artist_list,
+                detail,
+                header_title,
+                header_subtitle,
+                album_store,
+                album_list,
+                album_scroller,
+                sections: BindingRegistry::default(),
+                artists: RefCell::new(Vec::new()),
+                shown: RefCell::new(Vec::new()),
+                search_text: RefCell::new(String::new()),
+                activated: Cell::new(false),
+                page_shown: Cell::new(false),
+                hidden_changes: Cell::new(HiddenChanges::None),
+                columns: Cell::new(1),
+                layout_sync_queued: Cell::new(false),
+                playing_track_id: Cell::new(None),
+                artist_queue: RefCell::new(None),
+            }),
+        };
+        view.inner
+            .artist_list
+            .set_factory(Some(&view.artist_row_factory()));
+        view.inner
+            .album_list
+            .set_factory(Some(&view.album_section_factory(services)));
+        view.connect_artist_list();
+        for (button, action) in [
+            (play_button, ListPlaybackAction::Play),
+            (shuffle_button, ListPlaybackAction::Shuffle),
+        ] {
+            let view = view.downgrade();
+            button.connect_clicked(move |_| {
+                if let Some(view) = upgrade(&view) {
+                    view.play_selected_artist(action);
+                }
+            });
+        }
+        view
+    }
+
+    fn downgrade(&self) -> Weak<Inner> {
+        Rc::downgrade(&self.inner)
+    }
+
+    pub(crate) fn widget(&self) -> gtk::Box {
+        self.inner.root.clone()
+    }
+
+    /// Follow the Artists page being shown or hidden. Showing it brings
+    /// the view up to date.
+    pub(crate) fn set_shown(&self, shown: bool) {
+        self.inner.page_shown.set(shown);
+        if shown {
+            self.activate();
+        }
+    }
+
+    /// Build the view the first time, then apply what changed while it
+    /// was hidden.
+    fn activate(&self) {
+        if !self.inner.activated.replace(true) {
+            self.inner.hidden_changes.set(HiddenChanges::None);
+            self.install_layout_triggers();
+            self.regroup();
+            return;
+        }
+        match self.inner.hidden_changes.replace(HiddenChanges::None) {
+            HiddenChanges::None => {}
+            HiddenChanges::Search => self.apply_search(),
+            HiddenChanges::Library => self.regroup(),
+        }
+    }
+
+    /// Defer `change` until the view is next shown, if it is hidden.
+    /// Returns whether it was deferred.
+    fn defer_while_hidden(&self, change: HiddenChanges) -> bool {
+        if self.inner.page_shown.get() {
+            return false;
+        }
+        let hidden_changes = &self.inner.hidden_changes;
+        hidden_changes.set(hidden_changes.get().max(change));
+        true
+    }
+
+    /// Whether the grouped artists reflect the library.
+    fn has_current_grouping(&self) -> bool {
+        self.inner.activated.get() && self.inner.hidden_changes.get() != HiddenChanges::Library
+    }
+
+    /// Group the library anew, after a change to which album or artist
+    /// its tracks file under.
+    pub(crate) fn replace_tracks(&self) {
+        if !self.inner.activated.get() || self.defer_while_hidden(HiddenChanges::Library) {
+            return;
+        }
+        self.regroup();
+    }
+
+    pub(crate) fn set_search_text(&self, search_text: String) {
+        if *self.inner.search_text.borrow() == search_text {
+            return;
+        }
+        *self.inner.search_text.borrow_mut() = search_text;
+        if !self.inner.activated.get() || self.defer_while_hidden(HiddenChanges::Search) {
+            return;
+        }
+        self.apply_search();
+    }
+
+    fn regroup(&self) {
+        let albums = {
+            let runtime = self.inner.runtime.borrow();
+            let settings = runtime.settings();
+            group_albums(
+                runtime.library_tracks(),
+                settings.library_path(),
+                settings.library.honor_sort_tags,
+            )
+        };
+        *self.inner.artists.borrow_mut() = group_artists(albums);
+        self.apply_search();
+    }
+
+    /// List the artists the search admits, keeping the selected one
+    /// selected if it still is.
+    fn apply_search(&self) {
+        let selected = self.selected_artist_key();
+        let (rows, position) = {
+            let artists = self.inner.artists.borrow();
+            let shown = shown_artists(&artists, &self.inner.search_text.borrow());
+            let rows: Vec<glib::BoxedAnyObject> = shown
+                .iter()
+                .map(|shown| glib::BoxedAnyObject::new(artist_row(&artists[shown.artist])))
+                .collect();
+            let position = selected.and_then(|key| {
+                shown
+                    .iter()
+                    .position(|shown| artists[shown.artist].key == key)
+            });
+            *self.inner.shown.borrow_mut() = shown;
+            (rows, position)
+        };
+        // Replacing the rows clears the selection, and showing an artist
+        // follows each selection change.
+        let store = &self.inner.artist_store;
+        store.splice(0, store.n_items(), &rows);
+        if let Some(position) = position {
+            self.inner.artist_selection.set_selected(position as u32);
+        }
+    }
+
+    fn selected_artist_key(&self) -> Option<sustain_app_runtime::CollationKey> {
+        let artists = self.inner.artists.borrow();
+        let shown = self.inner.shown.borrow();
+        let shown = shown.get(self.inner.artist_selection.selected() as usize)?;
+        Some(artists.get(shown.artist)?.key.clone())
+    }
+
+    fn connect_artist_list(&self) {
+        let view = self.downgrade();
+        self.inner
+            .artist_selection
+            .connect_selected_notify(move |_| {
+                if let Some(view) = upgrade(&view) {
+                    view.show_selected_artist();
+                }
+            });
+        // A double-click or Enter on an artist plays their albums.
+        let view = self.downgrade();
+        self.inner.artist_list.connect_activate(move |_, position| {
+            if let Some(view) = upgrade(&view)
+                && let Some(queue) = view.artist_queue(position)
+            {
+                view.inner
+                    .list_player
+                    .perform(queue, ListPlaybackAction::Play);
+            }
+        });
+    }
+
+    /// The queue playing the shown albums of the artist listed at
+    /// `position`.
+    fn artist_queue(&self, position: u32) -> Option<PlaybackQueueRequest> {
+        let artists = self.inner.artists.borrow();
+        let shown = self.inner.shown.borrow();
+        Some(shown.get(position as usize)?.queue_request(&artists))
+    }
+
+    fn play_selected_artist(&self, action: ListPlaybackAction) {
+        if let Some(queue) = self.artist_queue(self.inner.artist_selection.selected()) {
+            self.inner.list_player.perform(queue, action);
+        }
+    }
+
+    /// Show the albums of the selected artist, or the placeholder when
+    /// none is selected.
+    fn show_selected_artist(&self) {
+        let inner = &self.inner;
+        let shown_content = {
+            let artists = inner.artists.borrow();
+            let shown = inner.shown.borrow();
+            shown
+                .get(inner.artist_selection.selected() as usize)
+                .map(|shown| {
+                    let artist_queue = Rc::new(shown.queue_request(&artists));
+                    inner.artist_queue.replace(Some(artist_queue.clone()));
+                    let items: Vec<glib::BoxedAnyObject> = shown
+                        .albums(&artists)
+                        .map(|album| {
+                            glib::BoxedAnyObject::new(AlbumSectionItem {
+                                album: album.clone(),
+                                artist_queue: artist_queue.clone(),
+                            })
+                        })
+                        .collect();
+                    let subtitle = artist_subtitle(shown, &artists);
+                    (artists[shown.artist].name.clone(), subtitle, items)
+                })
+        };
+        let store = &inner.album_store;
+        match shown_content {
+            None => {
+                inner.artist_queue.replace(None);
+                store.remove_all();
+                inner.detail.set_visible_child_name(EMPTY_PAGE);
+            }
+            Some((name, subtitle, items)) => {
+                inner.header_title.set_text(&name);
+                inner.header_subtitle.set_text(&subtitle);
+                store.splice(0, store.n_items(), &items);
+                inner.detail.set_visible_child_name(ARTIST_PAGE);
+                inner.album_scroller.vadjustment().set_value(0.0);
+            }
+        }
+    }
+
+    /// Bring the albums holding `track_ids` up to date in place, after
+    /// changes that keep every track in its album: the selected artist's
+    /// sections that changed rebind, and nothing else moves.
+    pub(crate) fn update_tracks(&self, track_ids: &[TrackId]) {
+        if !self.has_current_grouping() {
+            return;
+        }
+        let (new_tracks, library_root) = {
+            let runtime = self.inner.runtime.borrow();
+            let new_tracks: HashMap<TrackId, AlbumTrackViewModel> = track_ids
+                .iter()
+                .filter_map(|track_id| {
+                    runtime
+                        .library_track(*track_id)
+                        .map(|track| (*track_id, album_track(track)))
+                })
+                .collect();
+            (
+                new_tracks,
+                runtime.settings().library_path().map(ToOwned::to_owned),
+            )
+        };
+        if new_tracks.is_empty() {
+            return;
+        }
+        let selected_artist = self
+            .inner
+            .shown
+            .borrow()
+            .get(self.inner.artist_selection.selected() as usize)
+            .map(|shown| shown.artist);
+        let mut selected_artist_updates = Vec::new();
+        for (index, artist) in self.inner.artists.borrow_mut().iter_mut().enumerate() {
+            let updated =
+                replace_tracks_in_albums(&mut artist.albums, &new_tracks, library_root.as_deref());
+            if Some(index) == selected_artist {
+                selected_artist_updates = updated;
+            }
+        }
+        if !selected_artist_updates.is_empty() {
+            self.rebind_albums(&selected_artist_updates);
+        }
+    }
+
+    /// Rebind the sections of the selected artist's albums at `updated`,
+    /// their indices among the artist's albums, to the albums as they now
+    /// are, keeping the scroll position.
+    fn rebind_albums(&self, updated: &[usize]) {
+        let inner = &self.inner;
+        let artists = inner.artists.borrow();
+        let shown = inner.shown.borrow();
+        let Some(shown) = shown.get(inner.artist_selection.selected() as usize) else {
+            return;
+        };
+        // An update can reorder an album's tracks, and so the queue every
+        // section plays its tracks in: then they all rebind to the new one.
+        let artist_queue = shown.queue_request(&artists);
+        let reordered = inner
+            .artist_queue
+            .borrow()
+            .as_ref()
+            .is_none_or(|queue| queue.ordered_track_ids != artist_queue.ordered_track_ids);
+        let artist_queue = Rc::new(artist_queue);
+        inner.artist_queue.replace(Some(artist_queue.clone()));
+        let albums = &artists[shown.artist].albums;
+        for (position, album_index) in shown.albums.iter().enumerate() {
+            if reordered || updated.contains(album_index) {
+                let item = glib::BoxedAnyObject::new(AlbumSectionItem {
+                    album: albums[*album_index].clone(),
+                    artist_queue: artist_queue.clone(),
+                });
+                inner.album_store.splice(position as u32, 1, &[item]);
+            }
+        }
+        inner
+            .header_subtitle
+            .set_text(&artist_subtitle(shown, &artists));
+    }
+
+    /// Show the artwork of `track_id`'s files anew, which changed.
+    pub(crate) fn refresh_track_artwork(&self, track_id: TrackId) {
+        if !self.has_current_grouping() {
+            return;
+        }
+        let holds_track =
+            |tracks: &[AlbumTrackViewModel]| tracks.iter().any(|track| track.id == track_id);
+        self.inner.sections.for_each_live(|_, section| {
+            if section.shows_album_with(holds_track) {
+                section.reload_artwork();
+            }
+        });
+        // Their thumbnails rebind: the same items, so the selection stays.
+        let positions: Vec<u32> = {
+            let artists = self.inner.artists.borrow();
+            self.inner
+                .shown
+                .borrow()
+                .iter()
+                .enumerate()
+                .filter(|(_, shown)| {
+                    shown
+                        .albums(&artists)
+                        .any(|album| holds_track(&album.tracks))
+                })
+                .map(|(position, _)| position as u32)
+                .collect()
+        };
+        for position in positions {
+            self.inner.artist_store.items_changed(position, 1, 1);
+        }
+    }
+
+    pub(crate) fn set_playing_track_id(&self, playing_track_id: Option<TrackId>) {
+        if self.inner.playing_track_id.replace(playing_track_id) == playing_track_id {
+            return;
+        }
+        self.inner
+            .sections
+            .for_each_live(|_, section| section.set_playing_track_id(playing_track_id));
+    }
+
+    /// The tracks of the albums the view shows under the current search.
+    pub(crate) fn summary(&self) -> TrackSummary {
+        let runtime = self.inner.runtime.borrow();
+        let artists = self.inner.artists.borrow();
+        let shown = self.inner.shown.borrow();
+        TrackSummary::of_tracks(
+            shown
+                .iter()
+                .flat_map(|shown| shown.track_ids(&artists))
+                .filter_map(|track_id| runtime.library_track(track_id)),
+        )
+    }
+
+    /// What Play starts with nothing loaded: the selected artist, or the
+    /// first one listed.
+    pub(crate) fn first_queue_request(&self) -> Option<PlaybackQueueRequest> {
+        let selected = self.inner.artist_selection.selected();
+        self.artist_queue(selected).or_else(|| self.artist_queue(0))
+    }
+
+    /// Select the artist holding `track_id` and bring its album into view.
+    /// Returns `false` when no listed artist holds it.
+    pub(crate) fn reveal_track(&self, track_id: TrackId) -> bool {
+        self.activate();
+        let found = {
+            let artists = self.inner.artists.borrow();
+            self.inner
+                .shown
+                .borrow()
+                .iter()
+                .enumerate()
+                .find_map(|(position, shown)| {
+                    shown
+                        .albums(&artists)
+                        .position(|album| album.tracks.iter().any(|track| track.id == track_id))
+                        .map(|album_position| (position as u32, album_position as u32))
+                })
+        };
+        let Some((artist_position, album_position)) = found else {
+            return false;
+        };
+        if self.inner.artist_selection.selected() != artist_position {
+            self.inner.artist_selection.set_selected(artist_position);
+        }
+        self.inner
+            .artist_list
+            .scroll_to(artist_position, gtk::ListScrollFlags::NONE, None);
+        self.inner
+            .album_list
+            .scroll_to(album_position, gtk::ListScrollFlags::NONE, None);
+        true
+    }
+
+    fn install_layout_triggers(&self) {
+        let scroller = &self.inner.album_scroller;
+        for adjustment in [scroller.hadjustment(), scroller.vadjustment()] {
+            let view = self.downgrade();
+            adjustment.connect_changed(move |_| {
+                if let Some(view) = upgrade(&view) {
+                    view.queue_layout_sync();
+                }
+            });
+        }
+        let view = self.downgrade();
+        scroller.connect_map(move |_| {
+            if let Some(view) = upgrade(&view) {
+                view.queue_layout_sync();
+            }
+        });
+    }
+
+    /// Lay the sections out for the album list's width at the next frame,
+    /// once however many triggers fire before it: the adjustments signal
+    /// from inside the list's allocation, where rows must not change.
+    fn queue_layout_sync(&self) {
+        if self.inner.layout_sync_queued.replace(true) {
+            return;
+        }
+        let view = self.downgrade();
+        self.inner
+            .album_scroller
+            .add_tick_callback(move |scroller, _clock| {
+                if let Some(view) = upgrade(&view) {
+                    view.inner.layout_sync_queued.set(false);
+                    view.set_columns(columns_for_width(scroller.width()));
+                }
+                glib::ControlFlow::Break
+            });
+    }
+
+    fn set_columns(&self, columns: usize) {
+        if self.inner.columns.replace(columns) == columns {
+            return;
+        }
+        self.inner
+            .sections
+            .for_each_live(|_, section| section.set_columns(columns));
+    }
+
+    fn artist_row_factory(&self) -> gtk::SignalListItemFactory {
+        let factory = gtk::SignalListItemFactory::new();
+        let view = self.downgrade();
+        factory.connect_setup(move |_, item| {
+            let Some(list_item) = item.downcast_ref::<gtk::ListItem>() else {
+                return;
+            };
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+            row.add_css_class("artist-row");
+            let thumbnail = gtk::Image::new();
+            thumbnail.add_css_class("artist-thumbnail");
+            thumbnail.set_pixel_size(ARTIST_THUMBNAIL_SIZE);
+            thumbnail.set_overflow(gtk::Overflow::Hidden);
+            row.append(&thumbnail);
+            let name = gtk::Label::new(None);
+            name.set_xalign(0.0);
+            name.set_hexpand(true);
+            name.set_ellipsize(gtk::pango::EllipsizeMode::End);
+            row.append(&name);
+
+            // Right-click: the Play / Shuffle / Play Next / Add to Queue
+            // menu of the artist under the pointer.
+            let context_click = gtk::GestureClick::new();
+            context_click.set_button(gdk::BUTTON_SECONDARY);
+            let list_item_for_menu = list_item.downgrade();
+            let view_for_menu = view.clone();
+            context_click.connect_pressed(move |gesture, _, x, y| {
+                let (Some(anchor), Some(view), Some(list_item)) = (
+                    gesture.widget(),
+                    upgrade(&view_for_menu),
+                    list_item_for_menu.upgrade(),
+                ) else {
+                    return;
+                };
+                gesture.set_state(gtk::EventSequenceState::Claimed);
+                let position = list_item.position();
+                let view_for_queue = view.downgrade();
+                view.inner.list_player.popup_menu(
+                    &anchor,
+                    x,
+                    y,
+                    Rc::new(move || upgrade(&view_for_queue)?.artist_queue(position)),
+                );
+            });
+            row.add_controller(context_click);
+            list_item.set_child(Some(&row));
+        });
+        let loader = self.inner.artwork_loader.clone();
+        factory.connect_bind(move |_, item| {
+            let Some(list_item) = item.downcast_ref::<gtk::ListItem>() else {
+                return;
+            };
+            let Some((thumbnail, name)) = artist_row_widgets(list_item) else {
+                return;
+            };
+            let Some(row_object) = list_item.item().and_downcast::<glib::BoxedAnyObject>() else {
+                return;
+            };
+            let source = {
+                let row = row_object.borrow::<ArtistRow>();
+                name.set_text(&row.name);
+                row.artwork_source.clone()
+            };
+            bind_thumbnail(&loader, list_item, &row_object, &thumbnail, source);
+        });
+        factory
+    }
+
+    fn album_section_factory(&self, services: SectionServices) -> gtk::SignalListItemFactory {
+        let factory = gtk::SignalListItemFactory::new();
+        let sections = self.inner.sections.clone();
+        factory.connect_setup(move |_, item| {
+            let Some(list_item) = item.downcast_ref::<gtk::ListItem>() else {
+                return;
+            };
+            // Focus goes to the tracks; the section itself is no stop.
+            list_item.set_activatable(false);
+            list_item.set_selectable(false);
+            list_item.set_focusable(false);
+            let section = ArtistAlbumSection::new(&services);
+            sections.push(SectionBinding {
+                section: section.downgrade(),
+            });
+            list_item.set_child(Some(&section));
+        });
+        let view = self.downgrade();
+        factory.connect_bind(move |_, item| {
+            let Some(list_item) = item.downcast_ref::<gtk::ListItem>() else {
+                return;
+            };
+            let (Some(view), Some(section), Some(row_object)) = (
+                upgrade(&view),
+                list_item.child().and_downcast::<ArtistAlbumSection>(),
+                list_item.item().and_downcast::<glib::BoxedAnyObject>(),
+            ) else {
+                return;
+            };
+            section.bind(
+                &row_object.borrow::<AlbumSectionItem>(),
+                view.inner.columns.get(),
+                view.inner.playing_track_id.get(),
+            );
+        });
+        factory
+    }
+}
+
+fn upgrade(view: &Weak<Inner>) -> Option<ArtistsView> {
+    Some(ArtistsView {
+        inner: view.upgrade()?,
+    })
+}
+
+/// How many columns the album sections lay their tracks out in, for an
+/// album list `width` wide: two when both fit, else one.
+fn columns_for_width(width: i32) -> usize {
+    if width >= TWO_COLUMN_MIN_WIDTH { 2 } else { 1 }
+}
+
+fn artist_row(artist: &ArtistViewModel) -> ArtistRow {
+    // The cover of the artist's latest dated album, else of their first.
+    let album = artist
+        .albums
+        .iter()
+        .rev()
+        .find(|album| album.year.is_some())
+        .or_else(|| artist.albums.first());
+    ArtistRow {
+        name: artist.name.clone(),
+        artwork_source: album.and_then(|album| album.artwork_source.clone()),
+    }
+}
+
+/// "3 albums, 36 songs, 2 hours" for the albums `shown` of an artist.
+fn artist_subtitle(shown: &ShownArtist, artists: &[ArtistViewModel]) -> String {
+    let (track_count, duration_seconds) = shown
+        .albums(artists)
+        .flat_map(|album| &album.tracks)
+        .fold((0, 0), |(count, duration), track| {
+            (count + 1, duration + track.duration_seconds)
+        });
+    phrase_list(&[
+        albums_text(shown.albums.len()),
+        songs_text(track_count),
+        duration_text(duration_seconds),
+    ])
+}
+
+fn albums_text(album_count: usize) -> String {
+    tr_format!(
+        npgettext(
+            "count of albums",
+            "{count} album",
+            "{count} albums",
+            plural_count(album_count)
+        ),
+        count = grouped(album_count as u64)
+    )
+}
+
+/// The pinned header above the selected artist's albums: their name, Play
+/// and Shuffle, and what their albums hold.
+fn build_artist_header() -> (gtk::Box, gtk::Label, gtk::Label, gtk::Button, gtk::Button) {
+    let header = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    header.add_css_class("playlists-header");
+    header.add_css_class("artist-header");
+    let title_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let title = gtk::Label::new(None);
+    title.add_css_class("playlists-header-title");
+    title.set_xalign(0.0);
+    title.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    title_row.append(&title);
+    let play_button = header_icon_button(
+        "media-playback-start-symbolic",
+        &sustain_i18n::pgettext("playback control", "Play"),
+    );
+    title_row.append(&play_button);
+    let shuffle_button = header_icon_button(
+        "media-playlist-shuffle-symbolic",
+        &sustain_i18n::pgettext("playback control", "Shuffle"),
+    );
+    title_row.append(&shuffle_button);
+    header.append(&title_row);
+    let subtitle = gtk::Label::new(None);
+    subtitle.add_css_class("playlists-header-subtitle");
+    subtitle.set_xalign(0.0);
+    subtitle.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    header.append(&subtitle);
+    (header, title, subtitle, play_button, shuffle_button)
+}
+
+fn artist_row_widgets(list_item: &gtk::ListItem) -> Option<(gtk::Image, gtk::Label)> {
+    let row = list_item.child()?;
+    let thumbnail = row.first_child()?.downcast::<gtk::Image>().ok()?;
+    let name = thumbnail.next_sibling()?.downcast::<gtk::Label>().ok()?;
+    Some((thumbnail, name))
+}
+
+/// Show the cover `source` names in `thumbnail`, at once when the loader
+/// holds it, else once loaded if the row still shows `row_object` then.
+fn bind_thumbnail(
+    loader: &ArtworkLoader,
+    list_item: &gtk::ListItem,
+    row_object: &glib::BoxedAnyObject,
+    thumbnail: &gtk::Image,
+    source: Option<ArtworkSource>,
+) {
+    let cached = source.as_ref().and_then(|source| loader.cached(source));
+    if let Some(decoded) = cached {
+        show_thumbnail(thumbnail, decoded.tile_texture);
+        return;
+    }
+    show_thumbnail(thumbnail, None);
+    let Some(source) = source else {
+        return;
+    };
+    let list_item = list_item.downgrade();
+    let row_object = row_object.downgrade();
+    loader.request(
+        source,
+        Box::new(move |decoded| {
+            let (Some(list_item), Some(row_object)) = (list_item.upgrade(), row_object.upgrade())
+            else {
+                return;
+            };
+            if list_item.item().as_ref() != Some(row_object.upcast_ref()) {
+                return;
+            }
+            if let Some((thumbnail, _)) = artist_row_widgets(&list_item) {
+                show_thumbnail(&thumbnail, decoded.tile_texture);
+            }
+        }),
+    );
+}
+
+fn show_thumbnail(thumbnail: &gtk::Image, texture: Option<gdk::Texture>) {
+    match texture {
+        Some(texture) => {
+            thumbnail.set_paintable(Some(&texture));
+            thumbnail.add_css_class("has-artwork");
+        }
+        None => {
+            thumbnail.set_icon_name(Some(ARTIST_PLACEHOLDER_ICON));
+            thumbnail.remove_css_class("has-artwork");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{TWO_COLUMN_MIN_WIDTH, columns_for_width};
+
+    #[test]
+    fn tracks_split_over_two_columns_only_where_both_fit() {
+        assert_eq!(columns_for_width(TWO_COLUMN_MIN_WIDTH - 1), 1);
+        assert_eq!(columns_for_width(TWO_COLUMN_MIN_WIDTH), 2);
+    }
+}

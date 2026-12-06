@@ -3,7 +3,10 @@
 
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
-use std::rc::Rc;
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 use sustain_app_runtime::{PlaybackQueueRequest, PlaybackQueueSource, TrackId};
 
 use super::{
@@ -25,34 +28,37 @@ const TRACK_TITLE_MAX_CHARS: i32 = 56;
 const STATUS_ICON_PLAYING: &str = "audio-volume-high-symbolic";
 const STATUS_ICON_MISSING: &str = "dialog-warning-symbolic";
 
+/// An album's track list: number, title and duration rows, which play on
+/// double-click or Enter and offer the track menu on right-click. Rows
+/// are not selectable: nothing acts on a selection here, so a persistent
+/// highlight would be visual noise that lies about state.
 #[derive(Clone)]
-pub(super) struct AlbumTrackListView {
+pub(crate) struct AlbumTrackListView {
     widget: gtk::ScrolledWindow,
+    store: gio::ListStore,
+    /// What activating a row plays, from that row on.
+    queue: Rc<RefCell<PlaybackQueueRequest>>,
+    playing_track_id: Rc<Cell<Option<TrackId>>>,
+    context_menu: AlbumTrackContextMenu,
 }
 
 impl AlbumTrackListView {
-    pub(super) fn new(
-        tracks: &[AlbumTrackViewModel],
-        ordered_track_ids: Vec<TrackId>,
+    pub(crate) fn new(
         context_menu: TrackRowContextMenu,
         command_controller: SharedCommandController,
         playback_changed: PlaybackChangedCallback,
         locate_missing_track: LocateMissingTrackCallback,
-        playing_track_id: Option<TrackId>,
     ) -> Self {
         let store = gio::ListStore::new::<glib::BoxedAnyObject>();
-        for track in tracks {
-            store.append(&glib::BoxedAnyObject::new(track.clone()));
-        }
-        // Albums-view track rows are not selectable: nothing in the UI acts on
-        // an album-view selection, so a persistent highlight would be visual
-        // noise that lies about state. Activation (double-click / Enter) and
-        // right-click context menus still work without a selection model.
-        let selection = gtk::NoSelection::new(Some(store));
+        let selection = gtk::NoSelection::new(Some(store.clone()));
+        let queue = Rc::new(RefCell::new(PlaybackQueueRequest {
+            source: PlaybackQueueSource::Album,
+            ordered_track_ids: Vec::new(),
+        }));
+        let playing_track_id = Rc::new(Cell::new(None));
 
-        let album_track_ids = ordered_track_ids.clone();
-        let context_menu = AlbumTrackContextMenu::new(context_menu, ordered_track_ids);
-        let factory = build_row_factory(context_menu.clone(), playing_track_id);
+        let context_menu = AlbumTrackContextMenu::new(context_menu, queue.clone());
+        let factory = build_row_factory(context_menu.clone(), playing_track_id.clone());
 
         let list = gtk::ListView::new(Some(selection.clone()), Some(factory));
         list.add_css_class("album-track-table");
@@ -62,27 +68,17 @@ impl AlbumTrackListView {
         list.set_vexpand(false);
         context_menu.install_controller(&list);
 
-        let command_controller_for_activate = command_controller;
-        let playback_changed_for_activate = playback_changed;
-        // The album's playable tracks form the queue context: activating
-        // any row plays it and then auto-advances through the rest of the
-        // album in display order, instead of leaking into the broader
-        // library. Captured once at view construction; the album-detail
-        // panel is rebuilt when the album changes, so this list stays in
-        // sync with what the user sees.
+        let queue_for_activate = queue.clone();
         list.connect_activate(move |_list, position| {
             let Some(track_id) = row_track_id(selection.item(position)) else {
                 return;
             };
-            ensure_shuffle_disabled(&command_controller_for_activate);
+            ensure_shuffle_disabled(&command_controller);
             play_track_or_offer_locate(
-                &command_controller_for_activate,
+                &command_controller,
                 track_id,
-                PlaybackQueueRequest {
-                    source: PlaybackQueueSource::Album,
-                    ordered_track_ids: album_track_ids.clone(),
-                },
-                &playback_changed_for_activate,
+                queue_for_activate.borrow().clone(),
+                &playback_changed,
                 &locate_missing_track,
             );
         });
@@ -90,7 +86,7 @@ impl AlbumTrackListView {
         // `GtkListView` implements `GtkScrollable` and expects to live inside a
         // `GtkScrolledWindow`. Wrap it in a non-scrolling one with
         // `propagate-natural-height` so the list requests the full height of
-        // its rows and the outer Albums-view scroller handles overflow.
+        // its rows and the enclosing view's scroller handles overflow.
         let scroller = gtk::ScrolledWindow::new();
         scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Never);
         scroller.set_propagate_natural_height(true);
@@ -100,17 +96,49 @@ impl AlbumTrackListView {
         scroller.add_css_class("album-track-table-scroller");
         scroller.set_child(Some(&list));
 
-        Self { widget: scroller }
+        Self {
+            widget: scroller,
+            store,
+            queue,
+            playing_track_id,
+            context_menu,
+        }
     }
 
-    pub(super) fn widget(&self) -> gtk::ScrolledWindow {
+    pub(crate) fn widget(&self) -> gtk::ScrolledWindow {
         self.widget.clone()
+    }
+
+    /// List `tracks`. Activating one plays `queue` from it: the album, or
+    /// whatever wider list the view shows the album in.
+    pub(crate) fn set_tracks(&self, tracks: &[AlbumTrackViewModel], queue: PlaybackQueueRequest) {
+        let rows: Vec<glib::BoxedAnyObject> = tracks
+            .iter()
+            .map(|track| glib::BoxedAnyObject::new(track.clone()))
+            .collect();
+        *self.queue.borrow_mut() = queue;
+        self.store.splice(0, self.store.n_items(), &rows);
+    }
+
+    /// Mark the row of the playing track, if listed, with the speaker.
+    pub(crate) fn set_playing_track_id(&self, playing_track_id: Option<TrackId>) {
+        if self.playing_track_id.replace(playing_track_id) == playing_track_id {
+            return;
+        }
+        self.context_menu.rows.for_each_live(|_, (row, list_item)| {
+            let Some((status_icon, number, _, _)) =
+                row.downcast_ref::<gtk::Box>().and_then(row_widgets)
+            else {
+                return;
+            };
+            refresh_status_icon(&list_item, &status_icon, &number, playing_track_id);
+        });
     }
 }
 
 fn build_row_factory(
     context_menu: AlbumTrackContextMenu,
-    playing_track_id: Option<TrackId>,
+    playing_track_id: Rc<Cell<Option<TrackId>>>,
 ) -> gtk::SignalListItemFactory {
     let factory = gtk::SignalListItemFactory::new();
 
@@ -208,7 +236,7 @@ fn build_row_factory(
         sync_missing_class(&title, track.is_missing);
         drop(track);
 
-        refresh_status_icon(list_item, &status_icon, &number, playing_track_id);
+        refresh_status_icon(list_item, &status_icon, &number, playing_track_id.get());
     });
 
     factory
@@ -246,15 +274,15 @@ fn row_track_id(item: Option<glib::Object>) -> Option<TrackId> {
 #[derive(Clone)]
 struct AlbumTrackContextMenu {
     menu: TrackRowContextMenu,
-    ordered_track_ids: Rc<Vec<TrackId>>,
+    queue: Rc<RefCell<PlaybackQueueRequest>>,
     rows: BindingRegistry<AlbumTrackContextRow>,
 }
 
 impl AlbumTrackContextMenu {
-    fn new(menu: TrackRowContextMenu, ordered_track_ids: Vec<TrackId>) -> Self {
+    fn new(menu: TrackRowContextMenu, queue: Rc<RefCell<PlaybackQueueRequest>>) -> Self {
         Self {
             menu,
-            ordered_track_ids: Rc::new(ordered_track_ids),
+            queue,
             rows: BindingRegistry::default(),
         }
     }
@@ -277,13 +305,10 @@ impl AlbumTrackContextMenu {
             };
 
             gesture.set_state(gtk::EventSequenceState::Claimed);
-            context.menu.popup_at(
-                vec![track_id],
-                context.ordered_track_ids.as_ref().clone(),
-                &widget,
-                x,
-                y,
-            );
+            let ordered_track_ids = context.queue.borrow().ordered_track_ids.clone();
+            context
+                .menu
+                .popup_at(vec![track_id], ordered_track_ids, &widget, x, y);
         });
         widget.add_controller(gesture);
     }

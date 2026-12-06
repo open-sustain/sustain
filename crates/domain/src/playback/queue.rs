@@ -12,6 +12,8 @@ pub enum PlaybackQueueSource {
     #[default]
     Library,
     Album,
+    /// An artist's albums, as the Artists view lists them.
+    Artist,
     Playlist(PlaylistId),
     SmartPlaylist(SmartPlaylistId),
     /// The tracks of every playlist and smart playlist nested in a folder.
@@ -46,7 +48,7 @@ impl PlaybackQueueSource {
     /// True for queue sources where Smart Shuffle is meaningful — a
     /// stable library-scale corpus where engagement signals carry across
     /// sessions. Smart is silently downgraded to pure random for ad-hoc
-    /// sources (Album / SmartPlaylist / PlaylistFolder / SearchResults /
+    /// sources (Album / Artist / SmartPlaylist / PlaylistFolder / SearchResults /
     /// Duplicates / History / AudioCd) where
     /// the candidate pool is intentionally narrow and the user is
     /// signalling an explicit listening context, not asking for discovery.

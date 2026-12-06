@@ -286,7 +286,7 @@ fn summary_text(track_count: usize, duration_seconds: u64) -> String {
     phrase_list(&[songs_text(track_count), duration_text(duration_seconds)])
 }
 
-fn header_icon_button(icon_name: &str, tooltip: &str) -> gtk::Button {
+pub(crate) fn header_icon_button(icon_name: &str, tooltip: &str) -> gtk::Button {
     let image = gtk::Image::from_icon_name(icon_name);
     image.set_pixel_size(18);
 

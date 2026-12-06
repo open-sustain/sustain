@@ -20,9 +20,9 @@ use sustain_app_runtime::{
 use sustain_i18n::gettext;
 
 use super::{
-    ALBUMS_VIEW, APP_ID, AnalysisProgressReceiver, ApplicationCommand, ApplicationRuntime,
-    ApplicationRuntimeError, ArtworkChangedHolder, ArtworkFetchResultReceiver, CD_IMPORT_VIEW,
-    CdLookupEventReceiver, ConnectedDevice, DEVICES_VIEW, DUPLICATES_VIEW,
+    ALBUMS_VIEW, APP_ID, ARTISTS_VIEW, AnalysisProgressReceiver, ApplicationCommand,
+    ApplicationRuntime, ApplicationRuntimeError, ArtworkChangedHolder, ArtworkFetchResultReceiver,
+    CD_IMPORT_VIEW, CdLookupEventReceiver, ConnectedDevice, DEVICES_VIEW, DUPLICATES_VIEW,
     DevicePlanResultReceiver, DeviceSyncEventReceiver, HISTORY_VIEW,
     LibraryHydrationResultReceiver, MetadataWriterEventReceiver, MprisCommandReceiver,
     MtpDiscoveryResultReceiver, OnlineProgressReceiver, OpticalDiscoveryResultReceiver,
@@ -33,6 +33,7 @@ use super::{
     accent::install_accent_css,
     albums::AlbumsView,
     app_css::install_app_css,
+    artists::ArtistsView,
     artwork_loader::ArtworkLoader,
     backdrop_blur::BackdropBlur,
     cd_import_panel::{CdImportPanel, CdImportRequestedCallback},
@@ -285,6 +286,7 @@ pub(crate) fn build_main_window(
 
     let songs_table_holder: Rc<RefCell<Option<TrackTable>>> = Rc::new(RefCell::new(None));
     let albums_view_holder: Rc<RefCell<Option<AlbumsView>>> = Rc::new(RefCell::new(None));
+    let artists_view_holder: Rc<RefCell<Option<ArtistsView>>> = Rc::new(RefCell::new(None));
     let playlists_table_holder: Rc<RefCell<Option<TrackTable>>> = Rc::new(RefCell::new(None));
     // The queue popover is built after the titlebar (it parents itself to
     // the Next button), but the playback-changed callback is built before
@@ -320,6 +322,7 @@ pub(crate) fn build_main_window(
         &titlebar,
         songs_table_holder.clone(),
         albums_view_holder.clone(),
+        artists_view_holder.clone(),
         cd_import_panel_holder.clone(),
         playlists_table_holder.clone(),
         queue_view_holder.clone(),
@@ -461,6 +464,19 @@ pub(crate) fn build_main_window(
         artwork_loader.clone(),
     );
     albums_view_holder.replace(Some(albums_view.clone()));
+    let artists_view = ArtistsView::new(
+        runtime.clone(),
+        command_controller.clone(),
+        playback_changed.clone(),
+        context_menu.clone(),
+        locate_missing_track.clone(),
+        artwork_loader.clone(),
+    );
+    artists_view_holder.replace(Some(artists_view.clone()));
+    // The search restored from the last session. The search wiring only
+    // forwards changes to it, so the views would otherwise start unfiltered.
+    albums_view.set_search_text(initial_search_text.clone());
+    artists_view.set_search_text(initial_search_text.clone());
     let duplicates_view = DuplicatesView::new(
         runtime.clone(),
         command_controller.clone(),
@@ -565,6 +581,7 @@ pub(crate) fn build_main_window(
     let content_stack = ContentStack::new(ContentPages {
         songs: songs_drop_overlay.clone().upcast(),
         albums: albums_view.widget().upcast(),
+        artists: artists_view.widget().upcast(),
         duplicates: duplicates_view.widget().upcast(),
         statistics: statistics_view.widget().upcast(),
         history: history_view.widget().upcast(),
@@ -573,6 +590,7 @@ pub(crate) fn build_main_window(
         cd_import: cd_import_panel.widget().clone().upcast(),
     });
     install_albums_view_activator(&content_stack, &albums_view);
+    install_artists_view_activator(&content_stack, &artists_view);
     install_duplicates_view(&content_stack, &sidebar, &duplicates_view);
     install_history_view(&content_stack, &sidebar, &history_view);
     install_statistics_view_activator(&content_stack, &statistics_view);
@@ -624,6 +642,7 @@ pub(crate) fn build_main_window(
         content_stack: content_stack.clone(),
         songs_refresh: songs_refresh.clone(),
         albums_view: albums_view.clone(),
+        artists_view: artists_view.clone(),
         playlists_table: playlists_table.clone(),
         duplicates_view: duplicates_view.clone(),
         history_view: history_view.clone(),
@@ -663,6 +682,7 @@ pub(crate) fn build_main_window(
         &duplicates_view,
         &history_view,
         &albums_view,
+        &artists_view,
         &current_search_text,
         device_panel.current_device_cell(),
     );
@@ -676,6 +696,7 @@ pub(crate) fn build_main_window(
     let library_views_refresh = library_views_refresh_callback(
         &runtime,
         &albums_view,
+        &artists_view,
         &duplicates_view,
         &history_view,
         &statistics_view,
@@ -689,6 +710,7 @@ pub(crate) fn build_main_window(
         runtime: &runtime,
         songs_table: &songs_table,
         albums_view: &albums_view,
+        artists_view: &artists_view,
         duplicates_view: &duplicates_view,
         history_view: &history_view,
         statistics_view: &statistics_view,
@@ -829,6 +851,7 @@ pub(crate) fn build_main_window(
             runtime: runtime.clone(),
             songs_refresh: songs_refresh.clone(),
             albums_view: albums_view.clone(),
+            artists_view: artists_view.clone(),
             playlists_refresh: playlists_refresh.clone(),
             sidebar: sidebar.clone(),
             view_queues: view_queues.clone(),
@@ -879,7 +902,7 @@ pub(crate) fn build_main_window(
     let import_requested = library_import_requested_callback(&runtime);
     install_file_drop_target(&songs_drop_overlay, &songs_drop_indicator, import_requested);
     // Re-applies the Views toggles to the live UI the instant they
-    // change: the sidebar's Duplicates/Statistics rows and the Now
+    // change: the sidebar's optional Library rows and the Now
     // Playing waveform.
     let view_settings_changed: ViewSettingsChangedCallback = {
         let sidebar = sidebar.clone();
@@ -987,6 +1010,7 @@ pub(crate) fn build_main_window(
         duplicates_view: duplicates_view.clone(),
         history_view: history_view.clone(),
         albums_view: albums_view.clone(),
+        artists_view: artists_view.clone(),
         content_stack: content_stack.clone(),
         toggle_or_start_playback: toggle_or_start_playback.clone(),
         playback_changed: playback_changed.clone(),
@@ -1108,6 +1132,7 @@ impl DeferredStartup {
         let launch_selection = match selection {
             UiSidebarSelection::Music => None,
             UiSidebarSelection::Albums => Some(SidebarSelection::Albums),
+            UiSidebarSelection::Artists => Some(SidebarSelection::Artists),
             UiSidebarSelection::Statistics => Some(SidebarSelection::Statistics),
             UiSidebarSelection::Playlist(item) => Some(SidebarSelection::Item(item)),
         };
@@ -1712,6 +1737,13 @@ fn install_albums_view_activator(content_stack: &ContentStack, albums_view: &Alb
     });
 }
 
+fn install_artists_view_activator(content_stack: &ContentStack, artists_view: &ArtistsView) {
+    let artists_view = artists_view.clone();
+    content_stack.connect_visible_child_name_notify(move |stack| {
+        artists_view.set_shown(stack.visible_child_name().as_deref() == Some(ARTISTS_VIEW));
+    });
+}
+
 /// Redraws what shows local dates when the local time zone changes: the
 /// cells on screen of every track table, and the Statistics page if it is
 /// shown (its Year Added buckets are local years). Dialogs show what they
@@ -1772,6 +1804,7 @@ fn ui_settings_from_widgets(
         sidebar_selection: match sidebar.persisted_selection() {
             Some(SidebarSelection::Music) | None => UiSidebarSelection::Music,
             Some(SidebarSelection::Albums) => UiSidebarSelection::Albums,
+            Some(SidebarSelection::Artists) => UiSidebarSelection::Artists,
             Some(SidebarSelection::Statistics) => UiSidebarSelection::Statistics,
             Some(SidebarSelection::Item(item)) => UiSidebarSelection::Playlist(item),
         },
@@ -1782,6 +1815,7 @@ fn ui_settings_from_widgets(
         // View-preference toggles are set in the Views tab, not derived
         // from any widget here, so carry the current values forward
         // unchanged — otherwise this close-time save would reset them.
+        sidebar_show_artists: current.sidebar_show_artists,
         sidebar_show_duplicates: current.sidebar_show_duplicates,
         sidebar_show_statistics: current.sidebar_show_statistics,
         sidebar_show_history: current.sidebar_show_history,
@@ -1809,6 +1843,7 @@ fn ui_settings_from_widgets(
 fn library_views_refresh_callback(
     runtime: &SharedRuntime,
     albums_view: &AlbumsView,
+    artists_view: &ArtistsView,
     duplicates_view: &DuplicatesView,
     history_view: &HistoryView,
     statistics_view: &StatisticsView,
@@ -1820,6 +1855,7 @@ fn library_views_refresh_callback(
 ) -> LibraryViewsRefreshCallback {
     let runtime = runtime.clone();
     let albums_view = albums_view.clone();
+    let artists_view = artists_view.clone();
     let duplicates_view = duplicates_view.clone();
     let history_view = history_view.clone();
     let statistics_view = statistics_view.clone();
@@ -1833,6 +1869,7 @@ fn library_views_refresh_callback(
         // current library using the search text it already holds, so we
         // pass no track snapshot and need not call set_search_text here.
         albums_view.replace_tracks();
+        artists_view.replace_tracks();
         duplicates_view.refresh_if_active();
         history_view.refresh_if_active();
         sidebar.request_count_refresh();
@@ -1870,6 +1907,7 @@ fn visible_summary_refresh_callback(
     duplicates_view: &DuplicatesView,
     history_view: &HistoryView,
     albums_view: &AlbumsView,
+    artists_view: &ArtistsView,
     current_search_text: &Rc<RefCell<String>>,
     current_device: Rc<RefCell<Option<ConnectedDevice>>>,
 ) -> VisibleSummaryRefreshCallback {
@@ -1882,6 +1920,7 @@ fn visible_summary_refresh_callback(
     let duplicates_view = duplicates_view.clone();
     let history_view = history_view.clone();
     let albums_view = albums_view.clone();
+    let artists_view = artists_view.clone();
     let current_search_text = current_search_text.clone();
 
     Rc::new(move || {
@@ -1912,6 +1951,8 @@ fn visible_summary_refresh_callback(
             Some(HISTORY_VIEW) => history_view.summary(),
             // The albums the grid admits, which its own filter decides.
             Some(ALBUMS_VIEW) => albums_view.summary(),
+            // The albums of the artists the list shows under the search.
+            Some(ARTISTS_VIEW) => artists_view.summary(),
             // The other library pages: the library under the current
             // search, summed without building its rows.
             _ => {

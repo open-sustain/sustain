@@ -98,6 +98,8 @@ pub(crate) type SidebarOnlineBusyQuery = Rc<dyn Fn() -> bool>;
 /// The sidebar drives every top-level navigation choice:
 /// - `Music` — the Library → Music row, the whole-library track table.
 /// - `Albums` — the Library → Albums row, the album-cover grid.
+/// - `Artists` — the Library → Artists row, the artist list beside the
+///   selected artist's albums.
 /// - `Statistics` — the Library → Statistics row, the library-wide
 ///   diagnostic charts.
 /// - `Item` — a row under the Playlists section (regular playlist,
@@ -106,6 +108,7 @@ pub(crate) type SidebarOnlineBusyQuery = Rc<dyn Fn() -> bool>;
 pub(crate) enum SidebarSelection {
     Music,
     Albums,
+    Artists,
     Statistics,
     Item(PlaylistItem),
 }
@@ -130,6 +133,7 @@ enum LibraryRowState {
     #[default]
     Music,
     Albums,
+    Artists,
     Statistics,
     /// A playlist (or no row at all) is selected — no library row paints
     /// itself active.
@@ -142,10 +146,8 @@ pub(crate) struct PlaylistSidebar {
     tree: Rc<SidebarTree>,
     selection: gtk::SingleSelection,
     list_view: gtk::ListView,
-    music_row: gtk::Box,
-    albums_row: gtk::Box,
+    library_rows: LibraryRows,
     duplicates_row: gtk::Box,
-    statistics_row: gtk::Box,
     history_row: gtk::Box,
     counts: SidebarCounts,
     library_state: Rc<Cell<LibraryRowState>>,
@@ -220,23 +222,31 @@ impl PlaylistSidebar {
             parts.content.append(counts.albums_label());
             parts.row
         };
+        let artists_row = {
+            let parts =
+                build_standalone_sidebar_row_parts(&gettext("Artists"), "avatar-default-symbolic");
+            parts.content.append(counts.artists_label());
+            parts.row
+        };
         let duplicates_row =
             build_standalone_sidebar_row(&gettext("Duplicates"), "edit-copy-symbolic");
         let statistics_row =
             build_standalone_sidebar_row(&gettext("Statistics"), "sustain-statistics-symbolic");
         let history_row =
             build_standalone_sidebar_row(&gettext("History"), "document-open-recent-symbolic");
-        // Duplicates, Statistics and History are optional library rows,
-        // toggled in the Views preferences (all shown by default).
+        // Artists, Duplicates, Statistics and History are optional library
+        // rows, toggled in the Views preferences (all shown by default).
         {
             let runtime_ref = runtime.borrow();
             let ui = &runtime_ref.settings().ui;
+            artists_row.set_visible(ui.sidebar_show_artists);
             duplicates_row.set_visible(ui.sidebar_show_duplicates);
             statistics_row.set_visible(ui.sidebar_show_statistics);
             history_row.set_visible(ui.sidebar_show_history);
         }
         root.append(&music_row);
         root.append(&albums_row);
+        root.append(&artists_row);
         root.append(&duplicates_row);
         root.append(&statistics_row);
         root.append(&history_row);
@@ -341,47 +351,44 @@ impl PlaylistSidebar {
         let on_selection_changed: Rc<RefCell<Option<SidebarSelectionChangedCallback>>> =
             Rc::new(RefCell::new(None));
 
-        connect_library_row(
-            &music_row,
-            LibraryRowState::Music,
-            Some(open_and_play.clone()),
-            &music_row,
-            &albums_row,
-            &statistics_row,
-            &library_state,
-            &selection,
-            &launch_selection,
-            on_selection_changed.clone(),
-        );
-        connect_library_row(
-            &albums_row,
-            LibraryRowState::Albums,
-            Some(open_and_play.clone()),
-            &music_row,
-            &albums_row,
-            &statistics_row,
-            &library_state,
-            &selection,
-            &launch_selection,
-            on_selection_changed.clone(),
-        );
-        connect_library_row(
-            &statistics_row,
-            LibraryRowState::Statistics,
-            None,
-            &music_row,
-            &albums_row,
-            &statistics_row,
-            &library_state,
-            &selection,
-            &launch_selection,
-            on_selection_changed.clone(),
-        );
+        let library_rows = LibraryRows {
+            music: music_row,
+            albums: albums_row,
+            artists: artists_row,
+            statistics: statistics_row,
+        };
+        for (row, state, open_and_play) in [
+            (
+                &library_rows.music,
+                LibraryRowState::Music,
+                Some(open_and_play.clone()),
+            ),
+            (
+                &library_rows.albums,
+                LibraryRowState::Albums,
+                Some(open_and_play.clone()),
+            ),
+            (
+                &library_rows.artists,
+                LibraryRowState::Artists,
+                Some(open_and_play.clone()),
+            ),
+            (&library_rows.statistics, LibraryRowState::Statistics, None),
+        ] {
+            connect_library_row(
+                row,
+                state,
+                open_and_play,
+                &library_rows,
+                &library_state,
+                &selection,
+                &launch_selection,
+                on_selection_changed.clone(),
+            );
+        }
         connect_selection_signal(
             &selection,
-            &music_row,
-            &albums_row,
-            &statistics_row,
+            &library_rows,
             &library_state,
             &launch_selection,
             on_selection_changed.clone(),
@@ -394,7 +401,7 @@ impl PlaylistSidebar {
         // its CSS class and a playlist via the list selection). Force
         // an empty playlist selection up front; the Library state is
         // the only thing live at this point.
-        music_row.add_css_class("selected");
+        library_rows.music.add_css_class("selected");
         selection.set_selected(gtk::INVALID_LIST_POSITION);
 
         for (row, subject, on_selected) in [
@@ -419,7 +426,7 @@ impl PlaylistSidebar {
                 &library_state,
                 &selection,
                 &on_selection_changed,
-                [&music_row, &albums_row, &statistics_row],
+                &library_rows,
             );
         }
 
@@ -428,10 +435,8 @@ impl PlaylistSidebar {
             tree,
             selection,
             list_view,
-            music_row,
-            albums_row,
+            library_rows,
             duplicates_row,
-            statistics_row,
             history_row,
             counts,
             library_state,
@@ -484,8 +489,13 @@ impl PlaylistSidebar {
     /// the Views preferences. Called live when the toggles change so the
     /// sidebar updates without a relaunch.
     pub(crate) fn apply_view_settings(&self, ui: &UiSettings) {
+        self.library_rows
+            .artists
+            .set_visible(ui.sidebar_show_artists);
         self.duplicates_row.set_visible(ui.sidebar_show_duplicates);
-        self.statistics_row.set_visible(ui.sidebar_show_statistics);
+        self.library_rows
+            .statistics
+            .set_visible(ui.sidebar_show_statistics);
         self.history_row.set_visible(ui.sidebar_show_history);
         self.counts.set_shown(ui.sidebar_show_counts);
     }
@@ -600,6 +610,7 @@ impl PlaylistSidebar {
         match selection {
             SidebarSelection::Music => self.select_music(),
             SidebarSelection::Albums => self.select_albums(),
+            SidebarSelection::Artists => self.select_artists(),
             SidebarSelection::Statistics => self.select_statistics(),
             // `select_item` falls back to Music if the playlist is gone.
             SidebarSelection::Item(item) => self.select_item(item),
@@ -766,9 +777,7 @@ impl PlaylistSidebar {
             &self.library_state,
             &self.selection,
             &self.on_selection_changed,
-            &self.music_row,
-            &self.albums_row,
-            &self.statistics_row,
+            &self.library_rows,
         );
     }
 
@@ -826,6 +835,10 @@ impl PlaylistSidebar {
         self.activate_library_row(LibraryRowState::Albums);
     }
 
+    pub(crate) fn select_artists(&self) {
+        self.activate_library_row(LibraryRowState::Artists);
+    }
+
     pub(crate) fn select_statistics(&self) {
         self.activate_library_row(LibraryRowState::Statistics);
     }
@@ -851,15 +864,8 @@ impl PlaylistSidebar {
         }
     }
 
-    /// Paint the `.selected` CSS class onto exactly the Library row that
-    /// matches the current [`LibraryRowState`], clearing it from the
-    /// others. Centralised so adding a row (Statistics) does not multiply
-    /// the per-call-site class juggling.
     fn paint_library_rows(&self) {
-        let state = self.library_state.get();
-        set_row_selected(&self.music_row, state == LibraryRowState::Music);
-        set_row_selected(&self.albums_row, state == LibraryRowState::Albums);
-        set_row_selected(&self.statistics_row, state == LibraryRowState::Statistics);
+        self.library_rows.paint(self.library_state.get());
     }
 
     pub(crate) fn install_context_menu(&self, menu: SidebarContextMenu) {
@@ -902,6 +908,7 @@ impl PlaylistSidebar {
             }
             Some(SidebarSelection::Music)
             | Some(SidebarSelection::Albums)
+            | Some(SidebarSelection::Artists)
             | Some(SidebarSelection::Statistics)
             | None => {
                 // The library-row CSS state was left untouched; only
@@ -1244,20 +1251,24 @@ fn set_row_selected(row: &gtk::Box, selected: bool) {
     }
 }
 
-/// Paint the `.selected` highlight onto the row matching `state`, clearing
-/// it from the others. The free-function counterpart of
-/// [`PlaylistSidebar::paint_library_rows`], used by the per-row click
-/// gesture and the selection-change signal, which hold the rows directly
-/// rather than `&self`.
-fn paint_library_rows(
-    state: LibraryRowState,
-    music_row: &gtk::Box,
-    albums_row: &gtk::Box,
-    statistics_row: &gtk::Box,
-) {
-    set_row_selected(music_row, state == LibraryRowState::Music);
-    set_row_selected(albums_row, state == LibraryRowState::Albums);
-    set_row_selected(statistics_row, state == LibraryRowState::Statistics);
+/// The Library rows a [`LibraryRowState`] selects among.
+#[derive(Clone)]
+struct LibraryRows {
+    music: gtk::Box,
+    albums: gtk::Box,
+    artists: gtk::Box,
+    statistics: gtk::Box,
+}
+
+impl LibraryRows {
+    /// Paint the `.selected` highlight onto the row matching `state`,
+    /// clearing it from the others.
+    fn paint(&self, state: LibraryRowState) {
+        set_row_selected(&self.music, state == LibraryRowState::Music);
+        set_row_selected(&self.albums, state == LibraryRowState::Albums);
+        set_row_selected(&self.artists, state == LibraryRowState::Artists);
+        set_row_selected(&self.statistics, state == LibraryRowState::Statistics);
+    }
 }
 
 /// Map a Library row's state to the selection it represents. Returns
@@ -1266,6 +1277,7 @@ fn library_row_selection(state: LibraryRowState) -> Option<SidebarSelection> {
     match state {
         LibraryRowState::Music => Some(SidebarSelection::Music),
         LibraryRowState::Albums => Some(SidebarSelection::Albums),
+        LibraryRowState::Artists => Some(SidebarSelection::Artists),
         LibraryRowState::Statistics => Some(SidebarSelection::Statistics),
         LibraryRowState::None => None,
     }
@@ -1289,9 +1301,7 @@ fn activate_transient_view_state(
     library_state: &Rc<Cell<LibraryRowState>>,
     selection: &gtk::SingleSelection,
     on_selection_changed: &Rc<RefCell<Option<SidebarSelectionChangedCallback>>>,
-    music_row: &gtk::Box,
-    albums_row: &gtk::Box,
-    statistics_row: &gtk::Box,
+    library_rows: &LibraryRows,
 ) {
     launch_selection.set(None);
     // Entering the transient state from a persistent one: snapshot the
@@ -1309,7 +1319,7 @@ fn activate_transient_view_state(
     // that would switch the content area back to a library or playlist view.
     let suspended = on_selection_changed.borrow_mut().take();
     library_state.set(LibraryRowState::None);
-    paint_library_rows(LibraryRowState::None, music_row, albums_row, statistics_row);
+    library_rows.paint(LibraryRowState::None);
     selection.set_selected(gtk::INVALID_LIST_POSITION);
     *on_selection_changed.borrow_mut() = suspended;
 
@@ -1333,7 +1343,7 @@ fn connect_transient_library_row(
     library_state: &Rc<Cell<LibraryRowState>>,
     selection: &gtk::SingleSelection,
     on_selection_changed: &Rc<RefCell<Option<SidebarSelectionChangedCallback>>>,
-    [music_row, albums_row, statistics_row]: [&gtk::Box; 3],
+    library_rows: &LibraryRows,
 ) {
     let sidebar_row = row.clone().upcast::<gtk::Widget>();
     let active_transient = active_transient.clone();
@@ -1342,9 +1352,7 @@ fn connect_transient_library_row(
     let library_state = library_state.clone();
     let selection = selection.clone();
     let on_selection_changed = on_selection_changed.clone();
-    let music_row = music_row.clone();
-    let albums_row = albums_row.clone();
-    let statistics_row = statistics_row.clone();
+    let library_rows = library_rows.clone();
     connect_row_activation(row, move |_, _| {
         activate_transient_view_state(
             subject.clone(),
@@ -1355,9 +1363,7 @@ fn connect_transient_library_row(
             &library_state,
             &selection,
             &on_selection_changed,
-            &music_row,
-            &albums_row,
-            &statistics_row,
+            &library_rows,
         );
         if let Some(callback) = on_selected.borrow().as_ref() {
             callback();
@@ -1372,17 +1378,13 @@ fn connect_library_row(
     target_row: &gtk::Box,
     target_state: LibraryRowState,
     open_and_play: Option<OpenAndPlayHolder>,
-    music_row: &gtk::Box,
-    albums_row: &gtk::Box,
-    statistics_row: &gtk::Box,
+    library_rows: &LibraryRows,
     library_state: &Rc<Cell<LibraryRowState>>,
     selection: &gtk::SingleSelection,
     launch_selection: &Rc<Cell<Option<SidebarSelection>>>,
     on_selection_changed: Rc<RefCell<Option<SidebarSelectionChangedCallback>>>,
 ) {
-    let music_row = music_row.clone();
-    let albums_row = albums_row.clone();
-    let statistics_row = statistics_row.clone();
+    let library_rows = library_rows.clone();
     let library_state = library_state.clone();
     let selection = selection.clone();
     let launch_selection = launch_selection.clone();
@@ -1391,7 +1393,7 @@ fn connect_library_row(
         let already_active = library_state.get() == target_state;
         if !already_active {
             library_state.set(target_state);
-            paint_library_rows(target_state, &music_row, &albums_row, &statistics_row);
+            library_rows.paint(target_state);
             selection.set_selected(gtk::INVALID_LIST_POSITION);
         }
         if let Some(callback) = on_selection_changed.borrow().as_ref()
@@ -1412,17 +1414,13 @@ fn connect_library_row(
 
 fn connect_selection_signal(
     selection: &gtk::SingleSelection,
-    music_row: &gtk::Box,
-    albums_row: &gtk::Box,
-    statistics_row: &gtk::Box,
+    library_rows: &LibraryRows,
     library_state: &Rc<Cell<LibraryRowState>>,
     launch_selection: &Rc<Cell<Option<SidebarSelection>>>,
     on_selection_changed: Rc<RefCell<Option<SidebarSelectionChangedCallback>>>,
 ) {
     let selection_clone = selection.clone();
-    let music_row = music_row.clone();
-    let albums_row = albums_row.clone();
-    let statistics_row = statistics_row.clone();
+    let library_rows = library_rows.clone();
     let library_state = library_state.clone();
     let launch_selection = launch_selection.clone();
     selection.connect_selected_notify(move |_selection| {
@@ -1433,12 +1431,7 @@ fn connect_selection_signal(
             launch_selection.set(None);
             if library_state.get() != LibraryRowState::None {
                 library_state.set(LibraryRowState::None);
-                paint_library_rows(
-                    LibraryRowState::None,
-                    &music_row,
-                    &albums_row,
-                    &statistics_row,
-                );
+                library_rows.paint(LibraryRowState::None);
             }
             Some(SidebarSelection::Item(item))
         } else {
@@ -2100,13 +2093,14 @@ mod tests {
     }
 
     #[test]
-    fn the_music_and_albums_rows_count_the_library_unless_counts_are_turned_off() {
+    fn the_music_albums_and_artists_rows_count_the_library_unless_counts_are_turned_off() {
         crate::test_support::with_gtk(|| {
             let runtime = crate::test_support::runtime_with_tracks(
-                [(1, "Blue"), (2, "Blue"), (3, "Red")]
+                [(1, "Air", "Blue"), (2, "Air", "Blue"), (3, "Muse", "Red")]
                     .into_iter()
-                    .map(|(id, album)| {
+                    .map(|(id, artist, album)| {
                         let mut track = crate::test_support::track(id, &format!("Song {id}"));
+                        track.metadata.artist = Some(artist.to_owned());
                         track.metadata.album = Some(album.to_owned());
                         track
                     })
@@ -2117,14 +2111,17 @@ mod tests {
             drain_main_context();
             let music = sidebar.counts.music_label().clone();
             let albums = sidebar.counts.albums_label().clone();
+            let artists = sidebar.counts.artists_label().clone();
             assert_eq!(music.text(), "3");
             assert_eq!(albums.text(), "2");
+            assert_eq!(artists.text(), "2");
 
             let mut ui = runtime.borrow().settings().ui.clone();
             ui.sidebar_show_counts = false;
             sidebar.apply_view_settings(&ui);
             assert!(!music.is_visible());
             assert!(!albums.is_visible());
+            assert!(!artists.is_visible());
         });
     }
 

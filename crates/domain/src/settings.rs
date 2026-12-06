@@ -119,6 +119,9 @@ pub struct UiSettings {
     /// Whether the Playlists disclosure section (the playlist tree) is
     /// folded shut. Independent of [`Self::library_section_collapsed`].
     pub playlists_section_collapsed: bool,
+    /// Whether the sidebar's Library → Artists row is shown. On by
+    /// default.
+    pub sidebar_show_artists: bool,
     /// Whether the sidebar's Library → Duplicates row is shown. On by
     /// default.
     pub sidebar_show_duplicates: bool,
@@ -158,6 +161,7 @@ impl Default for UiSettings {
             sidebar_width: None,
             library_section_collapsed: false,
             playlists_section_collapsed: false,
+            sidebar_show_artists: true,
             sidebar_show_duplicates: true,
             sidebar_show_statistics: true,
             sidebar_show_history: true,
@@ -180,6 +184,9 @@ pub enum UiSidebarSelection {
     Music,
     /// Library → Albums. Full-width album-cover grid.
     Albums,
+    /// Library → Artists. The artist list beside the selected artist's
+    /// albums.
+    Artists,
     /// Library → Statistics. Whole-library diagnostic charts.
     Statistics,
     /// Playlists → a specific playlist, smart playlist, or folder row.

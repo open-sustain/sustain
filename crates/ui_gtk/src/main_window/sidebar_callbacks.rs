@@ -373,12 +373,14 @@ pub(super) fn sidebar_selection_changed_callback(
             "playlist selection: column-layout load/apply phase"
         );
         // The sidebar selection is the sole driver of the content
-        // stack: Music → SONGS_VIEW, Albums → ALBUMS_VIEW, a playlist
+        // stack: Music → SONGS_VIEW, Albums → ALBUMS_VIEW, Artists →
+        // ARTISTS_VIEW, a playlist
         // item → PLAYLISTS_VIEW. A null selection means nothing is
         // active and we fall back to the cheap Songs page.
         let target = match selection {
             Some(SidebarSelection::Music) | None => SONGS_VIEW,
             Some(SidebarSelection::Albums) => ALBUMS_VIEW,
+            Some(SidebarSelection::Artists) => ARTISTS_VIEW,
             Some(SidebarSelection::Statistics) => STATISTICS_VIEW,
             Some(SidebarSelection::Item(_)) => PLAYLISTS_VIEW,
         };
@@ -417,6 +419,7 @@ fn selection_profile_kind(selection: Option<SidebarSelection>) -> &'static str {
     match selection {
         Some(SidebarSelection::Music) => "music",
         Some(SidebarSelection::Albums) => "albums",
+        Some(SidebarSelection::Artists) => "artists",
         Some(SidebarSelection::Statistics) => "statistics",
         Some(SidebarSelection::Item(PlaylistItem::Playlist(_))) => "regular-playlist",
         Some(SidebarSelection::Item(PlaylistItem::SmartPlaylist(_))) => "smart-playlist",

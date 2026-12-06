@@ -424,6 +424,8 @@ struct UiSettingsDocument {
     #[serde(default)]
     playlists_section_collapsed: bool,
     #[serde(default = "default_view_visible")]
+    sidebar_show_artists: bool,
+    #[serde(default = "default_view_visible")]
     sidebar_show_duplicates: bool,
     #[serde(default = "default_view_visible")]
     sidebar_show_statistics: bool,
@@ -451,6 +453,7 @@ impl Default for UiSettingsDocument {
             sidebar_width: None,
             library_section_collapsed: false,
             playlists_section_collapsed: false,
+            sidebar_show_artists: default_view_visible(),
             sidebar_show_duplicates: default_view_visible(),
             sidebar_show_statistics: default_view_visible(),
             sidebar_show_history: default_view_visible(),
@@ -634,6 +637,7 @@ enum UiSidebarSelectionDocument {
     #[default]
     Music,
     Albums,
+    Artists,
     Statistics,
     Playlist(i64),
     SmartPlaylist(i64),
@@ -673,6 +677,7 @@ impl SettingsDocument {
                 sidebar_width: settings.ui.sidebar_width,
                 library_section_collapsed: settings.ui.library_section_collapsed,
                 playlists_section_collapsed: settings.ui.playlists_section_collapsed,
+                sidebar_show_artists: settings.ui.sidebar_show_artists,
                 sidebar_show_duplicates: settings.ui.sidebar_show_duplicates,
                 sidebar_show_statistics: settings.ui.sidebar_show_statistics,
                 sidebar_show_history: settings.ui.sidebar_show_history,
@@ -729,6 +734,7 @@ impl SettingsDocument {
                 sidebar_width: self.ui.sidebar_width,
                 library_section_collapsed: self.ui.library_section_collapsed,
                 playlists_section_collapsed: self.ui.playlists_section_collapsed,
+                sidebar_show_artists: self.ui.sidebar_show_artists,
                 sidebar_show_duplicates: self.ui.sidebar_show_duplicates,
                 sidebar_show_statistics: self.ui.sidebar_show_statistics,
                 sidebar_show_history: self.ui.sidebar_show_history,
@@ -809,6 +815,7 @@ impl UiSidebarSelectionDocument {
         match selection {
             UiSidebarSelection::Music => Self::Music,
             UiSidebarSelection::Albums => Self::Albums,
+            UiSidebarSelection::Artists => Self::Artists,
             UiSidebarSelection::Statistics => Self::Statistics,
             UiSidebarSelection::Playlist(PlaylistItem::Playlist(id)) => Self::Playlist(id.get()),
             UiSidebarSelection::Playlist(PlaylistItem::SmartPlaylist(id)) => {
@@ -828,6 +835,7 @@ impl UiSidebarSelectionDocument {
         match self {
             Self::Music => UiSidebarSelection::Music,
             Self::Albums => UiSidebarSelection::Albums,
+            Self::Artists => UiSidebarSelection::Artists,
             Self::Statistics => UiSidebarSelection::Statistics,
             Self::Playlist(id) => PlaylistId::new(id)
                 .map(PlaylistItem::Playlist)
@@ -1051,6 +1059,7 @@ mod tests {
                 playlists_section_collapsed: true,
                 // Non-default values so the round-trip proves these
                 // persist rather than silently falling back to defaults.
+                sidebar_show_artists: false,
                 sidebar_show_duplicates: false,
                 sidebar_show_statistics: false,
                 sidebar_show_history: false,
@@ -1064,6 +1073,23 @@ mod tests {
             },
             ..UserSettings::default()
         };
+
+        assert_eq!(store.save_settings(settings.clone()), Ok(()));
+        assert_eq!(store.load_settings(), Ok(settings));
+
+        let root = path
+            .parent()
+            .and_then(|parent| parent.parent())
+            .expect("test path has two parents");
+        fs::remove_dir_all(root).expect("remove test settings directory");
+    }
+
+    #[test]
+    fn toml_settings_store_round_trips_the_artists_selection() {
+        let path = unique_settings_path();
+        let store = TomlSettingsStore::new(&path);
+        let mut settings = UserSettings::default();
+        settings.ui.sidebar_selection = UiSidebarSelection::Artists;
 
         assert_eq!(store.save_settings(settings.clone()), Ok(()));
         assert_eq!(store.load_settings(), Ok(settings));

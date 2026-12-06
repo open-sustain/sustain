@@ -4543,6 +4543,7 @@ fn runtime_saves_ui_settings_with_settings_store() {
         sidebar_width: Some(212),
         library_section_collapsed: true,
         playlists_section_collapsed: false,
+        sidebar_show_artists: false,
         sidebar_show_duplicates: false,
         sidebar_show_statistics: true,
         sidebar_show_history: true,
@@ -5458,6 +5459,15 @@ fn repopulate_queue_is_left_alone_when_playing_track_absent_from_request() {
 
 #[test]
 fn repopulate_queue_never_widens_an_album_queue() {
+    assert_repopulate_queue_never_widens(PlaybackQueueSource::Album);
+}
+
+#[test]
+fn repopulate_queue_never_widens_an_artist_queue() {
+    assert_repopulate_queue_never_widens(PlaybackQueueSource::Artist);
+}
+
+fn assert_repopulate_queue_never_widens(source: PlaybackQueueSource) {
     // "Playing in an album ALWAYS queues the album, nothing more, nothing
     // less" (#78): clearing a search must not widen an album queue, even
     // when the user has since switched to the Songs view (which would ask
@@ -5470,7 +5480,7 @@ fn repopulate_queue_never_widens_an_album_queue() {
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
             track_id: track_id(1),
             queue: PlaybackQueueRequest {
-                source: PlaybackQueueSource::Album,
+                source,
                 ordered_track_ids: vec![track_id(1), track_id(2)],
             },
         })),

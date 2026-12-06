@@ -137,9 +137,12 @@ fn album_detail_palette_css(palette: ArtworkPalette) -> String {
             color: {background};
         }}
 
-        .album-detail-palette-primary,
-        button.album-detail-palette-button,
-        image.album-detail-palette-primary {{
+        /* The rules below reach only into the panel the palette was
+           derived for: the Artists view shows the same track lists and
+           buttons, untinted, while this panel's provider may still be
+           installed for the hidden Albums page. */
+        .album-detail-dominant-color .album-detail-palette-primary,
+        .album-detail-dominant-color button.album-detail-palette-button {{
             color: {foreground};
         }}
 
@@ -149,37 +152,37 @@ fn album_detail_palette_css(palette: ArtworkPalette) -> String {
            white/black. The track-playing speaker icon is intentionally
            not in this set: it keeps the strict-contrast foreground so
            the "now playing" cue is unmissable on any artwork. */
-        .album-detail-palette-secondary,
-        .album-detail-palette-muted {{
+        .album-detail-dominant-color .album-detail-palette-secondary,
+        .album-detail-dominant-color .album-detail-palette-muted {{
             color: {secondary};
         }}
 
-        .album-detail-palette-surface {{
+        .album-detail-dominant-color .album-detail-palette-surface {{
             background-color: alpha({foreground}, 0.12);
         }}
 
-        button.album-detail-palette-button:hover,
-        button.album-detail-palette-button:active,
-        button.album-detail-palette-button:focus {{
+        .album-detail-dominant-color button.album-detail-palette-button:hover,
+        .album-detail-dominant-color button.album-detail-palette-button:active,
+        .album-detail-dominant-color button.album-detail-palette-button:focus {{
             background-color: alpha({foreground}, 0.14);
         }}
 
         /* Status icons keep the strict-contrast foreground on artwork:
            a cover dominated by the theme's warning orange would hide the
            missing-file mark. The glyph itself tells the states apart. */
-        .album-track-table .track-table-status-playing,
-        .album-track-table .track-table-status-missing {{
+        .album-detail-dominant-color .album-track-table .track-table-status-playing,
+        .album-detail-dominant-color .album-track-table .track-table-status-missing {{
             color: {foreground};
         }}
 
-        listview.album-track-table > row:focus-visible {{
+        .album-detail-dominant-color listview.album-track-table > row:focus-visible {{
             outline-color: {foreground};
         }}
         "#,
     )
 }
 
-pub(super) fn detail_icon_button(icon_name: &str, tooltip: &str) -> gtk::Button {
+pub(crate) fn detail_icon_button(icon_name: &str, tooltip: &str) -> gtk::Button {
     let icon = gtk::Image::from_icon_name(icon_name);
     icon.set_pixel_size(18);
     apply_palette_class(&icon, "album-detail-palette-primary");
@@ -228,13 +231,16 @@ mod tests {
                 gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 2,
             );
 
+            let panel = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            panel.add_css_class("album-detail-dominant-color");
             let table = gtk::Box::new(gtk::Orientation::Vertical, 0);
             table.add_css_class("album-track-table");
             let mark = gtk::Image::from_icon_name("dialog-warning-symbolic");
             mark.add_css_class("track-table-status-missing");
             table.append(&mark);
+            panel.append(&table);
             let window = gtk::Window::new();
-            window.set_child(Some(&table));
+            window.set_child(Some(&panel));
 
             let shown = mark.color();
             gtk::style_context_remove_provider_for_display(&display, &provider);

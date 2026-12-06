@@ -25,9 +25,10 @@ use sustain_app_runtime::{ApplicationCommand, PlaybackCommand, PlaylistId, Playl
 use sustain_i18n::{gettext, pgettext};
 
 use super::{
-    ALBUMS_VIEW, ArtworkChangedHolder, DUPLICATES_VIEW, HISTORY_VIEW, PLAYLISTS_VIEW,
+    ALBUMS_VIEW, ARTISTS_VIEW, ArtworkChangedHolder, DUPLICATES_VIEW, HISTORY_VIEW, PLAYLISTS_VIEW,
     PlaybackChangedCallback, SONGS_VIEW, SharedRuntime,
     albums::AlbumsView,
+    artists::ArtistsView,
     artwork_loader::ArtworkLoader,
     command_controller::SharedCommandController,
     content_stack::ContentStack,
@@ -58,6 +59,7 @@ pub(crate) struct GlobalShortcutContext {
     pub(crate) duplicates_view: DuplicatesView,
     pub(crate) history_view: HistoryView,
     pub(crate) albums_view: AlbumsView,
+    pub(crate) artists_view: ArtistsView,
     pub(crate) content_stack: ContentStack,
     pub(crate) toggle_or_start_playback: Rc<dyn Fn()>,
     pub(crate) playback_changed: PlaybackChangedCallback,
@@ -375,6 +377,7 @@ fn install_jump_to_current_track(
     let songs_table = context.songs_table.clone();
     let playlists_table = context.playlists_table.clone();
     let albums_view = context.albums_view.clone();
+    let artists_view = context.artists_view.clone();
     let content_stack = context.content_stack.clone();
     let sidebar = context.sidebar.clone();
     install_focus_aware_action(
@@ -386,6 +389,7 @@ fn install_jump_to_current_track(
                 &songs_table,
                 &playlists_table,
                 &albums_view,
+                &artists_view,
                 &content_stack,
                 &sidebar,
             );
@@ -590,6 +594,7 @@ fn jump_to_current_track(
     songs_table: &TrackTable,
     playlists_table: &TrackTable,
     albums_view: &AlbumsView,
+    artists_view: &ArtistsView,
     content_stack: &ContentStack,
     sidebar: &PlaylistSidebar,
 ) {
@@ -606,6 +611,7 @@ fn jump_to_current_track(
 
     let revealed_in_active = match content_stack.visible_child_name().as_deref() {
         Some(ALBUMS_VIEW) => albums_view.reveal_album_for_track(track_id),
+        Some(ARTISTS_VIEW) => artists_view.reveal_track(track_id),
         Some(PLAYLISTS_VIEW) => playlists_table.reveal_track(track_id),
         Some(SONGS_VIEW) => songs_table.reveal_track(track_id),
         _ => false,

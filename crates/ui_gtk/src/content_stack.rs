@@ -16,14 +16,15 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use super::{
-    ALBUMS_VIEW, CD_IMPORT_VIEW, DEVICES_VIEW, DUPLICATES_VIEW, HISTORY_VIEW, PLAYLISTS_VIEW,
-    SONGS_VIEW, STATISTICS_VIEW, TITLEBAR_HEIGHT,
+    ALBUMS_VIEW, ARTISTS_VIEW, CD_IMPORT_VIEW, DEVICES_VIEW, DUPLICATES_VIEW, HISTORY_VIEW,
+    PLAYLISTS_VIEW, SONGS_VIEW, STATISTICS_VIEW, TITLEBAR_HEIGHT,
 };
 
 /// The page of each mode.
 pub(crate) struct ContentPages {
     pub(crate) songs: gtk::Widget,
     pub(crate) albums: gtk::Widget,
+    pub(crate) artists: gtk::Widget,
     pub(crate) duplicates: gtk::Widget,
     pub(crate) statistics: gtk::Widget,
     pub(crate) history: gtk::Widget,
@@ -40,6 +41,7 @@ impl ContentPages {
         Self {
             songs: songs.clone().upcast(),
             albums: empty(),
+            artists: empty(),
             duplicates: empty(),
             statistics: empty(),
             history: empty(),
@@ -73,6 +75,7 @@ impl ContentStack {
         for (page, name, under_top_bar) in [
             (pages.songs, SONGS_VIEW, false),
             (pages.albums, ALBUMS_VIEW, true),
+            (pages.artists, ARTISTS_VIEW, false),
             (pages.duplicates, DUPLICATES_VIEW, false),
             (pages.statistics, STATISTICS_VIEW, true),
             (pages.history, HISTORY_VIEW, false),
@@ -144,7 +147,7 @@ mod tests {
     use super::*;
 
     fn pages() -> Vec<gtk::Box> {
-        (0..8)
+        (0..9)
             .map(|_| gtk::Box::new(gtk::Orientation::Vertical, 0))
             .collect()
     }
@@ -160,6 +163,7 @@ mod tests {
             playlists: page(5),
             devices: page(6),
             cd_import: page(7),
+            artists: page(8),
         })
     }
 

@@ -111,6 +111,7 @@ pub(super) struct LibraryViewUpdateContext<'a> {
     pub(super) runtime: &'a SharedRuntime,
     pub(super) songs_table: &'a TrackTable,
     pub(super) albums_view: &'a AlbumsView,
+    pub(super) artists_view: &'a ArtistsView,
     pub(super) duplicates_view: &'a DuplicatesView,
     pub(super) history_view: &'a HistoryView,
     pub(super) statistics_view: &'a StatisticsView,
@@ -131,6 +132,7 @@ pub(super) fn library_view_update_callback(
     let runtime = ctx.runtime.clone();
     let songs_table = ctx.songs_table.clone();
     let albums_view = ctx.albums_view.clone();
+    let artists_view = ctx.artists_view.clone();
     let duplicates_view = ctx.duplicates_view.clone();
     let history_view = ctx.history_view.clone();
     let statistics_view = ctx.statistics_view.clone();
@@ -173,13 +175,20 @@ pub(super) fn library_view_update_callback(
             // In place, never `replace_tracks`: a background completion
             // (lyrics, tags, BPM, key) must not collapse the expanded
             // album or scroll the grid back to the top.
-            AlbumsUpdate::Patch(track_ids) => albums_view.update_tracks(track_ids),
+            AlbumsUpdate::Patch(track_ids) => {
+                albums_view.update_tracks(track_ids);
+                artists_view.update_tracks(track_ids);
+            }
             AlbumsUpdate::Artwork(track_ids) => {
                 for track_id in track_ids {
                     albums_view.refresh_track_artwork(*track_id);
+                    artists_view.refresh_track_artwork(*track_id);
                 }
             }
-            AlbumsUpdate::Regroup => albums_view.replace_tracks(),
+            AlbumsUpdate::Regroup => {
+                albums_view.replace_tracks();
+                artists_view.replace_tracks();
+            }
         }
         match update.duplicates {
             DuplicatesUpdate::Rows => duplicates_view.update_rows(&touched.rows),

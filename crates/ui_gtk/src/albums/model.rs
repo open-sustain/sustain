@@ -19,12 +19,17 @@ use crate::util::non_empty_text;
 /// matches the bucketing logic, so two `AlbumViewModel`s produced from
 /// different `group_albums` calls share a key iff they cover the same tracks.
 #[derive(Clone, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
-pub(super) struct AlbumKey {
+pub(crate) struct AlbumKey {
     artist: CollationKey,
     title: CollationKey,
 }
 
 impl AlbumKey {
+    /// The normalized artist the album files under.
+    pub(crate) fn artist(&self) -> &CollationKey {
+        &self.artist
+    }
+
     fn new(key_artist: &str, title: &str) -> Self {
         Self {
             artist: CollationKey::new(key_artist),
@@ -38,37 +43,42 @@ impl AlbumKey {
     }
 
     #[cfg(test)]
-    pub(super) fn for_test(artist: &str, title: &str) -> Self {
+    pub(crate) fn for_test(artist: &str, title: &str) -> Self {
         Self::new(artist, title)
     }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(super) struct AlbumViewModel {
-    pub(super) key: AlbumKey,
-    pub(super) title: String,
-    pub(super) artist: String,
-    pub(super) year: Option<i32>,
-    pub(super) tracks: Vec<AlbumTrackViewModel>,
+pub(crate) struct AlbumViewModel {
+    pub(crate) key: AlbumKey,
+    pub(crate) title: String,
+    /// The artist the album shows under its title: for a compilation
+    /// without an album artist, its track artists.
+    pub(crate) artist: String,
+    /// The artist the album files under: its album artist, Various
+    /// Artists for a compilation without one, else its track artist.
+    pub(crate) grouping_artist: String,
+    pub(crate) year: Option<i32>,
+    pub(crate) tracks: Vec<AlbumTrackViewModel>,
     /// Audio file the artwork loader should read to extract this album's
     /// cover, expressed as the track's `TrackLocation::path()` (relative
     /// when the library has a root, absolute when imported as such). The
     /// view resolves it against the current library root before queueing.
     /// `None` when every track is missing on disk and the album is being
     /// rendered purely from cached metadata.
-    pub(super) representative_track_path: Option<PathBuf>,
-    pub(super) artwork_source: Option<ArtworkSource>,
+    pub(crate) representative_track_path: Option<PathBuf>,
+    pub(crate) artwork_source: Option<ArtworkSource>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(super) struct AlbumTrackViewModel {
-    pub(super) id: TrackId,
-    pub(super) file_path: PathBuf,
-    pub(super) title: String,
-    pub(super) disc_number: Option<u32>,
-    pub(super) track_number: Option<u32>,
-    pub(super) duration_seconds: u64,
-    pub(super) is_missing: bool,
+pub(crate) struct AlbumTrackViewModel {
+    pub(crate) id: TrackId,
+    pub(crate) file_path: PathBuf,
+    pub(crate) title: String,
+    pub(crate) disc_number: Option<u32>,
+    pub(crate) track_number: Option<u32>,
+    pub(crate) duration_seconds: u64,
+    pub(crate) is_missing: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -105,7 +115,7 @@ impl AlbumBucket {
     }
 }
 
-pub(super) fn group_albums(
+pub(crate) fn group_albums(
     tracks: &[Track],
     library_root: Option<&Path>,
     honor_sort_tags: bool,
@@ -171,6 +181,7 @@ pub(super) fn group_albums(
                 key: bucket.key,
                 title: bucket.title,
                 artist,
+                grouping_artist: bucket.artist,
                 year: bucket.year,
                 tracks: bucket.tracks,
                 representative_track_path,
@@ -213,13 +224,21 @@ pub(crate) fn list_cover_source<'a>(
     representative_track_path_to_source(Some(&track.location.path().to_path_buf()), library_root)
 }
 
-/// How many albums the Albums view shows for `tracks`.
-pub(crate) fn album_count<'a>(tracks: impl IntoIterator<Item = &'a Track>) -> usize {
-    tracks
+/// How many albums the Albums view shows for `tracks`, and how many
+/// artists the Artists view lists.
+pub(crate) fn album_and_artist_counts<'a>(
+    tracks: impl IntoIterator<Item = &'a Track>,
+) -> (usize, usize) {
+    let albums: HashSet<AlbumKey> = tracks
         .into_iter()
         .map(|track| AlbumKey::of(&track.metadata))
+        .collect();
+    let artists = albums
+        .iter()
+        .map(AlbumKey::artist)
         .collect::<HashSet<_>>()
-        .len()
+        .len();
+    (albums.len(), artists)
 }
 
 /// Replace the rows of `new_tracks` inside whichever albums hold them, in
@@ -232,7 +251,7 @@ pub(crate) fn album_count<'a>(tracks: impl IntoIterator<Item = &'a Track>) -> us
 /// Tags retrieval populating a missing track number). Callers must regroup
 /// instead when metadata changes can move a track to a different album
 /// bucket.
-pub(super) fn replace_tracks_in_albums(
+pub(crate) fn replace_tracks_in_albums(
     albums: &mut [AlbumViewModel],
     new_tracks: &HashMap<TrackId, AlbumTrackViewModel>,
     library_root: Option<&Path>,
@@ -312,7 +331,7 @@ pub(super) fn duration_text(duration_seconds: u64) -> String {
     }
 }
 
-pub(super) fn album_track(track: &Track) -> AlbumTrackViewModel {
+pub(crate) fn album_track(track: &Track) -> AlbumTrackViewModel {
     AlbumTrackViewModel {
         id: track.id,
         file_path: track.location.path().to_path_buf(),

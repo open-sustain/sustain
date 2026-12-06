@@ -15,6 +15,7 @@ pub(super) fn playback_changed_callback(
     titlebar: &Titlebar,
     songs_table_holder: Rc<RefCell<Option<TrackTable>>>,
     albums_view_holder: Rc<RefCell<Option<AlbumsView>>>,
+    artists_view_holder: Rc<RefCell<Option<ArtistsView>>>,
     cd_import_panel_holder: Rc<RefCell<Option<CdImportPanel>>>,
     playlists_table_holder: Rc<RefCell<Option<TrackTable>>>,
     queue_view_holder: Rc<RefCell<Option<QueueView>>>,
@@ -40,6 +41,9 @@ pub(super) fn playback_changed_callback(
         }
         if let Some(albums_view) = albums_view_holder.borrow().as_ref() {
             albums_view.set_playing_track_id(playing_track_id);
+        }
+        if let Some(artists_view) = artists_view_holder.borrow().as_ref() {
+            artists_view.set_playing_track_id(playing_track_id);
         }
         if let Some(playlists_table) = playlists_table_holder.borrow().as_ref() {
             playlists_table.set_playing_track_id(playing_track_id);
@@ -96,7 +100,9 @@ pub(super) fn playlists_queue_source(
         SidebarSelection::Item(item) => PlaybackQueueSource::of_playlist_item(item),
         // The table mirrors the Songs rows for the Music entry.
         SidebarSelection::Music => PlaybackQueueSource::Library,
-        SidebarSelection::Albums | SidebarSelection::Statistics => return None,
+        SidebarSelection::Albums | SidebarSelection::Artists | SidebarSelection::Statistics => {
+            return None;
+        }
     };
     Some(searched_queue_source(listed, search_text))
 }
@@ -214,6 +220,7 @@ pub(super) struct VisibleViewQueues {
     pub(super) content_stack: ContentStack,
     pub(super) songs_refresh: SongsViewRefresh,
     pub(super) albums_view: AlbumsView,
+    pub(super) artists_view: ArtistsView,
     pub(super) playlists_table: TrackTable,
     pub(super) duplicates_view: DuplicatesView,
     pub(super) history_view: HistoryView,
@@ -236,12 +243,14 @@ impl VisibleViewQueues {
     }
 
     /// The list the visible view plays from its start: the visible track
-    /// list, or on Albums the first album.
+    /// list, on Albums the first album, or on Artists the selected
+    /// artist (else the first).
     fn list_request(&self) -> Option<PlaybackQueueRequest> {
-        if self.visible_view().as_deref() == Some(ALBUMS_VIEW) {
-            return self.albums_view.first_album_queue_request();
+        match self.visible_view().as_deref() {
+            Some(ALBUMS_VIEW) => self.albums_view.first_album_queue_request(),
+            Some(ARTISTS_VIEW) => self.artists_view.first_queue_request(),
+            _ => self.listed_queue_request(),
         }
-        self.listed_queue_request()
     }
 
     /// The queue a cleared search widens to: the visible list, now
@@ -275,7 +284,7 @@ impl VisibleViewQueues {
     /// the library as the Songs view lists it.
     fn listed_queue_request(&self) -> Option<PlaybackQueueRequest> {
         match self.visible_view().as_deref() {
-            Some(ALBUMS_VIEW) => None,
+            Some(ALBUMS_VIEW | ARTISTS_VIEW) => None,
             Some(PLAYLISTS_VIEW) => self.playlists_queue_request(),
             Some(DUPLICATES_VIEW) => Some(PlaybackQueueRequest {
                 source: PlaybackQueueSource::Duplicates,

@@ -24,6 +24,7 @@ pub use sustain_app_runtime::{
 mod accent;
 mod albums;
 mod app_css;
+mod artists;
 mod artwork_color;
 mod artwork_loader;
 mod artwork_picker;
@@ -120,6 +121,7 @@ const VOLUME_MAGNET_THRESHOLD: f64 = 0.90;
 const APP_ID: &str = "io.github.open_sustain.sustain";
 const SONGS_VIEW: &str = "songs";
 const ALBUMS_VIEW: &str = "albums";
+const ARTISTS_VIEW: &str = "artists";
 const STATISTICS_VIEW: &str = "statistics";
 const PLAYLISTS_VIEW: &str = "playlists";
 const DEVICES_VIEW: &str = "devices";
