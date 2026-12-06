@@ -27,6 +27,10 @@ use crate::list_playback::ListPlaybackAction;
 use super::SectionServices;
 use super::palettes::SectionPalettes;
 
+/// The side of an album's cover: large enough for the cover to carry the
+/// section its colours tint. Drawn from the detail texture, which covers
+/// it without upscaling.
+const COVER_SIZE: i32 = 2 * ALBUM_TILE_COVER_SIZE;
 /// Space between the cover and the album's text and tracks.
 const COVER_SPACING: i32 = 24;
 /// Space between the two track columns.
@@ -39,7 +43,7 @@ const SECTION_HORIZONTAL_PADDING: i32 = 14;
 
 /// The narrowest album list that splits tracks over two columns.
 pub(super) const TWO_COLUMN_MIN_WIDTH: i32 = 2 * SECTION_HORIZONTAL_PADDING
-    + ALBUM_TILE_COVER_SIZE
+    + COVER_SIZE
     + COVER_SPACING
     + 2 * TRACK_COLUMN_MIN_WIDTH
     + TRACK_COLUMN_SPACING;
@@ -108,8 +112,8 @@ impl ArtistAlbumSection {
         section.set_spacing(COVER_SPACING);
         section.add_css_class("artist-album-section");
 
-        let cover = build_cover_widget(ALBUM_TILE_COVER_SIZE, "album-cover");
-        apply_cover_texture(&cover, None, ALBUM_TILE_COVER_SIZE);
+        let cover = build_cover_widget(COVER_SIZE, "album-cover");
+        apply_cover_texture(&cover, None, COVER_SIZE);
         section.append(&cover);
 
         let column = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -272,19 +276,19 @@ impl ArtistAlbumSection {
         let parts = self.parts();
         let cached = source
             .as_ref()
-            .and_then(|source| parts.artwork_loader.cached(source));
+            .and_then(|source| parts.artwork_loader.cached_detail(source));
         if let Some(decoded) = cached {
-            apply_cover_texture(&parts.cover, decoded.tile_texture, ALBUM_TILE_COVER_SIZE);
+            apply_cover_texture(&parts.cover, decoded.detail_texture, COVER_SIZE);
             self.show_palette(decoded.palette);
             return;
         }
-        apply_cover_texture(&parts.cover, None, ALBUM_TILE_COVER_SIZE);
+        apply_cover_texture(&parts.cover, None, COVER_SIZE);
         self.show_palette(None);
         let Some(source) = source else {
             return;
         };
         let section = self.downgrade();
-        parts.artwork_loader.request(
+        parts.artwork_loader.request_detail(
             source,
             Box::new(move |decoded| {
                 let Some(section) = section.upgrade() else {
@@ -293,11 +297,7 @@ impl ArtistAlbumSection {
                 if section.imp().artwork_generation.get() != generation {
                     return;
                 }
-                apply_cover_texture(
-                    &section.parts().cover,
-                    decoded.tile_texture,
-                    ALBUM_TILE_COVER_SIZE,
-                );
+                apply_cover_texture(&section.parts().cover, decoded.detail_texture, COVER_SIZE);
                 section.show_palette(decoded.palette);
             }),
         );

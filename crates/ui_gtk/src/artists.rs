@@ -198,6 +198,7 @@ impl ArtistsView {
         album_list.set_max_columns(1);
         album_list.add_css_class("artist-albums");
         let album_scroller = gtk::ScrolledWindow::new();
+        album_scroller.add_css_class("artist-albums-scroller");
         album_scroller.add_css_class(STATUS_BAR_INSET);
         album_scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
         album_scroller.set_vexpand(true);

@@ -760,6 +760,16 @@ listview.artist-list > row:hover:not(:selected) {
     background-color: transparent;
 }
 
+/* A frosted bar blurs a copy of the content it floats over, which hides
+   that content only where the copy is opaque: the view, and the album list
+   the selected artist's header blurs, are painted as the window is, so
+   what scrolls under them is frosted over even where no cover tints an
+   album. */
+.artists-view,
+.artist-albums-scroller {
+    background-color: @theme_bg_color;
+}
+
 /* The header floats over the albums, which show through it blurred
    (`BackdropBlur`) behind the top bar's veil. */
 .artist-header {
