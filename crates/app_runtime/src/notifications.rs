@@ -99,6 +99,9 @@ pub enum NotificationCategory {
     /// CD import (#25): extraction/encoding progress while a rip runs, and
     /// the one-shot success/partial/failure summary when it finishes.
     CdImport,
+    /// Track conversion (#26): progress while tracks are converted, and
+    /// the one-shot outcome summary when it finishes.
+    TrackConversion,
     /// Persisting `settings.toml` failed during normal operation (e.g. a
     /// debounced volume change could not be written). Always ephemeral —
     /// the in-memory preference still took effect; the user only needs to
@@ -466,6 +469,59 @@ pub fn library_import_progress_text(processed: usize, total: usize) -> String {
 
 pub fn library_consolidation_running_text() -> String {
     gettext("Organizing library...")
+}
+
+pub fn track_conversion_running_text() -> String {
+    gettext("Converting tracks...")
+}
+
+pub fn track_conversion_progress_text(completed: usize, total: usize) -> String {
+    tr_format!(
+        gettext("Converting tracks ({completed}/{total})..."),
+        completed = completed,
+        total = total
+    )
+}
+
+/// The outcome of a conversion into `format` (`FLAC`, `MP3`).
+pub fn track_conversion_outcome_text(
+    converted: usize,
+    requested: usize,
+    format: &str,
+    cancelled: bool,
+    failure: Option<&str>,
+) -> String {
+    if let Some(failure) = failure {
+        return tr_format!(
+            ngettext(
+                "Converted {converted} of {requested} track: {failure}",
+                "Converted {converted} of {requested} tracks: {failure}",
+                plural_count(requested)
+            ),
+            converted = converted,
+            requested = requested,
+            failure = failure
+        );
+    }
+    if cancelled {
+        return tr_format!(
+            ngettext(
+                "Conversion stopped: {converted} track converted.",
+                "Conversion stopped: {converted} tracks converted.",
+                plural_count(converted)
+            ),
+            converted = converted
+        );
+    }
+    tr_format!(
+        ngettext(
+            "Created {converted} {format} version.",
+            "Created {converted} {format} versions.",
+            plural_count(converted)
+        ),
+        converted = converted,
+        format = format
+    )
 }
 
 pub fn cd_import_running_text() -> String {
@@ -1121,6 +1177,9 @@ pub fn runtime_error_text(error: &ApplicationRuntimeError) -> String {
             gettext("The disc changed. Re-insert the original disc and try again.")
         }
         ApplicationRuntimeError::CdImportFailed => gettext("The CD could not be imported."),
+        ApplicationRuntimeError::TrackConversionFailed => {
+            gettext("The track could not be converted.")
+        }
         ApplicationRuntimeError::CdImportNoTracksSelected => {
             gettext("Select at least one track to import.")
         }

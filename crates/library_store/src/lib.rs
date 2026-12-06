@@ -310,6 +310,10 @@ pub trait LibraryStore: Send + Sync {
         }
         Ok(())
     }
+    /// Insert `track`, a new encoding of the library track `original`, as a
+    /// brand-new row that takes `original`'s place in every playlist
+    /// listing it and carries its synced lyrics — all or nothing.
+    fn save_converted_track(&self, track: Track, original: TrackId) -> StoreResult<()>;
     /// Insert newly scanned rows and refresh only scanner-owned observations
     /// on rows that already exist.
     fn reconcile_scanned_tracks(&self, tracks: &[Track]) -> StoreResult<()>;

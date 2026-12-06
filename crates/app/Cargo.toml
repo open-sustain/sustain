@@ -33,6 +33,8 @@ sustain-app-runtime = { path = "../app_runtime" }
 # libdiscid is linked, so the Debian package ships full CD-import support
 # (and depends on libdiscid0) while the Flatpak build omits it.
 sustain-cd-import = { path = "../cd_import", default-features = false }
+# The file encoder track conversion uses.
+sustain-encode = { path = "../encode" }
 sustain-i18n = { path = "../i18n" }
 sustain-library-store = { path = "../library_store" }
 sustain-metadata = { path = "../metadata" }

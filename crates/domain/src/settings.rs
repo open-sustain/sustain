@@ -370,21 +370,22 @@ pub struct BackgroundJobsSettings {
     pub resource_usage: BackgroundResourceUsage,
 }
 
-/// Audio encoding profile used when ripping an audio CD into the library.
+/// Audio encoding profile of the files Sustain creates: the tracks it rips
+/// from an audio CD, and the tracks it converts from other files.
 ///
 /// A closed enum so an invalid format/bitrate combination can never be
 /// represented: there is no "MP3 at an arbitrary bitrate" state to leak
 /// into the encoder. FLAC is the lossless default; the two MP3 profiles
 /// are constant-bitrate-targeted at exactly 256 or 320 kbps.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum CdEncodingProfile {
+pub enum EncodingProfile {
     #[default]
     Flac,
     Mp3Cbr256,
     Mp3Cbr320,
 }
 
-impl CdEncodingProfile {
+impl EncodingProfile {
     pub const ALL: [Self; 3] = [Self::Flac, Self::Mp3Cbr256, Self::Mp3Cbr320];
 
     /// Library file extension for files produced under this profile.
@@ -394,6 +395,15 @@ impl CdEncodingProfile {
         match self {
             Self::Flac => "flac",
             Self::Mp3Cbr256 | Self::Mp3Cbr320 => "mp3",
+        }
+    }
+
+    /// The name of the profile's file format, as people know it. Not
+    /// localized: a format name is the same in every language.
+    pub const fn format_name(self) -> &'static str {
+        match self {
+            Self::Flac => "FLAC",
+            Self::Mp3Cbr256 | Self::Mp3Cbr320 => "MP3",
         }
     }
 
@@ -462,7 +472,7 @@ impl CdReadMode {
 /// have a natural home.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct EncodingSettings {
-    pub cd_profile: CdEncodingProfile,
+    pub profile: EncodingProfile,
     pub cd_read_mode: CdReadMode,
 }
 
@@ -504,9 +514,8 @@ mod tests {
     use std::path::PathBuf;
 
     use super::{
-        AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange,
-        CdEncodingProfile, CdReadMode, EncodingSettings, LibraryManagementMode, OnlineSettings,
-        UserSettings,
+        AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange, CdReadMode,
+        EncodingProfile, EncodingSettings, LibraryManagementMode, OnlineSettings, UserSettings,
     };
 
     #[test]
@@ -613,8 +622,8 @@ mod tests {
         let settings = UserSettings::default();
 
         assert_eq!(settings.encoding, EncodingSettings::default());
-        assert_eq!(settings.encoding.cd_profile, CdEncodingProfile::Flac);
-        assert_eq!(CdEncodingProfile::default(), CdEncodingProfile::Flac);
+        assert_eq!(settings.encoding.profile, EncodingProfile::Flac);
+        assert_eq!(EncodingProfile::default(), EncodingProfile::Flac);
     }
 
     #[test]
@@ -641,12 +650,12 @@ mod tests {
 
     #[test]
     fn cd_encoding_profile_reports_extension_and_bitrate() {
-        assert_eq!(CdEncodingProfile::Flac.file_extension(), "flac");
-        assert_eq!(CdEncodingProfile::Flac.mp3_bitrate_kbps(), None);
-        assert_eq!(CdEncodingProfile::Mp3Cbr256.file_extension(), "mp3");
-        assert_eq!(CdEncodingProfile::Mp3Cbr256.mp3_bitrate_kbps(), Some(256));
-        assert_eq!(CdEncodingProfile::Mp3Cbr320.file_extension(), "mp3");
-        assert_eq!(CdEncodingProfile::Mp3Cbr320.mp3_bitrate_kbps(), Some(320));
+        assert_eq!(EncodingProfile::Flac.file_extension(), "flac");
+        assert_eq!(EncodingProfile::Flac.mp3_bitrate_kbps(), None);
+        assert_eq!(EncodingProfile::Mp3Cbr256.file_extension(), "mp3");
+        assert_eq!(EncodingProfile::Mp3Cbr256.mp3_bitrate_kbps(), Some(256));
+        assert_eq!(EncodingProfile::Mp3Cbr320.file_extension(), "mp3");
+        assert_eq!(EncodingProfile::Mp3Cbr320.mp3_bitrate_kbps(), Some(320));
     }
 
     #[test]

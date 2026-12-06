@@ -2093,6 +2093,7 @@ dependencies = [
  "rustix",
  "sustain-app-runtime",
  "sustain-cd-import",
+ "sustain-encode",
  "sustain-i18n",
  "sustain-library-store",
  "sustain-metadata",
@@ -2118,6 +2119,7 @@ dependencies = [
  "sustain-device-mtp",
  "sustain-device-sync",
  "sustain-domain",
+ "sustain-encode",
  "sustain-i18n",
  "sustain-library-store",
  "sustain-metadata",
@@ -2145,6 +2147,7 @@ dependencies = [
  "discid",
  "gstreamer",
  "sustain-domain",
+ "sustain-encode",
 ]
 
 [[package]]
@@ -2197,6 +2200,14 @@ version = "0.11.0-alpha.9"
 dependencies = [
  "log",
  "rustfft",
+]
+
+[[package]]
+name = "sustain-encode"
+version = "0.11.0-alpha.9"
+dependencies = [
+ "gstreamer",
+ "sustain-domain",
 ]
 
 [[package]]

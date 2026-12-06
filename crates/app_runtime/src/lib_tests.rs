@@ -10510,6 +10510,10 @@ impl LibraryStore for CallCountingLibraryStore {
         self.inner.save_track(track)
     }
 
+    fn save_converted_track(&self, track: Track, original: TrackId) -> StoreResult<()> {
+        self.inner.save_converted_track(track, original)
+    }
+
     fn reconcile_scanned_tracks(&self, tracks: &[Track]) -> StoreResult<()> {
         self.inner.reconcile_scanned_tracks(tracks)
     }

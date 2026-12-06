@@ -31,7 +31,8 @@ use crate::managed_library::file_ops::{
     move_file_without_copy_or_overwrite_matching_capability, open_regular_file,
     remove_file_and_sync_parent, remove_regular_file_matching_capability,
 };
-use crate::{ApplicationRuntimeError, ApplicationRuntimeResult, cd_import::journal, library_scan};
+use crate::new_track_journal as journal;
+use crate::{ApplicationRuntimeError, ApplicationRuntimeResult, library_scan};
 
 pub fn run_cd_import_task(
     task: CdImportTask,
@@ -59,7 +60,8 @@ impl WorkerContext<'_> {
             .map_err(ApplicationRuntimeError::ManagedLibraryFilesystemUnsupported)?;
         // Finish or roll back any transition an earlier crash interrupted
         // before importing anything new.
-        journal::recover(&self.task.library_path, self.task.library_store.as_ref())?;
+        journal::recover(&self.task.library_path, self.task.library_store.as_ref())
+            .map_err(|_| ApplicationRuntimeError::CdImportFailed)?;
 
         let total = self.task.plans.len();
         let mut occupied: BTreeSet<TrackRelativePath> = self
@@ -223,9 +225,9 @@ impl WorkerContext<'_> {
         let store = self.task.library_store.as_ref();
         let rip = open_regular_file(staging)
             .map_err(|_| error_text(&ApplicationRuntimeError::CdImportFailed))?;
-        if let Err(error) = journal::write_pending(root, destination, staging, rip.identity()) {
+        if journal::write_pending(root, destination, staging, rip.identity()).is_err() {
             let _ = remove_regular_file_matching_capability(staging, &rip);
-            return Err(error_text(&error));
+            return Err(error_text(&ApplicationRuntimeError::CdImportFailed));
         }
 
         let failure =

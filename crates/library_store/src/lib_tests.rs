@@ -443,6 +443,75 @@ fn sqlite_store_round_trips_repeated_playlist_entries() {
 }
 
 #[test]
+fn a_converted_track_takes_the_originals_playlist_places_and_synced_lyrics() {
+    let store = SqliteLibraryStore::open_in_memory().expect("store");
+    store.save_track(track(1, "a.wav")).expect("save original");
+    store.save_track(track(2, "b.flac")).expect("save other");
+    store
+        .record_synced_lyrics(track_id(1), &sample_synced_lyrics(), "lrclib")
+        .expect("record lyrics");
+    store
+        .save_playlist(playlist(
+            1,
+            "Mix",
+            vec![entry(1, 2, 0), entry(1, 1, 1), entry(1, 1, 2)],
+        ))
+        .expect("save playlist");
+
+    let mut converted = track(3, "a.flac");
+    converted.rating = Rating::new(4).expect("rating");
+    store
+        .save_converted_track(converted.clone(), track_id(1))
+        .expect("save the conversion");
+
+    assert_eq!(store.track(track_id(3)), Ok(Some(converted)));
+    assert!(
+        store.track(track_id(1)).expect("load").is_some(),
+        "the original stays"
+    );
+    assert_eq!(
+        store.playlist(playlist_id(1)),
+        Ok(Some(playlist(
+            1,
+            "Mix",
+            vec![entry(1, 2, 0), entry(1, 3, 1), entry(1, 3, 2)],
+        )))
+    );
+    let lyrics = store.load_synced_lyrics(track_id(3)).expect("load lyrics");
+    assert_eq!(
+        lyrics.map(|stored| stored.lyrics),
+        Some(sample_synced_lyrics())
+    );
+    assert!(
+        store
+            .load_synced_lyrics(track_id(1))
+            .expect("load")
+            .is_some(),
+        "the original keeps its lyrics"
+    );
+}
+
+#[test]
+fn a_conversion_that_cannot_insert_moves_nothing() {
+    let store = SqliteLibraryStore::open_in_memory().expect("store");
+    store.save_track(track(1, "a.wav")).expect("save original");
+    store
+        .save_playlist(playlist(1, "Mix", vec![entry(1, 1, 0)]))
+        .expect("save playlist");
+
+    // Id 1 is taken: the insert fails, and the playlist keeps the original.
+    assert!(
+        store
+            .save_converted_track(track(1, "a.flac"), track_id(1))
+            .is_err()
+    );
+    assert_eq!(
+        store.playlist(playlist_id(1)),
+        Ok(Some(playlist(1, "Mix", vec![entry(1, 1, 0)])))
+    );
+}
+
+#[test]
 fn a_new_library_gets_the_starter_set_once_even_from_a_precreated_empty_file() {
     let dir = std::env::temp_dir().join(format!(
         "sustain_starter_set_{}",

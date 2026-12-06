@@ -317,6 +317,7 @@ pub(super) fn track_context_actions(
         TrackContextAction::look_up_on_discogs(look_up_on_discogs_callback(runtime, window)),
         TrackContextAction::copy_files(copy_files_callback(runtime, window)),
         TrackContextAction::show_in_folder(show_in_folder_callback(runtime, window)),
+        super::track_conversion::create_version_action(runtime),
         TrackContextAction::consolidate_duplicates(consolidate_duplicates_callback(
             window,
             runtime,
@@ -371,6 +372,7 @@ pub(super) fn playlist_track_context_actions(
         TrackContextAction::look_up_on_discogs(look_up_on_discogs_callback(runtime, window)),
         TrackContextAction::copy_files(copy_files_callback(runtime, window)),
         TrackContextAction::show_in_folder(show_in_folder_callback(runtime, window)),
+        super::track_conversion::create_version_action(runtime),
         TrackContextAction::remove_from_playlist(
             remove_from_playlist_callback(command_controller, sidebar),
             current_selection_is_regular_playlist(sidebar),

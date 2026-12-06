@@ -16,12 +16,12 @@ use std::{
 pub use sustain_cd_import::{DiscIdentity, RawTocTrack, TocSnapshot, TocTrack};
 pub use sustain_domain::{
     AnalysisSettings, ApplicationCommand, BackgroundJobsSettings, BackgroundResourceUsage, Bpm,
-    BpmRange, Calendar, CalendarDate, CdEncodingProfile, CdReadMode, Clock, CollationKey,
+    BpmRange, Calendar, CalendarDate, CdReadMode, Clock, CollationKey,
     DEFAULT_PLAYBACK_VOLUME_PERCENT, DecadeCount, DeviceKind, DeviceLayout, DeviceRelativePath,
     DuplicateArtworkQuality, DuplicateConsolidationRequest, DuplicateGroup, DuplicateMatchMode,
     DuplicateMergeChoices, DuplicateMetadataField, DuplicateMetadataFieldSelection,
-    DuplicateMetadataSelection, EncodingSettings, FieldChange, FilesPerFolderCap, GenreBreakdown,
-    GenreDistribution, GenrePlayCount, GenreRating, GenreShare, LazyPickContext,
+    DuplicateMetadataSelection, EncodingProfile, EncodingSettings, FieldChange, FilesPerFolderCap,
+    GenreBreakdown, GenreDistribution, GenrePlayCount, GenreRating, GenreShare, LazyPickContext,
     LibraryManagementMode, LibrarySettings, LibraryStatistics, ListeningEvent, ListeningEventKind,
     ListeningHistoryScope, MetadataChange, MonotonicClock, MusicalKey, OtherGenres, PlayStatistics,
     PlayableId, PlaybackCommand, PlaybackLocation, PlaybackOptions, PlaybackQueue,
@@ -112,6 +112,7 @@ mod library_scan;
 mod local_clock;
 pub mod managed_library;
 pub(crate) mod metadata_writer;
+mod new_track_journal;
 pub mod notifications;
 pub mod online_scheduler;
 pub use online_scheduler::SchedulerProgress as OnlineProgress;
@@ -132,6 +133,7 @@ mod test_artwork;
 mod test_store;
 #[cfg(test)]
 mod test_waveforms;
+mod track_conversion;
 mod track_reconciliation;
 mod youtube_audio_downloader;
 mod youtube_audio_journal;
@@ -203,6 +205,8 @@ pub enum ApplicationRuntimeError {
     CdDiscChanged,
     /// A CD import could not start or could not complete a track.
     CdImportFailed,
+    /// A track conversion could not start or could not complete a track.
+    TrackConversionFailed,
     /// A CD import was requested with an empty track selection.
     CdImportNoTracksSelected,
     /// The disc cannot be played: its drive is ripping it.
@@ -255,6 +259,9 @@ pub use audio_cd_playback::{AudioCdDescription, AudioCdTrack};
 pub use cd_import::{
     CdImportProgress, CdImportRequest, CdImportResult, CdImportSummary, CdImportTask,
     CdLookupEvent, CdTrackOverride, OpticalDiscoveryResult, run_cd_import_task,
+};
+pub use track_conversion::{
+    TrackConversionProgress, TrackConversionResult, TrackConversionTask, run_track_conversion_task,
 };
 
 /// Trims a user-supplied name and rejects it when blank once trimmed. The three
@@ -310,6 +317,7 @@ pub enum BackgroundTaskStatus {
     LibraryConsolidationRunning,
     DuplicateConsolidationRunning,
     CdImportRunning,
+    TrackConversionRunning,
 }
 
 impl BackgroundTaskStatus {
@@ -586,6 +594,9 @@ pub struct ApplicationRuntime {
     // claims the library task slot.
     cd_probe: Option<Arc<dyn sustain_cd_import::OpticalProbe>>,
     cd_encoder: Option<Arc<dyn sustain_cd_import::CdEncoder>>,
+    /// Encodes library files into new ones for track conversion; claims
+    /// the library task slot while it runs.
+    audio_file_encoder: Option<Arc<dyn sustain_encode::AudioFileEncoder>>,
     optical_discs: Vec<sustain_cd_import::TocSnapshot>,
     optical_discovery_generation: u64,
     optical_discovery_sink: async_channel::Sender<cd_import::OpticalDiscoveryResult>,
@@ -853,6 +864,7 @@ impl ApplicationRuntime {
             mtp_discovery_source,
             cd_probe: None,
             cd_encoder: None,
+            audio_file_encoder: None,
             optical_discs: Vec::new(),
             optical_discovery_generation: 0,
             optical_discovery_sink,

@@ -18,8 +18,8 @@ use directories::BaseDirs;
 use serde::{Deserialize, Serialize};
 
 pub use sustain_domain::{
-    AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange, CdEncodingProfile,
-    CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingSettings, LibraryManagementMode,
+    AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange, CdReadMode,
+    DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings, LibraryManagementMode,
     LibrarySettings, OnlineSettings, PlaybackSettings, PlaylistFolderId, PlaylistId, PlaylistItem,
     ShuffleMode, SmartPlaylistId, SmartShuffleEntropy, UiSettings, UiSidebarSelection,
     UiWindowSize, UserSettings, VolumePercent,
@@ -547,35 +547,36 @@ struct EncodingSettingsDocument {
     /// Keys this build does not know, kept as they are (#360).
     #[serde(flatten)]
     unknown: toml::Table,
-    #[serde(default)]
-    cd_profile: CdEncodingProfileDocument,
+    /// Named `cd_profile` while only CD rips were encoded.
+    #[serde(default, alias = "cd_profile")]
+    profile: EncodingProfileDocument,
     #[serde(default)]
     cd_read_mode: CdReadModeDocument,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
-enum CdEncodingProfileDocument {
+enum EncodingProfileDocument {
     #[default]
     Flac,
     Mp3Cbr256,
     Mp3Cbr320,
 }
 
-impl CdEncodingProfileDocument {
-    fn from_domain(profile: CdEncodingProfile) -> Self {
+impl EncodingProfileDocument {
+    fn from_domain(profile: EncodingProfile) -> Self {
         match profile {
-            CdEncodingProfile::Flac => Self::Flac,
-            CdEncodingProfile::Mp3Cbr256 => Self::Mp3Cbr256,
-            CdEncodingProfile::Mp3Cbr320 => Self::Mp3Cbr320,
+            EncodingProfile::Flac => Self::Flac,
+            EncodingProfile::Mp3Cbr256 => Self::Mp3Cbr256,
+            EncodingProfile::Mp3Cbr320 => Self::Mp3Cbr320,
         }
     }
 
-    fn into_domain(self) -> CdEncodingProfile {
+    fn into_domain(self) -> EncodingProfile {
         match self {
-            Self::Flac => CdEncodingProfile::Flac,
-            Self::Mp3Cbr256 => CdEncodingProfile::Mp3Cbr256,
-            Self::Mp3Cbr320 => CdEncodingProfile::Mp3Cbr320,
+            Self::Flac => EncodingProfile::Flac,
+            Self::Mp3Cbr256 => EncodingProfile::Mp3Cbr256,
+            Self::Mp3Cbr320 => EncodingProfile::Mp3Cbr320,
         }
     }
 }
@@ -713,7 +714,7 @@ impl SettingsDocument {
             },
             encoding: EncodingSettingsDocument {
                 unknown: previous.encoding.unknown,
-                cd_profile: CdEncodingProfileDocument::from_domain(settings.encoding.cd_profile),
+                profile: EncodingProfileDocument::from_domain(settings.encoding.profile),
                 cd_read_mode: CdReadModeDocument::from_domain(settings.encoding.cd_read_mode),
             },
         }
@@ -774,7 +775,7 @@ impl SettingsDocument {
                 resource_usage: self.background_jobs.resource_usage.into_domain(),
             },
             encoding: EncodingSettings {
-                cd_profile: self.encoding.cd_profile.into_domain(),
+                profile: self.encoding.profile.into_domain(),
                 cd_read_mode: self.encoding.cd_read_mode.into_domain(),
             },
         }
@@ -867,12 +868,11 @@ mod tests {
     };
 
     use super::{
-        AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange,
-        CdEncodingProfile, CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingSettings,
-        InMemorySettingsStore, LibraryManagementMode, OnlineSettings, PlaylistId, PlaylistItem,
-        SettingsStore, ShuffleMode, SmartShuffleEntropy, TomlSettingsStore, UiSettings,
-        UiSidebarSelection, UiWindowSize, UserSettings, VolumePercent, atomic_replace,
-        create_temporary_sibling_file,
+        AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange, CdReadMode,
+        DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings, InMemorySettingsStore,
+        LibraryManagementMode, OnlineSettings, PlaylistId, PlaylistItem, SettingsStore,
+        ShuffleMode, SmartShuffleEntropy, TomlSettingsStore, UiSettings, UiSidebarSelection,
+        UiWindowSize, UserSettings, VolumePercent, atomic_replace, create_temporary_sibling_file,
     };
 
     #[test]
@@ -1234,12 +1234,12 @@ mod tests {
 
     #[test]
     fn toml_settings_store_round_trips_encoding_profile() {
-        for profile in CdEncodingProfile::ALL {
+        for profile in EncodingProfile::ALL {
             let path = unique_settings_path();
             let store = TomlSettingsStore::new(&path);
             let settings = UserSettings {
                 encoding: EncodingSettings {
-                    cd_profile: profile,
+                    profile,
                     ..EncodingSettings::default()
                 },
                 ..UserSettings::default()
@@ -1295,8 +1295,33 @@ mod tests {
             EncodingSettings::default(),
             "missing section must fall back to the FLAC default"
         );
-        assert_eq!(settings.encoding.cd_profile, CdEncodingProfile::Flac);
+        assert_eq!(settings.encoding.profile, EncodingProfile::Flac);
         assert_eq!(settings.encoding.cd_read_mode, CdReadMode::Balanced);
+
+        let root = path
+            .parent()
+            .and_then(|parent| parent.parent())
+            .expect("test path has two parents");
+        fs::remove_dir_all(root).expect("remove test settings directory");
+    }
+
+    /// The profile was saved as `cd_profile` while it governed CD rips
+    /// alone; a file from then keeps the chosen format.
+    #[test]
+    fn toml_settings_store_reads_the_encoding_profile_under_its_earlier_name() {
+        let path = unique_settings_path();
+        let store = TomlSettingsStore::new(&path);
+        fs::create_dir_all(path.parent().expect("settings path has parent"))
+            .expect("create settings dir");
+        fs::write(&path, "[encoding]\ncd_profile = \"mp3_cbr320\"\n").expect("write settings");
+
+        let settings = store.load_settings().expect("settings load");
+        assert_eq!(settings.encoding.profile, EncodingProfile::Mp3Cbr320);
+
+        store.save_settings(settings).expect("save settings");
+        let saved = fs::read_to_string(&path).expect("read settings");
+        assert!(saved.contains("profile = \"mp3_cbr320\""), "{saved}");
+        assert!(!saved.contains("cd_profile"), "{saved}");
 
         let root = path
             .parent()

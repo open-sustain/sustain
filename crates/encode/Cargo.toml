@@ -1,0 +1,20 @@
+[package]
+name = "sustain-encode"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "sustain_encode"
+path = "src/lib.rs"
+
+[dependencies]
+# Value types only: the encoding profile.
+sustain-domain = { path = "../domain" }
+# Encoding via flacenc / lamemp3enc, decoding files via decodebin.
+gstreamer = "0.24.5"
+
+[lints]
+workspace = true

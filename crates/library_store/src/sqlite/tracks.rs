@@ -10,6 +10,31 @@ pub(super) fn save_track(connection: &Connection, track: &Track) -> StoreResult<
     execute_full_track(connection, SAVE_TRACK_SQL.as_str(), track)
 }
 
+pub(super) fn save_converted_track(
+    connection: &mut Connection,
+    track: &Track,
+    original: TrackId,
+) -> StoreResult<()> {
+    let transaction = connection.transaction().map_err(StoreError::from)?;
+    save_track(&transaction, track)?;
+    transaction
+        .execute(
+            "UPDATE playlist_entries SET track_id = ?1 WHERE track_id = ?2",
+            params![track.id.get(), original.get()],
+        )
+        .map_err(StoreError::from)?;
+    transaction
+        .execute(
+            r#"
+            INSERT INTO track_synced_lyrics (track_id, lines_json, source)
+            SELECT ?1, lines_json, source FROM track_synced_lyrics WHERE track_id = ?2
+            "#,
+            params![track.id.get(), original.get()],
+        )
+        .map_err(StoreError::from)?;
+    transaction.commit().map_err(StoreError::from)
+}
+
 fn execute_full_track(connection: &Connection, sql: &str, track: &Track) -> StoreResult<()> {
     let metadata = &track.metadata;
     let statistics = &track.statistics;

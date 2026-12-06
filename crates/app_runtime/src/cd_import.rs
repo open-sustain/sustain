@@ -19,7 +19,7 @@ use std::sync::{Arc, atomic::AtomicBool};
 use std::thread;
 
 use sustain_cd_import::{CdEncoder, DiscIdentity, OpticalProbe, TocSnapshot};
-use sustain_domain::{CdEncodingProfile, CdReadMode, Track, TrackMetadata};
+use sustain_domain::{CdReadMode, EncodingProfile, Track, TrackMetadata};
 use sustain_library_store::LibraryStore;
 use sustain_metadata::MetadataService;
 use sustain_metadata_remote::DiscRelease;
@@ -31,7 +31,6 @@ use crate::{
     NotificationSeverity, notifications,
 };
 
-mod journal;
 mod plan;
 mod task;
 #[cfg(test)]
@@ -69,7 +68,7 @@ pub struct CdTrackOverride {
 /// [`ApplicationRuntime::prepare_cd_import`].
 pub struct CdImportTask {
     pub(super) library_path: PathBuf,
-    pub(super) profile: CdEncodingProfile,
+    pub(super) profile: EncodingProfile,
     pub(super) read_mode: CdReadMode,
     pub(super) snapshot: TocSnapshot,
     pub(super) expected_identity: DiscIdentity,
@@ -168,7 +167,7 @@ impl ApplicationRuntime {
             ));
         };
         encoder
-            .ensure_available(self.settings.encoding.cd_profile)
+            .ensure_available(self.settings.encoding.profile)
             .err()
             .map(|error| error.to_string())
     }
@@ -338,7 +337,7 @@ impl ApplicationRuntime {
 
         // Capture the encoding profile and read mode at preparation; later
         // Preferences changes affect only subsequent imports.
-        let profile = self.settings.encoding.cd_profile;
+        let profile = self.settings.encoding.profile;
         let read_mode = self.settings.encoding.cd_read_mode;
         if let Err(error) = encoder.ensure_available(profile) {
             // Precise, one-shot notification naming the missing element.

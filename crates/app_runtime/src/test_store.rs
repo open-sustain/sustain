@@ -302,6 +302,10 @@ impl LibraryStore for FaultyStore {
         self.inner.save_track(track)
     }
 
+    fn save_converted_track(&self, track: Track, original: TrackId) -> StoreResult<()> {
+        self.inner.save_converted_track(track, original)
+    }
+
     fn save_tracks(&self, tracks: &[Track]) -> StoreResult<()> {
         self.record_operation("save_tracks");
         let call = self.save_tracks_calls.fetch_add(1, Ordering::SeqCst) + 1;

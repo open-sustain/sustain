@@ -36,6 +36,7 @@ sustain-artwork = { path = "../artwork" }
 # build (the runtime composes against the traits); the `app` composition
 # root enables the `optical` feature on the concrete probe.
 sustain-cd-import = { path = "../cd_import", default-features = false }
+sustain-encode = { path = "../encode" }
 sustain-settings = { path = "../settings" }
 # Android/MTP device transport (gio/GVfs), selected per device kind.
 sustain-device-mtp = { path = "../device_mtp" }

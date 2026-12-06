@@ -47,4 +47,18 @@ impl fmt::Display for CdImportError {
 
 impl std::error::Error for CdImportError {}
 
+/// An encode error, as the CD backend reports it.
+impl From<sustain_encode::EncodeError> for CdImportError {
+    fn from(error: sustain_encode::EncodeError) -> Self {
+        use sustain_encode::EncodeError;
+        match error {
+            EncodeError::MissingGstElement(name) => Self::MissingGstElement(name),
+            EncodeError::GstInitFailed => Self::GstInitFailed,
+            EncodeError::PipelineBuildFailed => Self::PipelineBuildFailed,
+            EncodeError::EncodeFailed(detail) => Self::EncodeFailed(detail),
+            EncodeError::Cancelled => Self::Cancelled,
+        }
+    }
+}
+
 pub type CdImportResult<T> = Result<T, CdImportError>;

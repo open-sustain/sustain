@@ -26,6 +26,7 @@ pub(crate) enum LibraryTaskKind {
     Organize,
     DuplicateConsolidation,
     CdImport,
+    TrackConversion,
 }
 
 #[derive(Debug)]
@@ -125,6 +126,7 @@ impl LibraryTaskSlot {
                 BackgroundTaskStatus::DuplicateConsolidationRunning
             }
             Some(LibraryTaskKind::CdImport) => BackgroundTaskStatus::CdImportRunning,
+            Some(LibraryTaskKind::TrackConversion) => BackgroundTaskStatus::TrackConversionRunning,
         }
     }
 

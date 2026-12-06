@@ -117,6 +117,7 @@ mod sidebar_callbacks;
 mod sidebar_collapse;
 mod songs;
 mod track_callbacks;
+mod track_conversion;
 
 pub(crate) use sidebar_collapse::SidebarCollapseController;
 

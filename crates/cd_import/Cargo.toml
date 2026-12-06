@@ -25,7 +25,9 @@ optical = ["dep:discid"]
 # Value types only: the CD encoding profile. The crate owns no SQLite,
 # notifications, GTK, or the live application model.
 sustain-domain = { path = "../domain" }
-# Audio extraction and encoding via cdparanoiasrc + flacenc / lamemp3enc.
+# The encoding chain and run loop shared with track conversion.
+sustain-encode = { path = "../encode" }
+# Audio extraction via cdparanoiasrc.
 gstreamer = "0.24.5"
 # Reads the audio TOC and computes the MusicBrainz Disc ID. Optional so the
 # crate degrades cleanly where libdiscid is unavailable (see the `optical`

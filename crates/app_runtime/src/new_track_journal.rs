@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-//! Crash-recovery journal for the per-track CD-import publish/row transition.
+//! Crash-recovery journal for publishing a file Sustain created — a CD rip
+//! or a track conversion — as a new library track.
 //!
 //! The filesystem (publishing the encoded file) and SQLite (inserting the
 //! authoritative row) cannot commit atomically. The worker records the
@@ -15,7 +16,7 @@
 //! durable, then:
 //!
 //! * destination is the rip **and** a library row references it → the
-//!   import completed in the window between the flush and the journal clear;
+//!   publish completed in the window between the flush and the journal clear;
 //!   keep the file and drop the entry (finish);
 //! * destination is the rip with **no** row → an orphan published file;
 //!   delete it (roll back);
@@ -23,8 +24,9 @@
 //!   the file belongs to someone else; keep it;
 //!
 //! and in every case the rip's leftover staging name is removed. Recovery
-//! that cannot flush, inspect, or remove keeps the entry, so the next
-//! import retries instead of forgetting an orphan.
+//! that cannot flush, inspect, or remove keeps the entry, so the next task
+//! that publishes a new track retries instead of forgetting an orphan. Those
+//! tasks hold the library task slot, so one entry at a time is all there is.
 
 use std::fs::{self, File};
 use std::io::Write;
@@ -38,14 +40,19 @@ use crate::managed_library::file_ops::{
     FileIdentity, open_regular_file, remove_regular_file_matching_capability,
 };
 use crate::managed_library::prune_empty_ancestor_directories_for_sources;
-use crate::{ApplicationRuntimeError, ApplicationRuntimeResult};
 
-const JOURNAL_FILE_NAME: &str = ".sustain-cd-import-journal";
-/// 7 ASCII bytes + a 1-byte format version. Version 2 records root-relative
-/// paths and the rip's file identity; an entry in an earlier format cannot
-/// prove which file is the rip, so recovery drops it without removing
-/// anything.
-const MAGIC: &[u8; 8] = b"SUSCDI\x00\x02";
+const JOURNAL_FILE_NAME: &str = ".sustain-new-track-journal";
+/// 7 ASCII bytes + a 1-byte format version. An entry in any other format
+/// cannot prove which file is the rip, so recovery drops it without
+/// removing anything.
+const MAGIC: &[u8; 8] = b"SUSNTJ\x00\x01";
+
+/// The journal could not be written, cleared, or reconciled. Recovery that
+/// fails keeps the entry for the next attempt.
+#[derive(Debug, Eq, PartialEq)]
+pub(crate) struct JournalFailed;
+
+type JournalResult<T> = Result<T, JournalFailed>;
 
 struct PendingTransition {
     destination: TrackRelativePath,
@@ -65,7 +72,7 @@ pub(crate) fn write_pending(
     destination: &Path,
     staging: &Path,
     rip: FileIdentity,
-) -> ApplicationRuntimeResult<()> {
+) -> JournalResult<()> {
     let destination = relative_to_root(library_root, destination)?;
     let staging = relative_to_root(library_root, staging)?;
     let mut bytes = Vec::with_capacity(80);
@@ -77,40 +84,34 @@ pub(crate) fn write_pending(
     atomic_write(&journal_path(library_root), &bytes)
 }
 
-fn relative_to_root(
-    library_root: &Path,
-    path: &Path,
-) -> ApplicationRuntimeResult<TrackRelativePath> {
+fn relative_to_root(library_root: &Path, path: &Path) -> JournalResult<TrackRelativePath> {
     path.strip_prefix(library_root)
         .ok()
         .and_then(|relative| TrackRelativePath::new(relative.to_path_buf()))
-        .ok_or(ApplicationRuntimeError::CdImportFailed)
+        .ok_or(JournalFailed)
 }
 
 /// Remove the journal once the row is durably committed, or once the
 /// worker's own rollback has fully undone the transition.
-pub(crate) fn clear_pending(library_root: &Path) -> ApplicationRuntimeResult<()> {
+pub(crate) fn clear_pending(library_root: &Path) -> JournalResult<()> {
     let path = journal_path(library_root);
     match fs::remove_file(&path) {
         Ok(()) => sync_parent_dir(&path),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(_) => Err(ApplicationRuntimeError::CdImportFailed),
+        Err(_) => Err(JournalFailed),
     }
 }
 
 /// Finish or roll back any pending transition. A no-op when no journal is
 /// present. The worker also calls this to roll back its own failed
 /// transition, so a rollback that cannot complete leaves the entry for the
-/// next import.
-pub(crate) fn recover(
-    library_root: &Path,
-    library_store: &dyn LibraryStore,
-) -> ApplicationRuntimeResult<()> {
+/// next task.
+pub(crate) fn recover(library_root: &Path, library_store: &dyn LibraryStore) -> JournalResult<()> {
     let path = journal_path(library_root);
     let bytes = match fs::read(&path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(_) => return Err(ApplicationRuntimeError::CdImportFailed),
+        Err(_) => return Err(JournalFailed),
     };
 
     if let Some(transition) = parse(&bytes) {
@@ -118,9 +119,7 @@ pub(crate) fn recover(
         // durable, and a compensating delete may be visible but not yet
         // durable either. Flush first, so the file decision below rests on
         // what a later power loss cannot revert.
-        library_store
-            .flush_durable()
-            .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
+        library_store.flush_durable().map_err(|_| JournalFailed)?;
         let destination = transition.destination.resolve(library_root);
         remove_if_rip(&transition.staging.resolve(library_root), transition.rip)?;
         if !destination_has_row(&transition.destination, library_store)?
@@ -136,7 +135,7 @@ pub(crate) fn recover(
     }
 
     // Corrupt, from an earlier format, or fully reconciled — either way the
-    // journal has served its purpose and must not gate the next import.
+    // journal has served its purpose and must not gate the next publish.
     clear_pending(library_root)
 }
 
@@ -144,7 +143,7 @@ pub(crate) fn recover(
 /// at `path` is not Sustain's to remove, and is recognized from its
 /// metadata alone, without needing read access. A path that cannot be
 /// inspected or removed fails recovery so the journal survives for a retry.
-fn remove_if_rip(path: &Path, rip: FileIdentity) -> ApplicationRuntimeResult<bool> {
+fn remove_if_rip(path: &Path, rip: FileIdentity) -> JournalResult<bool> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if metadata.file_type().is_file() => {
             if FileIdentity::of(&metadata) != rip {
@@ -154,25 +153,25 @@ fn remove_if_rip(path: &Path, rip: FileIdentity) -> ApplicationRuntimeResult<boo
         // A link, directory, or special file is never the rip.
         Ok(_) => return Ok(false),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(_) => return Err(ApplicationRuntimeError::CdImportFailed),
+        Err(_) => return Err(JournalFailed),
     }
-    let file = open_regular_file(path).map_err(|_| ApplicationRuntimeError::CdImportFailed)?;
+    let file = open_regular_file(path).map_err(|_| JournalFailed)?;
     if file.identity() != rip {
         return Ok(false);
     }
     remove_regular_file_matching_capability(path, &file)
         .map(|()| true)
-        .map_err(|_| ApplicationRuntimeError::CdImportFailed)
+        .map_err(|_| JournalFailed)
 }
 
 fn destination_has_row(
     destination: &TrackRelativePath,
     library_store: &dyn LibraryStore,
-) -> ApplicationRuntimeResult<bool> {
+) -> JournalResult<bool> {
     library_store
         .track_id_at(destination)
         .map(|track_id| track_id.is_some())
-        .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)
+        .map_err(|_| JournalFailed)
 }
 
 fn append_path(buffer: &mut Vec<u8>, path: &Path) {
@@ -206,14 +205,9 @@ fn take_u64(bytes: &[u8]) -> Option<(u64, &[u8])> {
     Some((u64::from_le_bytes(value.try_into().ok()?), rest))
 }
 
-fn atomic_write(path: &Path, bytes: &[u8]) -> ApplicationRuntimeResult<()> {
-    let parent = path
-        .parent()
-        .ok_or(ApplicationRuntimeError::CdImportFailed)?;
-    let temp = parent.join(format!(
-        ".sustain-cd-import-journal.{}.tmp",
-        std::process::id()
-    ));
+fn atomic_write(path: &Path, bytes: &[u8]) -> JournalResult<()> {
+    let parent = path.parent().ok_or(JournalFailed)?;
+    let temp = parent.join(format!("{JOURNAL_FILE_NAME}.{}.tmp", std::process::id()));
     let write = || -> std::io::Result<()> {
         let mut file = File::create(&temp)?;
         file.write_all(bytes)?;
@@ -221,22 +215,22 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> ApplicationRuntimeResult<()> {
     };
     if write().is_err() {
         let _ = fs::remove_file(&temp);
-        return Err(ApplicationRuntimeError::CdImportFailed);
+        return Err(JournalFailed);
     }
     if fs::rename(&temp, path).is_err() {
         let _ = fs::remove_file(&temp);
-        return Err(ApplicationRuntimeError::CdImportFailed);
+        return Err(JournalFailed);
     }
     sync_parent_dir(path)
 }
 
-fn sync_parent_dir(path: &Path) -> ApplicationRuntimeResult<()> {
+fn sync_parent_dir(path: &Path) -> JournalResult<()> {
     let Some(parent) = path.parent() else {
         return Ok(());
     };
     File::open(parent)
         .and_then(|directory| directory.sync_all())
-        .map_err(|_| ApplicationRuntimeError::CdImportFailed)
+        .map_err(|_| JournalFailed)
 }
 
 #[cfg(test)]
@@ -251,7 +245,7 @@ mod tests {
     fn unique_root() -> PathBuf {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
-            "sustain_cd_journal_{}_{}",
+            "sustain_new_track_journal_{}_{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
@@ -323,7 +317,7 @@ mod tests {
     }
 
     /// The rip was never published, and the user put their own file at its
-    /// destination before the next import: it has no row, but it is not
+    /// destination before the next task: it has no row, but it is not
     /// the rip, so it stays.
     #[test]
     fn recover_keeps_a_file_at_the_destination_that_is_not_the_rip() {
@@ -404,10 +398,7 @@ mod tests {
         fs::write(album, b"not a folder").expect("block the album path");
 
         let store = SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store");
-        assert_eq!(
-            recover(&root, &store),
-            Err(ApplicationRuntimeError::CdImportFailed)
-        );
+        assert_eq!(recover(&root, &store), Err(JournalFailed));
         assert!(
             journal_path(&root).exists(),
             "the entry survives for a retry"
@@ -420,14 +411,14 @@ mod tests {
         fs::remove_dir_all(root).expect("cleanup");
     }
 
-    /// A version-1 entry carries no rip identity, so it cannot prove which
-    /// file is Sustain's: recovery drops it and removes nothing.
+    /// An entry in another format cannot prove which file is Sustain's:
+    /// recovery drops it and removes nothing.
     #[test]
-    fn recover_drops_an_earlier_format_entry_without_removing_files() {
+    fn recover_drops_an_entry_in_another_format_without_removing_files() {
         let root = unique_root();
         let destination = root.join("01 Song.flac");
         fs::write(&destination, b"my music").expect("user's file");
-        let mut bytes = b"SUSCDI\x00\x01".to_vec();
+        let mut bytes = b"SUSNTJ\x00\x00".to_vec();
         append_path(&mut bytes, &destination);
         append_path(&mut bytes, &root.join(".staging.flac"));
         atomic_write(&journal_path(&root), &bytes).expect("write old journal");

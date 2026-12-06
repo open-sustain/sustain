@@ -90,6 +90,7 @@ See the [documentation](https://open-sustain.github.io/sustain/docs/) for the fu
 - Sync to a classic iPod (beta): the iPod's own menus list the synced artists, albums, songs and playlists, with album covers, on every iPod classic, iPod nano up to the 4th generation, iPod mini, and iPod 1G–5G (*iTunes-adjacent*)
 - **CDJ/XDJ-ready Rekordbox export**: writes the full Pioneer feature set to the drive (BPM, key, beat grids, waveforms and artwork) so the hardware reads it natively; the only Linux music app I know of that does this, not just copies files (*Sustain-native*)
 - Play and rip audio CDs: play a disc straight from the drive, or rip it into the library with MusicBrainz Disc ID lookup, embedded cover art, and FLAC / MP3 256 / MP3 320 encoding (*iso-iTunes*)
+- Create a FLAC or MP3 version of any track, inheriting its ratings, statistics and playlist places (*iso-iTunes*)
 - MPRIS integration: media keys, the desktop's media controls, and the lock screen drive playback (*Sustain-native*)
 - Native light / dark theme and system accent color (*Sustain-native*)
 - Localized in French, German, Spanish, Portuguese, Italian, Dutch, and Korean, following the desktop's language (*iso-iTunes*)

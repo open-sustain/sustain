@@ -10,7 +10,7 @@
 //!   ID, TOC fingerprint, and per-track numbers/offsets/durations).
 //! * **Encoding** — extracting one physical track via GStreamer's
 //!   `cdparanoiasrc` and encoding it with `flacenc` / `lamemp3enc` per a
-//!   [`sustain_domain::CdEncodingProfile`].
+//!   [`sustain_domain::EncodingProfile`].
 //! * **The seams** — the [`OpticalProbe`] and [`CdEncoder`] traits, so the
 //!   import state machine in the runtime can be tested with fakes, without a
 //!   physical drive.
@@ -31,10 +31,8 @@ mod error;
 mod probe;
 mod toc;
 
-pub use encode::{
-    CdEncoder, EncodeProgress, EncodeRequest, EncoderElement, EncoderProperty, GStreamerCdEncoder,
-    SINK_FACTORY, SOURCE_FACTORY, encoder_element, first_missing_element, required_elements,
-};
+pub use encode::{CdEncoder, EncodeRequest, GStreamerCdEncoder, SOURCE_FACTORY, required_elements};
 pub use error::{CdImportError, CdImportResult};
 pub use probe::{OpticalProbe, SystemOpticalProbe};
+pub use sustain_encode::EncodeProgress;
 pub use toc::{CD_FRAMES_PER_SECOND, DiscIdentity, RawTocTrack, TocSnapshot, TocTrack};

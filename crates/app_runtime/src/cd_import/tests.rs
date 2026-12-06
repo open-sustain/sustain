@@ -16,7 +16,7 @@ use std::time::Duration;
 use sustain_cd_import::{
     CdEncoder, CdImportError, EncodeProgress, EncodeRequest, OpticalProbe, RawTocTrack, TocSnapshot,
 };
-use sustain_domain::{CdEncodingProfile, CdReadMode, Track, TrackMetadata};
+use sustain_domain::{CdReadMode, EncodingProfile, Track, TrackMetadata};
 use sustain_library_store::{LibraryStore, SqliteLibraryStore};
 use sustain_metadata::{InitialTags, MetadataResult, MetadataService};
 
@@ -122,7 +122,7 @@ impl FakeEncoder {
 }
 
 impl CdEncoder for FakeEncoder {
-    fn ensure_available(&self, _profile: CdEncodingProfile) -> Result<(), CdImportError> {
+    fn ensure_available(&self, _profile: EncodingProfile) -> Result<(), CdImportError> {
         Ok(())
     }
 
@@ -240,7 +240,7 @@ impl Harness {
             .collect();
         CdImportTask {
             library_path: self.root.clone(),
-            profile: CdEncodingProfile::Flac,
+            profile: EncodingProfile::Flac,
             read_mode: CdReadMode::default(),
             expected_identity: snapshot.identity(),
             snapshot: snapshot.clone(),

@@ -57,6 +57,11 @@ impl LibraryStore for SqliteLibraryStore {
         tracks::save_track(&connection, &track)
     }
 
+    fn save_converted_track(&self, track: Track, original: TrackId) -> StoreResult<()> {
+        let mut connection = self.connection_guard()?;
+        tracks::save_converted_track(&mut connection, &track, original)
+    }
+
     fn save_tracks(&self, tracks: &[Track]) -> StoreResult<()> {
         let mut connection = self.connection_guard()?;
         self::tracks::save_tracks(&mut connection, tracks)

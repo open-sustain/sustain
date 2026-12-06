@@ -278,9 +278,12 @@ fn main() {
         Arc::new(sustain_cd_import::SystemOpticalProbe::new()),
         Arc::new(sustain_cd_import::GStreamerCdEncoder::new()),
     );
+    // The file encoder track conversion uses; as zero-sized, and as idle
+    // until a conversion runs.
+    runtime.set_audio_file_encoder(Arc::new(sustain_encode::GStreamerFileEncoder));
     sustain_profiler::profile_startup!(
         startup_profile,
-        "CD-import backend installed, handing off to ui_gtk::run"
+        "encoders installed, handing off to ui_gtk::run"
     );
 
     // Known GTK/GDK runtime warning on some Wayland/Vulkan setups:

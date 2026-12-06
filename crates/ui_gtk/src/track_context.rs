@@ -116,6 +116,7 @@ pub(crate) enum TrackContextActionId {
     ShowInFolder,
     ShowAlbum,
     LookUpOnDiscogs,
+    CreateVersion,
     ConsolidateDuplicates,
     RemoveFromLibrary,
     MoveToTrash,
@@ -132,6 +133,7 @@ impl TrackContextActionId {
             Self::ShowInFolder => "show-in-folder",
             Self::ShowAlbum => "show-album",
             Self::LookUpOnDiscogs => "look-up-on-discogs",
+            Self::CreateVersion => "create-version",
             Self::ConsolidateDuplicates => "consolidate-duplicates",
             Self::RemoveFromLibrary => "remove-from-library",
             Self::MoveToTrash => "move-to-trash",
@@ -165,7 +167,7 @@ pub(crate) enum TrackContextActionSection {
     /// Navigation, in the library or out to the web: Show Album, Look Up
     /// on Discogs.
     Navigate,
-    /// On-disk file operations: Copy, Show in Folder.
+    /// On-disk file operations: Copy, Show in Folder, Create Version.
     Files,
     /// Removals: Remove from Library, Move to Trash, Remove from Playlist.
     Destructive,
@@ -211,10 +213,27 @@ enum TrackActionConfirmation {
     MoveToTrash,
 }
 
+/// What a menu item reads.
+#[derive(Clone)]
+enum TrackActionLabel {
+    Fixed(String),
+    /// Worded when the menu opens, from state that changes meanwhile.
+    Current(Rc<dyn Fn() -> String>),
+}
+
+impl TrackActionLabel {
+    fn text(&self) -> String {
+        match self {
+            Self::Fixed(text) => text.clone(),
+            Self::Current(text) => text(),
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct TrackContextAction {
     id: TrackContextActionId,
-    label: String,
+    label: TrackActionLabel,
     section: TrackContextActionSection,
     selection: TrackSelectionRequirement,
     confirmation: TrackActionConfirmation,
@@ -233,7 +252,7 @@ impl TrackContextAction {
     ) -> Self {
         Self {
             id: TrackContextActionId::PlayNext,
-            label: gettext("Play Next"),
+            label: TrackActionLabel::Fixed(gettext("Play Next")),
             section: TrackContextActionSection::Queue,
             selection: TrackSelectionRequirement::AtLeastOne,
             confirmation: TrackActionConfirmation::None,
@@ -248,7 +267,7 @@ impl TrackContextAction {
     ) -> Self {
         Self {
             id: TrackContextActionId::AddToQueue,
-            label: gettext("Add to Queue"),
+            label: TrackActionLabel::Fixed(gettext("Add to Queue")),
             section: TrackContextActionSection::Queue,
             selection: TrackSelectionRequirement::AtLeastOne,
             confirmation: TrackActionConfirmation::None,
@@ -260,7 +279,7 @@ impl TrackContextAction {
     pub(crate) fn get_info(callback: TrackActionCallback) -> Self {
         Self {
             id: TrackContextActionId::GetInfo,
-            label: gettext("Get Info"),
+            label: TrackActionLabel::Fixed(gettext("Get Info")),
             section: TrackContextActionSection::Info,
             selection: TrackSelectionRequirement::AtLeastOne,
             confirmation: TrackActionConfirmation::None,
@@ -272,7 +291,7 @@ impl TrackContextAction {
     pub(crate) fn copy_files(callback: TrackActionCallback) -> Self {
         Self {
             id: TrackContextActionId::CopyFiles,
-            label: gettext("Copy"),
+            label: TrackActionLabel::Fixed(gettext("Copy")),
             section: TrackContextActionSection::Files,
             selection: TrackSelectionRequirement::AtLeastOne,
             confirmation: TrackActionConfirmation::None,
@@ -284,7 +303,7 @@ impl TrackContextAction {
     pub(crate) fn show_in_folder(callback: TrackActionCallback) -> Self {
         Self {
             id: TrackContextActionId::ShowInFolder,
-            label: gettext("Show in Folder"),
+            label: TrackActionLabel::Fixed(gettext("Show in Folder")),
             section: TrackContextActionSection::Files,
             selection: TrackSelectionRequirement::AtLeastOne,
             confirmation: TrackActionConfirmation::None,
@@ -299,7 +318,7 @@ impl TrackContextAction {
     ) -> Self {
         Self {
             id: TrackContextActionId::ShowAlbum,
-            label: gettext("Show Album"),
+            label: TrackActionLabel::Fixed(gettext("Show Album")),
             section: TrackContextActionSection::Navigate,
             selection: TrackSelectionRequirement::Single,
             confirmation: TrackActionConfirmation::None,
@@ -311,7 +330,7 @@ impl TrackContextAction {
     pub(crate) fn look_up_on_discogs(callback: TrackActionCallback) -> Self {
         Self {
             id: TrackContextActionId::LookUpOnDiscogs,
-            label: gettext("Look Up on Discogs"),
+            label: TrackActionLabel::Fixed(gettext("Look Up on Discogs")),
             section: TrackContextActionSection::Navigate,
             selection: TrackSelectionRequirement::Single,
             confirmation: TrackActionConfirmation::None,
@@ -320,10 +339,28 @@ impl TrackContextAction {
         }
     }
 
+    /// Create a new version of the selected tracks in the encoding format;
+    /// `label` words it for the format chosen when the menu opens.
+    pub(crate) fn create_version(
+        callback: TrackActionCallback,
+        label: Rc<dyn Fn() -> String>,
+        visibility: TrackActionVisibility,
+    ) -> Self {
+        Self {
+            id: TrackContextActionId::CreateVersion,
+            label: TrackActionLabel::Current(label),
+            section: TrackContextActionSection::Files,
+            selection: TrackSelectionRequirement::AtLeastOne,
+            confirmation: TrackActionConfirmation::None,
+            visibility: Some(visibility),
+            callback,
+        }
+    }
+
     pub(crate) fn remove_from_library(callback: TrackActionCallback) -> Self {
         Self {
             id: TrackContextActionId::RemoveFromLibrary,
-            label: gettext("Remove from Library"),
+            label: TrackActionLabel::Fixed(gettext("Remove from Library")),
             section: TrackContextActionSection::Destructive,
             selection: TrackSelectionRequirement::AtLeastOne,
             confirmation: TrackActionConfirmation::RemoveFromLibrary,
@@ -335,7 +372,7 @@ impl TrackContextAction {
     pub(crate) fn consolidate_duplicates(callback: TrackActionCallback) -> Self {
         Self {
             id: TrackContextActionId::ConsolidateDuplicates,
-            label: gettext("Consolidate to single track"),
+            label: TrackActionLabel::Fixed(gettext("Consolidate to single track")),
             section: TrackContextActionSection::Destructive,
             selection: TrackSelectionRequirement::AtLeastTwo,
             confirmation: TrackActionConfirmation::None,
@@ -347,7 +384,7 @@ impl TrackContextAction {
     pub(crate) fn move_to_trash(callback: TrackActionCallback) -> Self {
         Self {
             id: TrackContextActionId::MoveToTrash,
-            label: gettext("Move to Trash"),
+            label: TrackActionLabel::Fixed(gettext("Move to Trash")),
             section: TrackContextActionSection::Destructive,
             selection: TrackSelectionRequirement::AtLeastOne,
             confirmation: TrackActionConfirmation::MoveToTrash,
@@ -362,7 +399,7 @@ impl TrackContextAction {
     ) -> Self {
         Self {
             id: TrackContextActionId::RemoveFromPlaylist,
-            label: gettext("Remove from Playlist"),
+            label: TrackActionLabel::Fixed(gettext("Remove from Playlist")),
             section: TrackContextActionSection::Destructive,
             selection: TrackSelectionRequirement::AtLeastOne,
             confirmation: TrackActionConfirmation::None,
@@ -664,7 +701,7 @@ impl TrackRowContextMenu {
             });
         }
         menu.append(
-            Some(&action.label),
+            Some(&action.label.text()),
             Some(&action.id.detailed_action(local_action_group)),
         );
     }
@@ -1013,31 +1050,31 @@ mod tests {
         ];
 
         assert_eq!(actions[0].id, TrackContextActionId::PlayNext);
-        assert_eq!(actions[0].label, "Play Next");
+        assert_eq!(actions[0].label.text(), "Play Next");
         assert_eq!(actions[1].id, TrackContextActionId::AddToQueue);
-        assert_eq!(actions[1].label, "Add to Queue");
+        assert_eq!(actions[1].label.text(), "Add to Queue");
         assert_eq!(actions[2].id, TrackContextActionId::GetInfo);
-        assert_eq!(actions[2].label, "Get Info");
+        assert_eq!(actions[2].label.text(), "Get Info");
         assert_eq!(actions[3].id, TrackContextActionId::CopyFiles);
-        assert_eq!(actions[3].label, "Copy");
+        assert_eq!(actions[3].label.text(), "Copy");
         assert_eq!(actions[4].id, TrackContextActionId::ShowInFolder);
-        assert_eq!(actions[4].label, "Show in Folder");
+        assert_eq!(actions[4].label.text(), "Show in Folder");
         assert_eq!(actions[5].id, TrackContextActionId::ShowAlbum);
-        assert_eq!(actions[5].label, "Show Album");
+        assert_eq!(actions[5].label.text(), "Show Album");
         assert_eq!(actions[6].id, TrackContextActionId::RemoveFromLibrary);
-        assert_eq!(actions[6].label, "Remove from Library");
+        assert_eq!(actions[6].label.text(), "Remove from Library");
         assert_eq!(
             actions[6].confirmation,
             TrackActionConfirmation::RemoveFromLibrary
         );
         assert_eq!(actions[7].id, TrackContextActionId::MoveToTrash);
-        assert_eq!(actions[7].label, "Move to Trash");
+        assert_eq!(actions[7].label.text(), "Move to Trash");
         assert_eq!(
             actions[7].confirmation,
             TrackActionConfirmation::MoveToTrash
         );
         assert_eq!(actions[8].id, TrackContextActionId::LookUpOnDiscogs);
-        assert_eq!(actions[8].label, "Look Up on Discogs");
+        assert_eq!(actions[8].label.text(), "Look Up on Discogs");
         assert_eq!(actions[8].selection, TrackSelectionRequirement::Single);
     }
 

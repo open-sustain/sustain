@@ -11,8 +11,8 @@ use main_window::build_main_window;
 
 pub use sustain_app_runtime::{
     ApplicationCommand, ApplicationRuntime, ApplicationRuntimeError, BackgroundResourceUsage,
-    BackgroundTaskStatus, CdEncodingProfile, CdImportProgress, CdImportRequest, CdImportResult,
-    CdImportSummary, CdLookupEvent, CdReadMode, ConnectedDevice, DiscRelease, DiscTrack,
+    BackgroundTaskStatus, CdImportProgress, CdImportRequest, CdImportResult, CdImportSummary,
+    CdLookupEvent, CdReadMode, ConnectedDevice, DiscRelease, DiscTrack, EncodingProfile,
     LibraryConsolidationResult, LibraryConsolidationSummary, LibraryHydrationSnapshot,
     LibraryHydrationState, LibraryImportProgress, LibraryImportResult, LibraryImportSummary,
     LibraryImportTask, LibraryManagementMode, LibraryScanResult, LibraryScanSummary,

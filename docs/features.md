@@ -192,6 +192,29 @@ missing row and pick the moved file. A file can belong to only one row, so
 locating it while the extra row still holds it is refused. Anything recorded
 on the extra row in the meantime goes with that row.
 
+### Create a FLAC or MP3 version — *iso-iTunes*
+The row context menu's **Create FLAC Version** (or **Create MP3 Version**)
+converts the selected tracks into the format chosen in the **Encoding**
+Preferences tab: FLAC, MP3 256 kbps, or MP3 320 kbps. It is offered for
+tracks whose file is present and not in that format already, so a WAV or
+AIFF can be replaced by a FLAC. The original stays in the library. The new
+version is a new track that inherits everything the library knows of the
+original: its metadata, rating, play and skip counts, the dates it was added
+and last played, its synced lyrics and its artwork. It also takes the
+original's place in every playlist that lists it. Delete the original
+afterwards, or keep both and merge them later in **Duplicates**, where
+merging adds their play counts together.
+
+The new file goes next to the original in a library of files referenced in
+place (`Song.wav` → `Song.flac`, or `Song 2.flac` when that name is taken),
+and where the library files it in a managed one. Like a CD rip, each track
+is encoded to an unpublished staging file, tagged and verified, then
+published without overwriting anything and committed as its library row in
+one step, so an interrupted conversion leaves neither a stray file nor a
+half-made track. Progress shows in the status bar and can be cancelled
+there; tracks converted before a cancellation or a failure stay converted.
+MP3 versions carry no gapless-playback header.
+
 ### Replace low-bitrate audio from YouTube — *Sustain-native*
 For a present track at or below 192 kbps, the row context menu exposes
 **Retrieve… → Audio from YouTube**. Paste one YouTube video URL and Sustain
@@ -1629,8 +1652,8 @@ header, and embedded in every imported track. Discovery and the lookup run off
 the UI thread and never block the main loop; the first probe happens only after
 startup so cold start is unaffected.
 
-Encoding is configured in the **Encoding** Preferences tab. The **CD import
-format** offers three profiles — **FLAC** (lossless, the default), **MP3 256
+Encoding is configured in the **Encoding** Preferences tab. The **Encoding
+format**, shared with **Create FLAC/MP3 Version**, offers three profiles — **FLAC** (lossless, the default), **MP3 256
 kbps**, and **MP3 320 kbps**. A second **CD read accuracy** control trades speed
 against error correction: **Fast** (raw read at full drive speed), **Balanced**
 (`cdparanoia` jitter correction — fragment + overlap — at full speed, the

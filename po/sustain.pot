@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-06 15:52+0100\n"
+"POT-Creation-Date: 2026-12-06 17:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,21 +18,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:520
+#: crates/ui_gtk/src/sidebar/row_context.rs:623
 #, rust-format
 msgid ""
 "\"{current_name}\" will be deleted along with every playlist, smart "
 "playlist, and folder inside it. This cannot be undone."
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:532
+#: crates/ui_gtk/src/sidebar/row_context.rs:635
 #, rust-format
 msgid ""
 "\"{current_name}\" will be removed from the sidebar. The tracks it currently "
 "matches stay in your library."
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:526
+#: crates/ui_gtk/src/sidebar/row_context.rs:629
 #, rust-format
 msgid ""
 "\"{current_name}\" will be removed from the sidebar. The tracks themselves "
@@ -85,12 +85,12 @@ msgstr ""
 msgid "A device sync is already running."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1070
+#: crates/app_runtime/src/notifications.rs:1126
 #, rust-format
 msgid "A folder cannot be moved inside itself."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:1256
+#: crates/app_runtime/src/lib.rs:1268
 #, rust-format
 msgid ""
 "A managed-library metadata edit could not finish safely. Sustain retained "
@@ -103,7 +103,7 @@ msgstr ""
 msgid "A music library manager and player for the Linux desktop."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1060
+#: crates/app_runtime/src/notifications.rs:1116
 #, rust-format
 msgid "A smart playlist needs at least one rule."
 msgstr ""
@@ -134,22 +134,22 @@ msgstr ""
 msgid "Add rule"
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:602
+#: crates/ui_gtk/src/track_context.rs:639
 #, rust-format
 msgid "Add to Playlist…"
 msgstr ""
 
-#: crates/ui_gtk/src/list_playback.rs:61 crates/ui_gtk/src/track_context.rs:251
+#: crates/ui_gtk/src/list_playback.rs:61 crates/ui_gtk/src/track_context.rs:270
 #, rust-format
 msgid "Add to Queue"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:461
+#: crates/app_runtime/src/notifications.rs:464
 #, rust-format
 msgid "Adding tracks ({processed}/{total})..."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:456
+#: crates/app_runtime/src/notifications.rs:459
 #, rust-format
 msgid "Adding tracks..."
 msgstr ""
@@ -201,15 +201,15 @@ msgstr ""
 msgid "Album is a compilation of songs by various artists"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:221
+#: crates/ui_gtk/src/sidebar.rs:222
 #, rust-format
 msgid "Albums"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:272
-#: crates/ui_gtk/src/sidebar/row_context.rs:337
-#: crates/ui_gtk/src/track_context.rs:786
-#: crates/ui_gtk/src/track_context.rs:828
+#: crates/ui_gtk/src/sidebar/row_context.rs:273
+#: crates/ui_gtk/src/sidebar/row_context.rs:338
+#: crates/ui_gtk/src/track_context.rs:823
+#: crates/ui_gtk/src/track_context.rs:865
 #, rust-format
 msgid "All"
 msgstr ""
@@ -234,37 +234,37 @@ msgstr[1] ""
 msgid "Analysis"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:619
+#: crates/app_runtime/src/notifications.rs:675
 #, rust-format
 msgid "Analysis paused: the library database rejected a write ({detail})."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:557
+#: crates/app_runtime/src/notifications.rs:613
 #, rust-format
 msgid "Analyzed {completed} track"
 msgid_plural "Analyzed {completed} tracks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:537
+#: crates/app_runtime/src/notifications.rs:593
 #, rust-format
 msgid "Analyzed {completed} track."
 msgid_plural "Analyzed {completed} tracks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:201
-#: crates/ui_gtk/src/track_context.rs:681
+#: crates/ui_gtk/src/sidebar/row_context.rs:202
+#: crates/ui_gtk/src/track_context.rs:718
 #, rust-format
 msgid "Analyze…"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:527
+#: crates/app_runtime/src/notifications.rs:583
 #, rust-format
 msgid "Analyzing tracks ({processed}/{total})..."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1013
+#: crates/app_runtime/src/notifications.rs:1069
 #, rust-format
 msgid "Another background task is already running."
 msgstr ""
@@ -290,7 +290,7 @@ msgctxt "smart playlist field"
 msgid "Artist"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:227
+#: crates/ui_gtk/src/sidebar.rs:228
 #, rust-format
 msgid "Artists"
 msgstr ""
@@ -301,8 +301,8 @@ msgid "Artists to sync"
 msgstr ""
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:550
-#: crates/ui_gtk/src/sidebar/row_context.rs:313
-#: crates/ui_gtk/src/track_context.rs:810 crates/ui_gtk/src/track_info.rs:110
+#: crates/ui_gtk/src/sidebar/row_context.rs:314
+#: crates/ui_gtk/src/track_context.rs:847 crates/ui_gtk/src/track_info.rs:110
 #, rust-format
 msgid "Artwork"
 msgstr ""
@@ -317,19 +317,19 @@ msgstr ""
 msgid "Artwork is embedded in the audio file."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:1179
+#: crates/app_runtime/src/lib.rs:1191
 #, rust-format
 msgid "Artwork updated."
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:243
-#: crates/ui_gtk/src/track_context.rs:770
+#: crates/ui_gtk/src/sidebar/row_context.rs:244
+#: crates/ui_gtk/src/track_context.rs:807
 #, rust-format
 msgid "Audio"
 msgstr ""
 
 #: crates/app_runtime/src/cd_import/plan.rs:57
-#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:697
+#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:698
 #, rust-format
 msgid "Audio CD"
 msgstr ""
@@ -350,15 +350,15 @@ msgstr ""
 msgid "Audio file"
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:840
+#: crates/ui_gtk/src/track_context.rs:877
 #, rust-format
 msgid "Audio from YouTube"
 msgstr ""
 
 #: crates/ui_gtk/src/device_panel.rs:439
 #: crates/ui_gtk/src/duplicate_consolidation.rs:810
-#: crates/ui_gtk/src/sidebar/row_context.rs:235
-#: crates/ui_gtk/src/track_context.rs:764
+#: crates/ui_gtk/src/sidebar/row_context.rs:236
+#: crates/ui_gtk/src/track_context.rs:801
 #: crates/ui_gtk/src/track_info/details.rs:120
 #: crates/ui_gtk/src/track_info/multi.rs:382
 #: crates/ui_gtk/src/track_table/columns.rs:77
@@ -388,21 +388,21 @@ msgstr ""
 msgid "BPM range"
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3297
+#: crates/app_runtime/src/lib.rs:3309
 #, rust-format
 msgid ""
 "Background BPM analysis is enabled. These tracks are already queued by the "
 "global sweep."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3303
+#: crates/app_runtime/src/lib.rs:3315
 #, rust-format
 msgid ""
 "Background audio analysis is enabled. These tracks are already queued by the "
 "global sweep."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3300
+#: crates/app_runtime/src/lib.rs:3312
 #, rust-format
 msgid ""
 "Background key detection is enabled. These tracks are already queued by the "
@@ -415,7 +415,7 @@ msgid "Background resource usage"
 msgstr ""
 
 #: crates/ui_gtk/src/preferences/analysis_tab.rs:447
-#: crates/ui_gtk/src/preferences/encoding_tab.rs:62
+#: crates/ui_gtk/src/preferences/encoding_tab.rs:63
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:195
 #, rust-format
 msgid "Balanced"
@@ -447,24 +447,19 @@ msgctxt "smart playlist field"
 msgid "Bitrate (kbps)"
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/encoding_tab.rs:38
-#, rust-format
-msgid "CD import format"
-msgstr ""
-
-#: crates/app_runtime/src/notifications.rs:504
+#: crates/app_runtime/src/notifications.rs:560
 #, rust-format
 msgid "CD import stopped: {imported} track imported."
 msgid_plural "CD import stopped: {imported} tracks imported."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/ui_gtk/src/preferences/encoding_tab.rs:61
+#: crates/ui_gtk/src/preferences/encoding_tab.rs:62
 #, rust-format
 msgid "CD read accuracy"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1118
+#: crates/app_runtime/src/notifications.rs:1174
 #, rust-format
 msgid "CD ripping is not available in this build."
 msgstr ""
@@ -538,17 +533,17 @@ msgstr ""
 msgid "Choose Picture…"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1034
+#: crates/app_runtime/src/notifications.rs:1090
 #, rust-format
 msgid "Choose a library folder first."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1095
+#: crates/app_runtime/src/notifications.rs:1151
 #, rust-format
 msgid "Choose a replacement inside the configured library folder."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1098
+#: crates/app_runtime/src/notifications.rs:1154
 #, rust-format
 msgid "Choose a supported audio file."
 msgstr ""
@@ -584,7 +579,7 @@ msgstr ""
 msgid "Collapse sidebar"
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:2800
+#: crates/app_runtime/src/lib.rs:2812
 #, rust-format
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr ""
@@ -635,7 +630,7 @@ msgstr ""
 msgid "Consolidate Duplicate Tracks"
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:338
+#: crates/ui_gtk/src/track_context.rs:375
 #, rust-format
 msgid "Consolidate to single track"
 msgstr ""
@@ -645,12 +640,36 @@ msgstr ""
 msgid "Consolidating duplicate tracks..."
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:275
+#: crates/app_runtime/src/notifications.rs:509
+#, rust-format
+msgid "Conversion stopped: {converted} track converted."
+msgid_plural "Conversion stopped: {converted} tracks converted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app_runtime/src/notifications.rs:497
+#, rust-format
+msgid "Converted {converted} of {requested} track: {failure}"
+msgid_plural "Converted {converted} of {requested} tracks: {failure}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app_runtime/src/notifications.rs:480
+#, rust-format
+msgid "Converting tracks ({completed}/{total})..."
+msgstr ""
+
+#: crates/app_runtime/src/notifications.rs:475
+#, rust-format
+msgid "Converting tracks..."
+msgstr ""
+
+#: crates/ui_gtk/src/track_context.rs:294
 #, rust-format
 msgid "Copy"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1147
+#: crates/app_runtime/src/notifications.rs:1206
 #, rust-format
 msgid "Copying tracks ({completed}/{total})…"
 msgstr ""
@@ -660,12 +679,12 @@ msgstr ""
 msgid "Could not copy the files: {error}."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1534
+#: crates/ui_gtk/src/main_window.rs:1538
 #, rust-format
 msgid "Could not eject the device."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1494
+#: crates/ui_gtk/src/main_window.rs:1498
 #, rust-format
 msgid "Could not eject the disc."
 msgstr ""
@@ -675,7 +694,7 @@ msgstr ""
 msgid "Could not fetch cover art."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1518
+#: crates/ui_gtk/src/main_window.rs:1522
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr ""
@@ -690,7 +709,7 @@ msgstr ""
 msgid "Could not plan the device sync: {detail}"
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1411
+#: crates/ui_gtk/src/main_window.rs:1415
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -705,7 +724,7 @@ msgstr ""
 msgid "Could not show the file's folder: {error}."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1549
+#: crates/ui_gtk/src/main_window.rs:1553
 #, rust-format
 msgid "Could not unmount the device."
 msgstr ""
@@ -714,6 +733,19 @@ msgstr ""
 #, rust-format
 msgid "Could not use the selected artwork: {error}."
 msgstr ""
+
+#. Translators: {format} is a file format name, FLAC or MP3.
+#: crates/ui_gtk/src/main_window/track_conversion.rs:35
+#, rust-format
+msgid "Create {format} Version"
+msgstr ""
+
+#: crates/app_runtime/src/notifications.rs:518
+#, rust-format
+msgid "Created {converted} {format} version."
+msgid_plural "Created {converted} {format} versions."
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/ui_gtk/src/track_table/columns.rs:87
 #, rust-format
@@ -750,24 +782,24 @@ msgid ""
 "pass; runs in the background on tracks that are missing it."
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:518
+#: crates/ui_gtk/src/sidebar/row_context.rs:621
 #, rust-format
 msgid "Delete Folder"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:372
+#: crates/ui_gtk/src/sidebar/row_context.rs:373
 #, rust-format
 msgid "Delete Folder…"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:373
-#: crates/ui_gtk/src/sidebar/row_context.rs:524
+#: crates/ui_gtk/src/sidebar/row_context.rs:374
+#: crates/ui_gtk/src/sidebar/row_context.rs:627
 #, rust-format
 msgid "Delete Playlist"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:374
-#: crates/ui_gtk/src/sidebar/row_context.rs:530
+#: crates/ui_gtk/src/sidebar/row_context.rs:375
+#: crates/ui_gtk/src/sidebar/row_context.rs:633
 #, rust-format
 msgid "Delete Smart Playlist"
 msgstr ""
@@ -782,7 +814,7 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:155
+#: crates/app_runtime/src/notifications.rs:158
 #, rust-format
 msgid "Details…"
 msgstr ""
@@ -792,12 +824,12 @@ msgstr ""
 msgid "Device"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1233
+#: crates/app_runtime/src/notifications.rs:1292
 #, rust-format
 msgid "Device already up to date."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1230
+#: crates/app_runtime/src/notifications.rs:1289
 #, rust-format
 msgid "Device already up to date; {unplayable}."
 msgstr ""
@@ -834,7 +866,7 @@ msgstr ""
 msgid "Device sync plan unavailable"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:258
+#: crates/ui_gtk/src/sidebar.rs:259
 #, rust-format
 msgid "Devices"
 msgstr ""
@@ -911,7 +943,7 @@ msgstr ""
 msgid "Duplicate scan unavailable."
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:232
+#: crates/ui_gtk/src/sidebar.rs:233
 #, rust-format
 msgid "Duplicates"
 msgstr ""
@@ -933,12 +965,12 @@ msgstr ""
 msgid "Each track keeps its own artwork."
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:156
+#: crates/ui_gtk/src/sidebar/row_context.rs:157
 #, rust-format
 msgid "Edit…"
 msgstr ""
 
-#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1071
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1072
 #, rust-format
 msgid "Eject"
 msgstr ""
@@ -953,7 +985,12 @@ msgstr ""
 msgid "Encoding Settings"
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/encoding_tab.rs:63
+#: crates/ui_gtk/src/preferences/encoding_tab.rs:39
+#, rust-format
+msgid "Encoding format"
+msgstr ""
+
+#: crates/ui_gtk/src/preferences/encoding_tab.rs:64
 #, rust-format
 msgid "Error correction used when ripping audio CDs."
 msgstr ""
@@ -970,7 +1007,7 @@ msgstr ""
 msgid "Exploration"
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/encoding_tab.rs:39
+#: crates/ui_gtk/src/preferences/encoding_tab.rs:40
 #, rust-format
 msgid "FLAC (Lossless)"
 msgstr ""
@@ -980,7 +1017,7 @@ msgstr ""
 msgid "FLAC audio file"
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/encoding_tab.rs:62
+#: crates/ui_gtk/src/preferences/encoding_tab.rs:63
 #, rust-format
 msgid "Fast"
 msgstr ""
@@ -1069,9 +1106,9 @@ msgstr ""
 msgid "Forget device"
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/encoding_tab.rs:40
+#: crates/ui_gtk/src/preferences/encoding_tab.rs:41
 #, rust-format
-msgid "Format used when ripping audio CDs into your library."
+msgid "Format used when ripping audio CDs and converting tracks."
 msgstr ""
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:803
@@ -1094,7 +1131,7 @@ msgctxt "statistics section"
 msgid "Genre"
 msgstr ""
 
-#: crates/ui_gtk/src/shortcuts.rs:122 crates/ui_gtk/src/track_context.rs:263
+#: crates/ui_gtk/src/shortcuts.rs:122 crates/ui_gtk/src/track_context.rs:282
 #, rust-format
 msgid "Get Info"
 msgstr ""
@@ -1137,7 +1174,7 @@ msgstr ""
 msgid "High volume"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:236
+#: crates/ui_gtk/src/sidebar.rs:237
 #, rust-format
 msgid "History"
 msgstr ""
@@ -1152,43 +1189,43 @@ msgstr ""
 msgid "Import CD"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:684
+#: crates/app_runtime/src/notifications.rs:740
 #, rust-format
 msgid "Import stopped after an error: {changes}."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:691
+#: crates/app_runtime/src/notifications.rs:747
 #, rust-format
 msgid "Import stopped: {count} added before cancel."
 msgid_plural "Import stopped: {count} added before cancel."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:492
+#: crates/app_runtime/src/notifications.rs:548
 #, rust-format
 msgid "Imported {imported} of {requested} track: {failure}"
 msgid_plural "Imported {imported} of {requested} tracks: {failure}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:513
+#: crates/app_runtime/src/notifications.rs:569
 #, rust-format
 msgid "Imported {imported} track from CD."
 msgid_plural "Imported {imported} tracks from CD."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/ui_gtk/src/sidebar.rs:701
+#: crates/ui_gtk/src/sidebar.rs:702
 #, rust-format
 msgid "Importing"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:477
+#: crates/app_runtime/src/notifications.rs:533
 #, rust-format
 msgid "Importing CD ({completed}/{total})..."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:472
+#: crates/app_runtime/src/notifications.rs:528
 #, rust-format
 msgid "Importing CD..."
 msgstr ""
@@ -1210,18 +1247,18 @@ msgid ""
 "your library or its analysis changes."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:758
+#: crates/app_runtime/src/notifications.rs:814
 #, rust-format
 msgid "It could not be copied into the library folder."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:764
+#: crates/app_runtime/src/notifications.rs:820
 #, rust-format
 msgid ""
 "It is outside the library folder, and the library keeps files where they are."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:756
+#: crates/app_runtime/src/notifications.rs:812
 #, rust-format
 msgid "Its tags could not be read."
 msgstr ""
@@ -1240,8 +1277,8 @@ msgstr[1] ""
 
 #: crates/ui_gtk/src/device_panel.rs:441
 #: crates/ui_gtk/src/duplicate_consolidation.rs:811
-#: crates/ui_gtk/src/sidebar/row_context.rs:238
-#: crates/ui_gtk/src/track_context.rs:767
+#: crates/ui_gtk/src/sidebar/row_context.rs:239
+#: crates/ui_gtk/src/track_context.rs:804
 #: crates/ui_gtk/src/track_info/details.rs:126
 #: crates/ui_gtk/src/track_info/multi.rs:390
 #: crates/ui_gtk/src/track_table/columns.rs:78
@@ -1307,13 +1344,13 @@ msgstr ""
 msgid "Last skipped"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:850
+#: crates/app_runtime/src/notifications.rs:906
 #, rust-format
 msgid "Left alone: {groups}."
 msgstr ""
 
 #: crates/ui_gtk/src/device_panel.rs:343
-#: crates/ui_gtk/src/preferences/mod.rs:337 crates/ui_gtk/src/sidebar.rs:206
+#: crates/ui_gtk/src/preferences/mod.rs:337 crates/ui_gtk/src/sidebar.rs:207
 #, rust-format
 msgid "Library"
 msgstr ""
@@ -1324,26 +1361,26 @@ msgctxt "shortcuts group"
 msgid "Library"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:975
+#: crates/app_runtime/src/notifications.rs:1031
 #, rust-format
 msgid "Library folder checked."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:992
+#: crates/app_runtime/src/notifications.rs:1048
 #, rust-format
 msgid "Library folder checked: all {total} track found."
 msgid_plural "Library folder checked: all {total} tracks found."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:1001
+#: crates/app_runtime/src/notifications.rs:1057
 #, rust-format
 msgid "Library folder checked: {missing} of {total} track not found."
 msgid_plural "Library folder checked: {missing} of {total} tracks not found."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:980
+#: crates/app_runtime/src/notifications.rs:1036
 #, rust-format
 msgid ""
 "Library folder checked: {missing} of {total} track not found; {unresolved} "
@@ -1354,19 +1391,19 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:934
+#: crates/app_runtime/src/notifications.rs:990
 #, rust-format
 msgid "Library folder updated."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:951
+#: crates/app_runtime/src/notifications.rs:1007
 #, rust-format
 msgid "Library folder updated: all {total} track found."
 msgid_plural "Library folder updated: all {total} tracks found."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:960
+#: crates/app_runtime/src/notifications.rs:1016
 #, rust-format
 msgid ""
 "Library folder updated: {missing} of {total} track not found at the new "
@@ -1377,7 +1414,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:939
+#: crates/app_runtime/src/notifications.rs:995
 #, rust-format
 msgid ""
 "Library folder updated: {missing} of {total} track not found; {unresolved} "
@@ -1388,7 +1425,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:778
+#: crates/app_runtime/src/notifications.rs:834
 #, rust-format
 msgid "Library organization stopped: {moved}, {pending}."
 msgstr ""
@@ -1398,7 +1435,7 @@ msgstr ""
 msgid "Library organization will stop after the current file."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:787
+#: crates/app_runtime/src/notifications.rs:843
 #, rust-format
 msgid "Library organized: {moved}, {organized}, {missing}."
 msgstr ""
@@ -1408,7 +1445,7 @@ msgstr ""
 msgid "Library path"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1028
+#: crates/app_runtime/src/notifications.rs:1084
 #, rust-format
 msgid "Library scanning is not available in this build."
 msgstr ""
@@ -1443,7 +1480,7 @@ msgstr ""
 msgid "Lists the Statistics view in the left column's Library section."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:1031
+#: crates/app_runtime/src/lib.rs:1043
 #, rust-format
 msgid "Loading library…"
 msgstr ""
@@ -1463,7 +1500,7 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:314
+#: crates/ui_gtk/src/track_context.rs:333
 #, rust-format
 msgid "Look Up on Discogs"
 msgstr ""
@@ -1490,8 +1527,8 @@ msgstr ""
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:813
 #: crates/ui_gtk/src/now_playing.rs:224
-#: crates/ui_gtk/src/sidebar/row_context.rs:303
-#: crates/ui_gtk/src/track_context.rs:804 crates/ui_gtk/src/track_info.rs:113
+#: crates/ui_gtk/src/sidebar/row_context.rs:304
+#: crates/ui_gtk/src/track_context.rs:841 crates/ui_gtk/src/track_info.rs:113
 #: crates/ui_gtk/src/track_table/columns.rs:75
 #, rust-format
 msgid "Lyrics"
@@ -1561,12 +1598,12 @@ msgstr[1] ""
 
 #. Translators: {groups} is "{count} verified duplicate group(s)" and
 #. {tracks} is "{count} track(s)".
-#: crates/app_runtime/src/notifications.rs:824
+#: crates/app_runtime/src/notifications.rs:880
 #, rust-format
 msgid "Merged {groups}, removing {tracks}."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:810
+#: crates/app_runtime/src/notifications.rs:866
 #, rust-format
 msgid "Merging verified duplicates ({completed}/{total})..."
 msgstr ""
@@ -1591,14 +1628,14 @@ msgstr ""
 msgid "Most played genres"
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:350
-#: crates/ui_gtk/src/track_context.rs:923
-#: crates/ui_gtk/src/track_context.rs:925
+#: crates/ui_gtk/src/track_context.rs:387
+#: crates/ui_gtk/src/track_context.rs:960
+#: crates/ui_gtk/src/track_context.rs:962
 #, rust-format
 msgid "Move to Trash"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:215
+#: crates/ui_gtk/src/sidebar.rs:216
 #, rust-format
 msgid "Music"
 msgstr ""
@@ -1687,12 +1724,12 @@ msgstr ""
 msgid "No artists yet. Add music with artist tags to sync by artist."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:704
+#: crates/app_runtime/src/notifications.rs:760
 #, rust-format
 msgid "No audio files were found."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:712
+#: crates/app_runtime/src/notifications.rs:768
 #, rust-format
 msgid "No changes."
 msgstr ""
@@ -1702,7 +1739,7 @@ msgstr ""
 msgid "No cover art found for this track."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:761
+#: crates/app_runtime/src/notifications.rs:817
 #, rust-format
 msgid "No free file name was left for it in the library folder."
 msgstr ""
@@ -1722,7 +1759,7 @@ msgstr ""
 msgid "No playlists yet. Create a playlist to sync it."
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:725
+#: crates/ui_gtk/src/track_context.rs:762
 #, rust-format
 msgid "No playlists."
 msgstr ""
@@ -1817,7 +1854,7 @@ msgstr[1] ""
 msgid "On-drive format"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1025
+#: crates/app_runtime/src/notifications.rs:1081
 #, rust-format
 msgid ""
 "One or more of the selected files is missing from disk. Restore or remove "
@@ -1831,12 +1868,12 @@ msgstr ""
 
 #. Translators: {changes} is a list such as "3 updated, 2 not
 #. found, 1 failed", counting tracks.
-#: crates/app_runtime/src/notifications.rs:612
+#: crates/app_runtime/src/notifications.rs:668
 #, rust-format
 msgid "Online retrieval complete: {changes}."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:627
+#: crates/app_runtime/src/notifications.rs:683
 #, rust-format
 msgid ""
 "Online retrieval paused: the library database could not be read or written "
@@ -1891,7 +1928,7 @@ msgid ""
 "selected library folder."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:468
+#: crates/app_runtime/src/notifications.rs:471
 #, rust-format
 msgid "Organizing library..."
 msgstr ""
@@ -1903,7 +1940,7 @@ msgid_plural "Other ({count} genres)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/ui_gtk/src/preferences/encoding_tab.rs:62
+#: crates/ui_gtk/src/preferences/encoding_tab.rs:63
 #, rust-format
 msgid "Paranoid"
 msgstr ""
@@ -1945,7 +1982,7 @@ msgid ""
 "in your library upon confirmation."
 msgstr ""
 
-#: crates/ui_gtk/src/artists.rs:814 crates/ui_gtk/src/list_playback.rs:58
+#: crates/ui_gtk/src/artists.rs:878 crates/ui_gtk/src/list_playback.rs:58
 #: crates/ui_gtk/src/playlists_header.rs:103
 #, rust-format
 msgctxt "playback control"
@@ -1963,13 +2000,13 @@ msgctxt "smart playlist field"
 msgid "Play Count"
 msgstr ""
 
-#: crates/ui_gtk/src/list_playback.rs:60 crates/ui_gtk/src/track_context.rs:236
+#: crates/ui_gtk/src/list_playback.rs:60 crates/ui_gtk/src/track_context.rs:255
 #, rust-format
 msgid "Play Next"
 msgstr ""
 
 #: crates/ui_gtk/src/albums.rs:1293
-#: crates/ui_gtk/src/artists/album_section.rs:119
+#: crates/ui_gtk/src/artists/album_section.rs:131
 #, rust-format
 msgid "Play album"
 msgstr ""
@@ -2001,7 +2038,7 @@ msgstr ""
 msgid "Playback failed. Skipping to the next track."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1102
+#: crates/app_runtime/src/notifications.rs:1158
 #, rust-format
 msgid "Playback is not available."
 msgstr ""
@@ -2011,7 +2048,7 @@ msgstr ""
 msgid "Playlist"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:279
+#: crates/ui_gtk/src/sidebar.rs:280
 #, rust-format
 msgid "Playlists"
 msgstr ""
@@ -2048,7 +2085,7 @@ msgstr ""
 msgid "Preferences (Ctrl+,)"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1142
+#: crates/app_runtime/src/notifications.rs:1201
 #, rust-format
 msgid "Preparing tracks ({completed}/{total})…"
 msgstr ""
@@ -2095,56 +2132,56 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3360
+#: crates/app_runtime/src/lib.rs:3372
 #, rust-format
 msgid "Queued {count} track for BPM analysis."
 msgid_plural "Queued {count} tracks for BPM analysis."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3375
+#: crates/app_runtime/src/lib.rs:3387
 #, rust-format
 msgid "Queued {count} track for analysis."
 msgid_plural "Queued {count} tracks for analysis."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3457
+#: crates/app_runtime/src/lib.rs:3469
 #, rust-format
 msgid "Queued {count} track for artwork retrieval."
 msgid_plural "Queued {count} tracks for artwork retrieval."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3370
+#: crates/app_runtime/src/lib.rs:3382
 #, rust-format
 msgid "Queued {count} track for audio analysis."
 msgid_plural "Queued {count} tracks for audio analysis."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3365
+#: crates/app_runtime/src/lib.rs:3377
 #, rust-format
 msgid "Queued {count} track for key detection."
 msgid_plural "Queued {count} tracks for key detection."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3452
+#: crates/app_runtime/src/lib.rs:3464
 #, rust-format
 msgid "Queued {count} track for lyrics retrieval."
 msgid_plural "Queued {count} tracks for lyrics retrieval."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3467
+#: crates/app_runtime/src/lib.rs:3479
 #, rust-format
 msgid "Queued {count} track for online retrieval."
 msgid_plural "Queued {count} tracks for online retrieval."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3462
+#: crates/app_runtime/src/lib.rs:3474
 #, rust-format
 msgid "Queued {count} track for tag enrichment."
 msgid_plural "Queued {count} tracks for tag enrichment."
@@ -2196,7 +2233,7 @@ msgid ""
 "Deezer, the iTunes Search API, and LRClib"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1109
+#: crates/app_runtime/src/notifications.rs:1165
 #, rust-format
 msgid "Remote artwork retrieval is not available in this build."
 msgstr ""
@@ -2206,14 +2243,14 @@ msgstr ""
 msgid "Remove Artwork"
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:326
-#: crates/ui_gtk/src/track_context.rs:908
-#: crates/ui_gtk/src/track_context.rs:910
+#: crates/ui_gtk/src/track_context.rs:363
+#: crates/ui_gtk/src/track_context.rs:945
+#: crates/ui_gtk/src/track_context.rs:947
 #, rust-format
 msgid "Remove from Library"
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:365
+#: crates/ui_gtk/src/track_context.rs:402
 #, rust-format
 msgid "Remove from Playlist"
 msgstr ""
@@ -2228,12 +2265,12 @@ msgstr ""
 msgid "Remove rule"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1154
+#: crates/app_runtime/src/notifications.rs:1213
 #, rust-format
 msgid "Removing tracks ({completed}/{total})…"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:170
+#: crates/ui_gtk/src/sidebar/row_context.rs:171
 #, rust-format
 msgid "Rename"
 msgstr ""
@@ -2266,13 +2303,13 @@ msgstr ""
 msgid "Reset"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:205
-#: crates/ui_gtk/src/track_context.rs:692
+#: crates/ui_gtk/src/sidebar/row_context.rs:206
+#: crates/ui_gtk/src/track_context.rs:729
 #, rust-format
 msgid "Retrieve…"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:590
+#: crates/app_runtime/src/notifications.rs:646
 #, rust-format
 msgid "Retrieving online data ({completed}/{total})..."
 msgstr ""
@@ -2312,7 +2349,7 @@ msgstr ""
 msgid "Save library path and scan now"
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:2773
+#: crates/app_runtime/src/lib.rs:2785
 #, rust-format
 msgid "Saved columns could not be read; default columns are shown."
 msgstr ""
@@ -2322,32 +2359,32 @@ msgstr ""
 msgid "Scan"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:658
+#: crates/app_runtime/src/notifications.rs:714
 #, rust-format
 msgid "Scan complete: no changes."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:657
+#: crates/app_runtime/src/notifications.rs:713
 #, rust-format
 msgid "Scan complete: {changes}."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:653
+#: crates/app_runtime/src/notifications.rs:709
 #, rust-format
 msgid "Scan partial: missing-file reconciliation skipped."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:650
+#: crates/app_runtime/src/notifications.rs:706
 #, rust-format
 msgid "Scan partial: {changes}; missing-file reconciliation skipped."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:644
+#: crates/app_runtime/src/notifications.rs:700
 #, rust-format
 msgid "Scan stopped."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:643
+#: crates/app_runtime/src/notifications.rs:699
 #, rust-format
 msgid "Scan stopped: {changes}."
 msgstr ""
@@ -2357,7 +2394,7 @@ msgstr ""
 msgid "Scanning for duplicate tracks..."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:452
+#: crates/app_runtime/src/notifications.rs:455
 #, rust-format
 msgid "Scanning library..."
 msgstr ""
@@ -2372,12 +2409,12 @@ msgstr ""
 msgid "Select all tracks"
 msgstr ""
 
-#: crates/ui_gtk/src/artists.rs:182
+#: crates/ui_gtk/src/artists.rs:218
 #, rust-format
 msgid "Select an artist"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1125
+#: crates/app_runtime/src/notifications.rs:1184
 #, rust-format
 msgid "Select at least one track to import."
 msgstr ""
@@ -2412,7 +2449,7 @@ msgstr ""
 msgid "Share of tracks per genre across the whole library."
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:302
+#: crates/ui_gtk/src/track_context.rs:321
 #, rust-format
 msgid "Show Album"
 msgstr ""
@@ -2442,7 +2479,7 @@ msgstr ""
 msgid "Show counts in the sidebar"
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:287
+#: crates/ui_gtk/src/track_context.rs:306
 #, rust-format
 msgid "Show in Folder"
 msgstr ""
@@ -2469,7 +2506,7 @@ msgid ""
 "rows."
 msgstr ""
 
-#: crates/ui_gtk/src/artists.rs:819 crates/ui_gtk/src/list_playback.rs:59
+#: crates/ui_gtk/src/artists.rs:883 crates/ui_gtk/src/list_playback.rs:59
 #: crates/ui_gtk/src/now_playing.rs:240
 #: crates/ui_gtk/src/playlists_header.rs:109
 #, rust-format
@@ -2484,7 +2521,7 @@ msgid "Shuffle"
 msgstr ""
 
 #: crates/ui_gtk/src/albums.rs:1308
-#: crates/ui_gtk/src/artists/album_section.rs:124
+#: crates/ui_gtk/src/artists/album_section.rs:136
 #, rust-format
 msgid "Shuffle album"
 msgstr ""
@@ -2539,27 +2576,27 @@ msgstr ""
 msgid "Smart Shuffle will choose the next track."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:2701
+#: crates/app_runtime/src/lib.rs:2713
 #, rust-format
 msgid "Smart Shuffle: failed to persist the rebuilt index."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:2687
+#: crates/app_runtime/src/lib.rs:2699
 #, rust-format
 msgid "Smart Shuffle: failed to serialise the rebuilt index."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:913
+#: crates/app_runtime/src/notifications.rs:969
 #, rust-format
 msgid "Some changes could not be mirrored to audio files. Sustain will retry."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:797
+#: crates/app_runtime/src/notifications.rs:853
 #, rust-format
 msgid "Some empty folders could not be removed."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:905
+#: crates/app_runtime/src/notifications.rs:961
 #, rust-format
 msgid "Some empty managed-library folders could not be removed."
 msgstr ""
@@ -2578,7 +2615,7 @@ msgstr ""
 msgid "Some selected tracks could not be updated."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:917
+#: crates/app_runtime/src/notifications.rs:973
 #, rust-format
 msgid ""
 "Some track changes could not be read from the library database. Sustain will "
@@ -2594,7 +2631,7 @@ msgstr ""
 msgid "Sort using sort-order tags"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:234
+#: crates/ui_gtk/src/sidebar.rs:235
 #, rust-format
 msgid "Statistics"
 msgstr ""
@@ -2609,14 +2646,14 @@ msgstr ""
 msgid "Strict matching"
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:229
+#: crates/ui_gtk/src/main_window.rs:230
 #: data/io.github.open_sustain.sustain.desktop:3
 #: data/io.github.open_sustain.sustain.metainfo.xml:8
 #, rust-format
 msgid "Sustain"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1185
+#: crates/app_runtime/src/notifications.rs:1244
 #, rust-format
 msgid ""
 "Sustain could not read this iPod's serial number, which it needs to sign the "
@@ -2630,7 +2667,7 @@ msgid ""
 "retained in memory and will retry automatically."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1181
+#: crates/app_runtime/src/notifications.rs:1240
 #, rust-format
 msgid ""
 "Sustain does not support this iPod model. It syncs the iPod classic and the "
@@ -2645,7 +2682,7 @@ msgid ""
 "listening statistics, and search."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:856
+#: crates/app_runtime/src/notifications.rs:912
 #, rust-format
 msgid ""
 "Sustain retained recovery files because cleanup could not finish safely."
@@ -2671,12 +2708,12 @@ msgstr ""
 msgid "Sync anyway"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1258
+#: crates/app_runtime/src/notifications.rs:1317
 #, rust-format
 msgid "Sync complete: {changes}."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1260
+#: crates/app_runtime/src/notifications.rs:1319
 #, rust-format
 msgid "Sync complete: {changes}; {unplayable}."
 msgstr ""
@@ -2691,22 +2728,22 @@ msgstr ""
 msgid "Sync entire library"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1264
+#: crates/app_runtime/src/notifications.rs:1323
 #, rust-format
 msgid "Sync partial: {changes}."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1266
+#: crates/app_runtime/src/notifications.rs:1325
 #, rust-format
 msgid "Sync partial: {changes}; {unplayable}."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1212
+#: crates/app_runtime/src/notifications.rs:1271
 #, rust-format
 msgid "Sync stopped: {changes}."
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:661
+#: crates/ui_gtk/src/sidebar.rs:662
 #, rust-format
 msgid "Syncing"
 msgstr ""
@@ -2722,13 +2759,13 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:1134
+#: crates/app_runtime/src/notifications.rs:1193
 #, rust-format
 msgid "Syncing {label}…"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:308
-#: crates/ui_gtk/src/track_context.rs:807
+#: crates/ui_gtk/src/sidebar/row_context.rs:309
+#: crates/ui_gtk/src/track_context.rs:844
 #, rust-format
 msgid "Tags"
 msgstr ""
@@ -2743,31 +2780,31 @@ msgstr ""
 msgid "That device is no longer connected."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1092
+#: crates/app_runtime/src/notifications.rs:1148
 #, rust-format
 msgid "That file is already attached to another library track."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1040
+#: crates/app_runtime/src/notifications.rs:1096
 #, rust-format
 msgid "That folder could not be opened; the library folder is unchanged."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3389
+#: crates/app_runtime/src/lib.rs:3401
 #, rust-format
 msgid "That track already has BPM analysis — nothing to queue."
 msgid_plural "All {count} tracks already have BPM analysis — nothing to queue."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3404
+#: crates/app_runtime/src/lib.rs:3416
 #, rust-format
 msgid "That track already has analysis — nothing to queue."
 msgid_plural "All {count} tracks already have analysis — nothing to queue."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3399
+#: crates/app_runtime/src/lib.rs:3411
 #, rust-format
 msgid "That track already has audio analysis — nothing to queue."
 msgid_plural ""
@@ -2775,7 +2812,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3394
+#: crates/app_runtime/src/lib.rs:3406
 #, rust-format
 msgid "That track already has key detection — nothing to queue."
 msgid_plural ""
@@ -2783,7 +2820,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:1123
+#: crates/app_runtime/src/notifications.rs:1179
 #, rust-format
 msgid "The CD could not be imported."
 msgstr ""
@@ -2803,12 +2840,12 @@ msgstr ""
 msgid "The artwork could not be written to some of the selected tracks."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1115
+#: crates/app_runtime/src/notifications.rs:1171
 #, rust-format
 msgid "The artwork is unsupported, corrupt, or exceeds Sustain's size limits."
 msgstr ""
 
-#: crates/ui_gtk/src/track_context.rs:933
+#: crates/ui_gtk/src/track_context.rs:970
 #, rust-format
 msgid ""
 "The audio file will be moved to the system trash and the track will be "
@@ -2819,7 +2856,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/ui_gtk/src/track_context.rs:944
+#: crates/ui_gtk/src/track_context.rs:981
 #, rust-format
 msgid ""
 "The audio file will stay on disk, but the track will be removed from "
@@ -2845,12 +2882,12 @@ msgstr ""
 msgid "The clipboard holds no image."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1121
+#: crates/app_runtime/src/notifications.rs:1177
 #, rust-format
 msgid "The disc changed. Re-insert the original disc and try again."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1128
+#: crates/app_runtime/src/notifications.rs:1187
 #, rust-format
 msgid "The disc is being imported. Play it once the import is done."
 msgstr ""
@@ -2865,12 +2902,12 @@ msgstr ""
 msgid "The downloaded audio could not be published safely."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1083
+#: crates/app_runtime/src/notifications.rs:1139
 #, rust-format
 msgid "The downloaded audio could not safely replace this track."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1022
+#: crates/app_runtime/src/notifications.rs:1078
 #, rust-format
 msgid "The duplicate tracks could not be consolidated safely."
 msgstr ""
@@ -2887,54 +2924,54 @@ msgid ""
 "too large."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1112
+#: crates/app_runtime/src/notifications.rs:1168
 #, rust-format
 msgid "The fetched cover was not used: the track's artwork changed meanwhile."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:755
+#: crates/app_runtime/src/notifications.rs:811
 #, rust-format
 msgid "The file could not be read."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1044
+#: crates/app_runtime/src/notifications.rs:1100
 #, rust-format
 msgid "The files could not be added to the library."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1054
+#: crates/app_runtime/src/notifications.rs:1110
 #, rust-format
 msgid "The folder name is not valid."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1019
+#: crates/app_runtime/src/notifications.rs:1075
 #, rust-format
 msgid "The library could not be organized."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:770
+#: crates/app_runtime/src/notifications.rs:826
 #, rust-format
 msgid ""
 "The library could not record it, and its copy could not be removed from the "
 "library folder."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:767
+#: crates/app_runtime/src/notifications.rs:823
 #, rust-format
 msgid "The library could not record it, so its copy was removed."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1031
+#: crates/app_runtime/src/notifications.rs:1087
 #, rust-format
 msgid "The library database could not be updated."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:1070
+#: crates/app_runtime/src/lib.rs:1082
 #, rust-format
 msgid "The music library could not be loaded."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1047
+#: crates/app_runtime/src/notifications.rs:1103
 #, rust-format
 msgid "The music library is still loading."
 msgstr ""
@@ -2949,27 +2986,27 @@ msgstr ""
 msgid "The organized library path must be a folder."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1064
+#: crates/app_runtime/src/notifications.rs:1120
 #, rust-format
 msgid "The playlist could not be updated."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1067
+#: crates/app_runtime/src/notifications.rs:1123
 #, rust-format
 msgid "The playlist folder could not be updated."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1052
+#: crates/app_runtime/src/notifications.rs:1108
 #, rust-format
 msgid "The playlist name is not valid."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1089
+#: crates/app_runtime/src/notifications.rs:1145
 #, rust-format
 msgid "The replacement track file could not be used."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1016
+#: crates/app_runtime/src/notifications.rs:1072
 #, rust-format
 msgid "The selected folder could not be scanned."
 msgstr ""
@@ -3032,7 +3069,7 @@ msgid ""
 "organized library mode."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1189
+#: crates/app_runtime/src/notifications.rs:1248
 #, rust-format
 msgid ""
 "The serial number Sustain read from this iPod does not match the library on "
@@ -3040,22 +3077,27 @@ msgid ""
 "sync this iPod yet."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1073
+#: crates/app_runtime/src/notifications.rs:1129
 #, rust-format
 msgid "The smart playlist could not be updated."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1057
+#: crates/app_runtime/src/notifications.rs:1113
 #, rust-format
 msgid "The smart playlist name is not valid."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1106
+#: crates/app_runtime/src/notifications.rs:1181
+#, rust-format
+msgid "The track could not be converted."
+msgstr ""
+
+#: crates/app_runtime/src/notifications.rs:1162
 #, rust-format
 msgid "The track could not be moved to trash."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1050
+#: crates/app_runtime/src/notifications.rs:1106
 #, rust-format
 msgid "The track metadata could not be updated."
 msgstr ""
@@ -3065,14 +3107,14 @@ msgstr ""
 msgid "The track was located, but empty library folders could not be removed."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:924
+#: crates/app_runtime/src/notifications.rs:980
 #, rust-format
 msgid ""
 "The tracks could not be checked against the library folder; they will be "
 "checked at the next start."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:909
+#: crates/app_runtime/src/notifications.rs:965
 #, rust-format
 msgid ""
 "The waveform cache could not be opened. Waveforms will not be kept this "
@@ -3086,7 +3128,7 @@ msgid ""
 "group merges into a single track, keeping the choices shown."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1037
+#: crates/app_runtime/src/notifications.rs:1093
 #, rust-format
 msgid "There is no folder at that path; the library folder is unchanged."
 msgstr ""
@@ -3096,12 +3138,12 @@ msgstr ""
 msgid "This combination of field and operator is not supported."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1558
+#: crates/ui_gtk/src/main_window.rs:1562
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1177
+#: crates/app_runtime/src/notifications.rs:1236
 #, rust-format
 msgid ""
 "This device is mounted read-only, so nothing can be written to it. Unplug it "
@@ -3113,7 +3155,7 @@ msgstr ""
 msgid "This device's selection is empty."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1167
+#: crates/app_runtime/src/notifications.rs:1226
 #, rust-format
 msgid ""
 "This drive holds a Pioneer export Sustain did not write, or one a player "
@@ -3122,7 +3164,7 @@ msgid ""
 "stay."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1194
+#: crates/app_runtime/src/notifications.rs:1253
 #, rust-format
 msgid ""
 "This iPod holds a library from iTunes or Finder, which syncing would erase. "
@@ -3131,7 +3173,7 @@ msgid ""
 "off first."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1172
+#: crates/app_runtime/src/notifications.rs:1231
 #, rust-format
 msgid ""
 "This iPod is formatted for a Mac, and Linux cannot write to it safely. To "
@@ -3241,7 +3283,7 @@ msgstr ""
 msgid "Track audio replaced from YouTube."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1104
+#: crates/app_runtime/src/notifications.rs:1160
 #, rust-format
 msgid "Track file is missing."
 msgstr ""
@@ -3249,7 +3291,7 @@ msgstr ""
 #: crates/ui_gtk/src/track_info/details.rs:296
 #: crates/ui_gtk/src/track_info/multi.rs:342
 #: crates/ui_gtk/src/track_info/multi.rs:439
-#: crates/ui_gtk/src/track_table/inline_edit.rs:101
+#: crates/ui_gtk/src/track_table/inline_edit.rs:88
 #, rust-format
 msgid "Track number"
 msgstr ""
@@ -3359,12 +3401,12 @@ msgstr ""
 msgid "Waveform"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1152
+#: crates/app_runtime/src/notifications.rs:1211
 #, rust-format
 msgid "Writing device database…"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1151
+#: crates/app_runtime/src/notifications.rs:1210
 #, rust-format
 msgid "Writing playlists…"
 msgstr ""
@@ -3375,7 +3417,7 @@ msgstr ""
 #: crates/ui_gtk/src/track_info/multi.rs:334
 #: crates/ui_gtk/src/track_info/multi.rs:434
 #: crates/ui_gtk/src/track_table/columns.rs:76
-#: crates/ui_gtk/src/track_table/inline_edit.rs:95
+#: crates/ui_gtk/src/track_table/inline_edit.rs:82
 #, rust-format
 msgid "Year"
 msgstr ""
@@ -3398,24 +3440,24 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1080
+#: crates/app_runtime/src/notifications.rs:1136
 #, rust-format
 msgid "YouTube audio replacement is not available."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1086
+#: crates/app_runtime/src/notifications.rs:1142
 #, rust-format
 msgid ""
 "YouTube replacement is available only for present tracks at or below 192 "
 "kbps."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1076
+#: crates/app_runtime/src/notifications.rs:1132
 #, rust-format
 msgid "Your settings could not be loaded."
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:1078
+#: crates/app_runtime/src/notifications.rs:1134
 #, rust-format
 msgid "Your settings could not be saved."
 msgstr ""
@@ -3690,7 +3732,7 @@ msgstr ""
 msgid "music;player;library;audio;"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:682
+#: crates/app_runtime/src/notifications.rs:738
 #, rust-format
 msgid "no tracks added"
 msgstr ""
@@ -3755,7 +3797,7 @@ msgstr ""
 
 #. Translators: completes "Imported 3 of 10 tracks: ..." when the user
 #. swapped discs mid-import.
-#: crates/app_runtime/src/cd_import/task.rs:377
+#: crates/app_runtime/src/cd_import/task.rs:379
 #, rust-format
 msgid "the disc in the drive changed during import"
 msgstr ""
@@ -3811,21 +3853,21 @@ msgstr ""
 
 #. Translators: both halves are the two phrases below, as in
 #. "Analyzed 12 tracks; 2 tracks could not be analyzed."
-#: crates/app_runtime/src/notifications.rs:554
+#: crates/app_runtime/src/notifications.rs:610
 #, rust-format
 msgid "{analyzed}; {not_analyzed}."
 msgstr ""
 
 #. Translators: {changes} is a list such as "3 tracks added,
 #. 1 duplicate file skipped", made a sentence of its own.
-#: crates/app_runtime/src/notifications.rs:709
+#: crates/app_runtime/src/notifications.rs:765
 #, rust-format
 msgid "{changes}."
 msgstr ""
 
 #. Translators: an item of a list of what happened to the library's
 #. tracks, as in "Scan complete: 3 added, 1 updated."
-#: crates/app_runtime/src/notifications.rs:393
+#: crates/app_runtime/src/notifications.rs:396
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} added"
@@ -3833,7 +3875,7 @@ msgid_plural "{count} added"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/ui_gtk/src/artists.rs:792
+#: crates/ui_gtk/src/artists.rs:851
 #, rust-format
 msgctxt "count of albums"
 msgid "{count} album"
@@ -3841,7 +3883,7 @@ msgid_plural "{count} albums"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:413
+#: crates/app_runtime/src/notifications.rs:416
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} already organized"
@@ -3849,7 +3891,7 @@ msgid_plural "{count} already organized"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:896
+#: crates/app_runtime/src/notifications.rs:952
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} cancelled"
@@ -3857,7 +3899,7 @@ msgid_plural "{count} cancelled"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:878
+#: crates/app_runtime/src/notifications.rs:934
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} changed since the preview"
@@ -3879,7 +3921,7 @@ msgid_plural "{count} characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:417
+#: crates/app_runtime/src/notifications.rs:420
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} copied"
@@ -3894,7 +3936,7 @@ msgid_plural "{count} days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:732
+#: crates/app_runtime/src/notifications.rs:788
 #, rust-format
 msgid "{count} duplicate file skipped"
 msgid_plural "{count} duplicate files skipped"
@@ -3927,7 +3969,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:890
+#: crates/app_runtime/src/notifications.rs:946
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} failed"
@@ -3935,7 +3977,7 @@ msgid_plural "{count} failed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:400
+#: crates/app_runtime/src/notifications.rs:403
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} failed"
@@ -3943,7 +3985,7 @@ msgid_plural "{count} failed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:742
+#: crates/app_runtime/src/notifications.rs:798
 #, rust-format
 msgid "{count} file could not be imported"
 msgid_plural "{count} files could not be imported"
@@ -3981,7 +4023,7 @@ msgid_plural "{count} minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:398
+#: crates/app_runtime/src/notifications.rs:401
 #: crates/ui_gtk/src/device_panel.rs:840
 #, rust-format
 msgctxt "count of tracks"
@@ -4010,7 +4052,7 @@ msgstr ""
 msgid "{count} missing waveform"
 msgstr ""
 
-#: crates/app_runtime/src/notifications.rs:407
+#: crates/app_runtime/src/notifications.rs:410
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} moved"
@@ -4018,7 +4060,7 @@ msgid_plural "{count} moved"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:884
+#: crates/app_runtime/src/notifications.rs:940
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} no longer verified"
@@ -4026,7 +4068,7 @@ msgid_plural "{count} no longer verified"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:403
+#: crates/app_runtime/src/notifications.rs:406
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} not found"
@@ -4048,7 +4090,7 @@ msgid_plural "{count} other genres — {size}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:409
+#: crates/app_runtime/src/notifications.rs:412
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} pending"
@@ -4056,7 +4098,7 @@ msgid_plural "{count} pending"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:419
+#: crates/app_runtime/src/notifications.rs:422
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} removed"
@@ -4079,7 +4121,7 @@ msgid_plural "{count} stars"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:834
+#: crates/app_runtime/src/notifications.rs:890
 #, rust-format
 msgid "{count} track"
 msgid_plural "{count} tracks"
@@ -4094,15 +4136,15 @@ msgid_plural "{count} tracks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:722
-#: crates/app_runtime/src/notifications.rs:1240
+#: crates/app_runtime/src/notifications.rs:778
+#: crates/app_runtime/src/notifications.rs:1299
 #, rust-format
 msgid "{count} track added"
 msgid_plural "{count} tracks added"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:443
+#: crates/app_runtime/src/notifications.rs:446
 #, rust-format
 msgid "{count} track failed"
 msgid_plural "{count} tracks failed"
@@ -4116,14 +4158,14 @@ msgid_plural "{count} tracks indexed ({percent}% audio profiled)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:1220
+#: crates/app_runtime/src/notifications.rs:1279
 #, rust-format
 msgid "{count} track left off: the device cannot play its format"
 msgid_plural "{count} tracks left off: the device cannot play their format"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:395
+#: crates/app_runtime/src/notifications.rs:398
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} updated"
@@ -4139,21 +4181,21 @@ msgid_plural "{count} verified by their audio"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:827
+#: crates/app_runtime/src/notifications.rs:883
 #, rust-format
 msgid "{count} verified duplicate group"
 msgid_plural "{count} verified duplicate groups"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:565
+#: crates/app_runtime/src/notifications.rs:621
 #, rust-format
 msgid "{failed} track could not be analyzed"
 msgid_plural "{failed} tracks could not be analyzed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/notifications.rs:545
+#: crates/app_runtime/src/notifications.rs:601
 #, rust-format
 msgid "{failed} track could not be analyzed."
 msgid_plural "{failed} tracks could not be analyzed."

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-//! The Encoding preferences tab: choose the format an inserted audio CD is
-//! ripped into, and how carefully the drive reads it. Both choices are
-//! persisted in `UserSettings::encoding`; a running import captured them at
-//! preparation, so a change here affects only later imports.
+//! The Encoding preferences tab: choose the format Sustain encodes the files
+//! it creates into — audio CD rips and track conversions — and how carefully
+//! the drive reads a CD. Both choices are persisted in
+//! `UserSettings::encoding`; a running import or conversion captured them at
+//! preparation, so a change here affects only later ones.
 //!
 //! Each is a three-stop slider — the same discrete-`gtk::Scale` shape used by
 //! the shuffle and analysis tabs. The format slider runs smallest to largest
@@ -15,7 +16,7 @@ use gtk::prelude::*;
 use sustain_i18n::gettext;
 
 use super::super::{
-    ApplicationCommand, CdEncodingProfile, CdReadMode, command_controller::SharedCommandController,
+    ApplicationCommand, CdReadMode, EncodingProfile, command_controller::SharedCommandController,
 };
 use super::setting_scale::connect_setting_scale;
 use super::{HELPER_MAX_WIDTH_CHARS, HELPER_MIN_WIDTH_CHARS};
@@ -30,25 +31,25 @@ pub(super) fn build(command_controller: SharedCommandController) -> gtk::Widget 
 
     let encoding = command_controller.runtime().borrow().settings().encoding;
 
-    // --- CD import format ---
+    // --- Encoding format ---
     {
         let controller = command_controller.clone();
         append_three_stop_slider(
             &content,
-            &gettext("CD import format"),
+            &gettext("Encoding format"),
             ["MP3 (256)", "MP3 (320)", &gettext("FLAC (Lossless)")],
-            &gettext("Format used when ripping audio CDs into your library."),
-            profile_to_value(encoding.cd_profile),
+            &gettext("Format used when ripping audio CDs and converting tracks."),
+            profile_to_value(encoding.profile),
             0,
             move |value| {
                 let profile = value_to_profile(value);
                 let mut settings = controller.runtime().borrow().settings().clone();
-                if settings.encoding.cd_profile != profile {
-                    settings.encoding.cd_profile = profile;
+                if settings.encoding.profile != profile {
+                    settings.encoding.profile = profile;
                     // Save failures are reported once by `UiCommandController`.
                     let _result = controller.dispatch(ApplicationCommand::UpdateSettings(settings));
                 }
-                profile_to_value(controller.runtime().borrow().settings().encoding.cd_profile)
+                profile_to_value(controller.runtime().borrow().settings().encoding.profile)
             },
         );
     }
@@ -144,20 +145,20 @@ fn mark_label(text: &str, align: gtk::Align) -> gtk::Label {
 }
 
 /// Slider position for a profile: 0 = MP3 256, 1 = MP3 320, 2 = FLAC.
-fn profile_to_value(profile: CdEncodingProfile) -> f64 {
+fn profile_to_value(profile: EncodingProfile) -> f64 {
     match profile {
-        CdEncodingProfile::Mp3Cbr256 => 0.0,
-        CdEncodingProfile::Mp3Cbr320 => 1.0,
-        CdEncodingProfile::Flac => 2.0,
+        EncodingProfile::Mp3Cbr256 => 0.0,
+        EncodingProfile::Mp3Cbr320 => 1.0,
+        EncodingProfile::Flac => 2.0,
     }
 }
 
 /// Snap a slider value to the nearest profile stop.
-fn value_to_profile(value: f64) -> CdEncodingProfile {
+fn value_to_profile(value: f64) -> EncodingProfile {
     match value.round() as i32 {
-        0 => CdEncodingProfile::Mp3Cbr256,
-        1 => CdEncodingProfile::Mp3Cbr320,
-        _ => CdEncodingProfile::Flac,
+        0 => EncodingProfile::Mp3Cbr256,
+        1 => EncodingProfile::Mp3Cbr320,
+        _ => EncodingProfile::Flac,
     }
 }
 
@@ -185,16 +186,16 @@ mod tests {
 
     #[test]
     fn each_profile_round_trips_through_its_slider_stop() {
-        for profile in CdEncodingProfile::ALL {
+        for profile in EncodingProfile::ALL {
             assert_eq!(value_to_profile(profile_to_value(profile)), profile);
         }
     }
 
     #[test]
     fn slider_stops_run_smallest_to_largest() {
-        assert_eq!(value_to_profile(0.0), CdEncodingProfile::Mp3Cbr256);
-        assert_eq!(value_to_profile(1.0), CdEncodingProfile::Mp3Cbr320);
-        assert_eq!(value_to_profile(2.0), CdEncodingProfile::Flac);
+        assert_eq!(value_to_profile(0.0), EncodingProfile::Mp3Cbr256);
+        assert_eq!(value_to_profile(1.0), EncodingProfile::Mp3Cbr320);
+        assert_eq!(value_to_profile(2.0), EncodingProfile::Flac);
     }
 
     #[test]
