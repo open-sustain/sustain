@@ -24,17 +24,27 @@ pub(super) fn sidebar_action_callback(
             create_new_playlist(&command_controller, &runtime, &sidebar);
         }
         SidebarContextAction::PlaylistFolder => {
-            let existing_names: Vec<String> = runtime
+            let (existing_ids, existing_names): (Vec<_>, Vec<_>) = runtime
                 .borrow()
                 .playlist_folders()
                 .iter()
-                .map(|folder| folder.name.clone())
-                .collect();
+                .map(|folder| (folder.id, folder.name.clone()))
+                .unzip();
             let name = unique_default_name(existing_names, &new_playlist_folder_default_name());
             if command_controller.dispatch_succeeded(ApplicationCommand::CreatePlaylistFolder {
                 name,
                 parent_folder_id: None,
             }) {
+                // The new folder opens on its name, as a new playlist does.
+                let new_id = runtime
+                    .borrow()
+                    .playlist_folders()
+                    .iter()
+                    .map(|folder| folder.id)
+                    .find(|id| !existing_ids.contains(id));
+                if let Some(id) = new_id {
+                    sidebar.arm_pending_rename(PlaylistItem::Folder(id));
+                }
                 sidebar.refresh();
             }
         }

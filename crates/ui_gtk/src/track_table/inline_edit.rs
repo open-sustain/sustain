@@ -13,18 +13,11 @@
 //! [`sustain_app_runtime::ApplicationCommand::UpdateMetadata`], so SQLite
 //! stays authoritative and the file tags are mirrored as a courtesy.
 //!
-//! ## Distinguishing the edit click from a play double-click
-//!
 //! A double-click plays the row (GTK's `ColumnView::activate`), so the
-//! edit gesture must not fire on the first press of a double-click. The
-//! only signal that separates "lone single click" from "first of a
-//! double-click" is time, so the edit is *armed* on the single release
-//! and only opens one double-click interval later; the second press of a
-//! double-click cancels the armed open before it fires and lets playback
-//! proceed. This is the standard desktop rename-vs-open disambiguation,
-//! driven by the system's own `gtk-double-click-time`.
+//! edit opens only once a double-click could no longer follow the click:
+//! see [`crate::slow_click`].
 
-use std::{cell::RefCell, collections::VecDeque, rc::Rc, time::Duration};
+use std::{cell::RefCell, collections::VecDeque, rc::Rc};
 
 use gtk::prelude::*;
 use gtk::{gdk, glib, graphene};
@@ -33,14 +26,8 @@ use sustain_i18n::gettext;
 
 use crate::cell_registry::{BindingRegistry, CellBinding};
 use crate::metadata_diff::{bpm_diff, key_diff, number_diff, signed_number_diff, text_diff};
+use crate::slow_click::SlowClick;
 use crate::table_cell::TableCell;
-
-/// Fallback double-click interval when the display has no settings object.
-const DEFAULT_DOUBLE_CLICK_MS: i32 = 400;
-/// Slack added to the double-click interval before an armed edit opens, so
-/// the second press of a double-click (which lands *after* the first
-/// release) always arrives in time to cancel the armed open.
-const OPEN_DELAY_MARGIN_MS: u64 = 60;
 
 /// A track-metadata field that can be edited directly in the table. Each
 /// maps one column to one [`TrackMetadata`] field and knows how to read
@@ -210,24 +197,19 @@ pub(crate) struct InlineEditController {
     active: Rc<RefCell<Option<ActiveEdit>>>,
     pending_commits: Rc<RefCell<VecDeque<PendingCommit>>>,
     cells: BindingRegistry<EditableCellEntry>,
-    pending_open: Rc<RefCell<Option<glib::SourceId>>>,
-    double_click_ms: i32,
+    slow_click: SlowClick,
 }
 
 impl InlineEditController {
     /// The inline editing of `table`, whose editable cells register with
     /// [`Self::register_editable_cell`].
     pub(crate) fn new(table: &gtk::ColumnView, begin_edit: BeginEditCallback) -> Self {
-        let double_click_ms = gtk::Settings::default()
-            .map(|settings| settings.gtk_double_click_time())
-            .unwrap_or(DEFAULT_DOUBLE_CLICK_MS);
         let controller = Self {
             begin_edit,
             active: Rc::new(RefCell::new(None)),
             pending_commits: Rc::default(),
             cells: BindingRegistry::default(),
-            pending_open: Rc::new(RefCell::new(None)),
-            double_click_ms,
+            slow_click: SlowClick::new(),
         };
         controller.install_click_gesture(table);
         controller
@@ -329,11 +311,9 @@ impl InlineEditController {
     }
 
     /// Arm an edit to open after one double-click interval, cancelling any
-    /// previously armed open. See the module docs for why the delay is
-    /// required.
+    /// previously armed open. See [`crate::slow_click`] for why the delay
+    /// is required.
     fn arm_open(&self, list_item: &gtk::ListItem, cell: &TableCell, field: EditableField) {
-        self.cancel_pending();
-
         // The row's bound item at arm time. GTK reuses `ListItem` slots and
         // cell widgets across rows, so by the time the timer fires this
         // slot may have been recycled to a different (still-selected) row
@@ -346,9 +326,7 @@ impl InlineEditController {
         let controller = self.clone();
         let list_item = list_item.downgrade();
         let cell = cell.downgrade();
-        let delay = self.double_click_ms.max(0) as u64 + OPEN_DELAY_MARGIN_MS;
-        let source = glib::timeout_add_local_once(Duration::from_millis(delay), move || {
-            controller.pending_open.borrow_mut().take();
+        self.slow_click.arm(move || {
             let (Some(list_item), Some(cell)) = (list_item.upgrade(), cell.upgrade()) else {
                 return;
             };
@@ -367,7 +345,6 @@ impl InlineEditController {
             }
             controller.open_edit(field, &cell, &list_item);
         });
-        *self.pending_open.borrow_mut() = Some(source);
     }
 
     /// Commit and close the open edit if it belongs to `cell`. Called when
@@ -404,9 +381,7 @@ impl InlineEditController {
     }
 
     fn cancel_pending(&self) {
-        if let Some(source) = self.pending_open.borrow_mut().take() {
-            source.remove();
-        }
+        self.slow_click.cancel();
     }
 
     /// Open the editor on `cell` for `field`. Commits any other in-progress
@@ -792,7 +767,7 @@ mod tests {
                     .scroll_to(0, None, gtk::ListScrollFlags::FOCUS, None);
                 controller.arm_open(&list_item, &cell, EditableField::Title);
                 focus();
-                while controller.pending_open.borrow().is_some() {
+                while controller.slow_click.is_armed() {
                     context.iteration(true);
                 }
                 let opened = controller.active.borrow().is_some();

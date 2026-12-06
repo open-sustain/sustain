@@ -21,7 +21,7 @@ use super::{
     leading_icon::{self, LeadingIcon},
     sidebar_context::SidebarContextMenu,
 };
-use crate::{STATUS_BAR_INSET, list_playback::ListPlayer};
+use crate::{STATUS_BAR_INSET, list_playback::ListPlayer, slow_click::SlowClick};
 
 mod counts;
 mod drag_drop;
@@ -34,7 +34,8 @@ use drag_drop::{SharedDropIndicator, attach_drag_and_drop};
 pub(crate) use model::playlist_item_icon;
 use model::{SidebarTree, row_position, select_item, selected_item};
 use row_context::{
-    SidebarRowActions, attach_rename_entry_signals, attach_row_context_menu, begin_rename,
+    SidebarRowActions, attach_rename_entry_signals, attach_row_context_menu,
+    attach_slow_click_rename, begin_rename,
 };
 
 pub(crate) type SidebarSelectionChangedCallback = Rc<dyn Fn(Option<SidebarSelection>)>;
@@ -1459,6 +1460,8 @@ fn build_row_factory(
     counts: SidebarCounts,
 ) -> gtk::SignalListItemFactory {
     let current_indicator: SharedDropIndicator = Rc::new(RefCell::new(None));
+    // One armed rename for the whole list: a click on another row drops it.
+    let slow_click = SlowClick::new();
     let factory = gtk::SignalListItemFactory::new();
     let counts_for_setup = counts.clone();
     factory.connect_setup(move |_factory, list_item| {
@@ -1507,6 +1510,7 @@ fn build_row_factory(
         list_item.set_child(Some(&expander));
 
         attach_rename_entry_signals(&entry, &name_stack, &label, list_item, on_rename.clone());
+        attach_slow_click_rename(&name_stack, &label, &entry, list_item, slow_click.clone());
         attach_drag_and_drop(
             expander.upcast_ref(),
             list_item,

@@ -64,6 +64,7 @@ mod shortcuts;
 mod shuffle_icon;
 mod sidebar;
 mod sidebar_context;
+mod slow_click;
 mod smart_playlist_editor;
 mod statistics;
 mod status_bar;

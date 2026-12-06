@@ -469,7 +469,10 @@ Playlists and folders can be nested inside folders. Sidebar drag-and-drop
 moves entries between folders. Every sidebar playlist, smart playlist, and
 folder has a right-click **Rename** (inline) and **Delete**; deleting a
 folder asks for confirmation and removes every playlist, smart playlist,
-and folder inside it, while the tracks stay in the library.
+and folder inside it, while the tracks stay in the library. A single click
+on the name of the **already-selected** row also renames it, as a click on
+a selected song's cell edits it; a double-click still plays. A new
+playlist or folder opens on its name, ready to type.
 
 Selecting a folder lists the tracks of every playlist and smart playlist
 nested in it, subfolders included, in sidebar order; a track held by

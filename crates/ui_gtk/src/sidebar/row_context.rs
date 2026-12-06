@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -18,6 +18,7 @@ use super::{
     EditSmartPlaylistCallbackHolder, ListPlayerHolder, OnlineBusyQueryHolder,
     OnlineRunCallbackHolder, RenameCallbackHolder,
 };
+use crate::slow_click::SlowClick;
 
 const ROW_CONTEXT_ACTION_GROUP: &str = "playlist-row-context";
 const EDIT_ACTION: &str = "edit-smart-playlist";
@@ -498,6 +499,108 @@ pub(super) fn attach_rename_entry_signals(
         commit_rename(&name_stack, &label, &entry, item, &on_rename);
     });
     entry.add_controller(focus_controller);
+}
+
+/// Wire a row's name to open its rename entry on a slow click: a plain
+/// click on the row already selected, not followed by a second click that
+/// would play it instead. See [`crate::slow_click`].
+///
+/// The gesture runs in the capture phase, ahead of the list's own, which
+/// selects the row only on release: `is_selected()` on press therefore
+/// tells whether the row was selected before this click. It never claims,
+/// so selection, activation and drags are untouched.
+pub(super) fn attach_slow_click_rename(
+    name_stack: &gtk::Stack,
+    label: &gtk::Label,
+    entry: &gtk::Entry,
+    list_item: &gtk::ListItem,
+    slow_click: SlowClick,
+) {
+    let gesture = gtk::GestureClick::new();
+    gesture.set_button(gdk::BUTTON_PRIMARY);
+    gesture.set_propagation_phase(gtk::PropagationPhase::Capture);
+
+    // The item of the already-selected row a plain press landed on.
+    let pressed: Rc<RefCell<Option<glib::Object>>> = Rc::default();
+
+    let pressed_on_press = pressed.clone();
+    let slow_click_on_press = slow_click.clone();
+    let name_stack_on_press = name_stack.downgrade();
+    let list_item_on_press = list_item.downgrade();
+    gesture.connect_pressed(move |gesture, n_press, _x, _y| {
+        pressed_on_press.borrow_mut().take();
+        if n_press >= 2 {
+            // A double-click's second press: it plays the row instead.
+            slow_click_on_press.cancel();
+            return;
+        }
+        if gesture
+            .current_event_state()
+            .intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SHIFT_MASK)
+        {
+            return;
+        }
+        let (Some(name_stack), Some(list_item)) =
+            (name_stack_on_press.upgrade(), list_item_on_press.upgrade())
+        else {
+            return;
+        };
+        if name_stack.visible_child_name().as_deref() == Some("entry") || !list_item.is_selected() {
+            return;
+        }
+        *pressed_on_press.borrow_mut() = list_item.item();
+    });
+
+    let name_stack_weak = name_stack.downgrade();
+    let label = label.downgrade();
+    let entry = entry.downgrade();
+    let list_item = list_item.downgrade();
+    gesture.connect_released(move |_gesture, n_press, _x, _y| {
+        let Some(armed_item) = pressed.borrow_mut().take() else {
+            return;
+        };
+        if n_press != 1 {
+            return;
+        }
+        let name_stack = name_stack_weak.clone();
+        let label = label.clone();
+        let entry = entry.clone();
+        let list_item = list_item.clone();
+        slow_click.arm(move || {
+            let (Some(name_stack), Some(label), Some(entry), Some(list_item)) = (
+                name_stack.upgrade(),
+                label.upgrade(),
+                entry.upgrade(),
+                list_item.upgrade(),
+            ) else {
+                return;
+            };
+            // Still the row clicked, still selected: the list rebinds rows
+            // as it updates, and a click elsewhere moves the selection.
+            if !list_item.is_selected() || list_item.item().as_ref() != Some(&armed_item) {
+                return;
+            }
+            // The click focused the list. If focus has left it since, the
+            // user moved on, and the entry would pull their typing back.
+            if !focus_within_list(name_stack.upcast_ref()) {
+                return;
+            }
+            begin_rename(&name_stack, &label, &entry);
+        });
+    });
+
+    name_stack.add_controller(gesture);
+}
+
+/// Whether the keyboard focus is in the list `widget` is a row of.
+fn focus_within_list(widget: &gtk::Widget) -> bool {
+    let Some(list) = widget.ancestor(gtk::ListView::static_type()) else {
+        return false;
+    };
+    widget
+        .root()
+        .and_then(|root| root.focus())
+        .is_some_and(|focus| focus == list || focus.is_ancestor(&list))
 }
 
 fn confirm_and_delete(
