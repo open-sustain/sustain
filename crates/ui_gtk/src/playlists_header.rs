@@ -4,8 +4,7 @@
 //! Header strip drawn above the Playlists view's track table. Mirrors the
 //! album-detail "title + play/shuffle + summary" layout but for the
 //! sidebar's currently selected entry (regular playlist, smart playlist,
-//! or the Library pseudo-row). Hidden when the selection has no tracks of
-//! its own to play (folders, no selection).
+//! folder, or the Library pseudo-row). Hidden with no selection.
 
 use std::rc::Rc;
 

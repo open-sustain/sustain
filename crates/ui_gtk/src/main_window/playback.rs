@@ -86,8 +86,8 @@ pub(super) fn songs_queue_source(search_text: &str) -> PlaybackQueueSource {
 }
 
 /// The queue source of the Playlists table for a sidebar selection: the
-/// selected playlist or smart playlist, or under a search the results the
-/// user sees. `None` for a selection that lists no track set — a folder.
+/// selected playlist, smart playlist or folder, or under a search the
+/// results the user sees. `None` for a selection the table never shows.
 pub(super) fn playlists_queue_source(
     selection: Option<SidebarSelection>,
     search_text: &str,
@@ -99,11 +99,12 @@ pub(super) fn playlists_queue_source(
         SidebarSelection::Item(PlaylistItem::SmartPlaylist(smart_playlist_id)) => {
             PlaybackQueueSource::SmartPlaylist(smart_playlist_id)
         }
+        SidebarSelection::Item(PlaylistItem::Folder(folder_id)) => {
+            PlaybackQueueSource::PlaylistFolder(folder_id)
+        }
         // The table mirrors the Songs rows for the Music entry.
         SidebarSelection::Music => PlaybackQueueSource::Library,
-        SidebarSelection::Item(PlaylistItem::Folder(_))
-        | SidebarSelection::Albums
-        | SidebarSelection::Statistics => return None,
+        SidebarSelection::Albums | SidebarSelection::Statistics => return None,
     };
     Some(searched_queue_source(listed, search_text))
 }
@@ -418,7 +419,7 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_lists_no_queue() {
+    fn a_folder_queues_its_nested_lists() {
         let folder_id = PlaylistFolderId::new(1).expect("valid id");
 
         assert_eq!(
@@ -426,7 +427,7 @@ mod tests {
                 Some(SidebarSelection::Item(PlaylistItem::Folder(folder_id))),
                 ""
             ),
-            None
+            Some(PlaybackQueueSource::PlaylistFolder(folder_id))
         );
     }
 }

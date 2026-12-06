@@ -889,7 +889,7 @@ impl ApplicationRuntime {
     ///
     /// Only the library and a playlist can gain tracks: the runtime knows
     /// their membership. The other sources (Album, SmartPlaylist,
-    /// SearchResults, Duplicates) are lists the user started from a view;
+    /// PlaylistFolder, SearchResults, Duplicates) are lists the user started from a view;
     /// the runtime cannot re-derive them without UI context, so they only
     /// shed tracks.
     pub(super) fn refresh_playback_queue_track_ids(&mut self) {
@@ -944,6 +944,7 @@ impl ApplicationRuntime {
             }
             PlaybackQueueSource::Album
             | PlaybackQueueSource::SmartPlaylist(_)
+            | PlaybackQueueSource::PlaylistFolder(_)
             | PlaybackQueueSource::SearchResults { .. }
             | PlaybackQueueSource::Duplicates
             | PlaybackQueueSource::AudioCd => Vec::new(),

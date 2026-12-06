@@ -87,8 +87,14 @@ impl PlaylistTree {
     /// Every node reachable from the top level, in the order the tree
     /// lists them fully expanded: each folder followed by its contents.
     pub fn depth_first(&self) -> Vec<&PlaylistTreeNode> {
+        self.depth_first_under(None)
+    }
+
+    /// Every node nested under `parent` (`None`: the top level), in the
+    /// order the tree lists them fully expanded.
+    pub fn depth_first_under(&self, parent: Option<PlaylistFolderId>) -> Vec<&PlaylistTreeNode> {
         let mut nodes = Vec::new();
-        let mut pending: Vec<&PlaylistTreeNode> = self.children(None).iter().rev().collect();
+        let mut pending: Vec<&PlaylistTreeNode> = self.children(parent).iter().rev().collect();
         while let Some(node) = pending.pop() {
             nodes.push(node);
             if let PlaylistItem::Folder(folder_id) = node.item {
@@ -210,5 +216,11 @@ mod tests {
                 "playlist 1"
             ]
         );
+        let under_outer: Vec<&str> = tree
+            .depth_first_under(Some(outer.id))
+            .into_iter()
+            .map(|node| node.name.as_str())
+            .collect();
+        assert_eq!(under_outer, ["playlist 2", "folder 2", "playlist 3"]);
     }
 }

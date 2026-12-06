@@ -102,6 +102,7 @@ pub(super) fn sidebar_edit_smart_playlist_callback(
     sidebar: &PlaylistSidebar,
     playlists_refresh: &PlaylistsViewRefreshContext,
     current_search_text: &Rc<RefCell<String>>,
+    refresh_shown_folder: &Rc<dyn Fn()>,
 ) -> crate::sidebar::SidebarEditSmartPlaylistCallback {
     let parent = parent.clone();
     let command_controller = command_controller.clone();
@@ -109,6 +110,7 @@ pub(super) fn sidebar_edit_smart_playlist_callback(
     let sidebar = sidebar.clone();
     let playlists_refresh = playlists_refresh.clone();
     let current_search_text = current_search_text.clone();
+    let refresh_shown_folder = refresh_shown_folder.clone();
 
     Rc::new(move |smart_playlist_id| {
         let snapshot = runtime
@@ -125,8 +127,10 @@ pub(super) fn sidebar_edit_smart_playlist_callback(
             let sidebar = sidebar.clone();
             let playlists_refresh = playlists_refresh.clone();
             let current_search_text = current_search_text.clone();
+            let refresh_shown_folder = refresh_shown_folder.clone();
             Rc::new(move || {
                 sidebar.refresh();
+                refresh_shown_folder();
                 // New rules select new rows; rebuild the smart playlist's
                 // view if it is the one shown.
                 let selection = sidebar.current_selection();
@@ -162,9 +166,11 @@ pub(super) fn sidebar_edit_smart_playlist_callback(
 pub(super) fn sidebar_delete_callback(
     command_controller: &SharedCommandController,
     sidebar: &PlaylistSidebar,
+    refresh_shown_folder: &Rc<dyn Fn()>,
 ) -> crate::sidebar::SidebarDeleteCallback {
     let command_controller = command_controller.clone();
     let sidebar = sidebar.clone();
+    let refresh_shown_folder = refresh_shown_folder.clone();
 
     Rc::new(move |item| {
         let dispatched = match item {
@@ -177,6 +183,7 @@ pub(super) fn sidebar_delete_callback(
         };
         if dispatched {
             sidebar.refresh();
+            refresh_shown_folder();
         }
     })
 }
@@ -224,10 +231,12 @@ pub(super) fn sidebar_move_callback(
     command_controller: &SharedCommandController,
     runtime: &SharedRuntime,
     sidebar: &PlaylistSidebar,
+    refresh_shown_folder: &Rc<dyn Fn()>,
 ) -> crate::sidebar::SidebarMoveCallback {
     let command_controller = command_controller.clone();
     let runtime = runtime.clone();
     let sidebar = sidebar.clone();
+    let refresh_shown_folder = refresh_shown_folder.clone();
 
     Rc::new(move |source, target, position| {
         let Some((target_parent_folder_id, target_position)) =
@@ -241,6 +250,7 @@ pub(super) fn sidebar_move_callback(
             position: target_position,
         }) {
             sidebar.refresh();
+            refresh_shown_folder();
         }
     })
 }

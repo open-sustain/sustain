@@ -127,7 +127,7 @@ use playback::{
 use playlists::{
     PlaylistsViewRefreshContext, add_to_playlist_callback, add_to_playlist_provider,
     install_playlists_view_activator, refresh_playlists_view_if_visible,
-    update_playlists_view_tracks,
+    refresh_shown_folder_callback, update_playlists_view_tracks,
 };
 use result_consumers::{
     ArtworkFetchResultConsumerContext, LibraryHydrationResultConsumerContext,
@@ -805,10 +805,13 @@ pub(crate) fn build_main_window(
         &runtime,
         &sidebar,
     )));
+    let refresh_shown_folder =
+        refresh_shown_folder_callback(&runtime, &playlists_refresh, &sidebar, &current_search_text);
     sidebar.set_move_callback(sidebar_move_callback(
         &command_controller,
         &runtime,
         &sidebar,
+        &refresh_shown_folder,
     ));
     sidebar.set_rename_callback(sidebar_rename_callback(
         &command_controller,
@@ -816,7 +819,11 @@ pub(crate) fn build_main_window(
         &sidebar,
         &playlists_refresh,
     ));
-    sidebar.set_delete_callback(sidebar_delete_callback(&command_controller, &sidebar));
+    sidebar.set_delete_callback(sidebar_delete_callback(
+        &command_controller,
+        &sidebar,
+        &refresh_shown_folder,
+    ));
     sidebar.set_tracks_drop_callback(sidebar_tracks_drop_callback(&command_controller));
     sidebar.set_edit_smart_playlist_callback(sidebar_edit_smart_playlist_callback(
         &window,
@@ -825,6 +832,7 @@ pub(crate) fn build_main_window(
         &sidebar,
         &playlists_refresh,
         &current_search_text,
+        &refresh_shown_folder,
     ));
     sidebar.set_analysis_run_callback(sidebar_analysis_run_callback(&runtime));
     sidebar.set_online_run_callback(sidebar_online_run_callback(&runtime));

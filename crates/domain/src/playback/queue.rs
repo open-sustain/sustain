@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::{PlaylistId, SmartPlaylistId, TrackId};
+use crate::{PlaylistFolderId, PlaylistId, SmartPlaylistId, TrackId};
 
 use super::{PlayableId, PlaybackOptions, RepeatMode, ShuffleMode, shuffle::shuffled_track_ids};
 
@@ -14,6 +14,8 @@ pub enum PlaybackQueueSource {
     Album,
     Playlist(PlaylistId),
     SmartPlaylist(SmartPlaylistId),
+    /// The tracks of every playlist and smart playlist nested in a folder.
+    PlaylistFolder(PlaylistFolderId),
     /// The tracks of the list `within` that match the normalized search
     /// `query`. Each search is its own list: another query, or the same
     /// query over another list, is another source.
@@ -31,8 +33,8 @@ impl PlaybackQueueSource {
     /// True for queue sources where Smart Shuffle is meaningful — a
     /// stable library-scale corpus where engagement signals carry across
     /// sessions. Smart is silently downgraded to pure random for ad-hoc
-    /// sources (Album / SmartPlaylist / SearchResults / Duplicates /
-    /// AudioCd) where
+    /// sources (Album / SmartPlaylist / PlaylistFolder / SearchResults /
+    /// Duplicates / AudioCd) where
     /// the candidate pool is intentionally narrow and the user is
     /// signalling an explicit listening context, not asking for discovery.
     pub fn supports_smart_shuffle(&self) -> bool {

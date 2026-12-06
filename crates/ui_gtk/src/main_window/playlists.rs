@@ -109,19 +109,32 @@ pub(super) fn install_playlists_view_activator(
         let current_search_text = current_search_text.clone();
         refresh_context.reevaluation_alarm.connect_ring(move || {
             // Only a smart playlist whose rules read the time can change
-            // with it; any other stays as it is (a random pick included).
-            let Some(SidebarSelection::Item(PlaylistItem::SmartPlaylist(smart_id))) =
-                sidebar.current_selection()
-            else {
-                return;
+            // with it, shown alone or in a folder; any other stays as it
+            // is (a random pick included).
+            let reads_the_time = |smart_id| {
+                runtime
+                    .borrow()
+                    .smart_playlists()
+                    .iter()
+                    .find(|smart_playlist| smart_playlist.id == smart_id)
+                    .is_some_and(|smart_playlist| smart_playlist.rules.reads_the_time())
             };
-            let reads_the_time = runtime
-                .borrow()
-                .smart_playlists()
-                .iter()
-                .find(|smart_playlist| smart_playlist.id == smart_id)
-                .is_some_and(|smart_playlist| smart_playlist.rules.reads_the_time());
-            if !reads_the_time {
+            let may_change = match sidebar.current_selection() {
+                Some(SidebarSelection::Item(PlaylistItem::SmartPlaylist(smart_id))) => {
+                    reads_the_time(smart_id)
+                }
+                Some(SidebarSelection::Item(PlaylistItem::Folder(folder_id))) => {
+                    let tree = runtime.borrow().playlist_tree();
+                    tree.depth_first_under(Some(folder_id))
+                        .iter()
+                        .any(|node| match node.item {
+                            PlaylistItem::SmartPlaylist(smart_id) => reads_the_time(smart_id),
+                            _ => false,
+                        })
+                }
+                _ => false,
+            };
+            if !may_change {
                 return;
             }
             schedule_playlists_structural_refresh(
@@ -182,6 +195,33 @@ pub(super) fn refresh_playlists_view_if_visible(
         refresh_context.mark_dirty();
         false
     }
+}
+
+/// Re-derive a shown folder's rows after the lists nested in it changed:
+/// one was moved in or out, deleted, or had its rules edited.
+pub(super) fn refresh_shown_folder_callback(
+    runtime: &SharedRuntime,
+    refresh_context: &PlaylistsViewRefreshContext,
+    sidebar: &PlaylistSidebar,
+    current_search_text: &Rc<RefCell<String>>,
+) -> Rc<dyn Fn()> {
+    let runtime = runtime.clone();
+    let refresh_context = refresh_context.clone();
+    let sidebar = sidebar.clone();
+    let current_search_text = current_search_text.clone();
+    Rc::new(move || {
+        if matches!(
+            sidebar.current_selection(),
+            Some(SidebarSelection::Item(PlaylistItem::Folder(_)))
+        ) {
+            schedule_playlists_structural_refresh(
+                runtime.clone(),
+                refresh_context.clone(),
+                sidebar.clone(),
+                current_search_text.clone(),
+            );
+        }
+    })
 }
 
 /// Re-derive the shown playlist's rows on the next idle, once for a burst
@@ -245,27 +285,32 @@ pub(super) fn update_playlists_view_tracks(
             // check tells the two apart; a track that left the library
             // counts too, as it may have held another out of a limited
             // playlist.
-            let visible_track_ids = refresh_context
-                .playlists_table
-                .contained_track_ids(&update.track_ids.iter().copied().collect());
             let verdicts = runtime
                 .borrow()
                 .smart_playlist_track_verdicts(smart_id, &update.track_ids);
-            let rows_changed =
-                update
-                    .track_ids
-                    .iter()
-                    .zip(verdicts.statuses)
-                    .any(|(track_id, status)| {
-                        let was_in_table = visible_track_ids.contains(track_id);
-                        matches!(
-                            (status, was_in_table),
-                            (SmartPlaylistTrackStatus::Included, false)
-                                | (SmartPlaylistTrackStatus::Excluded, true)
-                                | (SmartPlaylistTrackStatus::RequiresFullRebuild, _)
-                        )
-                    });
-            (rows_changed, verdicts.changes_at)
+            (
+                membership_changed(refresh_context, update, verdicts.statuses),
+                verdicts.changes_at,
+            )
+        }
+        Some(SidebarSelection::Item(PlaylistItem::Folder(folder_id))) => {
+            let runtime = runtime.borrow();
+            let nested_entries_changed = runtime
+                .playlist_tree()
+                .depth_first_under(Some(folder_id))
+                .iter()
+                .any(|node| match node.item {
+                    PlaylistItem::Playlist(playlist_id) => {
+                        update.playlist_entries.contains(&playlist_id)
+                    }
+                    _ => false,
+                });
+            let verdicts = runtime.playlist_folder_track_verdicts(folder_id, &update.track_ids);
+            (
+                nested_entries_changed
+                    || membership_changed(refresh_context, update, verdicts.statuses),
+                verdicts.changes_at,
+            )
         }
         _ => (false, None),
     };
@@ -286,6 +331,32 @@ pub(super) fn update_playlists_view_tracks(
             refresh_context.reevaluate_no_later_than(at);
         }
     }
+}
+
+/// Whether the shown rows no longer match the verdicts on `update`'s
+/// tracks: one joined or left the shown list, or the list cannot tell
+/// without a full re-evaluation.
+fn membership_changed(
+    refresh_context: &PlaylistsViewRefreshContext,
+    update: &LibraryViewUpdate,
+    statuses: Vec<SmartPlaylistTrackStatus>,
+) -> bool {
+    let visible_track_ids = refresh_context
+        .playlists_table
+        .contained_track_ids(&update.track_ids.iter().copied().collect());
+    update
+        .track_ids
+        .iter()
+        .zip(statuses)
+        .any(|(track_id, status)| {
+            let was_in_table = visible_track_ids.contains(track_id);
+            matches!(
+                (status, was_in_table),
+                (SmartPlaylistTrackStatus::Included, false)
+                    | (SmartPlaylistTrackStatus::Excluded, true)
+                    | (SmartPlaylistTrackStatus::RequiresFullRebuild, _)
+            )
+        })
 }
 
 /// Unconditional rebuild of the playlists view (header + track table)
@@ -340,9 +411,7 @@ fn playlists_header_state_for(
     Some(PlaylistsHeaderState { title, summary })
 }
 
-/// The name the playlists header shows for a sidebar item. Folders
-/// aggregate their children in the sidebar but are not themselves a
-/// playable track set, so the header has nothing meaningful to show.
+/// The name the playlists header shows for a sidebar item.
 fn playlist_item_title(runtime: &ApplicationRuntime, item: PlaylistItem) -> Option<String> {
     match item {
         PlaylistItem::Playlist(id) => runtime
@@ -355,7 +424,11 @@ fn playlist_item_title(runtime: &ApplicationRuntime, item: PlaylistItem) -> Opti
             .iter()
             .find(|playlist| playlist.id == id)
             .map(|playlist| playlist.name.clone()),
-        PlaylistItem::Folder(_) => None,
+        PlaylistItem::Folder(id) => runtime
+            .playlist_folders()
+            .iter()
+            .find(|folder| folder.id == id)
+            .map(|folder| folder.name.clone()),
     }
 }
 
@@ -375,7 +448,7 @@ fn playlist_table_rows_for(
 ) -> PlaylistTableRows {
     // Carry the playlist_position alongside each Track so the row built
     // below mirrors PlaylistEntry::position one-to-one for the regular-
-    // playlist branch. Library / Smart Playlist selections never have an
+    // playlist branch. Library / Smart Playlist / folder selections never have an
     // authoritative play-order, so their pairs hold None — those rows
     // collate equal under the status column sorter and are unaffected by
     // the play-order sort.
@@ -415,6 +488,15 @@ fn playlist_table_rows_for(
         }
         Some(SidebarSelection::Item(PlaylistItem::SmartPlaylist(smart_playlist_id))) => {
             let selection = runtime.smart_playlist_selection(smart_playlist_id);
+            let candidates = selection
+                .tracks
+                .into_iter()
+                .map(|track| (track.clone(), None))
+                .collect();
+            (candidates, selection.changes_at)
+        }
+        Some(SidebarSelection::Item(PlaylistItem::Folder(folder_id))) => {
+            let selection = runtime.playlist_folder_selection(folder_id);
             let candidates = selection
                 .tracks
                 .into_iter()

@@ -405,6 +405,11 @@ folder has a right-click **Rename** (inline) and **Delete**; deleting a
 folder asks for confirmation and removes every playlist, smart playlist,
 and folder inside it, while the tracks stay in the library.
 
+Selecting a folder lists the tracks of every playlist and smart playlist
+nested in it, subfolders included, in sidebar order; a track held by
+several of them appears once, where it first appears. The folder's Play
+and Shuffle buttons play that list.
+
 ### Smart playlists — *iso-iTunes*
 Rule-based saved queries with iTunes-style operators: `is`,
 `contains`, `starts with`, `is in the last N days`, numeric comparisons,
@@ -466,8 +471,8 @@ album-detail header's behaviour, with a muted second line summarising
 the visible set as `N songs, X hours/minutes/days`. Search filtering
 updates the summary so the count always matches what's drawn below.
 An empty playlist, or one whose tracks the search filters out entirely,
-keeps its header with a zero summary; a folder selection, which is not
-itself a playable track set, shows no header.
+keeps its header with a zero summary. A folder gets the same header over
+the combined tracks of its nested lists.
 
 ### Per-playlist analysis & online retrieval — *Sustain-native*
 Right-clicking a playlist or smart playlist exposes two submenus —

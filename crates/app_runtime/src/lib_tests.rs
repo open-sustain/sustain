@@ -7472,6 +7472,74 @@ fn deleting_a_folder_cascades_and_reloads_runtime_state() {
 }
 
 #[test]
+fn a_folder_lists_its_nested_lists_in_sidebar_order_each_track_once() {
+    let store = Arc::new(library_without_starter_set());
+    for id in 1..=5 {
+        let mut track = test_track(track_id(id), &format!("{id}.flac"));
+        if id == 3 {
+            track.metadata.artist = Some("Portishead".to_owned());
+        }
+        store.save_track(track).expect("save track");
+    }
+    let mut runtime = ApplicationRuntime::new()
+        .with_library_services(store, Arc::new(TestMetadataService))
+        .expect("library services initialize");
+    let mut run = |command| runtime.handle_command(command).expect("command succeeds");
+    run(ApplicationCommand::CreatePlaylistFolder {
+        name: "Mixes".to_owned(),
+        parent_folder_id: None,
+    });
+    run(ApplicationCommand::CreatePlaylist {
+        name: "First".to_owned(),
+        parent_folder_id: Some(folder_id(1)),
+    });
+    run(ApplicationCommand::AddTracksToPlaylist {
+        playlist_id: playlist_id(1),
+        track_ids: vec![track_id(2), track_id(1)],
+    });
+    run(ApplicationCommand::CreatePlaylistFolder {
+        name: "Inner".to_owned(),
+        parent_folder_id: Some(folder_id(1)),
+    });
+    run(ApplicationCommand::CreateSmartPlaylist {
+        name: "Portishead".to_owned(),
+        parent_folder_id: Some(folder_id(2)),
+        rules: test_rule_set(),
+    });
+    run(ApplicationCommand::CreatePlaylist {
+        name: "Second".to_owned(),
+        parent_folder_id: Some(folder_id(2)),
+    });
+    run(ApplicationCommand::AddTracksToPlaylist {
+        playlist_id: playlist_id(2),
+        track_ids: vec![track_id(1), track_id(4)],
+    });
+
+    assert_eq!(
+        runtime.playlist_item_track_ids(PlaylistItem::Folder(folder_id(1))),
+        Some(vec![track_id(2), track_id(1), track_id(3), track_id(4)])
+    );
+    assert_eq!(
+        runtime.playlist_item_track_ids(PlaylistItem::Folder(folder_id(2))),
+        Some(vec![track_id(3), track_id(1), track_id(4)])
+    );
+    assert_eq!(
+        runtime.playlist_item_track_ids(PlaylistItem::Folder(folder_id(9))),
+        None
+    );
+    assert_eq!(
+        runtime
+            .playlist_folder_track_verdicts(folder_id(1), &[track_id(4), track_id(3), track_id(5)])
+            .statuses,
+        [
+            SmartPlaylistTrackStatus::Included,
+            SmartPlaylistTrackStatus::Included,
+            SmartPlaylistTrackStatus::Excluded,
+        ]
+    );
+}
+
+#[test]
 fn runtime_creates_updates_and_deletes_smart_playlists() {
     let store = Arc::new(library_without_starter_set());
     let mut runtime = ApplicationRuntime::new()

@@ -2836,18 +2836,126 @@ impl ApplicationRuntime {
     pub fn smart_playlist_selection(
         &self,
         smart_playlist_id: SmartPlaylistId,
-    ) -> SmartPlaylistSelection<'_> {
+    ) -> PlaylistItemSelection<'_> {
         let Some(smart_playlist) = self.smart_playlist(smart_playlist_id) else {
-            return SmartPlaylistSelection {
+            return PlaylistItemSelection {
                 tracks: Vec::new(),
                 changes_at: None,
             };
         };
         let matcher = SmartPlaylistMatcher::new(&smart_playlist.rules, self.clock.as_ref());
-        SmartPlaylistSelection {
+        PlaylistItemSelection {
             tracks: matcher.select(&self.library_tracks),
             changes_at: matcher.selection_changes_at(&self.library_tracks),
         }
+    }
+
+    /// The tracks a folder lists: those of every playlist and smart
+    /// playlist nested in it, in sidebar order, each track once where it
+    /// first appears; and the earliest instant time passing alone can
+    /// change them. An unknown id selects nothing.
+    pub fn playlist_folder_selection(
+        &self,
+        folder_id: PlaylistFolderId,
+    ) -> PlaylistItemSelection<'_> {
+        let mut seen = HashSet::new();
+        let mut tracks = Vec::new();
+        let mut changes_at = None;
+        for node in self.playlist_tree().depth_first_under(Some(folder_id)) {
+            let selection = match node.item {
+                PlaylistItem::Playlist(playlist_id) => PlaylistItemSelection {
+                    tracks: self.playlist_tracks(playlist_id),
+                    changes_at: None,
+                },
+                PlaylistItem::SmartPlaylist(smart_playlist_id) => {
+                    self.smart_playlist_selection(smart_playlist_id)
+                }
+                PlaylistItem::Folder(_) => continue,
+            };
+            tracks.extend(
+                selection
+                    .tracks
+                    .into_iter()
+                    .filter(|track| seen.insert(track.id)),
+            );
+            changes_at = earliest(changes_at, selection.changes_at);
+        }
+        PlaylistItemSelection { tracks, changes_at }
+    }
+
+    /// Where each of `track_ids` stands relative to a folder after a
+    /// background mutation, as [`Self::smart_playlist_track_verdicts`]
+    /// tells for one smart playlist: a track is in the folder when a
+    /// nested playlist holds it or a nested smart playlist selects it.
+    /// A change to a nested playlist's entries is not a verdict: the
+    /// caller learns of it from the playlists the mutation touched.
+    pub fn playlist_folder_track_verdicts(
+        &self,
+        folder_id: PlaylistFolderId,
+        track_ids: &[TrackId],
+    ) -> SmartPlaylistTrackVerdicts {
+        let mut statuses = vec![SmartPlaylistTrackStatus::Excluded; track_ids.len()];
+        let mut changes_at = None;
+        for node in self.playlist_tree().depth_first_under(Some(folder_id)) {
+            let nested_statuses = match node.item {
+                PlaylistItem::Playlist(playlist_id) => {
+                    let held: HashSet<TrackId> = self
+                        .playlists
+                        .iter()
+                        .filter(|playlist| playlist.id == playlist_id)
+                        .flat_map(|playlist| playlist.entries.iter().map(|entry| entry.track_id))
+                        .collect();
+                    track_ids
+                        .iter()
+                        .map(|track_id| {
+                            if held.contains(track_id) {
+                                SmartPlaylistTrackStatus::Included
+                            } else {
+                                SmartPlaylistTrackStatus::Excluded
+                            }
+                        })
+                        .collect()
+                }
+                PlaylistItem::SmartPlaylist(smart_playlist_id) => {
+                    let verdicts = self.smart_playlist_track_verdicts(smart_playlist_id, track_ids);
+                    changes_at = earliest(changes_at, verdicts.changes_at);
+                    verdicts.statuses
+                }
+                PlaylistItem::Folder(_) => continue,
+            };
+            for (status, nested) in statuses.iter_mut().zip(nested_statuses) {
+                *status = match (*status, nested) {
+                    (SmartPlaylistTrackStatus::RequiresFullRebuild, _)
+                    | (_, SmartPlaylistTrackStatus::RequiresFullRebuild) => {
+                        SmartPlaylistTrackStatus::RequiresFullRebuild
+                    }
+                    (SmartPlaylistTrackStatus::Included, _)
+                    | (_, SmartPlaylistTrackStatus::Included) => SmartPlaylistTrackStatus::Included,
+                    _ => SmartPlaylistTrackStatus::Excluded,
+                };
+            }
+        }
+        SmartPlaylistTrackVerdicts {
+            statuses,
+            changes_at,
+        }
+    }
+
+    /// A regular playlist's library tracks in entry order.
+    fn playlist_tracks(&self, playlist_id: PlaylistId) -> Vec<&Track> {
+        let Some(playlist) = self
+            .playlists
+            .iter()
+            .find(|playlist| playlist.id == playlist_id)
+        else {
+            return Vec::new();
+        };
+        let mut entries: Vec<&PlaylistEntry> = playlist.entries.iter().collect();
+        entries.sort_by_key(|entry| entry.position);
+        entries
+            .into_iter()
+            .filter_map(|entry| self.library_track(entry.track_id))
+            .collect()
     }
 
     fn smart_playlist(&self, smart_playlist_id: SmartPlaylistId) -> Option<&SmartPlaylist> {
@@ -2914,42 +3022,29 @@ impl ApplicationRuntime {
         }
     }
 
-    /// Resolve the track IDs of a playlist sidebar entry. Regular
-    /// playlists return their persisted entries; smart playlists
-    /// return the current rule-evaluated track set. Returns `None`
-    /// when the item is a folder, or the supplied id is unknown.
-    /// An empty `Vec` is a valid return value for a known-but-empty
-    /// playlist.
+    /// Resolve the track IDs of a playlist sidebar entry, in its order:
+    /// a regular playlist's entries, a smart playlist's current
+    /// rule-evaluated set, or a folder's nested lists (see
+    /// [`Self::playlist_folder_selection`]). `None` when the supplied id
+    /// is unknown; an empty `Vec` for a known-but-empty entry.
     pub fn playlist_item_track_ids(&self, item: PlaylistItem) -> Option<Vec<TrackId>> {
-        match item {
-            PlaylistItem::Playlist(id) => self
-                .playlists
-                .iter()
-                .find(|playlist| playlist.id == id)
-                .map(|playlist| {
-                    playlist
-                        .entries
-                        .iter()
-                        .map(|entry| entry.track_id)
-                        .collect()
-                }),
-            PlaylistItem::SmartPlaylist(id) => {
-                let exists = self
-                    .smart_playlists
-                    .iter()
-                    .any(|smart_playlist| smart_playlist.id == id);
-                if !exists {
-                    return None;
-                }
-                Some(
-                    self.smart_playlist_matching_tracks(id)
-                        .into_iter()
-                        .map(|track| track.id)
-                        .collect(),
-                )
+        let tracks = match item {
+            PlaylistItem::Playlist(id) => {
+                self.playlists.iter().find(|playlist| playlist.id == id)?;
+                self.playlist_tracks(id)
             }
-            PlaylistItem::Folder(_) => None,
-        }
+            PlaylistItem::SmartPlaylist(id) => {
+                self.smart_playlist(id)?;
+                self.smart_playlist_matching_tracks(id)
+            }
+            PlaylistItem::Folder(id) => {
+                self.playlist_folders
+                    .iter()
+                    .find(|folder| folder.id == id)?;
+                self.playlist_folder_selection(id).tracks
+            }
+        };
+        Some(tracks.into_iter().map(|track| track.id).collect())
     }
 
     /// Request an analysis run for the tracks resolved from a sidebar
@@ -3104,10 +3199,19 @@ fn index_metadata(index: &SmartShuffleIndex) -> SmartShuffleIndexMetadata {
     }
 }
 
-/// What [`ApplicationRuntime::smart_playlist_selection`] returns.
+/// The earlier of two optional instants.
+fn earliest(first: Option<SystemTime>, second: Option<SystemTime>) -> Option<SystemTime> {
+    match (first, second) {
+        (Some(first), Some(second)) => Some(first.min(second)),
+        (first, second) => first.or(second),
+    }
+}
+
+/// What [`ApplicationRuntime::smart_playlist_selection`] and
+/// [`ApplicationRuntime::playlist_folder_selection`] return.
 #[derive(Debug)]
-pub struct SmartPlaylistSelection<'a> {
-    /// The selected tracks, the playlist's limit applied.
+pub struct PlaylistItemSelection<'a> {
+    /// The selected tracks, a smart playlist's limit applied.
     pub tracks: Vec<&'a Track>,
     /// The earliest instant time passing alone can change `tracks`, or
     /// `None` when only a change to the library can.
