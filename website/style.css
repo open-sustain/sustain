@@ -196,14 +196,84 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
 .btn-ghost:hover { border-color: var(--accent); }
 
-.hero-shot { margin: 0; }
-.hero-shots { display: grid; gap: 1rem; }
-.hero-shot img {
+.hero-shots { display: grid; gap: clamp(2rem, 5vw, 3.5rem); }
+
+/* Laptop mockup around a hero screenshot, drawn in CSS: a lid (rim, black
+   bezel, screen) over a hinged base with a thumb scoop. Space gray by
+   default; .laptop--silver swaps the aluminium for the light model. The
+   screen colour is the desktop behind the window capture, which shows
+   through the capture's transparent shadow margin. */
+.laptop {
+  --laptop-rim:         #64666b;
+  --laptop-bezel:       #0f1012;
+  --laptop-desktop:     #1c1e22;
+  --laptop-glare:       #c5c9d22b;
+  --laptop-drop:        #0b0c0f65;
+  --laptop-base-drop:   #0b0c0f4d;
+  --laptop-base-end:    #34363b;
+  --laptop-base-shine:  #7a7c81;
+  --laptop-base-mid:    #525459;
+  --laptop-base-center: #383a3f;
+  --laptop-base-edge:   #a1a3a8;
+  --laptop-base-shade:  #14151a8f;
+  --laptop-scoop:       #25272b;
+  margin: 0;
+}
+.laptop--silver {
+  --laptop-rim:         #b9bcc2;
+  --laptop-desktop:     #e4e7eb;
+  --laptop-glare:       #ffffff40;
+  --laptop-drop:        #0b0c0f40;
+  --laptop-base-drop:   #0b0c0f30;
+  --laptop-base-end:    #a4a7ad;
+  --laptop-base-shine:  #eceef1;
+  --laptop-base-mid:    #cdd0d4;
+  --laptop-base-center: #b7babf;
+  --laptop-base-edge:   #f5f6f8;
+  --laptop-base-shade:  #6a6e758f;
+  --laptop-scoop:       #9a9ea4;
+}
+.laptop-lid {
+  width: 92.5%;
+  margin-inline: auto;
+  padding: clamp(.28rem, .8vw, .66rem);
+  border: 1px solid var(--laptop-rim);
+  border-radius: clamp(.65rem, 1.4vw, 1.2rem);
+  background: var(--laptop-bezel);
+  box-shadow: inset 0 1px 2px var(--laptop-glare), 0 18px 70px var(--laptop-drop);
+}
+.laptop-screen {
+  border-radius: clamp(.36rem, .6vw, .58rem);
+  overflow: clip;
+  background: var(--laptop-desktop);
+}
+.laptop-screen img {
+  display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+}
+.laptop-base {
+  position: relative;
+  height: clamp(.38rem, 1vw, .77rem);
+  margin-top: -1px;
+  border-radius: .18rem .18rem 60% 60% / .18rem .18rem 100% 100%;
+  background: linear-gradient(90deg,
+    var(--laptop-base-end), var(--laptop-base-shine) 5%, var(--laptop-base-mid) 14%,
+    var(--laptop-base-center) 50%,
+    var(--laptop-base-mid) 86%, var(--laptop-base-shine) 95%, var(--laptop-base-end));
+  border-top: 1px solid var(--laptop-base-edge);
+  box-shadow: inset 0 -3px 4px var(--laptop-base-shade), 0 .45rem .8rem var(--laptop-base-drop);
+}
+.laptop-base::after {
+  position: absolute;
+  width: 13%;
+  height: 46%;
+  top: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  border-radius: 0 0 .35rem .35rem;
+  background: var(--laptop-scoop);
+  content: "";
 }
 
 /* ───────────────── No catch ───────────────── */
