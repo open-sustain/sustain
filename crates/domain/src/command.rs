@@ -93,6 +93,12 @@ pub enum ApplicationCommand {
     ResetPlayCount {
         track_id: TrackId,
     },
+    /// Hide every entry of the listening history from the History view;
+    /// the year retrospectives still count them.
+    ClearListeningHistory,
+    /// Delete the whole listening history, and with it every year's
+    /// retrospective.
+    PurgeListeningHistory,
     SetArtwork {
         track_id: TrackId,
         artwork: Option<Vec<u8>>,

@@ -213,7 +213,7 @@ sandbox, which cannot execute host-installed tools.
 
 Sustain has a single navigation surface: a sidebar to the left of the
 main content. The sidebar's LIBRARY section lists **Music**, **Albums**,
-**Duplicates**, and **Statistics**; the PLAYLISTS section lists every playlist, smart
+**Duplicates**, **Statistics**, and **History**; the PLAYLISTS section lists every playlist, smart
 playlist, and folder. Clicking any entry swaps the right-hand content.
 There is no separate horizontal mode switcher.
 
@@ -315,7 +315,7 @@ counts the groups left alone by reason (changed since the preview, no
 longer verified, failed, cancelled).
 
 ### Statistics — *Sustain-native*
-The last entry under LIBRARY opens a single scrollable page of
+The Statistics entry under LIBRARY opens a single scrollable page of
 whole-library diagnostic charts coloured from the system accent colour.
 A row of headline figures opens it — tracks, total library duration,
 size on disk, and total plays — its tiles reflowing onto fewer per line in a
@@ -358,6 +358,34 @@ tags are re-read at view time. The page is computed lazily — only when it
 is shown, and refreshed when it is on screen and the library changes — so
 it never affects cold start.
 
+### History — *iTunes-adjacent*
+The last entry under LIBRARY lists every play, latest first, in a normal
+song table whose first column, **Date Played**, tells when each one
+happened. A song played five times is listed five times. Its rows play,
+rate, edit and open their menu like any other track list's, and Play
+starts the list from its top. The status bar sums the listed plays.
+
+Sustain logs every play and every skip the moment it counts them —
+when the play or skip count goes up — together with the song's title,
+artists, album and duration as they were then. A song removed from the
+library therefore stays in the history, shown with what was logged of
+it; merging duplicates moves the merged copy's plays to the track that
+remains. The log starts with the version that ships it: plays counted
+before cannot be rebuilt. Skips are logged but not listed; they count in
+the retrospectives.
+
+- **Clear** hides the listed plays. They are not deleted: the
+  retrospectives still count them.
+- **Purge…** deletes the whole log, cleared plays included, after a
+  confirmation warning that no retrospective can be made from them
+  anymore.
+
+### Year retrospective — *Sustain-native*
+**Retrospective** in the History view opens a year — any year the log
+holds a play in — in its own window: the year's plays, listening time,
+how many different songs played and how many skips, then its ten most
+played songs, artists and albums. A retrospective counts cleared plays.
+
 ### Playlists — *iso-iTunes*
 Selecting any row under the PLAYLISTS section opens that playlist's
 track table to the right of the sidebar, with a header strip
@@ -388,14 +416,14 @@ The PLAYLISTS header is a disclosure row: it carries a caret (▾ open,
 ▸ folded) and the whole row is the toggle. Clicking it folds the
 section, hiding its rows. With the header focused, **Left** folds it and
 **Right** unfolds it. The fold state is persisted across launches. The
-LIBRARY heading is static. Preferences can hide the Duplicates and
-Statistics entries.
+LIBRARY heading is static. Preferences can hide the Duplicates,
+Statistics and History entries.
 
 ### Selection persistence — *Sustain-native*
 The sidebar's active row (Music, Albums, Statistics, or a specific playlist), its
 collapsed state, and the fold state of the PLAYLISTS section are restored
-on next launch. Transient views such as Duplicates
-and connected devices are deliberately not restored.
+on next launch. Transient views such as Duplicates,
+History, and connected devices are deliberately not restored.
 
 ### Window size — *iso-iTunes*
 The main window reopens at the size it had when it was closed, and maximized

@@ -216,6 +216,7 @@ pub(super) struct VisibleViewQueues {
     pub(super) albums_view: AlbumsView,
     pub(super) playlists_table: TrackTable,
     pub(super) duplicates_view: DuplicatesView,
+    pub(super) history_view: HistoryView,
     pub(super) sidebar: PlaylistSidebar,
     pub(super) current_search_text: Rc<RefCell<String>>,
     pub(super) cd_import_panel: CdImportPanel,
@@ -279,6 +280,10 @@ impl VisibleViewQueues {
             Some(DUPLICATES_VIEW) => Some(PlaybackQueueRequest {
                 source: PlaybackQueueSource::Duplicates,
                 ordered_track_ids: self.duplicates_view.ordered_track_ids(),
+            }),
+            Some(HISTORY_VIEW) => Some(PlaybackQueueRequest {
+                source: PlaybackQueueSource::History,
+                ordered_track_ids: self.history_view.ordered_track_ids(),
             }),
             _ => Some(self.songs_refresh.queue_request()),
         }

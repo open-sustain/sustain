@@ -60,18 +60,10 @@ impl ShownSmartPlaylist {
             })
             .expect("create the smart playlist");
         let playlists_table = build_track_table(Vec::new(), None, None, None, None, None);
-        let pages: Vec<gtk::Box> = (0..6)
-            .map(|_| gtk::Box::new(gtk::Orientation::Vertical, 0))
-            .collect();
-        let content_stack = ContentStack::new(
-            &pages[0],
-            &pages[1],
-            &pages[2],
-            &pages[3],
-            &playlists_table.widget(),
-            &pages[4],
-            &pages[5],
-        );
+        let content_stack = ContentStack::new(ContentPages {
+            playlists: playlists_table.widget().upcast(),
+            ..ContentPages::empty_but_songs(&gtk::Box::new(gtk::Orientation::Vertical, 0))
+        });
         let view = PlaylistsViewRefreshContext::new(
             &content_stack,
             &playlists_table,
@@ -240,6 +232,7 @@ fn a_track_kept_in_place_brings_the_re_evaluation_forward() {
                 albums: AlbumsUpdate::Unaffected,
                 duplicates: DuplicatesUpdate::Rows,
                 statistics: false,
+                history: false,
                 playlist_entries: BTreeSet::new(),
                 analysed: BTreeSet::new(),
             },

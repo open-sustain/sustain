@@ -252,9 +252,23 @@ pub(crate) fn playable_runtime_with_tracks(
     let store = sustain_library_store::SqliteLibraryStore::open_in_memory()
         .expect("an in-memory library store opens");
     for track in tracks {
+        store.save_track(track).expect("the store saves the track");
+    }
+    runtime_with_store(root, store)
+}
+
+/// A runtime over the library `store` holds in `root`, each of its tracks
+/// given a file there, that plays nothing aloud.
+pub(crate) fn runtime_with_store(
+    root: &std::path::Path,
+    store: sustain_library_store::SqliteLibraryStore,
+) -> crate::SharedRuntime {
+    use sustain_library_store::LibraryStore;
+
+    std::fs::create_dir_all(root).expect("the library folder is created");
+    for track in store.tracks().expect("the store loads its tracks") {
         std::fs::write(track.location.absolute_path(root), b"not real audio")
             .expect("the track's file is written");
-        store.save_track(track).expect("the store saves the track");
     }
     let runtime = sustain_app_runtime::ApplicationRuntime::with_settings_store(Box::new(
         sustain_settings::InMemorySettingsStore::new(

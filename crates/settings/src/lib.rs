@@ -427,6 +427,8 @@ struct UiSettingsDocument {
     sidebar_show_duplicates: bool,
     #[serde(default = "default_view_visible")]
     sidebar_show_statistics: bool,
+    #[serde(default = "default_view_visible")]
+    sidebar_show_history: bool,
     #[serde(default)]
     now_playing_waveform: bool,
     #[serde(default)]
@@ -449,6 +451,7 @@ impl Default for UiSettingsDocument {
             playlists_section_collapsed: false,
             sidebar_show_duplicates: default_view_visible(),
             sidebar_show_statistics: default_view_visible(),
+            sidebar_show_history: default_view_visible(),
             now_playing_waveform: false,
             window_width: None,
             window_height: None,
@@ -669,6 +672,7 @@ impl SettingsDocument {
                 playlists_section_collapsed: settings.ui.playlists_section_collapsed,
                 sidebar_show_duplicates: settings.ui.sidebar_show_duplicates,
                 sidebar_show_statistics: settings.ui.sidebar_show_statistics,
+                sidebar_show_history: settings.ui.sidebar_show_history,
                 now_playing_waveform: settings.ui.now_playing_waveform,
                 window_width: settings.ui.window_size.map(|size| size.width),
                 window_height: settings.ui.window_size.map(|size| size.height),
@@ -723,6 +727,7 @@ impl SettingsDocument {
                 playlists_section_collapsed: self.ui.playlists_section_collapsed,
                 sidebar_show_duplicates: self.ui.sidebar_show_duplicates,
                 sidebar_show_statistics: self.ui.sidebar_show_statistics,
+                sidebar_show_history: self.ui.sidebar_show_history,
                 now_playing_waveform: self.ui.now_playing_waveform,
                 // A size is restored only whole and positive; anything
                 // else falls back to the default size.
@@ -1043,6 +1048,7 @@ mod tests {
                 // persist rather than silently falling back to defaults.
                 sidebar_show_duplicates: false,
                 sidebar_show_statistics: false,
+                sidebar_show_history: false,
                 now_playing_waveform: true,
                 window_size: Some(UiWindowSize {
                     width: 1440,

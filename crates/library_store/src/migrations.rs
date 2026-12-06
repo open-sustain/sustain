@@ -13,7 +13,7 @@ use sustain_domain::{MusicalKey, TrackMetadata};
 use crate::{
     StoreError, StoreResult,
     schema::{
-        ADD_PLAYLIST_ITEM_PICTURES_SQL, ADD_SYNC_DEVICE_ARTISTS_SQL,
+        ADD_LISTENING_HISTORY_SQL, ADD_PLAYLIST_ITEM_PICTURES_SQL, ADD_SYNC_DEVICE_ARTISTS_SQL,
         ADD_SYNC_DEVICE_ENTIRE_LIBRARY_SQL, ADD_SYNC_MANIFEST_ANLZ_SQL,
         ADD_SYNC_PIONEER_EXPORT_SQL, ADD_SYNC_PLAYLIST_FILES_SQL, ADD_TRACK_BEAT_GRID_SQL,
         ADD_TRACK_BIT_DEPTH_SQL, ADD_TRACK_BPM_SET_BY_USER_SQL, ADD_TRACK_COLUMN_SORT_SQL,
@@ -28,7 +28,7 @@ use crate::{
     },
 };
 
-pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 29;
+pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 30;
 
 #[derive(Clone, Copy)]
 struct Migration {
@@ -194,6 +194,11 @@ const MIGRATIONS: &[Migration] = &[
         version: 29,
         description: "keep the picture a user chose for a playlist, smart playlist or folder",
         step: MigrationStep::Sql(ADD_PLAYLIST_ITEM_PICTURES_SQL),
+    },
+    Migration {
+        version: 30,
+        description: "log every play and skip in a listening history",
+        step: MigrationStep::Sql(ADD_LISTENING_HISTORY_SQL),
     },
 ];
 
@@ -442,6 +447,7 @@ mod tests {
 
     const EXPECTED_TABLES: &[&str] = &[
         "checked_library_root",
+        "listening_history",
         "playlist_entries",
         "playlist_folders",
         "playlist_item_pictures",
@@ -1780,6 +1786,49 @@ mod tests {
     }
 
     #[test]
+    fn upgrade_from_v29_keeps_every_count_and_starts_an_empty_history_that_tracks_leave() {
+        let connection = Connection::open_in_memory().expect("connection");
+        apply_pending_from_registry(&connection, &MIGRATIONS[..29]).expect("schema version 29");
+        connection
+            .execute_batch(
+                "INSERT INTO tracks (id, relative_path, title, play_count, skip_count)
+                 VALUES (1, CAST('a.flac' AS BLOB), 'A', 7, 2);",
+            )
+            .expect("seed a played track");
+
+        apply_pending(&connection).expect("upgrade");
+
+        let counts: (i64, i64) = connection
+            .query_row(
+                "SELECT play_count, skip_count FROM tracks WHERE id = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("counts");
+        assert_eq!(counts, (7, 2));
+        let entries: i64 = connection
+            .query_row("SELECT count(*) FROM listening_history", [], |row| {
+                row.get(0)
+            })
+            .expect("entries");
+        assert_eq!(entries, 0, "past plays are not made up");
+        connection
+            .execute_batch(
+                "INSERT INTO listening_history (track_id, kind, at_unix, title)
+                 VALUES (1, 0, 1800000000, 'A');
+                 DELETE FROM tracks WHERE id = 1;",
+            )
+            .expect("log a play, then remove its track");
+        let entry: (Option<i64>, String) = connection
+            .query_row("SELECT track_id, title FROM listening_history", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .expect("the entry stays");
+        assert_eq!(entry, (None, "A".to_owned()));
+        assert_eq!(schema_text(&connection), fresh_schema_text());
+    }
+
+    #[test]
     fn upgrade_from_v28_keeps_every_list_and_gives_none_a_picture() {
         let connection = Connection::open_in_memory().expect("connection");
         apply_pending_from_registry(&connection, &MIGRATIONS[..28]).expect("schema version 28");
@@ -2576,6 +2625,7 @@ WHERE track_id IN (SELECT id FROM tracks WHERE musical_key IS NOT NULL);
         0xb12528bf671282f3,
         0xe86e07c8cd47db43,
         0x48c60bb2ccee6402,
+        0xd32fb0d60f843e19,
     ];
 
     fn migration_fingerprint(migration: &Migration) -> u64 {

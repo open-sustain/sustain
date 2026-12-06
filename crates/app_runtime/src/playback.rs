@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use sustain_domain::{
-    PlayableId, PlaybackCommand, PlaybackQueue, PlaybackQueueRequest, PlaybackQueueSource,
-    PlaybackSession, PlaybackSource, PlaybackState, ShuffleMode, Track, TrackAvailability, TrackId,
+    ListeningEvent, ListeningEventKind, PlayableId, PlaybackCommand, PlaybackQueue,
+    PlaybackQueueRequest, PlaybackQueueSource, PlaybackSession, PlaybackSource, PlaybackState,
+    ShuffleMode, Track, TrackAvailability, TrackId,
 };
 use sustain_i18n::{gettext, tr_format};
 use sustain_playback::{PlaybackBackendError, PlaybackService};
@@ -796,7 +797,7 @@ impl ApplicationRuntime {
         track_id: TrackId,
         at: SystemTime,
     ) -> ApplicationRuntimeResult<()> {
-        self.mutate_track_statistics(track_id, |statistics| statistics.record_play(at))
+        self.record_listening(track_id, ListeningEventKind::Play, at)
     }
 
     fn commit_skip_increment(
@@ -804,32 +805,37 @@ impl ApplicationRuntime {
         track_id: TrackId,
         at: SystemTime,
     ) -> ApplicationRuntimeResult<()> {
-        self.mutate_track_statistics(track_id, |statistics| statistics.record_skip(at))
+        self.record_listening(track_id, ListeningEventKind::Skip, at)
     }
 
-    // Applies the given mutation to a track's in-memory statistics,
-    // persists the updated track row, and records the change so the
-    // affected table row repaints its play-count / last-played /
-    // skip columns live (issue #46). When no library store is
-    // installed — for instance in headless tests — only the in-memory
-    // copy is updated; the SQLite write is a no-op so the same code
-    // path stays callable.
-    fn mutate_track_statistics<F>(
+    // Counts a play or skip in a track's in-memory statistics, persists
+    // the updated statistics together with the listening-history entry,
+    // and records the change so the affected table row repaints its
+    // play-count / last-played / skip columns live (issue #46). When no
+    // library store is installed — for instance in headless tests — only
+    // the in-memory copy is updated; the SQLite write is a no-op so the
+    // same code path stays callable.
+    fn record_listening(
         &mut self,
         track_id: TrackId,
-        mutate: F,
-    ) -> ApplicationRuntimeResult<()>
-    where
-        F: FnOnce(&mut sustain_domain::PlayStatistics),
-    {
+        kind: ListeningEventKind,
+        at: SystemTime,
+    ) -> ApplicationRuntimeResult<()> {
         let Some(track_index) = self.library_track_index(track_id) else {
             return Ok(());
         };
         let mut updated = self.library_tracks[track_index].clone();
-        mutate(&mut updated.statistics);
+        match kind {
+            ListeningEventKind::Play => updated.statistics.record_play(at),
+            ListeningEventKind::Skip => updated.statistics.record_skip(at),
+        }
         if let Some(store) = self.library_store.as_ref() {
             store
-                .update_track_statistics(track_id, &updated.statistics)
+                .record_listening(
+                    track_id,
+                    &updated.statistics,
+                    &ListeningEvent::of(&updated, kind, at),
+                )
                 .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
         }
         self.store_library_track(track_index, updated);
@@ -889,7 +895,7 @@ impl ApplicationRuntime {
     ///
     /// Only the library and a playlist can gain tracks: the runtime knows
     /// their membership. The other sources (Album, SmartPlaylist,
-    /// PlaylistFolder, SearchResults, Duplicates) are lists the user started from a view;
+    /// PlaylistFolder, SearchResults, Duplicates, History) are lists the user started from a view;
     /// the runtime cannot re-derive them without UI context, so they only
     /// shed tracks.
     pub(super) fn refresh_playback_queue_track_ids(&mut self) {
@@ -947,6 +953,7 @@ impl ApplicationRuntime {
             | PlaybackQueueSource::PlaylistFolder(_)
             | PlaybackQueueSource::SearchResults { .. }
             | PlaybackQueueSource::Duplicates
+            | PlaybackQueueSource::History
             | PlaybackQueueSource::AudioCd => Vec::new(),
         }
     }

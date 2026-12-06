@@ -4545,6 +4545,7 @@ fn runtime_saves_ui_settings_with_settings_store() {
         playlists_section_collapsed: false,
         sidebar_show_duplicates: false,
         sidebar_show_statistics: true,
+        sidebar_show_history: true,
         now_playing_waveform: true,
         window_size: Some(UiWindowSize {
             width: 1280,
@@ -8865,6 +8866,84 @@ fn failed_play_registration_retries_after_stop_without_double_incrementing() {
         .expect("repeated retry is a no-op");
     assert_eq!(runtime.library_tracks()[0].statistics.play_count, 1);
     assert_eq!(counts.statistics_updates.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        runtime
+            .listening_history(sustain_domain::ListeningHistoryScope::All)
+            .expect("history")
+            .len(),
+        1,
+        "the retried play is logged once"
+    );
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn the_history_logs_skips_and_plays_and_clear_hides_what_purge_deletes() {
+    use sustain_domain::{ListeningEventKind, ListeningHistoryScope};
+
+    let root = unique_test_directory();
+    std::fs::create_dir_all(&root).expect("create test library");
+    std::fs::write(root.join("a.flac"), b"audio").expect("write a");
+    std::fs::write(root.join("b.flac"), b"audio").expect("write b");
+    let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    for (id, path) in [(1, "a.flac"), (2, "b.flac")] {
+        let mut track = test_track(track_id(id), path);
+        track.metadata.duration = Some(std::time::Duration::from_secs(60));
+        assert_eq!(store.save_track(track), Ok(()));
+    }
+    let monotonic_clock = Arc::new(FakeMonotonicClock::default());
+    let mut runtime = ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
+        UserSettings::with_library_path(Some(root.clone())),
+    )))
+    .expect("load settings")
+    .with_library_services(store, Arc::new(TestMetadataService))
+    .expect("library services initialize")
+    .with_monotonic_clock(monotonic_clock.clone())
+    .with_playback_service(Box::new(NullPlaybackService::new()));
+    let history = |runtime: &ApplicationRuntime, scope| {
+        runtime
+            .listening_history(scope)
+            .expect("history")
+            .into_iter()
+            .map(|event| (event.track_id, event.kind))
+            .collect::<Vec<_>>()
+    };
+
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+            track_id: track_id(1),
+            queue: library_queue(&runtime),
+        }))
+        .expect("play A");
+    runtime
+        .handle_command(ApplicationCommand::Playback(
+            PlaybackCommand::SkipCurrentTrack,
+        ))
+        .expect("skip A");
+    advance_playback_tick(
+        &mut runtime,
+        monotonic_clock.as_ref(),
+        std::time::Duration::from_secs(30),
+    )
+    .expect("play B through the threshold");
+    assert_eq!(
+        history(&runtime, ListeningHistoryScope::Shown),
+        [
+            (Some(track_id(1)), ListeningEventKind::Skip),
+            (Some(track_id(2)), ListeningEventKind::Play),
+        ]
+    );
+
+    runtime
+        .handle_command(ApplicationCommand::ClearListeningHistory)
+        .expect("clear");
+    assert!(history(&runtime, ListeningHistoryScope::Shown).is_empty());
+    assert_eq!(history(&runtime, ListeningHistoryScope::All).len(), 2);
+
+    runtime
+        .handle_command(ApplicationCommand::PurgeListeningHistory)
+        .expect("purge");
+    assert!(history(&runtime, ListeningHistoryScope::All).is_empty());
     std::fs::remove_dir_all(root).expect("remove test library");
 }
 
@@ -10382,6 +10461,26 @@ impl CallCountingLibraryStore {
             tracks_failures_remaining: std::sync::atomic::AtomicUsize::new(0),
         }
     }
+
+    /// Count a write of listening statistics, failing it while
+    /// `statistics_failures_remaining` says so.
+    fn count_statistics_write(&self) -> StoreResult<()> {
+        self.counts
+            .statistics_updates
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if self
+            .statistics_failures_remaining
+            .fetch_update(
+                std::sync::atomic::Ordering::SeqCst,
+                std::sync::atomic::Ordering::SeqCst,
+                |remaining| remaining.checked_sub(1),
+            )
+            .is_ok()
+        {
+            return Err(StoreError::StoreUnavailable);
+        }
+        Ok(())
+    }
 }
 
 impl LibraryStore for CallCountingLibraryStore {
@@ -10472,21 +10571,33 @@ impl LibraryStore for CallCountingLibraryStore {
         track_id: TrackId,
         statistics: &PlayStatistics,
     ) -> StoreResult<()> {
-        self.counts
-            .statistics_updates
-            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        if self
-            .statistics_failures_remaining
-            .fetch_update(
-                std::sync::atomic::Ordering::SeqCst,
-                std::sync::atomic::Ordering::SeqCst,
-                |remaining| remaining.checked_sub(1),
-            )
-            .is_ok()
-        {
-            return Err(StoreError::StoreUnavailable);
-        }
+        self.count_statistics_write()?;
         self.inner.update_track_statistics(track_id, statistics)
+    }
+
+    fn record_listening(
+        &self,
+        track_id: TrackId,
+        statistics: &PlayStatistics,
+        event: &sustain_domain::ListeningEvent,
+    ) -> StoreResult<()> {
+        self.count_statistics_write()?;
+        self.inner.record_listening(track_id, statistics, event)
+    }
+
+    fn listening_history(
+        &self,
+        scope: sustain_domain::ListeningHistoryScope,
+    ) -> StoreResult<Vec<sustain_domain::ListeningEvent>> {
+        self.inner.listening_history(scope)
+    }
+
+    fn clear_listening_history(&self) -> StoreResult<()> {
+        self.inner.clear_listening_history()
+    }
+
+    fn purge_listening_history(&self) -> StoreResult<()> {
+        self.inner.purge_listening_history()
     }
 
     fn apply_track_metadata_change(

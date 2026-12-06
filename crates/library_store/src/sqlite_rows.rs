@@ -243,7 +243,7 @@ pub(crate) fn u32_from_row(row: &Row<'_>, index: usize) -> StoreResult<u32> {
     Ok(row.get::<_, i64>(index).map_err(StoreError::from)?.max(0) as u32)
 }
 
-fn track_id_from_db(value: i64) -> StoreResult<TrackId> {
+pub(crate) fn track_id_from_db(value: i64) -> StoreResult<TrackId> {
     TrackId::new(value).ok_or(StoreError::InvalidStoredId(value))
 }
 
@@ -292,7 +292,7 @@ pub(crate) fn system_time_to_unix(system_time: SystemTime) -> Option<i64> {
         .map(|duration| duration.as_secs() as i64)
 }
 
-fn unix_to_system_time(seconds: i64) -> SystemTime {
+pub(crate) fn unix_to_system_time(seconds: i64) -> SystemTime {
     UNIX_EPOCH + Duration::from_secs(seconds.max(0) as u64)
 }
 

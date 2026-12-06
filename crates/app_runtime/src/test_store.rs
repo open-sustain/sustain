@@ -421,6 +421,30 @@ impl LibraryStore for FaultyStore {
         self.inner.update_track_statistics(track_id, statistics)
     }
 
+    fn record_listening(
+        &self,
+        track_id: TrackId,
+        statistics: &PlayStatistics,
+        event: &sustain_domain::ListeningEvent,
+    ) -> StoreResult<()> {
+        self.inner.record_listening(track_id, statistics, event)
+    }
+
+    fn listening_history(
+        &self,
+        scope: sustain_domain::ListeningHistoryScope,
+    ) -> StoreResult<Vec<sustain_domain::ListeningEvent>> {
+        self.inner.listening_history(scope)
+    }
+
+    fn clear_listening_history(&self) -> StoreResult<()> {
+        self.inner.clear_listening_history()
+    }
+
+    fn purge_listening_history(&self) -> StoreResult<()> {
+        self.inner.purge_listening_history()
+    }
+
     fn apply_track_metadata_change(
         &self,
         track_id: TrackId,

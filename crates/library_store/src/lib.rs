@@ -11,8 +11,9 @@ use std::{
 
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter, types::Value as SqlValue};
 pub use sustain_domain::{
-    AcousticFeatures, AnalyzerVersions, DuplicateConsolidationPlan, MetadataChange, PlayStatistics,
-    Playlist, PlaylistFolder, PlaylistFolderId, PlaylistId, PlaylistItem, Rating, SmartPlaylist,
+    AcousticFeatures, AnalyzerVersions, DuplicateConsolidationPlan, ListeningEvent,
+    ListeningEventKind, ListeningHistoryScope, MetadataChange, PlayStatistics, Playlist,
+    PlaylistFolder, PlaylistFolderId, PlaylistId, PlaylistItem, Rating, SmartPlaylist,
     SmartPlaylistId, SyncDevice, SyncDeviceId, SyncManifestEntry, SyncedLyrics, Track,
     TrackAnalysis, TrackAudioProperties, TrackColumnEntry, TrackColumnLayout,
     TrackColumnLayoutScope, TrackColumnSort, TrackId, TrackLocation, TrackRelativePath,
@@ -386,6 +387,23 @@ pub trait LibraryStore: Send + Sync {
         track_id: TrackId,
         statistics: &PlayStatistics,
     ) -> StoreResult<()>;
+    /// Count a play or skip of `track_id` with its new `statistics`, and
+    /// log `event`, `track_id`'s, in the listening history: both or
+    /// neither, so a retried play is logged once.
+    fn record_listening(
+        &self,
+        track_id: TrackId,
+        statistics: &PlayStatistics,
+        event: &ListeningEvent,
+    ) -> StoreResult<()>;
+    /// The listening history's entries in `scope`, in the order they were
+    /// logged.
+    fn listening_history(&self, scope: ListeningHistoryScope) -> StoreResult<Vec<ListeningEvent>>;
+    /// Hide every entry from the shown history; the retrospectives still
+    /// count them.
+    fn clear_listening_history(&self) -> StoreResult<()>;
+    /// Delete the whole listening history.
+    fn purge_listening_history(&self) -> StoreResult<()>;
     /// Apply only explicitly edited metadata fields. A change that
     /// clears the BPM also forgets the track's BPM analysis attempt, so
     /// a measured tempo can take the user's place, and a change to the

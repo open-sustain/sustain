@@ -16,9 +16,39 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use super::{
-    ALBUMS_VIEW, CD_IMPORT_VIEW, DEVICES_VIEW, DUPLICATES_VIEW, PLAYLISTS_VIEW, SONGS_VIEW,
-    STATISTICS_VIEW, TITLEBAR_HEIGHT,
+    ALBUMS_VIEW, CD_IMPORT_VIEW, DEVICES_VIEW, DUPLICATES_VIEW, HISTORY_VIEW, PLAYLISTS_VIEW,
+    SONGS_VIEW, STATISTICS_VIEW, TITLEBAR_HEIGHT,
 };
+
+/// The page of each mode.
+pub(crate) struct ContentPages {
+    pub(crate) songs: gtk::Widget,
+    pub(crate) albums: gtk::Widget,
+    pub(crate) duplicates: gtk::Widget,
+    pub(crate) statistics: gtk::Widget,
+    pub(crate) history: gtk::Widget,
+    pub(crate) playlists: gtk::Widget,
+    pub(crate) devices: gtk::Widget,
+    pub(crate) cd_import: gtk::Widget,
+}
+
+impl ContentPages {
+    /// Pages that are all empty but `songs`.
+    #[cfg(test)]
+    pub(crate) fn empty_but_songs(songs: &impl IsA<gtk::Widget>) -> Self {
+        let empty = || gtk::Box::new(gtk::Orientation::Vertical, 0).upcast();
+        Self {
+            songs: songs.clone().upcast(),
+            albums: empty(),
+            duplicates: empty(),
+            statistics: empty(),
+            history: empty(),
+            playlists: empty(),
+            devices: empty(),
+            cd_import: empty(),
+        }
+    }
+}
 
 #[derive(Clone, Debug)]
 pub(crate) struct ContentStack {
@@ -26,15 +56,7 @@ pub(crate) struct ContentStack {
 }
 
 impl ContentStack {
-    pub(crate) fn new(
-        songs_view: &impl IsA<gtk::Widget>,
-        albums_view: &impl IsA<gtk::Widget>,
-        duplicates_view: &impl IsA<gtk::Widget>,
-        statistics_view: &impl IsA<gtk::Widget>,
-        playlists_view: &impl IsA<gtk::Widget>,
-        devices_view: &impl IsA<gtk::Widget>,
-        cd_import_view: &impl IsA<gtk::Widget>,
-    ) -> Self {
+    pub(crate) fn new(pages: ContentPages) -> Self {
         let stack = gtk::Stack::new();
         stack.set_hexpand(true);
         stack.set_vexpand(true);
@@ -49,13 +71,14 @@ impl ContentStack {
         // start below it. A table cannot: its rows never pass under its
         // column headers, which stay at its top (#416).
         for (page, name, under_top_bar) in [
-            (songs_view.upcast_ref::<gtk::Widget>(), SONGS_VIEW, false),
-            (albums_view.upcast_ref(), ALBUMS_VIEW, true),
-            (duplicates_view.upcast_ref(), DUPLICATES_VIEW, false),
-            (statistics_view.upcast_ref(), STATISTICS_VIEW, true),
-            (playlists_view.upcast_ref(), PLAYLISTS_VIEW, false),
-            (devices_view.upcast_ref(), DEVICES_VIEW, false),
-            (cd_import_view.upcast_ref(), CD_IMPORT_VIEW, false),
+            (pages.songs, SONGS_VIEW, false),
+            (pages.albums, ALBUMS_VIEW, true),
+            (pages.duplicates, DUPLICATES_VIEW, false),
+            (pages.statistics, STATISTICS_VIEW, true),
+            (pages.history, HISTORY_VIEW, false),
+            (pages.playlists, PLAYLISTS_VIEW, false),
+            (pages.devices, DEVICES_VIEW, false),
+            (pages.cd_import, CD_IMPORT_VIEW, false),
         ] {
             if !under_top_bar {
                 page.set_margin_top(TITLEBAR_HEIGHT);
@@ -63,7 +86,7 @@ impl ContentStack {
             // Hidden before it is added, so the stack never switches to it
             // on its own.
             page.set_visible(name == SONGS_VIEW);
-            stack.add_named(page, Some(name));
+            stack.add_named(&page, Some(name));
         }
 
         Self { stack }
@@ -72,16 +95,7 @@ impl ContentStack {
     /// A content stack whose pages other than Songs are empty.
     #[cfg(test)]
     pub(crate) fn with_songs_view(songs_view: &impl IsA<gtk::Widget>) -> Self {
-        let empty = || gtk::Box::new(gtk::Orientation::Vertical, 0);
-        Self::new(
-            songs_view,
-            &empty(),
-            &empty(),
-            &empty(),
-            &empty(),
-            &empty(),
-            &empty(),
-        )
+        Self::new(ContentPages::empty_but_songs(songs_view))
     }
 
     /// The stack, to place in the window.
@@ -130,15 +144,23 @@ mod tests {
     use super::*;
 
     fn pages() -> Vec<gtk::Box> {
-        (0..7)
+        (0..8)
             .map(|_| gtk::Box::new(gtk::Orientation::Vertical, 0))
             .collect()
     }
 
     fn content_stack(pages: &[gtk::Box]) -> ContentStack {
-        ContentStack::new(
-            &pages[0], &pages[1], &pages[2], &pages[3], &pages[4], &pages[5], &pages[6],
-        )
+        let page = |index: usize| pages[index].clone().upcast();
+        ContentStack::new(ContentPages {
+            songs: page(0),
+            albums: page(1),
+            duplicates: page(2),
+            statistics: page(3),
+            history: page(4),
+            playlists: page(5),
+            devices: page(6),
+            cd_import: page(7),
+        })
     }
 
     fn visible_pages(pages: &[gtk::Box]) -> Vec<usize> {
@@ -157,7 +179,7 @@ mod tests {
 
             stack.set_visible_child_name(DEVICES_VIEW);
             assert_eq!(stack.visible_child_name().as_deref(), Some(DEVICES_VIEW));
-            assert_eq!(visible_pages(&pages), [5]);
+            assert_eq!(visible_pages(&pages), [6]);
 
             stack.set_visible_child_name(SONGS_VIEW);
             assert_eq!(stack.visible_child_name().as_deref(), Some(SONGS_VIEW));

@@ -112,6 +112,7 @@ pub(super) struct LibraryViewUpdateContext<'a> {
     pub(super) songs_table: &'a TrackTable,
     pub(super) albums_view: &'a AlbumsView,
     pub(super) duplicates_view: &'a DuplicatesView,
+    pub(super) history_view: &'a HistoryView,
     pub(super) statistics_view: &'a StatisticsView,
     pub(super) playlists_refresh: &'a PlaylistsViewRefreshContext,
     pub(super) sidebar: &'a PlaylistSidebar,
@@ -131,6 +132,7 @@ pub(super) fn library_view_update_callback(
     let songs_table = ctx.songs_table.clone();
     let albums_view = ctx.albums_view.clone();
     let duplicates_view = ctx.duplicates_view.clone();
+    let history_view = ctx.history_view.clone();
     let statistics_view = ctx.statistics_view.clone();
     let playlists_refresh = ctx.playlists_refresh.clone();
     let sidebar = ctx.sidebar.clone();
@@ -185,6 +187,14 @@ pub(super) fn library_view_update_callback(
         }
         if update.statistics {
             statistics_view.refresh_if_visible();
+        }
+        // A logged play or skip lists anew, as does a track leaving, whose
+        // plays then show what was logged of it; any other change repaints
+        // the rows it touched.
+        if update.history || !touched.departed.is_empty() {
+            history_view.refresh_if_active();
+        } else {
+            history_view.update_rows(&touched.rows);
         }
 
         update_playlists_view_tracks(

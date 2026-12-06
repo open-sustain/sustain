@@ -50,7 +50,7 @@ use crate::{STATUS_BAR_INSET, TITLEBAR_HEIGHT, scroll_under_top_bar};
 
 /// Gap between cards, in pixels, both within the donut grid and above the
 /// full-width histograms.
-const CARD_SPACING: i32 = 14;
+pub(crate) const CARD_SPACING: i32 = 14;
 
 #[derive(Clone)]
 pub(crate) struct StatisticsView {
@@ -154,7 +154,7 @@ impl StatisticsView {
 
 /// A row of compact cards, two up, reflowing to one column when the
 /// window is narrow; the homogeneous sizing keeps the tiles aligned.
-fn card_grid(cards: &[gtk::Widget]) -> gtk::FlowBox {
+pub(crate) fn card_grid(cards: &[gtk::Widget]) -> gtk::FlowBox {
     let grid = gtk::FlowBox::new();
     grid.set_orientation(gtk::Orientation::Horizontal);
     grid.set_min_children_per_line(1);
@@ -180,7 +180,7 @@ fn card_grid(cards: &[gtk::Widget]) -> gtk::FlowBox {
 /// wherever the two cannot differ. A UTC offset stays within a day, so only
 /// an instant on a UTC 31 December or 1 January can fall in another local
 /// year; only those take the local-time conversion.
-fn local_year(time: SystemTime) -> Option<i32> {
+pub(crate) fn local_year(time: SystemTime) -> Option<i32> {
     let seconds = time.duration_since(UNIX_EPOCH).ok()?;
     let seconds = i64::try_from(seconds.as_secs()).ok()?;
     let (year, month, day) = utc_date(seconds.div_euclid(SECONDS_PER_DAY))?;
@@ -381,7 +381,7 @@ fn most_played_section(genres: &[GenrePlayCount]) -> gtk::Widget {
             value: quantity_text(genre.total_play_count),
         })
         .collect();
-    let content = (most > 0.0).then(|| chart::ranked_bars(bars));
+    let content = (most > 0.0).then(|| chart::ranked_bars(bars, chart::RANKED_LABEL_CHARS));
     section(
         &gettext("Most played genres"),
         Some(&gettext("Top 5 by total play count.")),
@@ -403,7 +403,7 @@ fn most_liked_section(genres: &[GenreRating]) -> gtk::Widget {
             value: format!("{}★", quantity_text(genre.total_stars)),
         })
         .collect();
-    let content = (!bars.is_empty()).then(|| chart::ranked_bars(bars));
+    let content = (!bars.is_empty()).then(|| chart::ranked_bars(bars, chart::RANKED_LABEL_CHARS));
     section(
         &gettext("Most liked genres"),
         Some(&gettext(
@@ -552,19 +552,9 @@ fn fraction_f64(numerator: f64, denominator: f64) -> f64 {
 /// they play, how much room they take, how often they were played. The
 /// tiles flow onto fewer per line as the window narrows.
 fn headline_figures(summary: &TrackSummary, total_plays: u64) -> gtk::Widget {
-    const FIGURES: u32 = 4;
-    let row = gtk::FlowBox::new();
-    row.set_homogeneous(true);
-    row.set_hexpand(true);
-    row.set_max_children_per_line(FIGURES);
-    row.set_column_spacing(CARD_SPACING as u32);
-    row.set_row_spacing(CARD_SPACING as u32);
-    row.set_selection_mode(gtk::SelectionMode::None);
-    // Display only: no tile takes focus or reacts to clicks.
-    row.set_can_focus(false);
     let tracks = summary.track_count;
     let plays = usize::try_from(total_plays).unwrap_or(usize::MAX);
-    for (figure, caption) in [
+    figure_tiles([
         (
             grouped(tracks as u64),
             ngettext("track", "tracks", plural_count(tracks)),
@@ -575,7 +565,24 @@ fn headline_figures(summary: &TrackSummary, total_plays: u64) -> gtk::Widget {
             grouped(total_plays),
             ngettext("play", "plays", plural_count(plays)),
         ),
-    ] {
+    ])
+}
+
+/// A row of big figures, each over its caption, flowing onto fewer per
+/// line as the window narrows.
+pub(crate) fn figure_tiles<const FIGURES: usize>(
+    figures: [(String, String); FIGURES],
+) -> gtk::Widget {
+    let row = gtk::FlowBox::new();
+    row.set_homogeneous(true);
+    row.set_hexpand(true);
+    row.set_max_children_per_line(FIGURES as u32);
+    row.set_column_spacing(CARD_SPACING as u32);
+    row.set_row_spacing(CARD_SPACING as u32);
+    row.set_selection_mode(gtk::SelectionMode::None);
+    // Display only: no tile takes focus or reacts to clicks.
+    row.set_can_focus(false);
+    for (figure, caption) in figures {
         let tile = gtk::Box::new(gtk::Orientation::Vertical, 2);
         tile.add_css_class("statistics-figure");
         let figure_label = gtk::Label::new(Some(&figure));
@@ -594,7 +601,7 @@ fn headline_figures(summary: &TrackSummary, total_plays: u64) -> gtk::Widget {
 /// Assemble one chart card: a contrasting surface holding a title, an
 /// explanatory caption, and either the supplied chart widget or — when
 /// there is nothing to show — a muted `empty` line in its place.
-fn section(
+pub(crate) fn section(
     title: &str,
     caption: Option<&str>,
     content: Option<gtk::Widget>,

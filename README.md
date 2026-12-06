@@ -72,13 +72,14 @@ No Electron, no web wrappers. It’s built to be fast, lightweight, and play nic
 See the [documentation](https://open-sustain.github.io/sustain/docs/) for the full reference.
 
 - Library management with two modes: "Don't touch my files" or "Keep my library organized" (*iso-iTunes*)
-- Sidebar-driven navigation: LIBRARY (Music, Albums, Duplicates, Statistics) and PLAYLISTS, with a collapsible left column (*Sustain-native*)
+- Sidebar-driven navigation: LIBRARY (Music, Albums, Duplicates, Statistics, History) and PLAYLISTS, with a collapsible left column (*Sustain-native*)
 - Dense, keyboard-friendly Music and playlist track tables, full-width album grid (*iso-iTunes*)
 - Playlists, smart playlists, and playlist folders (*iso-iTunes*)
 - 5-star ratings, play count, skip count, last played, last skipped (*iso-iTunes*), counted with Sustain's own play and skip thresholds (*iTunes-adjacent*)
 - Up Next queue with `Play Next` and `Add to Queue` (*iso-iTunes*), surfaced as a right-click Next-button popover with two-line artwork rows, drag-to-reorder, evict, and a bounded continuation peek (*Sustain-native*)
 - Real-time search, sortable and customizable columns (*iso-iTunes*)
 - Library-wide Statistics screen: genre and bitrate distributions with slash-delimited genre splitting, most-played and most-liked genres, release-year and year-added histograms (*Sustain-native*)
+- Listening history of every play, with dates, that outlives removed tracks (*iTunes-adjacent*), and a year retrospective of the most played songs, artists and albums (*Sustain-native*)
 - Deferred duplicate detection and journaled consolidation with independent audio, metadata, and artwork choices (*iTunes-adjacent*)
 - Waveform-verified duplicate detection that tells recordings and edits apart, with a previewed batch merge of verified copies (*Sustain-native*)
 - Optional low-bitrate track replacement from a pasted YouTube URL via installed `yt-dlp` and FFmpeg tools in Debian installs (*Sustain-native*)

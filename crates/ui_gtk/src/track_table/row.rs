@@ -3,7 +3,7 @@
 
 use std::{path::Path, time::SystemTime};
 
-use sustain_app_runtime::{Bpm, CollationKey, Track, TrackId, effective_sort_key};
+use sustain_app_runtime::{Bpm, CollationKey, ListeningEvent, Track, TrackId, effective_sort_key};
 
 use crate::util::non_empty_text;
 
@@ -105,6 +105,9 @@ pub(crate) struct RowPlacement {
     /// Optional stable band for derived grouped views such as Duplicates.
     /// `None` keeps ordinary alternating row striping.
     pub(crate) group_band: Option<bool>,
+    /// When the listening-history entry the row shows played. `None` for
+    /// any row not sourced from the history.
+    pub(crate) played_at: Option<SystemTime>,
 }
 
 impl TrackTableRow {
@@ -183,6 +186,48 @@ impl TrackTableRow {
     pub(crate) fn with_group_band(mut self, group_band: bool) -> Self {
         self.placement.group_band = Some(group_band);
         self
+    }
+
+    /// The row of a listening-history entry that played at `at`.
+    pub(crate) fn with_played_at(mut self, at: SystemTime) -> Self {
+        self.placement.played_at = Some(at);
+        self
+    }
+
+    /// The row of a listening-history entry whose track has left the
+    /// library: what the entry recorded of it, and nothing to act on.
+    pub(crate) fn from_departed_listening(event: &ListeningEvent) -> Self {
+        let artist = non_empty_text(&event.artist).unwrap_or_default();
+        let album = non_empty_text(&event.album).unwrap_or_default();
+        Self {
+            track_id: None,
+            track_name_sort_key: CollationKey::new(&event.title),
+            track_name: event.title.clone(),
+            artist_sort_key: CollationKey::new(&artist),
+            artist,
+            album_sort_key: CollationKey::new(&album),
+            album,
+            genre: String::new(),
+            genre_sort_key: CollationKey::new(""),
+            has_lyrics: false,
+            year: None,
+            bpm: None,
+            music_key: None,
+            bitrate_kbps: None,
+            file_type: AudioFileType::Unknown,
+            duration_seconds: event.duration.map_or(0, |duration| duration.as_secs()),
+            rating: 0,
+            plays: 0,
+            skips: 0,
+            last_played: None,
+            last_skipped: None,
+            date_added: None,
+            track_number: None,
+            file_size_bytes: 0,
+            is_missing: false,
+            placement: RowPlacement::default(),
+        }
+        .with_played_at(event.at)
     }
 
     /// Show `updated`'s track data while keeping this row's placement.

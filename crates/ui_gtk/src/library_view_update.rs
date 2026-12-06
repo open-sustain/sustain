@@ -60,6 +60,9 @@ pub(crate) struct LibraryViewUpdate {
     pub(crate) duplicates: DuplicatesUpdate,
     /// Whether the Statistics page aggregates anything that changed.
     pub(crate) statistics: bool,
+    /// Whether a play or skip may have been logged, which lists the
+    /// History anew.
+    pub(crate) history: bool,
     /// The regular playlists whose entries changed.
     pub(crate) playlist_entries: BTreeSet<PlaylistId>,
     /// The tracks whose persisted audio analysis changed: their
@@ -119,6 +122,7 @@ impl LibraryViewUpdate {
             albums,
             duplicates,
             statistics: fields.intersects(STATISTICS_PAGE),
+            history: fields.intersects(TrackFields::STATISTICS),
             playlist_entries: changes.playlist_entries.clone(),
             analysed,
         }
@@ -132,6 +136,7 @@ impl LibraryViewUpdate {
             albums: AlbumsUpdate::Artwork(track_ids.to_vec()),
             duplicates: DuplicatesUpdate::Rows,
             statistics: false,
+            history: false,
             playlist_entries: BTreeSet::new(),
             analysed: BTreeSet::new(),
         }

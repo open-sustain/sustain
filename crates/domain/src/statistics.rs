@@ -41,7 +41,7 @@ impl PlayStatistics {
 }
 
 /// `at` without its fraction of a second.
-fn whole_second(at: SystemTime) -> SystemTime {
+pub(crate) fn whole_second(at: SystemTime) -> SystemTime {
     at.duration_since(UNIX_EPOCH).map_or(at, |since| {
         UNIX_EPOCH + Duration::from_secs(since.as_secs())
     })

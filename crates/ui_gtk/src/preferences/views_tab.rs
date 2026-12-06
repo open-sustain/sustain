@@ -49,6 +49,19 @@ pub(super) fn build(
     );
     content.append(&statistics_row.container);
 
+    let history_row = build_switch_row(
+        &gettext("Show History in the sidebar"),
+        &gettext("Lists the History view in the left column's Library section."),
+        initial.sidebar_show_history,
+    );
+    wire_view_switch(
+        &history_row.switch,
+        command_controller.clone(),
+        view_settings_changed.clone(),
+        ViewFlag::SidebarHistory,
+    );
+    content.append(&history_row.container);
+
     let waveform_row = build_switch_row(
         &gettext("Show the waveform in Now Playing"),
         &gettext(
@@ -72,6 +85,7 @@ pub(super) fn build(
 enum ViewFlag {
     SidebarDuplicates,
     SidebarStatistics,
+    SidebarHistory,
     NowPlayingWaveform,
 }
 
@@ -80,6 +94,7 @@ impl ViewFlag {
         match self {
             Self::SidebarDuplicates => &mut settings.ui.sidebar_show_duplicates,
             Self::SidebarStatistics => &mut settings.ui.sidebar_show_statistics,
+            Self::SidebarHistory => &mut settings.ui.sidebar_show_history,
             Self::NowPlayingWaveform => &mut settings.ui.now_playing_waveform,
         }
     }

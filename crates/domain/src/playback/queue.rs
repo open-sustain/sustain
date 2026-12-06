@@ -25,6 +25,8 @@ pub enum PlaybackQueueSource {
     },
     /// The Duplicates view's candidate groups.
     Duplicates,
+    /// The History view's logged plays, latest first.
+    History,
     /// The tracks of the audio CD being played.
     AudioCd,
 }
@@ -45,7 +47,7 @@ impl PlaybackQueueSource {
     /// stable library-scale corpus where engagement signals carry across
     /// sessions. Smart is silently downgraded to pure random for ad-hoc
     /// sources (Album / SmartPlaylist / PlaylistFolder / SearchResults /
-    /// Duplicates / AudioCd) where
+    /// Duplicates / History / AudioCd) where
     /// the candidate pool is intentionally narrow and the user is
     /// signalling an explicit listening context, not asking for discovery.
     pub fn supports_smart_shuffle(&self) -> bool {

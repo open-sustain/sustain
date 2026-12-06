@@ -41,6 +41,7 @@ mod duplicate_consolidation;
 mod duplicates;
 mod flexible_width;
 mod frame_profile;
+mod history;
 mod import_failures_dialog;
 mod leading_icon;
 mod library_consolidation;
@@ -57,6 +58,7 @@ mod playlists_header;
 mod preferences;
 mod queue_view;
 mod rating_stars;
+mod retrospective;
 mod shortcuts;
 mod shuffle_icon;
 mod sidebar;
@@ -123,6 +125,7 @@ const PLAYLISTS_VIEW: &str = "playlists";
 const DEVICES_VIEW: &str = "devices";
 const CD_IMPORT_VIEW: &str = "cd-import";
 const DUPLICATES_VIEW: &str = "duplicates";
+const HISTORY_VIEW: &str = "history";
 /// Style class for a view's main `ScrolledWindow`: the status bar floats
 /// over the bottom of the content (#316), and `app.css` ends the scrolled
 /// content with the bar's height of padding so the last row can scroll

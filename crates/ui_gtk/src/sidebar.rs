@@ -63,7 +63,10 @@ pub(crate) type SidebarCdSelectedCallback = Rc<dyn Fn(TocSnapshot)>;
 /// Invoked when the user clicks the eject control on an audio-CD row.
 /// Carries the disc snapshot so the caller can resolve and eject the drive.
 pub(crate) type SidebarCdEjectCallback = Rc<dyn Fn(TocSnapshot)>;
-pub(crate) type SidebarDuplicatesSelectedCallback = Rc<dyn Fn()>;
+/// Invoked when the user opens a transient library view: Duplicates or
+/// History.
+pub(crate) type SidebarTransientViewSelectedCallback = Rc<dyn Fn()>;
+type TransientViewSelectedHolder = Rc<RefCell<Option<SidebarTransientViewSelectedCallback>>>;
 
 /// A transient entry shown under the Devices section. The two kinds open
 /// different pages — a removable sync target opens the device-sync panel; an
@@ -140,6 +143,7 @@ pub(crate) struct PlaylistSidebar {
     albums_row: gtk::Box,
     duplicates_row: gtk::Box,
     statistics_row: gtk::Box,
+    history_row: gtk::Box,
     library_state: Rc<Cell<LibraryRowState>>,
     runtime: SharedRuntime,
     on_selection_changed: Rc<RefCell<Option<SidebarSelectionChangedCallback>>>,
@@ -169,7 +173,8 @@ pub(crate) struct PlaylistSidebar {
     /// The transfer badge of each Devices row on screen, by what the row
     /// stands for.
     transfer_badges: Rc<RefCell<Vec<(DeviceRowSubject, gtk::Image)>>>,
-    on_duplicates_selected: Rc<RefCell<Option<SidebarDuplicatesSelectedCallback>>>,
+    on_duplicates_selected: TransientViewSelectedHolder,
+    on_history_selected: TransientViewSelectedHolder,
     /// The currently highlighted *transient* row (a device today, the
     /// future Duplicates scan), for single-selection CSS. Mutually
     /// exclusive with the persistent highlight.
@@ -201,18 +206,22 @@ impl PlaylistSidebar {
             build_standalone_sidebar_row(&gettext("Duplicates"), "edit-copy-symbolic");
         let statistics_row =
             build_standalone_sidebar_row(&gettext("Statistics"), "sustain-statistics-symbolic");
-        // Duplicates and Statistics are optional library rows, toggled in
-        // the Views preferences (both shown by default).
+        let history_row =
+            build_standalone_sidebar_row(&gettext("History"), "document-open-recent-symbolic");
+        // Duplicates, Statistics and History are optional library rows,
+        // toggled in the Views preferences (all shown by default).
         {
             let runtime_ref = runtime.borrow();
             let ui = &runtime_ref.settings().ui;
             duplicates_row.set_visible(ui.sidebar_show_duplicates);
             statistics_row.set_visible(ui.sidebar_show_statistics);
+            history_row.set_visible(ui.sidebar_show_history);
         }
         root.append(&music_row);
         root.append(&albums_row);
         root.append(&duplicates_row);
         root.append(&statistics_row);
+        root.append(&history_row);
 
         // Devices section: connected USB sticks / SD cards. Sits between
         // Library and Playlists only when relevant hardware is present.
@@ -232,8 +241,8 @@ impl PlaylistSidebar {
         let on_cd_selected: Rc<RefCell<Option<SidebarCdSelectedCallback>>> =
             Rc::new(RefCell::new(None));
         let on_cd_eject: Rc<RefCell<Option<SidebarCdEjectCallback>>> = Rc::new(RefCell::new(None));
-        let on_duplicates_selected: Rc<RefCell<Option<SidebarDuplicatesSelectedCallback>>> =
-            Rc::new(RefCell::new(None));
+        let on_duplicates_selected: TransientViewSelectedHolder = Rc::new(RefCell::new(None));
+        let on_history_selected: TransientViewSelectedHolder = Rc::new(RefCell::new(None));
         let active_transient: Rc<RefCell<Option<ActiveTransient>>> = Rc::new(RefCell::new(None));
         let persistent_selection = Rc::new(Cell::new(SidebarSelection::Music));
         let launch_selection = Rc::new(Cell::new(None));
@@ -369,35 +378,31 @@ impl PlaylistSidebar {
         music_row.add_css_class("selected");
         selection.set_selected(gtk::INVALID_LIST_POSITION);
 
-        let duplicates_sidebar_row = duplicates_row.clone().upcast::<gtk::Widget>();
-        let sidebar_active_transient = active_transient.clone();
-        let persistent_selection_for_duplicates = persistent_selection.clone();
-        let launch_selection_for_duplicates = launch_selection.clone();
-        let library_state_for_duplicates = library_state.clone();
-        let selection_for_duplicates = selection.clone();
-        let music_row_for_duplicates = music_row.clone();
-        let albums_row_for_duplicates = albums_row.clone();
-        let statistics_row_for_duplicates = statistics_row.clone();
-        let on_selection_changed_for_duplicates = on_selection_changed.clone();
-        let on_duplicates_selected_for_gesture = on_duplicates_selected.clone();
-        connect_row_activation(&duplicates_row, move |_, _| {
-            activate_transient_view_state(
+        for (row, subject, on_selected) in [
+            (
+                &duplicates_row,
                 TransientSubject::Duplicates,
-                &duplicates_sidebar_row,
-                &sidebar_active_transient,
-                &persistent_selection_for_duplicates,
-                &launch_selection_for_duplicates,
-                &library_state_for_duplicates,
-                &selection_for_duplicates,
-                &on_selection_changed_for_duplicates,
-                &music_row_for_duplicates,
-                &albums_row_for_duplicates,
-                &statistics_row_for_duplicates,
+                &on_duplicates_selected,
+            ),
+            (
+                &history_row,
+                TransientSubject::History,
+                &on_history_selected,
+            ),
+        ] {
+            connect_transient_library_row(
+                row,
+                subject,
+                on_selected.clone(),
+                &active_transient,
+                &persistent_selection,
+                &launch_selection,
+                &library_state,
+                &selection,
+                &on_selection_changed,
+                [&music_row, &albums_row, &statistics_row],
             );
-            if let Some(callback) = on_duplicates_selected_for_gesture.borrow().as_ref() {
-                callback();
-            }
-        });
+        }
 
         Self {
             root,
@@ -408,6 +413,7 @@ impl PlaylistSidebar {
             albums_row,
             duplicates_row,
             statistics_row,
+            history_row,
             library_state,
             runtime,
             on_selection_changed,
@@ -432,6 +438,7 @@ impl PlaylistSidebar {
             on_cd_eject,
             transfer_badges: Rc::new(RefCell::new(Vec::new())),
             on_duplicates_selected,
+            on_history_selected,
             active_transient,
             persistent_selection,
             launch_selection,
@@ -456,9 +463,15 @@ impl PlaylistSidebar {
     /// Show or hide the optional Library rows per the Views preferences.
     /// Called live when the toggles change so the sidebar updates without
     /// a relaunch.
-    pub(crate) fn set_view_row_visibility(&self, show_duplicates: bool, show_statistics: bool) {
+    pub(crate) fn set_view_row_visibility(
+        &self,
+        show_duplicates: bool,
+        show_statistics: bool,
+        show_history: bool,
+    ) {
         self.duplicates_row.set_visible(show_duplicates);
         self.statistics_row.set_visible(show_statistics);
+        self.history_row.set_visible(show_history);
     }
 
     pub(crate) fn set_selection_changed(&self, callback: SidebarSelectionChangedCallback) {
@@ -573,9 +586,16 @@ impl PlaylistSidebar {
 
     pub(crate) fn set_duplicates_selected_callback(
         &self,
-        callback: SidebarDuplicatesSelectedCallback,
+        callback: SidebarTransientViewSelectedCallback,
     ) {
         self.on_duplicates_selected.replace(Some(callback));
+    }
+
+    pub(crate) fn set_history_selected_callback(
+        &self,
+        callback: SidebarTransientViewSelectedCallback,
+    ) {
+        self.on_history_selected.replace(Some(callback));
     }
 
     /// Rebuild the Devices section from the current set of transient
@@ -1036,6 +1056,7 @@ fn sidebar_eject_button(on_eject: impl Fn() + 'static) -> gtk::Button {
 #[derive(Clone, Debug, PartialEq)]
 enum TransientSubject {
     Duplicates,
+    History,
     Device(DeviceRowSubject),
 }
 
@@ -1280,6 +1301,51 @@ fn activate_transient_view_state(
         subject,
         row: row.clone(),
     }));
+}
+
+/// Wire a Library row whose view is transient, never restored at launch:
+/// activating it highlights it as `subject` and runs `on_selected`.
+#[allow(clippy::too_many_arguments)]
+fn connect_transient_library_row(
+    row: &gtk::Box,
+    subject: TransientSubject,
+    on_selected: TransientViewSelectedHolder,
+    active_transient: &Rc<RefCell<Option<ActiveTransient>>>,
+    persistent_selection: &Rc<Cell<SidebarSelection>>,
+    launch_selection: &Rc<Cell<Option<SidebarSelection>>>,
+    library_state: &Rc<Cell<LibraryRowState>>,
+    selection: &gtk::SingleSelection,
+    on_selection_changed: &Rc<RefCell<Option<SidebarSelectionChangedCallback>>>,
+    [music_row, albums_row, statistics_row]: [&gtk::Box; 3],
+) {
+    let sidebar_row = row.clone().upcast::<gtk::Widget>();
+    let active_transient = active_transient.clone();
+    let persistent_selection = persistent_selection.clone();
+    let launch_selection = launch_selection.clone();
+    let library_state = library_state.clone();
+    let selection = selection.clone();
+    let on_selection_changed = on_selection_changed.clone();
+    let music_row = music_row.clone();
+    let albums_row = albums_row.clone();
+    let statistics_row = statistics_row.clone();
+    connect_row_activation(row, move |_, _| {
+        activate_transient_view_state(
+            subject.clone(),
+            &sidebar_row,
+            &active_transient,
+            &persistent_selection,
+            &launch_selection,
+            &library_state,
+            &selection,
+            &on_selection_changed,
+            &music_row,
+            &albums_row,
+            &statistics_row,
+        );
+        if let Some(callback) = on_selected.borrow().as_ref() {
+            callback();
+        }
+    });
 }
 
 /// Wire a Library row. `open_and_play` is `Some` for a row whose view

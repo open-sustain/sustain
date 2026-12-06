@@ -23,13 +23,13 @@ use super::{
     ALBUMS_VIEW, APP_ID, AnalysisProgressReceiver, ApplicationCommand, ApplicationRuntime,
     ApplicationRuntimeError, ArtworkChangedHolder, ArtworkFetchResultReceiver, CD_IMPORT_VIEW,
     CdLookupEventReceiver, ConnectedDevice, DEVICES_VIEW, DUPLICATES_VIEW,
-    DevicePlanResultReceiver, DeviceSyncEventReceiver, LibraryHydrationResultReceiver,
-    MetadataWriterEventReceiver, MprisCommandReceiver, MtpDiscoveryResultReceiver,
-    OnlineProgressReceiver, OpticalDiscoveryResultReceiver, PLAYLISTS_VIEW,
-    PlaybackChangedCallback, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
-    SONGS_VIEW, STATISTICS_VIEW, SharedMprisService, SharedRuntime, ShowAlbumAction,
-    ShowAlbumHolder, SmartPlaylistTrackStatus, SmartShuffleRebuildResultReceiver, TITLEBAR_HEIGHT,
-    TrackUpdatedReceiver, YoutubeAudioDownloadResultReceiver,
+    DevicePlanResultReceiver, DeviceSyncEventReceiver, HISTORY_VIEW,
+    LibraryHydrationResultReceiver, MetadataWriterEventReceiver, MprisCommandReceiver,
+    MtpDiscoveryResultReceiver, OnlineProgressReceiver, OpticalDiscoveryResultReceiver,
+    PLAYLISTS_VIEW, PlaybackChangedCallback, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH,
+    SIDEBAR_MIN_WIDTH, SONGS_VIEW, STATISTICS_VIEW, SharedMprisService, SharedRuntime,
+    ShowAlbumAction, ShowAlbumHolder, SmartPlaylistTrackStatus, SmartShuffleRebuildResultReceiver,
+    TITLEBAR_HEIGHT, TrackUpdatedReceiver, YoutubeAudioDownloadResultReceiver,
     accent::install_accent_css,
     albums::AlbumsView,
     app_css::install_app_css,
@@ -37,10 +37,11 @@ use super::{
     backdrop_blur::BackdropBlur,
     cd_import_panel::{CdImportPanel, CdImportRequestedCallback},
     command_controller::{SharedCommandController, UiCommandController},
-    content_stack::ContentStack,
+    content_stack::{ContentPages, ContentStack},
     device_panel::DeviceSyncPanel,
     duplicate_consolidation::consolidate_duplicates_callback,
     duplicates::DuplicatesView,
+    history::HistoryView,
     library_consolidation::{
         library_consolidation_requested_callback, maybe_auto_resume_library_consolidation,
     },
@@ -463,12 +464,25 @@ pub(crate) fn build_main_window(
     let duplicates_view = DuplicatesView::new(
         runtime.clone(),
         command_controller.clone(),
-        context_menu,
+        context_menu.clone(),
         track_activated_callback(
             &command_controller,
             playback_changed.clone(),
             &locate_missing_track,
             || Some(PlaybackQueueSource::Duplicates),
+        ),
+        rating_changed.clone(),
+        begin_inline_edit_callback(&runtime, &command_controller),
+    );
+    let history_view = HistoryView::new(
+        runtime.clone(),
+        command_controller.clone(),
+        context_menu,
+        track_activated_callback(
+            &command_controller,
+            playback_changed.clone(),
+            &locate_missing_track,
+            || Some(PlaybackQueueSource::History),
         ),
         rating_changed.clone(),
         begin_inline_edit_callback(&runtime, &command_controller),
@@ -548,17 +562,19 @@ pub(crate) fn build_main_window(
         &playback_changed,
     );
     let statistics_view = StatisticsView::new(runtime.clone());
-    let content_stack = ContentStack::new(
-        &songs_drop_overlay,
-        &albums_view.widget(),
-        &duplicates_view.widget(),
-        &statistics_view.widget(),
-        &playlists_view,
-        device_panel.widget(),
-        cd_import_panel.widget(),
-    );
+    let content_stack = ContentStack::new(ContentPages {
+        songs: songs_drop_overlay.clone().upcast(),
+        albums: albums_view.widget().upcast(),
+        duplicates: duplicates_view.widget().upcast(),
+        statistics: statistics_view.widget().upcast(),
+        history: history_view.widget().upcast(),
+        playlists: playlists_view.clone().upcast(),
+        devices: device_panel.widget().clone().upcast(),
+        cd_import: cd_import_panel.widget().clone().upcast(),
+    });
     install_albums_view_activator(&content_stack, &albums_view);
     install_duplicates_view(&content_stack, &sidebar, &duplicates_view);
+    install_history_view(&content_stack, &sidebar, &history_view);
     install_statistics_view_activator(&content_stack, &statistics_view);
     install_devices_section(DevicesSectionContext {
         content_stack: &content_stack,
@@ -582,6 +598,7 @@ pub(crate) fn build_main_window(
         &time_zone,
         &[&songs_table, &playlists_table],
         &duplicates_view,
+        &history_view,
         &statistics_view,
     );
     let playlists_refresh = PlaylistsViewRefreshContext::new(
@@ -609,6 +626,7 @@ pub(crate) fn build_main_window(
         albums_view: albums_view.clone(),
         playlists_table: playlists_table.clone(),
         duplicates_view: duplicates_view.clone(),
+        history_view: history_view.clone(),
         sidebar: sidebar.clone(),
         current_search_text: current_search_text.clone(),
         cd_import_panel: cd_import_panel.clone(),
@@ -643,6 +661,7 @@ pub(crate) fn build_main_window(
         &playlists_table,
         &playlists_header,
         &duplicates_view,
+        &history_view,
         &albums_view,
         &current_search_text,
         device_panel.current_device_cell(),
@@ -653,10 +672,12 @@ pub(crate) fn build_main_window(
         Rc::new(move || sidebar.restore_persistent_selection())
     });
     duplicates_view.set_summary_refresh(visible_summary_refresh.clone());
+    history_view.set_summary_refresh(visible_summary_refresh.clone());
     let library_views_refresh = library_views_refresh_callback(
         &runtime,
         &albums_view,
         &duplicates_view,
+        &history_view,
         &statistics_view,
         &playlists_refresh,
         &sidebar,
@@ -669,6 +690,7 @@ pub(crate) fn build_main_window(
         songs_table: &songs_table,
         albums_view: &albums_view,
         duplicates_view: &duplicates_view,
+        history_view: &history_view,
         statistics_view: &statistics_view,
         playlists_refresh: &playlists_refresh,
         sidebar: &sidebar,
@@ -870,6 +892,7 @@ pub(crate) fn build_main_window(
                 sidebar.set_view_row_visibility(
                     ui.sidebar_show_duplicates,
                     ui.sidebar_show_statistics,
+                    ui.sidebar_show_history,
                 );
                 runtime.now_playing()
             };
@@ -966,6 +989,7 @@ pub(crate) fn build_main_window(
         songs_table: songs_table.clone(),
         playlists_table: playlists_table.clone(),
         duplicates_view: duplicates_view.clone(),
+        history_view: history_view.clone(),
         albums_view: albums_view.clone(),
         content_stack: content_stack.clone(),
         toggle_or_start_playback: toggle_or_start_playback.clone(),
@@ -1006,6 +1030,7 @@ pub(crate) fn build_main_window(
     let songs_table_for_close = songs_table.clone();
     let playlists_table_for_close = playlists_table.clone();
     let duplicates_view_for_close = duplicates_view.clone();
+    let history_view_for_close = history_view.clone();
     let titlebar_for_close = titlebar.clone();
     let runtime_for_close = runtime.clone();
     let sidebar_for_close = sidebar.clone();
@@ -1017,6 +1042,7 @@ pub(crate) fn build_main_window(
         songs_table_for_close.flush_pending_edits();
         playlists_table_for_close.flush_pending_edits();
         duplicates_view_for_close.flush_pending_edits();
+        history_view_for_close.flush_pending_edits();
         songs_table_for_close.flush_pending_layout_save();
         playlists_table_for_close.flush_pending_layout_save();
         titlebar_for_close.flush_pending_volume_save();
@@ -1399,7 +1425,7 @@ fn install_devices_section(context: DevicesSectionContext<'_>) {
         // through.
         if !matches!(
             stack.visible_child_name().as_deref(),
-            Some(DEVICES_VIEW) | Some(CD_IMPORT_VIEW) | Some(DUPLICATES_VIEW)
+            Some(DEVICES_VIEW | CD_IMPORT_VIEW | DUPLICATES_VIEW | HISTORY_VIEW)
         ) {
             sidebar.clear_transient_highlight();
         }
@@ -1668,6 +1694,21 @@ fn install_duplicates_view(
     });
 }
 
+fn install_history_view(
+    content_stack: &ContentStack,
+    sidebar: &PlaylistSidebar,
+    history_view: &HistoryView,
+) {
+    let content_stack_for_sidebar = content_stack.clone();
+    sidebar.set_history_selected_callback(Rc::new(move || {
+        content_stack_for_sidebar.set_visible_child_name(HISTORY_VIEW);
+    }));
+    let history_view = history_view.clone();
+    content_stack.connect_visible_child_name_notify(move |stack| {
+        history_view.set_active(stack.visible_child_name().as_deref() == Some(HISTORY_VIEW));
+    });
+}
+
 fn install_albums_view_activator(content_stack: &ContentStack, albums_view: &AlbumsView) {
     let albums_view = albums_view.clone();
     content_stack.connect_visible_child_name_notify(move |stack| {
@@ -1683,16 +1724,19 @@ fn install_local_time_zone_redraw(
     time_zone: &LocalTimeZoneMonitor,
     tables: &[&TrackTable],
     duplicates_view: &DuplicatesView,
+    history_view: &HistoryView,
     statistics_view: &StatisticsView,
 ) {
     let tables: Vec<TrackTable> = tables.iter().map(|table| (*table).clone()).collect();
     let duplicates_view = duplicates_view.clone();
+    let history_view = history_view.clone();
     let statistics_view = statistics_view.clone();
     time_zone.connect_change(move || {
         for table in &tables {
             table.refresh_bound_cells();
         }
         duplicates_view.refresh_bound_cells();
+        history_view.refresh_bound_cells();
         statistics_view.refresh_if_visible();
     });
 }
@@ -1744,6 +1788,7 @@ fn ui_settings_from_widgets(
         // unchanged — otherwise this close-time save would reset them.
         sidebar_show_duplicates: current.sidebar_show_duplicates,
         sidebar_show_statistics: current.sidebar_show_statistics,
+        sidebar_show_history: current.sidebar_show_history,
         now_playing_waveform: current.now_playing_waveform,
         // GTK keeps the default size at the size the window has when it
         // is neither maximized nor full screen, so a maximized window
@@ -1768,6 +1813,7 @@ fn library_views_refresh_callback(
     runtime: &SharedRuntime,
     albums_view: &AlbumsView,
     duplicates_view: &DuplicatesView,
+    history_view: &HistoryView,
     statistics_view: &StatisticsView,
     playlists_refresh: &PlaylistsViewRefreshContext,
     sidebar: &PlaylistSidebar,
@@ -1778,6 +1824,7 @@ fn library_views_refresh_callback(
     let runtime = runtime.clone();
     let albums_view = albums_view.clone();
     let duplicates_view = duplicates_view.clone();
+    let history_view = history_view.clone();
     let statistics_view = statistics_view.clone();
     let playlists_refresh = playlists_refresh.clone();
     let sidebar = sidebar.clone();
@@ -1790,6 +1837,7 @@ fn library_views_refresh_callback(
         // pass no track snapshot and need not call set_search_text here.
         albums_view.replace_tracks();
         duplicates_view.refresh_if_active();
+        history_view.refresh_if_active();
         // The Statistics page is library-wide; rebuild it only when it is
         // the visible view (otherwise its activator refreshes it on the
         // next visit), so a scan/import does not pay for an off-screen
@@ -1822,6 +1870,7 @@ fn visible_summary_refresh_callback(
     playlists_table: &TrackTable,
     playlists_header: &PlaylistsHeader,
     duplicates_view: &DuplicatesView,
+    history_view: &HistoryView,
     albums_view: &AlbumsView,
     current_search_text: &Rc<RefCell<String>>,
     current_device: Rc<RefCell<Option<ConnectedDevice>>>,
@@ -1833,6 +1882,7 @@ fn visible_summary_refresh_callback(
     let playlists_table = playlists_table.clone();
     let playlists_header = playlists_header.clone();
     let duplicates_view = duplicates_view.clone();
+    let history_view = history_view.clone();
     let albums_view = albums_view.clone();
     let current_search_text = current_search_text.clone();
 
@@ -1860,6 +1910,8 @@ fn visible_summary_refresh_callback(
             }
             // The duplicate groups, which the search does not filter.
             Some(DUPLICATES_VIEW) => duplicates_view.summary(),
+            // The logged plays, which the search does not filter.
+            Some(HISTORY_VIEW) => history_view.summary(),
             // The albums the grid admits, which its own filter decides.
             Some(ALBUMS_VIEW) => albums_view.summary(),
             // The other library pages: the library under the current

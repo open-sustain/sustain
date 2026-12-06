@@ -18,6 +18,7 @@ mod analysis;
 mod column_layouts;
 mod devices;
 mod duplicate_consolidation;
+mod listening_history;
 mod online;
 mod playlists;
 mod smart_playlists;
@@ -158,6 +159,31 @@ impl LibraryStore for SqliteLibraryStore {
     ) -> StoreResult<()> {
         let connection = self.connection_guard()?;
         tracks::update_track_statistics(&connection, track_id, statistics)
+    }
+
+    fn record_listening(
+        &self,
+        track_id: TrackId,
+        statistics: &PlayStatistics,
+        event: &ListeningEvent,
+    ) -> StoreResult<()> {
+        let mut connection = self.connection_guard()?;
+        listening_history::record_listening(&mut connection, track_id, statistics, event)
+    }
+
+    fn listening_history(&self, scope: ListeningHistoryScope) -> StoreResult<Vec<ListeningEvent>> {
+        let connection = self.connection_guard()?;
+        listening_history::listening_history(&connection, scope)
+    }
+
+    fn clear_listening_history(&self) -> StoreResult<()> {
+        let connection = self.connection_guard()?;
+        listening_history::clear_listening_history(&connection)
+    }
+
+    fn purge_listening_history(&self) -> StoreResult<()> {
+        let connection = self.connection_guard()?;
+        listening_history::purge_listening_history(&connection)
     }
 
     fn apply_track_metadata_change(

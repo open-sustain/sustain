@@ -20,7 +20,7 @@ use cells::{
     build_filler_column, build_rating_cell_factory, build_status_column, build_text_cell_factory,
     install_context_menu,
 };
-use columns::{TRACK_TABLE_COLUMNS, TrackTableColumn};
+use columns::{TRACK_TABLE_COLUMNS, TrackTableColumn, history_table_columns};
 use drag_drop::{RowReorderHooks, install_row_reorder_drop_target, install_tracks_drag_source};
 pub(crate) use empty_row_painter::EmptyRowPainter;
 pub(crate) use inline_edit::{BeginEditCallback, EditSession, EditableField, InlineEditController};
@@ -1114,6 +1114,45 @@ pub(crate) fn build_track_table(
     row_reorder: Option<RowReorderCallback>,
     inline_edit: Option<BeginEditCallback>,
 ) -> TrackTable {
+    build_track_table_with_columns(
+        TRACK_TABLE_COLUMNS,
+        rows,
+        track_activated,
+        context_menu,
+        rating_changed,
+        row_reorder,
+        inline_edit,
+    )
+}
+
+/// A table of listening-history entries: a song table that also shows
+/// when each entry played.
+pub(crate) fn build_history_track_table(
+    track_activated: TrackActivatedCallback,
+    context_menu: TrackRowContextMenu,
+    rating_changed: RatingChangedCallback,
+    inline_edit: BeginEditCallback,
+) -> TrackTable {
+    build_track_table_with_columns(
+        &history_table_columns(),
+        Vec::new(),
+        Some(track_activated),
+        Some(context_menu),
+        Some(rating_changed),
+        None,
+        Some(inline_edit),
+    )
+}
+
+fn build_track_table_with_columns(
+    table_columns: &[TrackTableColumn],
+    rows: Vec<TrackTableRow>,
+    track_activated: Option<TrackActivatedCallback>,
+    context_menu: Option<TrackRowContextMenu>,
+    rating_changed: Option<RatingChangedCallback>,
+    row_reorder: Option<RowReorderCallback>,
+    inline_edit: Option<BeginEditCallback>,
+) -> TrackTable {
     let store = gio::ListStore::new::<glib::BoxedAnyObject>();
     for row in rows {
         store.append(&glib::BoxedAnyObject::new(row));
@@ -1172,11 +1211,11 @@ pub(crate) fn build_track_table(
     }
     table.append_column(&status_column);
 
-    let header_menu = build_column_visibility_menu();
+    let header_menu = build_column_visibility_menu(table_columns);
     let column_actions = gio::SimpleActionGroup::new();
-    let mut managed_columns: Vec<ManagedColumn> = Vec::with_capacity(TRACK_TABLE_COLUMNS.len());
+    let mut managed_columns: Vec<ManagedColumn> = Vec::with_capacity(table_columns.len());
 
-    for column in TRACK_TABLE_COLUMNS.iter().copied() {
+    for column in table_columns.iter().copied() {
         let table_column = build_table_column(
             column,
             &header_menu,
@@ -1404,10 +1443,10 @@ fn build_table_column(
     table_column
 }
 
-fn build_column_visibility_menu() -> gio::Menu {
+fn build_column_visibility_menu(table_columns: &[TrackTableColumn]) -> gio::Menu {
     let menu = gio::Menu::new();
     let columns = gio::Menu::new();
-    for column in TRACK_TABLE_COLUMNS {
+    for column in table_columns {
         columns.append(
             Some(&column.title()),
             Some(&format!("columns.{}", column.action_name())),

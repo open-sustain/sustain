@@ -2493,15 +2493,11 @@ mod tests {
                 Rc::new(|_, _| {}),
                 crate::test_support::artwork_loader(),
             );
-            let stack = crate::content_stack::ContentStack::new(
-                &gtk::Label::new(None),
-                &view.widget(),
-                &gtk::Label::new(None),
-                &gtk::Label::new(None),
-                &gtk::Label::new(None),
-                &gtk::Label::new(None),
-                &gtk::Label::new(None),
-            );
+            let stack =
+                crate::content_stack::ContentStack::new(crate::content_stack::ContentPages {
+                    albums: view.widget().upcast(),
+                    ..crate::content_stack::ContentPages::empty_but_songs(&gtk::Label::new(None))
+                });
             window.set_child(Some(stack.widget()));
             window.present();
 

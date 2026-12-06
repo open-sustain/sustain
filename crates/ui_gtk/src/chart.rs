@@ -347,10 +347,14 @@ pub(crate) fn stacked_columns(columns: Vec<ChartColumn>) -> gtk::Widget {
     grid.upcast()
 }
 
+/// How many characters a ranking in a half-width card shows of a label.
+pub(crate) const RANKED_LABEL_CHARS: i32 = 16;
+
 /// A ranking: one row per entry, its label, a horizontal bar as long as
 /// its share of the longest, and its value right-aligned. Each entry is
-/// a category and takes its own hue.
-pub(crate) fn ranked_bars(bars: Vec<ChartBar>) -> gtk::Widget {
+/// a category and takes its own hue. A label longer than `label_chars`
+/// is ellipsized.
+pub(crate) fn ranked_bars(bars: Vec<ChartBar>, label_chars: i32) -> gtk::Widget {
     let grid = gtk::Grid::new();
     grid.set_column_spacing(12);
     grid.set_row_spacing(10);
@@ -365,7 +369,7 @@ pub(crate) fn ranked_bars(bars: Vec<ChartBar>) -> gtk::Widget {
         label.add_css_class("statistics-legend-label");
         label.set_xalign(0.0);
         label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        label.set_max_width_chars(16);
+        label.set_max_width_chars(label_chars);
         grid.attach(&label, 0, row, 1, 1);
 
         let canvas = ranked_bar_canvas(bar.fraction, ChartTone::category(index, count));
@@ -573,7 +577,7 @@ mod widget_smoke {
             let column = gtk::Box::new(gtk::Orientation::Vertical, 8);
             column.append(&donut);
             column.append(&stacked_columns(sample_columns));
-            column.append(&ranked_bars(sample_bars()));
+            column.append(&ranked_bars(sample_bars(), RANKED_LABEL_CHARS));
 
             let window = gtk::Window::new();
             window.set_default_size(420, 480);

@@ -833,6 +833,28 @@ CREATE TABLE playlist_item_pictures (
 );
 "#;
 
+// Migration 30: the listening history, one row per play or skip. A row
+// keeps what the track was when it was logged, so it outlives the track:
+// removing the track only unlinks it. Clearing the history flags its rows
+// rather than deleting them, so a year's retrospective keeps counting
+// them. The track index keeps that unlinking from scanning the history
+// for every track removed.
+pub(super) const ADD_LISTENING_HISTORY_SQL: &str = r#"
+CREATE TABLE listening_history (
+    id INTEGER PRIMARY KEY,
+    track_id INTEGER REFERENCES tracks(id) ON DELETE SET NULL,
+    kind INTEGER NOT NULL CHECK (kind IN (0, 1)),
+    at_unix INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    artist TEXT,
+    album_artist TEXT,
+    album TEXT,
+    duration_ms INTEGER CHECK (duration_ms >= 0),
+    cleared INTEGER NOT NULL DEFAULT 0 CHECK (cleared IN (0, 1))
+);
+CREATE INDEX listening_history_by_track ON listening_history (track_id);
+"#;
+
 // Migration 5 heals libraries that captured empty metadata strings from file
 // tags before Sustain normalized them at the read boundary. Empty tag values
 // are semantically absent and not all target containers can round-trip them.

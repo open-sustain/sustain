@@ -23,6 +23,11 @@ pub(super) fn commit(
         )
         .map_err(StoreError::from)?;
     for removed_track_id in &plan.removed_track_ids {
+        listening_history::reassign_listening_history(
+            &transaction,
+            *removed_track_id,
+            plan.survivor.id,
+        )?;
         tracks::delete_track(&transaction, *removed_track_id)?;
     }
     transaction.commit().map_err(StoreError::from)

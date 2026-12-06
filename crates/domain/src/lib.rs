@@ -14,6 +14,7 @@ mod device_sync;
 mod duplicate_consolidation;
 mod id;
 mod library_statistics;
+mod listening_history;
 mod managed_library;
 mod metadata;
 mod musical_key;
@@ -64,6 +65,10 @@ pub use library_statistics::{
     DecadeCount, GenreBreakdown, GenreDistribution, GenrePlayCount, GenreRating, GenreShare,
     LibraryStatistics, OtherGenres, QualityBucket, QualityDistribution, QualityRange, YearCount,
     compute_library_statistics,
+};
+pub use listening_history::{
+    ListeningEvent, ListeningEventKind, ListeningHistoryScope, RETROSPECTIVE_RANKED, RankedAlbum,
+    RankedName, RankedSong, YearRetrospective, listening_years,
 };
 pub use managed_library::{
     ManagedTrackPathCandidates, ManagedTrackPathError, ManagedTrackPathInput, ManagedTrackPathPlan,

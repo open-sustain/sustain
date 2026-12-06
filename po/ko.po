@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-06 12:43+0100\n"
+"POT-Creation-Date: 2026-12-06 13:06+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Korean\n"
@@ -94,7 +94,7 @@ msgstr "기기 동기화가 이미 진행 중입니다."
 msgid "A folder cannot be moved inside itself."
 msgstr "폴더를 자기 자신 안으로 옮길 수 없습니다."
 
-#: crates/app_runtime/src/lib.rs:1254
+#: crates/app_runtime/src/lib.rs:1256
 #, rust-format
 msgid ""
 "A managed-library metadata edit could not finish safely. Sustain retained "
@@ -131,7 +131,7 @@ msgid "About"
 msgstr "정보"
 
 #: crates/ui_gtk/src/track_info/artwork.rs:129
-#: crates/ui_gtk/src/track_info/multi_artwork.rs:49
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:50
 #, rust-format
 msgid "Add Artwork…"
 msgstr "아트워크 추가…"
@@ -174,7 +174,7 @@ msgstr "적극적"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:799
 #: crates/ui_gtk/src/track_info/details.rs:79
 #: crates/ui_gtk/src/track_info/multi.rs:312
-#: crates/ui_gtk/src/track_table/columns.rs:62
+#: crates/ui_gtk/src/track_table/columns.rs:73
 #, rust-format
 msgid "Album"
 msgstr "앨범"
@@ -208,7 +208,7 @@ msgstr "앨범 아티스트"
 msgid "Album is a compilation of songs by various artists"
 msgstr "여러 아티스트의 곡을 모은 컴필레이션 앨범"
 
-#: crates/ui_gtk/src/sidebar.rs:199
+#: crates/ui_gtk/src/sidebar.rs:204
 #, rust-format
 msgid "Albums"
 msgstr "앨범"
@@ -275,7 +275,7 @@ msgstr "트랙 분석 중({processed}/{total})…"
 msgid "Another background task is already running."
 msgstr "다른 백그라운드 작업이 이미 진행 중입니다."
 
-#: crates/ui_gtk/src/shortcuts.rs:470
+#: crates/ui_gtk/src/shortcuts.rs:479
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Application"
@@ -285,7 +285,7 @@ msgstr "응용 프로그램"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:798
 #: crates/ui_gtk/src/track_info/details.rs:76
 #: crates/ui_gtk/src/track_info/multi.rs:310
-#: crates/ui_gtk/src/track_table/columns.rs:61
+#: crates/ui_gtk/src/track_table/columns.rs:72
 #, rust-format
 msgid "Artist"
 msgstr "아티스트"
@@ -318,7 +318,7 @@ msgstr "아트워크를 가져왔습니다. 오디오 파일에 저장하는 중
 msgid "Artwork is embedded in the audio file."
 msgstr "아트워크가 오디오 파일에 포함되어 있습니다."
 
-#: crates/app_runtime/src/lib.rs:1177
+#: crates/app_runtime/src/lib.rs:1179
 #, rust-format
 msgid "Artwork updated."
 msgstr "아트워크를 업데이트했습니다."
@@ -330,7 +330,7 @@ msgid "Audio"
 msgstr "오디오"
 
 #: crates/app_runtime/src/cd_import/plan.rs:57
-#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:644
+#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:664
 #, rust-format
 msgid "Audio CD"
 msgstr "오디오 CD"
@@ -362,7 +362,7 @@ msgstr "YouTube 오디오"
 #: crates/ui_gtk/src/track_context.rs:764
 #: crates/ui_gtk/src/track_info/details.rs:120
 #: crates/ui_gtk/src/track_info/multi.rs:382
-#: crates/ui_gtk/src/track_table/columns.rs:66
+#: crates/ui_gtk/src/track_table/columns.rs:77
 #, rust-format
 msgid "BPM"
 msgstr "BPM"
@@ -389,7 +389,7 @@ msgstr "BPM은 0보다 크고 {max} 이하인 숫자여야 합니다."
 msgid "BPM range"
 msgstr "BPM 범위"
 
-#: crates/app_runtime/src/lib.rs:3264
+#: crates/app_runtime/src/lib.rs:3266
 #, rust-format
 msgid ""
 "Background BPM analysis is enabled. These tracks are already queued by the "
@@ -398,7 +398,7 @@ msgstr ""
 "백그라운드 BPM 분석이 켜져 있습니다. 이 트랙들은 이미 전체 작업 대기열에 있습"
 "니다."
 
-#: crates/app_runtime/src/lib.rs:3270
+#: crates/app_runtime/src/lib.rs:3272
 #, rust-format
 msgid ""
 "Background audio analysis is enabled. These tracks are already queued by the "
@@ -407,7 +407,7 @@ msgstr ""
 "백그라운드 오디오 분석이 켜져 있습니다. 이 트랙들은 이미 전체 작업 대기열에 "
 "있습니다."
 
-#: crates/app_runtime/src/lib.rs:3267
+#: crates/app_runtime/src/lib.rs:3269
 #, rust-format
 msgid ""
 "Background key detection is enabled. These tracks are already queued by the "
@@ -443,7 +443,7 @@ msgstr "번호가 매겨진 하위 폴더로 나누기 전 기준입니다."
 msgid "Bit rate"
 msgstr "비트 전송률"
 
-#: crates/ui_gtk/src/track_table/columns.rs:68
+#: crates/ui_gtk/src/track_table/columns.rs:79
 #, rust-format
 msgid "Bitrate"
 msgstr "비트 전송률"
@@ -475,7 +475,7 @@ msgstr "CD 읽기 정확도"
 msgid "CD ripping is not available in this build."
 msgstr "이 빌드에서는 CD 리핑을 사용할 수 없습니다."
 
-#: crates/app_runtime/src/playback.rs:172
+#: crates/app_runtime/src/playback.rs:173
 #, rust-format
 msgid "CD track {number}"
 msgstr "CD 트랙 {number}"
@@ -525,7 +525,7 @@ msgid "Choose"
 msgstr "선택"
 
 #: crates/ui_gtk/src/track_info/artwork.rs:340
-#: crates/ui_gtk/src/track_info/multi_artwork.rs:71
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:72
 #, rust-format
 msgid "Choose Artwork"
 msgstr "아트워크 선택"
@@ -570,13 +570,18 @@ msgstr "폴더 선택"
 msgid "Choose the CD import format"
 msgstr "CD 가져오기 형식 선택"
 
+#: crates/ui_gtk/src/history.rs:91
+#, rust-format
+msgid "Clear"
+msgstr "지우기"
+
 #: crates/ui_gtk/src/preferences/mod.rs:382
 #: crates/ui_gtk/src/smart_playlist_editor.rs:619
 #, rust-format
 msgid "Close"
 msgstr "닫기"
 
-#: crates/ui_gtk/src/shortcuts.rs:135
+#: crates/ui_gtk/src/shortcuts.rs:137
 #, rust-format
 msgid "Close window"
 msgstr "창 닫기"
@@ -586,12 +591,12 @@ msgstr "창 닫기"
 msgid "Collapse sidebar"
 msgstr "사이드바 접기"
 
-#: crates/app_runtime/src/lib.rs:2798
+#: crates/app_runtime/src/lib.rs:2800
 #, rust-format
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr "열 변경 사항을 저장하지 못했습니다. 다시 시작하면 사라집니다."
 
-#: crates/ui_gtk/src/track_table.rs:1416
+#: crates/ui_gtk/src/track_table.rs:1455
 #, rust-format
 msgid "Columns"
 msgstr "열"
@@ -662,12 +667,12 @@ msgstr "트랙 복사 중({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "파일을 복사하지 못했습니다: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1487
+#: crates/ui_gtk/src/main_window.rs:1513
 #, rust-format
 msgid "Could not eject the device."
 msgstr "기기를 꺼내지 못했습니다."
 
-#: crates/ui_gtk/src/main_window.rs:1447
+#: crates/ui_gtk/src/main_window.rs:1473
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "디스크를 꺼내지 못했습니다."
@@ -677,7 +682,7 @@ msgstr "디스크를 꺼내지 못했습니다."
 msgid "Could not fetch cover art."
 msgstr "커버 아트를 가져오지 못했습니다."
 
-#: crates/ui_gtk/src/main_window.rs:1471
+#: crates/ui_gtk/src/main_window.rs:1497
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "꺼낼 마운트된 기기를 찾지 못했습니다."
@@ -692,7 +697,7 @@ msgstr "Discogs를 열지 못했습니다: {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "기기 동기화 계획을 세우지 못했습니다: {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1364
+#: crates/ui_gtk/src/main_window.rs:1390
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr "MusicBrainz에 연결할 수 없어 대체 CD 메타데이터를 사용합니다."
@@ -707,7 +712,7 @@ msgstr "Android 기기를 검색하지 못했습니다: {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "파일이 있는 폴더를 표시하지 못했습니다: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1502
+#: crates/ui_gtk/src/main_window.rs:1528
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "기기를 마운트 해제하지 못했습니다."
@@ -717,7 +722,7 @@ msgstr "기기를 마운트 해제하지 못했습니다."
 msgid "Could not use the selected artwork: {error}."
 msgstr "선택한 아트워크를 사용할 수 없습니다: {error}."
 
-#: crates/ui_gtk/src/track_table/columns.rs:76
+#: crates/ui_gtk/src/track_table/columns.rs:87
 #, rust-format
 msgid "Date Added"
 msgstr "추가한 날짜"
@@ -727,6 +732,11 @@ msgstr "추가한 날짜"
 msgctxt "smart playlist field"
 msgid "Date Added"
 msgstr "추가한 날짜"
+
+#: crates/ui_gtk/src/track_table/columns.rs:89
+#, rust-format
+msgid "Date Played"
+msgstr "재생 일시"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:410
 #, rust-format
@@ -772,6 +782,11 @@ msgstr "재생 목록 삭제"
 #, rust-format
 msgid "Delete Smart Playlist"
 msgstr "스마트 재생 목록 삭제"
+
+#: crates/ui_gtk/src/history.rs:97
+#, rust-format
+msgid "Delete the listening history, retrospectives included"
+msgstr "연간 회고를 포함해 청취 기록을 삭제합니다"
 
 #: crates/ui_gtk/src/track_info.rs:97
 #, rust-format
@@ -831,7 +846,7 @@ msgstr "기기 동기화 실패: {detail}"
 msgid "Device sync plan unavailable"
 msgstr "기기 동기화 계획을 사용할 수 없음"
 
-#: crates/ui_gtk/src/sidebar.rs:221
+#: crates/ui_gtk/src/sidebar.rs:230
 #, rust-format
 msgid "Devices"
 msgstr "기기"
@@ -886,7 +901,7 @@ msgstr "다운로드하여 교체"
 msgid "Downloading replacement audio from YouTube..."
 msgstr "YouTube에서 대체 오디오를 다운로드하는 중…"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:55
+#: crates/ui_gtk/src/preferences/views_tab.rs:68
 #, rust-format
 msgid ""
 "Draws the playing track's waveform in place of the progress bar, once audio "
@@ -910,13 +925,13 @@ msgstr "중복 검사에 실패했습니다."
 msgid "Duplicate scan unavailable."
 msgstr "중복 검사를 사용할 수 없습니다."
 
-#: crates/ui_gtk/src/sidebar.rs:201
+#: crates/ui_gtk/src/sidebar.rs:206
 #, rust-format
 msgid "Duplicates"
 msgstr "중복 항목"
 
 #: crates/ui_gtk/src/track_info/file_page.rs:54
-#: crates/ui_gtk/src/track_table/columns.rs:70
+#: crates/ui_gtk/src/track_table/columns.rs:81
 #, rust-format
 msgid "Duration"
 msgstr "재생 시간"
@@ -927,7 +942,7 @@ msgctxt "smart playlist field"
 msgid "Duration (seconds)"
 msgstr "재생 시간(초)"
 
-#: crates/ui_gtk/src/track_info/multi_artwork.rs:52
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:53
 #, rust-format
 msgid "Each track keeps its own artwork."
 msgstr "각 트랙은 자체 아트워크를 유지합니다."
@@ -937,7 +952,7 @@ msgstr "각 트랙은 자체 아트워크를 유지합니다."
 msgid "Edit…"
 msgstr "편집…"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1026
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1046
 #, rust-format
 msgid "Eject"
 msgstr "꺼내기"
@@ -956,6 +971,13 @@ msgstr "인코딩 설정"
 #, rust-format
 msgid "Error correction used when ripping audio CDs."
 msgstr "오디오 CD를 리핑할 때 사용할 오류 수정 수준입니다."
+
+#: crates/ui_gtk/src/history.rs:303
+#, rust-format
+msgid ""
+"Every logged play and skip is deleted, cleared ones included. No year's "
+"retrospective can be made from them anymore."
+msgstr "지운 항목을 포함해 기록된 모든 재생과 건너뜀이 삭제됩니다. 더 이상 이 기록으로 연간 회고를 만들 수 없습니다."
 
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:172
 #, rust-format
@@ -1047,7 +1069,7 @@ msgstr "이 폴더의 파일을 검사하여 Sustain 보관함에 추가합니�
 msgid "Files per folder"
 msgstr "폴더당 파일 수"
 
-#: crates/ui_gtk/src/shortcuts.rs:117
+#: crates/ui_gtk/src/shortcuts.rs:119
 #, rust-format
 msgid "Focus search bar"
 msgstr "검색창으로 이동"
@@ -1070,7 +1092,7 @@ msgstr "오디오 CD를 보관함으로 리핑할 때 사용할 형식입니다.
 #: crates/ui_gtk/src/duplicate_consolidation.rs:803
 #: crates/ui_gtk/src/track_info/details.rs:95
 #: crates/ui_gtk/src/track_info/multi.rs:327
-#: crates/ui_gtk/src/track_table/columns.rs:63
+#: crates/ui_gtk/src/track_table/columns.rs:74
 #, rust-format
 msgid "Genre"
 msgstr "장르"
@@ -1087,7 +1109,7 @@ msgctxt "statistics section"
 msgid "Genre"
 msgstr "장르"
 
-#: crates/ui_gtk/src/shortcuts.rs:118 crates/ui_gtk/src/track_context.rs:263
+#: crates/ui_gtk/src/shortcuts.rs:120 crates/ui_gtk/src/track_context.rs:263
 #, rust-format
 msgid "Get Info"
 msgstr "정보 가져오기"
@@ -1114,15 +1136,25 @@ msgstr "ID3, Vorbis, MP4 태그에 반영되는 정보 가져오기 메타데이
 msgid "Grouping"
 msgstr "그룹"
 
-#: crates/ui_gtk/src/shortcuts.rs:137
+#: crates/ui_gtk/src/shortcuts.rs:139
 #, rust-format
 msgid "Help"
 msgstr "도움말"
+
+#: crates/ui_gtk/src/history.rs:93
+#, rust-format
+msgid "Hide these plays; the year retrospectives still count them"
+msgstr "이 재생 기록을 숨깁니다. 연간 회고에는 계속 포함됩니다"
 
 #: crates/ui_gtk/src/titlebar.rs:75
 #, rust-format
 msgid "High volume"
 msgstr "높은 볼륨"
+
+#: crates/ui_gtk/src/sidebar.rs:210
+#, rust-format
+msgid "History"
+msgstr "기록"
 
 #: crates/ui_gtk/src/artwork_picker.rs:18
 #, rust-format
@@ -1157,7 +1189,7 @@ msgid "Imported {imported} track from CD."
 msgid_plural "Imported {imported} tracks from CD."
 msgstr[0] "CD에서 트랙 {imported}개를 가져왔습니다."
 
-#: crates/ui_gtk/src/sidebar.rs:648
+#: crates/ui_gtk/src/sidebar.rs:668
 #, rust-format
 msgid "Importing"
 msgstr "가져오는 중"
@@ -1207,7 +1239,7 @@ msgstr "보관함 폴더 밖에 있으며, 보관함은 파일을 원래 위치�
 msgid "Its tags could not be read."
 msgstr "태그를 읽지 못했습니다."
 
-#: crates/ui_gtk/src/shortcuts.rs:130
+#: crates/ui_gtk/src/shortcuts.rs:132
 #, rust-format
 msgid "Jump to currently playing track"
 msgstr "현재 재생 중인 트랙으로 이동"
@@ -1224,7 +1256,7 @@ msgstr[0] "{audio} · {path} 유지 · 사본 {removed}개 제거"
 #: crates/ui_gtk/src/track_context.rs:767
 #: crates/ui_gtk/src/track_info/details.rs:126
 #: crates/ui_gtk/src/track_info/multi.rs:390
-#: crates/ui_gtk/src/track_table/columns.rs:67
+#: crates/ui_gtk/src/track_table/columns.rs:78
 #, rust-format
 msgctxt "musical key"
 msgid "Key"
@@ -1240,7 +1272,7 @@ msgstr "키 감지"
 msgid "Key must be a musical key, such as Am, F#, or 8A."
 msgstr "키는 Am, F#, 8A 같은 음악 키여야 합니다."
 
-#: crates/ui_gtk/src/shortcuts.rs:139
+#: crates/ui_gtk/src/shortcuts.rs:141
 #, rust-format
 msgid "Keyboard shortcuts"
 msgstr "키보드 단축키"
@@ -1250,7 +1282,7 @@ msgstr "키보드 단축키"
 msgid "Kind"
 msgstr "종류"
 
-#: crates/ui_gtk/src/track_table/columns.rs:74
+#: crates/ui_gtk/src/track_table/columns.rs:85
 #, rust-format
 msgid "Last Played"
 msgstr "마지막 재생"
@@ -1261,7 +1293,7 @@ msgctxt "smart playlist field"
 msgid "Last Played"
 msgstr "마지막 재생"
 
-#: crates/ui_gtk/src/track_table/columns.rs:75
+#: crates/ui_gtk/src/track_table/columns.rs:86
 #, rust-format
 msgid "Last Skipped"
 msgstr "마지막 건너뜀"
@@ -1293,12 +1325,12 @@ msgid "Left alone: {groups}."
 msgstr "그대로 둠: {groups}."
 
 #: crates/ui_gtk/src/device_panel.rs:343
-#: crates/ui_gtk/src/preferences/mod.rs:337 crates/ui_gtk/src/sidebar.rs:195
+#: crates/ui_gtk/src/preferences/mod.rs:337 crates/ui_gtk/src/sidebar.rs:200
 #, rust-format
 msgid "Library"
 msgstr "보관함"
 
-#: crates/ui_gtk/src/shortcuts.rs:468
+#: crates/ui_gtk/src/shortcuts.rs:477
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Library"
@@ -1409,12 +1441,17 @@ msgstr "최대"
 msgid "Lists the Duplicates view in the left column's Library section."
 msgstr "왼쪽 열의 보관함 섹션에 중복 항목 보기를 표시합니다."
 
+#: crates/ui_gtk/src/preferences/views_tab.rs:54
+#, rust-format
+msgid "Lists the History view in the left column's Library section."
+msgstr "왼쪽 열의 보관함 섹션에 기록 보기를 표시합니다."
+
 #: crates/ui_gtk/src/preferences/views_tab.rs:41
 #, rust-format
 msgid "Lists the Statistics view in the left column's Library section."
 msgstr "왼쪽 열의 보관함 섹션에 통계 보기를 표시합니다."
 
-#: crates/app_runtime/src/lib.rs:1029
+#: crates/app_runtime/src/lib.rs:1031
 #, rust-format
 msgid "Loading library…"
 msgstr "보관함 불러오는 중…"
@@ -1468,7 +1505,7 @@ msgstr "낮은 볼륨"
 #: crates/ui_gtk/src/now_playing.rs:224
 #: crates/ui_gtk/src/sidebar/row_context.rs:303
 #: crates/ui_gtk/src/track_context.rs:804 crates/ui_gtk/src/track_info.rs:113
-#: crates/ui_gtk/src/track_table/columns.rs:64
+#: crates/ui_gtk/src/track_table/columns.rs:75
 #, rust-format
 msgid "Lyrics"
 msgstr "가사"
@@ -1575,7 +1612,7 @@ msgstr "가장 많이 재생한 장르"
 msgid "Move to Trash"
 msgstr "휴지통으로 이동"
 
-#: crates/ui_gtk/src/sidebar.rs:198
+#: crates/ui_gtk/src/sidebar.rs:203
 #, rust-format
 msgid "Music"
 msgstr "음악"
@@ -1615,12 +1652,12 @@ msgstr "새 재생 목록 폴더"
 msgid "New Smart Playlist…"
 msgstr "새 스마트 재생 목록…"
 
-#: crates/ui_gtk/src/shortcuts.rs:111
+#: crates/ui_gtk/src/shortcuts.rs:113
 #, rust-format
 msgid "New playlist"
 msgstr "새 재생 목록"
 
-#: crates/ui_gtk/src/shortcuts.rs:114
+#: crates/ui_gtk/src/shortcuts.rs:116
 #, rust-format
 msgid "New smart playlist"
 msgstr "새 스마트 재생 목록"
@@ -1634,7 +1671,7 @@ msgstr ""
 "새 트랙은 아티스트, 앨범, 트랙별로 정리된 폴더에 복사됩니다. 이 옵션을 켜면 "
 "기존 트랙은 백그라운드에서 정리됩니다."
 
-#: crates/ui_gtk/src/shortcuts.rs:127
+#: crates/ui_gtk/src/shortcuts.rs:129
 #, rust-format
 msgid "Next track"
 msgstr "다음 트랙"
@@ -1651,7 +1688,7 @@ msgstr "다음 곡, 오른쪽 클릭하면 대기열 표시"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:839
 #: crates/ui_gtk/src/smart_playlist_editor.rs:109
-#: crates/ui_gtk/src/track_table/columns.rs:255
+#: crates/ui_gtk/src/track_table/columns.rs:273
 #, rust-format
 msgid "No"
 msgstr "아니요"
@@ -1713,6 +1750,11 @@ msgstr "재생 목록 없음."
 msgid "No plays recorded yet."
 msgstr "아직 재생 기록이 없습니다."
 
+#: crates/ui_gtk/src/history.rs:81
+#, rust-format
+msgid "No plays since the history was last cleared."
+msgstr "기록을 마지막으로 지운 뒤 재생한 항목이 없습니다."
+
 #: crates/ui_gtk/src/statistics.rs:413
 #, rust-format
 msgid "No ratings recorded yet."
@@ -1746,6 +1788,11 @@ msgstr "공간 부족 — {needed} 필요, {free} 남음"
 msgid "Nothing added yet."
 msgstr "아직 추가된 항목이 없습니다."
 
+#: crates/ui_gtk/src/retrospective.rs:138
+#, rust-format
+msgid "Nothing played this year."
+msgstr "올해 재생한 항목이 없습니다."
+
 #: crates/ui_gtk/src/queue_view.rs:100 crates/ui_gtk/src/queue_view.rs:449
 #, rust-format
 msgid "Nothing up next"
@@ -1778,7 +1825,7 @@ msgstr "확인"
 msgid "Ogg audio file"
 msgstr "Ogg 오디오 파일"
 
-#: crates/ui_gtk/src/track_info/multi_artwork.rs:110
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:111
 #, rust-format
 msgid "On OK, this artwork replaces that of {count} file."
 msgid_plural "On OK, this artwork replaces that of {count} files."
@@ -1832,6 +1879,11 @@ msgstr ""
 #, rust-format
 msgid "Open Duplicates to scan the library."
 msgstr "보관함을 검사하려면 중복 항목을 여십시오."
+
+#: crates/ui_gtk/src/history.rs:88
+#, rust-format
+msgid "Open a year's most played songs, artists and albums"
+msgstr "한 해 동안 가장 많이 재생한 노래, 아티스트, 앨범을 엽니다"
 
 #: crates/ui_gtk/src/track_info/format.rs:26
 #, rust-format
@@ -1907,7 +1959,7 @@ msgstr ""
 "를 사용해 가장 좋은 오디오를 다운로드합니다. 재생 시간이 일치하고 비트 전송률"
 "이 너무 낮거나 현재 파일보다 나쁘지 않을 때만 교체를 허용합니다."
 
-#: crates/app_runtime/src/playback.rs:155
+#: crates/app_runtime/src/playback.rs:156
 #, rust-format
 msgid ""
 "Paused: the audio output was disconnected or taken by another application."
@@ -1934,7 +1986,7 @@ msgctxt "playback control"
 msgid "Play"
 msgstr "재생"
 
-#: crates/ui_gtk/src/shortcuts.rs:122
+#: crates/ui_gtk/src/shortcuts.rs:124
 #, rust-format
 msgid "Play / pause"
 msgstr "재생 / 일시 정지"
@@ -1966,18 +2018,18 @@ msgstr "재생 횟수"
 msgid "Play/Pause"
 msgstr "재생/일시 정지"
 
-#: crates/ui_gtk/src/shortcuts.rs:467
+#: crates/ui_gtk/src/shortcuts.rs:476
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Playback"
 msgstr "재생"
 
-#: crates/app_runtime/src/playback.rs:176
+#: crates/app_runtime/src/playback.rs:177
 #, rust-format
 msgid "Playback failed for {track_name}. Skipping to the next track."
 msgstr "{track_name} 재생에 실패했습니다. 다음 트랙으로 건너뜁니다."
 
-#: crates/app_runtime/src/playback.rs:162
+#: crates/app_runtime/src/playback.rs:163
 #, rust-format
 msgid "Playback failed. Skipping to the next track."
 msgstr "재생에 실패했습니다. 다음 트랙으로 건너뜁니다."
@@ -1992,7 +2044,7 @@ msgstr "재생을 사용할 수 없습니다."
 msgid "Playlist"
 msgstr "재생 목록"
 
-#: crates/ui_gtk/src/sidebar.rs:242
+#: crates/ui_gtk/src/sidebar.rs:251
 #, rust-format
 msgid "Playlists"
 msgstr "재생 목록"
@@ -2016,12 +2068,12 @@ msgstr "동기화할 재생 목록"
 msgid "Playlists, smart playlists, and playlist folders"
 msgstr "재생 목록, 스마트 재생 목록, 재생 목록 폴더"
 
-#: crates/ui_gtk/src/track_table/columns.rs:72
+#: crates/ui_gtk/src/track_table/columns.rs:83
 #, rust-format
 msgid "Plays"
 msgstr "재생"
 
-#: crates/ui_gtk/src/preferences/mod.rs:234 crates/ui_gtk/src/shortcuts.rs:143
+#: crates/ui_gtk/src/preferences/mod.rs:234 crates/ui_gtk/src/shortcuts.rs:145
 #, rust-format
 msgid "Preferences"
 msgstr "환경 설정"
@@ -2048,7 +2100,7 @@ msgstr "오디오로 같은 녹음의 사본임이 확인된 그룹을 미리 �
 msgid "Previous"
 msgstr "이전"
 
-#: crates/ui_gtk/src/shortcuts.rs:124
+#: crates/ui_gtk/src/shortcuts.rs:126
 #, rust-format
 msgid "Previous track"
 msgstr "이전 트랙"
@@ -2058,67 +2110,82 @@ msgstr "이전 트랙"
 msgid "Previous track (Ctrl+[)"
 msgstr "이전 트랙(Ctrl+[)"
 
+#: crates/ui_gtk/src/history.rs:305
+#, rust-format
+msgid "Purge"
+msgstr "삭제"
+
+#: crates/ui_gtk/src/history.rs:301
+#, rust-format
+msgid "Purge the listening history?"
+msgstr "청취 기록을 삭제하시겠습니까?"
+
+#: crates/ui_gtk/src/history.rs:95
+#, rust-format
+msgid "Purge…"
+msgstr "삭제…"
+
 #: crates/ui_gtk/src/statistics.rs:355
 #, rust-format
 msgid "Quality"
 msgstr "품질"
 
-#: crates/app_runtime/src/lib.rs:3327
+#: crates/app_runtime/src/lib.rs:3329
 #, rust-format
 msgid "Queued {count} track for BPM analysis."
 msgid_plural "Queued {count} tracks for BPM analysis."
 msgstr[0] "트랙 {count}개를 BPM 분석 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3342
+#: crates/app_runtime/src/lib.rs:3344
 #, rust-format
 msgid "Queued {count} track for analysis."
 msgid_plural "Queued {count} tracks for analysis."
 msgstr[0] "트랙 {count}개를 분석 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3424
+#: crates/app_runtime/src/lib.rs:3426
 #, rust-format
 msgid "Queued {count} track for artwork retrieval."
 msgid_plural "Queued {count} tracks for artwork retrieval."
 msgstr[0] "트랙 {count}개를 아트워크 검색 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3337
+#: crates/app_runtime/src/lib.rs:3339
 #, rust-format
 msgid "Queued {count} track for audio analysis."
 msgid_plural "Queued {count} tracks for audio analysis."
 msgstr[0] "트랙 {count}개를 오디오 분석 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3332
+#: crates/app_runtime/src/lib.rs:3334
 #, rust-format
 msgid "Queued {count} track for key detection."
 msgid_plural "Queued {count} tracks for key detection."
 msgstr[0] "트랙 {count}개를 키 감지 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3419
+#: crates/app_runtime/src/lib.rs:3421
 #, rust-format
 msgid "Queued {count} track for lyrics retrieval."
 msgid_plural "Queued {count} tracks for lyrics retrieval."
 msgstr[0] "트랙 {count}개를 가사 검색 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3434
+#: crates/app_runtime/src/lib.rs:3436
 #, rust-format
 msgid "Queued {count} track for online retrieval."
 msgid_plural "Queued {count} tracks for online retrieval."
 msgstr[0] "트랙 {count}개를 온라인 검색 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3429
+#: crates/app_runtime/src/lib.rs:3431
 #, rust-format
 msgid "Queued {count} track for tag enrichment."
 msgid_plural "Queued {count} tracks for tag enrichment."
 msgstr[0] "트랙 {count}개를 태그 보강 대기열에 넣었습니다."
 
-#: crates/ui_gtk/src/shortcuts.rs:136
+#: crates/ui_gtk/src/shortcuts.rs:138
 #, rust-format
 msgid "Quit Sustain"
 msgstr "Sustain 종료"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:358
 #: crates/ui_gtk/src/track_info/details.rs:134
-#: crates/ui_gtk/src/track_table/columns.rs:71
+#: crates/ui_gtk/src/track_table/columns.rs:82
 #, rust-format
 msgid "Rating"
 msgstr "별점"
@@ -2241,7 +2308,12 @@ msgstr "가져오기…"
 msgid "Retrieving online data ({completed}/{total})..."
 msgstr "온라인 데이터 가져오는 중({completed}/{total})…"
 
-#: crates/ui_gtk/src/shortcuts.rs:120
+#: crates/ui_gtk/src/history.rs:86
+#, rust-format
+msgid "Retrospective"
+msgstr "연간 회고"
+
+#: crates/ui_gtk/src/shortcuts.rs:122
 #, rust-format
 msgid "Reveal selected track in Files"
 msgstr "선택한 트랙을 파일 관리자에서 보기"
@@ -2276,7 +2348,7 @@ msgstr "샘플링 레이트"
 msgid "Save library path and scan now"
 msgstr "보관함 경로 저장 후 지금 검사"
 
-#: crates/app_runtime/src/lib.rs:2771
+#: crates/app_runtime/src/lib.rs:2773
 #, rust-format
 msgid "Saved columns could not be read; default columns are shown."
 msgstr "저장된 열을 읽지 못했습니다. 기본 열이 표시됩니다."
@@ -2331,7 +2403,7 @@ msgstr "보관함 검사 중…"
 msgid "Search"
 msgstr "검색"
 
-#: crates/ui_gtk/src/shortcuts.rs:133
+#: crates/ui_gtk/src/shortcuts.rs:135
 #, rust-format
 msgid "Select all tracks"
 msgstr "모든 트랙 선택"
@@ -2386,6 +2458,11 @@ msgstr "앨범 보기"
 msgid "Show Duplicates in the sidebar"
 msgstr "사이드바에 중복 항목 표시"
 
+#: crates/ui_gtk/src/preferences/views_tab.rs:53
+#, rust-format
+msgid "Show History in the sidebar"
+msgstr "사이드바에 기록 표시"
+
 #: crates/ui_gtk/src/preferences/views_tab.rs:40
 #, rust-format
 msgid "Show Statistics in the sidebar"
@@ -2406,7 +2483,7 @@ msgstr "가사 보기"
 msgid "Show sidebar"
 msgstr "사이드바 표시"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:53
+#: crates/ui_gtk/src/preferences/views_tab.rs:66
 #, rust-format
 msgid "Show the waveform in Now Playing"
 msgstr "지금 재생 중에 파형 표시"
@@ -2446,7 +2523,7 @@ msgid "Skip count"
 msgstr "건너뛴 횟수"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:395
-#: crates/ui_gtk/src/track_table/columns.rs:73
+#: crates/ui_gtk/src/track_table/columns.rs:84
 #, rust-format
 msgid "Skips"
 msgstr "건너뜀"
@@ -2482,12 +2559,12 @@ msgstr ""
 msgid "Smart Shuffle will choose the next track."
 msgstr "Smart Shuffle이 다음 트랙을 고릅니다."
 
-#: crates/app_runtime/src/lib.rs:2699
+#: crates/app_runtime/src/lib.rs:2701
 #, rust-format
 msgid "Smart Shuffle: failed to persist the rebuilt index."
 msgstr "Smart Shuffle: 재구성한 색인을 저장하지 못했습니다."
 
-#: crates/app_runtime/src/lib.rs:2685
+#: crates/app_runtime/src/lib.rs:2687
 #, rust-format
 msgid "Smart Shuffle: failed to serialise the rebuilt index."
 msgstr "Smart Shuffle: 재구성한 색인을 직렬화하지 못했습니다."
@@ -2544,7 +2621,7 @@ msgstr "키보드로 쓰기 편한 표를 갖춘 노래, 앨범, 재생 목록 �
 msgid "Sort using sort-order tags"
 msgstr "정렬용 태그로 정렬"
 
-#: crates/ui_gtk/src/sidebar.rs:203
+#: crates/ui_gtk/src/sidebar.rs:208
 #, rust-format
 msgid "Statistics"
 msgstr "통계"
@@ -2559,7 +2636,7 @@ msgstr "스테레오"
 msgid "Strict matching"
 msgstr "엄격한 일치"
 
-#: crates/ui_gtk/src/main_window.rs:227
+#: crates/ui_gtk/src/main_window.rs:228
 #: data/io.github.open_sustain.sustain.desktop:3
 #: data/io.github.open_sustain.sustain.metainfo.xml:8
 #, rust-format
@@ -2575,7 +2652,7 @@ msgstr ""
 "Sustain이 이 iPod의 일련번호를 읽지 못했습니다. iPod 보관함에 서명하려면 일련"
 "번호가 필요합니다. iPod을 분리했다가 다시 연결한 뒤 다시 시도하세요."
 
-#: crates/app_runtime/src/playback.rs:773
+#: crates/app_runtime/src/playback.rs:774
 #, rust-format
 msgid ""
 "Sustain could not save listening statistics. The pending play count is "
@@ -2610,7 +2687,7 @@ msgid ""
 "Sustain retained recovery files because cleanup could not finish safely."
 msgstr "정리를 안전하게 마치지 못해 Sustain이 복구 파일을 보존했습니다."
 
-#: crates/ui_gtk/src/shortcuts.rs:464
+#: crates/ui_gtk/src/shortcuts.rs:473
 #, rust-format
 msgid "Sustain shortcuts"
 msgstr "Sustain 단축키"
@@ -2665,7 +2742,7 @@ msgstr "일부만 동기화됨: {changes}. {unplayable}."
 msgid "Sync stopped: {changes}."
 msgstr "동기화 중지됨: {changes}."
 
-#: crates/ui_gtk/src/sidebar.rs:608
+#: crates/ui_gtk/src/sidebar.rs:628
 #, rust-format
 msgid "Syncing"
 msgstr "동기화 중"
@@ -2713,21 +2790,21 @@ msgstr "해당 파일은 이미 보관함의 다른 트랙에 연결되어 있�
 msgid "That folder could not be opened; the library folder is unchanged."
 msgstr "해당 폴더를 열지 못했습니다. 보관함 폴더는 바뀌지 않습니다."
 
-#: crates/app_runtime/src/lib.rs:3356
+#: crates/app_runtime/src/lib.rs:3358
 #, rust-format
 msgid "That track already has BPM analysis — nothing to queue."
 msgid_plural "All {count} tracks already have BPM analysis — nothing to queue."
 msgstr[0] ""
 "트랙 {count}개 모두 이미 BPM 분석이 되어 있어 대기열에 넣을 항목이 없습니다."
 
-#: crates/app_runtime/src/lib.rs:3371
+#: crates/app_runtime/src/lib.rs:3373
 #, rust-format
 msgid "That track already has analysis — nothing to queue."
 msgid_plural "All {count} tracks already have analysis — nothing to queue."
 msgstr[0] ""
 "트랙 {count}개 모두 이미 분석되어 있어 대기열에 넣을 항목이 없습니다."
 
-#: crates/app_runtime/src/lib.rs:3366
+#: crates/app_runtime/src/lib.rs:3368
 #, rust-format
 msgid "That track already has audio analysis — nothing to queue."
 msgid_plural ""
@@ -2736,7 +2813,7 @@ msgstr[0] ""
 "트랙 {count}개 모두 이미 오디오 분석이 되어 있어 대기열에 넣을 항목이 없습니"
 "다."
 
-#: crates/app_runtime/src/lib.rs:3361
+#: crates/app_runtime/src/lib.rs:3363
 #, rust-format
 msgid "That track already has key detection — nothing to queue."
 msgid_plural ""
@@ -2759,7 +2836,7 @@ msgstr "YouTube 오디오 다운로드가 Sustain의 시간 제한을 넘었습�
 msgid "The YouTube audio download was cancelled."
 msgstr "YouTube 오디오 다운로드가 취소되었습니다."
 
-#: crates/ui_gtk/src/track_info/multi_artwork.rs:153
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:154
 #, rust-format
 msgid "The artwork could not be written to some of the selected tracks."
 msgstr "선택한 트랙 중 일부에 아트워크를 기록하지 못했습니다."
@@ -2899,7 +2976,7 @@ msgstr "보관함에 기록할 수 없어 사본을 제거했습니다."
 msgid "The library database could not be updated."
 msgstr "보관함 데이터베이스를 업데이트하지 못했습니다."
 
-#: crates/app_runtime/src/lib.rs:1068
+#: crates/app_runtime/src/lib.rs:1070
 #, rust-format
 msgid "The music library could not be loaded."
 msgstr "음악 보관함을 불러오지 못했습니다."
@@ -3080,7 +3157,7 @@ msgstr "해당 경로에 폴더가 없습니다. 보관함 폴더는 바뀌지 �
 msgid "This combination of field and operator is not supported."
 msgstr "이 항목과 연산자 조합은 지원되지 않습니다."
 
-#: crates/ui_gtk/src/main_window.rs:1511
+#: crates/ui_gtk/src/main_window.rs:1537
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "이 기기는 데스크톱에서 꺼낼 수 없습니다."
@@ -3180,17 +3257,38 @@ msgstr "총 재생 횟수 기준 상위 5개입니다."
 msgid "Top 5 by total rating points across rated tracks."
 msgstr "별점이 매겨진 트랙의 별점 합계 기준 상위 5개입니다."
 
+#: crates/ui_gtk/src/retrospective.rs:83
+#, rust-format
+msgid "Top albums"
+msgstr "인기 앨범"
+
+#: crates/ui_gtk/src/retrospective.rs:74
+#, rust-format
+msgid "Top artists"
+msgstr "인기 아티스트"
+
+#: crates/ui_gtk/src/retrospective.rs:64
+#, rust-format
+msgid "Top songs"
+msgstr "인기 노래"
+
+#: crates/ui_gtk/src/retrospective.rs:57
+#, rust-format
+msgid "Top {count} by plays."
+msgid_plural "Top {count} by plays."
+msgstr[0] "재생 횟수 상위 {count}개."
+
 #: crates/ui_gtk/src/track_info/details.rs:104
 #, rust-format
 msgid "Track"
 msgstr "트랙"
 
-#: crates/ui_gtk/src/track_table/columns.rs:77
+#: crates/ui_gtk/src/track_table/columns.rs:88
 #, rust-format
 msgid "Track #"
 msgstr "번호"
 
-#: crates/ui_gtk/src/track_table/columns.rs:60
+#: crates/ui_gtk/src/track_table/columns.rs:71
 #, rust-format
 msgid "Track Name"
 msgstr "트랙 이름"
@@ -3251,7 +3349,7 @@ msgstr ""
 "두 가지 보관함 모드: 파일을 원래 위치에 두거나, 디스크의 보관함을 정리된 상태"
 "로 유지"
 
-#: crates/ui_gtk/src/track_table/columns.rs:69
+#: crates/ui_gtk/src/track_table/columns.rs:80
 #, rust-format
 msgctxt "file type column"
 msgid "Type"
@@ -3350,7 +3448,7 @@ msgstr "재생 목록 쓰는 중…"
 #: crates/ui_gtk/src/track_info/details.rs:308
 #: crates/ui_gtk/src/track_info/multi.rs:334
 #: crates/ui_gtk/src/track_info/multi.rs:434
-#: crates/ui_gtk/src/track_table/columns.rs:65
+#: crates/ui_gtk/src/track_table/columns.rs:76
 #: crates/ui_gtk/src/track_table/inline_edit.rs:95
 #, rust-format
 msgid "Year"
@@ -3369,7 +3467,7 @@ msgstr "추가한 연도"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:839
 #: crates/ui_gtk/src/smart_playlist_editor.rs:108
-#: crates/ui_gtk/src/track_table/columns.rs:255
+#: crates/ui_gtk/src/track_table/columns.rs:273
 #, rust-format
 msgid "Yes"
 msgstr "예"
@@ -3502,6 +3600,12 @@ msgstr "기기 용량을 확인하지 못했습니다: {error}"
 #, rust-format
 msgid "device configuration is unavailable"
 msgstr "기기 설정을 사용할 수 없습니다"
+
+#: crates/ui_gtk/src/retrospective.rs:41
+#, rust-format
+msgid "different song"
+msgid_plural "different songs"
+msgstr[0] "서로 다른 노래"
 
 #: crates/ui_gtk/src/smart_playlist_editor/model.rs:156
 #, rust-format
@@ -3671,7 +3775,12 @@ msgctxt "number of total"
 msgid "of"
 msgstr "/"
 
-#: crates/ui_gtk/src/statistics.rs:572
+#: crates/ui_gtk/src/retrospective.rs:36
+#, rust-format
+msgid "of listening"
+msgstr "청취 시간"
+
+#: crates/ui_gtk/src/statistics.rs:562
 #, rust-format
 msgid "of music"
 msgstr "분량의 음악"
@@ -3681,12 +3790,12 @@ msgstr "분량의 음악"
 msgid "of the following rules:"
 msgstr "일치:"
 
-#: crates/ui_gtk/src/statistics.rs:573
+#: crates/ui_gtk/src/statistics.rs:563
 #, rust-format
 msgid "on disk"
 msgstr "디스크 사용량"
 
-#: crates/ui_gtk/src/statistics.rs:576
+#: crates/ui_gtk/src/retrospective.rs:29 crates/ui_gtk/src/statistics.rs:566
 #, rust-format
 msgid "play"
 msgid_plural "plays"
@@ -3697,6 +3806,12 @@ msgstr[0] "회 재생"
 msgctxt "smart playlist limit"
 msgid "random"
 msgstr "무작위"
+
+#: crates/ui_gtk/src/retrospective.rs:49
+#, rust-format
+msgid "skip"
+msgid_plural "skips"
+msgstr[0] "회 건너뜀"
 
 #: crates/ui_gtk/src/smart_playlist_editor.rs:406
 #, rust-format
@@ -3728,7 +3843,7 @@ msgid "title"
 msgstr "제목"
 
 #: crates/ui_gtk/src/statistics.rs:312 crates/ui_gtk/src/statistics.rs:350
-#: crates/ui_gtk/src/statistics.rs:570
+#: crates/ui_gtk/src/statistics.rs:560
 #, rust-format
 msgid "track"
 msgid_plural "tracks"
@@ -4109,6 +4224,11 @@ msgstr "{genre}: {share}"
 msgid "{label} must be a whole number."
 msgstr "{label}은(는) 정수여야 합니다."
 
+#: crates/ui_gtk/src/retrospective.rs:146
+#, rust-format
+msgid "{name} — {artist}"
+msgstr "{name} — {artist}"
+
 #. Translators: a size in gigabytes; use your language's unit symbol.
 #: crates/ui_gtk/src/status_bar.rs:501
 #, rust-format
@@ -4126,6 +4246,11 @@ msgstr "{size}MB"
 #, rust-format
 msgid "{used} of {total}"
 msgstr "{used} / {total}"
+
+#: crates/ui_gtk/src/retrospective.rs:100
+#, rust-format
+msgid "{year} Retrospective"
+msgstr "{year}년 회고"
 
 #. Translators: a decade, as in "1990s".
 #: crates/ui_gtk/src/statistics.rs:423

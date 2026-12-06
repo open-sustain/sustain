@@ -4114,3 +4114,96 @@ fn a_mirror_with_nothing_to_write_is_not_queued() {
     assert!(!filled);
     assert!(store.tag_mirrors_due(0, 10).expect("pending").is_empty());
 }
+
+#[test]
+fn the_listening_history_logs_with_the_count_outlives_its_tracks_and_clears_without_forgetting() {
+    use sustain_domain::{ListeningEvent, ListeningEventKind, ListeningHistoryScope};
+
+    let store = &SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store");
+    let mut kept = track(1, "kept.flac");
+    kept.metadata.title = Some("Kept".to_owned());
+    kept.metadata.duration = Some(std::time::Duration::from_millis(201_500));
+    let mut merged = track(2, "merged.flac");
+    merged.metadata.title = Some("Merged".to_owned());
+    let mut removed = track(3, "removed.flac");
+    removed.metadata.title = Some("Removed".to_owned());
+    removed.metadata.artist = Some("Gone".to_owned());
+    for track in [&kept, &merged, &removed] {
+        store.save_track(track.clone()).expect("save track");
+    }
+    let at = |second: u64| {
+        std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000 + second)
+    };
+    let log = |track: &mut Track, kind: ListeningEventKind, second: u64| {
+        match kind {
+            ListeningEventKind::Play => track.statistics.record_play(at(second)),
+            ListeningEventKind::Skip => track.statistics.record_skip(at(second)),
+        }
+        store
+            .record_listening(
+                track.id,
+                &track.statistics,
+                &ListeningEvent::of(track, kind, at(second)),
+            )
+            .expect("record listening");
+    };
+    let shown = |scope| {
+        store
+            .listening_history(scope)
+            .expect("history")
+            .into_iter()
+            .map(|event| (event.track_id.map(TrackId::get), event.title))
+            .collect::<Vec<_>>()
+    };
+
+    log(&mut kept, ListeningEventKind::Play, 1);
+    log(&mut merged, ListeningEventKind::Skip, 2);
+    log(&mut removed, ListeningEventKind::Play, 3);
+    assert_eq!(
+        store
+            .track(kept.id)
+            .expect("track")
+            .expect("kept")
+            .statistics,
+        kept.statistics,
+        "counted with the entry"
+    );
+    let history = store
+        .listening_history(ListeningHistoryScope::Shown)
+        .expect("history");
+    assert_eq!(
+        history[0],
+        ListeningEvent::of(&kept, ListeningEventKind::Play, at(1))
+    );
+    assert_eq!(history[1].kind, ListeningEventKind::Skip);
+
+    store.clear_listening_history().expect("clear");
+    assert!(shown(ListeningHistoryScope::Shown).is_empty());
+    log(&mut kept, ListeningEventKind::Play, 4);
+    assert_eq!(
+        shown(ListeningHistoryScope::Shown),
+        [(Some(1), "Kept".to_owned())]
+    );
+
+    store.delete_tracks(&[removed.id]).expect("remove a track");
+    store
+        .commit_duplicate_consolidation(&DuplicateConsolidationPlan {
+            survivor: kept.clone(),
+            removed_track_ids: vec![merged.id],
+            rewritten_playlists: Vec::new(),
+        })
+        .expect("merge a duplicate");
+    assert_eq!(
+        shown(ListeningHistoryScope::All),
+        [
+            (Some(1), "Kept".to_owned()),
+            (Some(1), "Merged".to_owned()),
+            (None, "Removed".to_owned()),
+            (Some(1), "Kept".to_owned()),
+        ],
+        "a removed track's entries stay, a merged one's go to the track kept"
+    );
+
+    store.purge_listening_history().expect("purge");
+    assert!(shown(ListeningHistoryScope::All).is_empty());
+}

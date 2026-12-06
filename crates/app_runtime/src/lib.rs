@@ -22,24 +22,25 @@ pub use sustain_domain::{
     DuplicateMergeChoices, DuplicateMetadataField, DuplicateMetadataFieldSelection,
     DuplicateMetadataSelection, EncodingSettings, FieldChange, FilesPerFolderCap, GenreBreakdown,
     GenreDistribution, GenrePlayCount, GenreRating, GenreShare, LazyPickContext,
-    LibraryManagementMode, LibrarySettings, LibraryStatistics, MetadataChange, MonotonicClock,
-    MusicalKey, OtherGenres, PlayStatistics, PlayableId, PlaybackCommand, PlaybackLocation,
-    PlaybackOptions, PlaybackQueue, PlaybackQueueEntry, PlaybackQueueEntryKind,
-    PlaybackQueueRequest, PlaybackQueueSource, PlaybackSession, PlaybackSettings, PlaybackSource,
-    PlaybackState, Playlist, PlaylistEntry, PlaylistFolder, PlaylistFolderId, PlaylistId,
-    PlaylistItem, PlaylistTree, PlaylistTreeNode, QualityBucket, QualityDistribution, QualityRange,
-    Rating, RepeatMode, ShuffleMode, SmartPlaylist, SmartPlaylistBoolField, SmartPlaylistBoolRule,
-    SmartPlaylistDateField, SmartPlaylistId, SmartPlaylistLimit, SmartPlaylistLimitSelection,
-    SmartPlaylistMatchKind, SmartPlaylistMatcher, SmartPlaylistNumberField,
-    SmartPlaylistNumberOperator, SmartPlaylistRule, SmartPlaylistRuleSet, SmartPlaylistTextField,
-    SmartPlaylistTextOperator, SmartShuffleEntropy, Spellings, SyncDevice, SyncDeviceId,
-    SyncedLyrics, SystemMonotonicClock, Track, TrackAvailability, TrackColumnEntry,
+    LibraryManagementMode, LibrarySettings, LibraryStatistics, ListeningEvent, ListeningEventKind,
+    ListeningHistoryScope, MetadataChange, MonotonicClock, MusicalKey, OtherGenres, PlayStatistics,
+    PlayableId, PlaybackCommand, PlaybackLocation, PlaybackOptions, PlaybackQueue,
+    PlaybackQueueEntry, PlaybackQueueEntryKind, PlaybackQueueRequest, PlaybackQueueSource,
+    PlaybackSession, PlaybackSettings, PlaybackSource, PlaybackState, Playlist, PlaylistEntry,
+    PlaylistFolder, PlaylistFolderId, PlaylistId, PlaylistItem, PlaylistTree, PlaylistTreeNode,
+    QualityBucket, QualityDistribution, QualityRange, RETROSPECTIVE_RANKED, RankedAlbum,
+    RankedName, RankedSong, Rating, RepeatMode, ShuffleMode, SmartPlaylist, SmartPlaylistBoolField,
+    SmartPlaylistBoolRule, SmartPlaylistDateField, SmartPlaylistId, SmartPlaylistLimit,
+    SmartPlaylistLimitSelection, SmartPlaylistMatchKind, SmartPlaylistMatcher,
+    SmartPlaylistNumberField, SmartPlaylistNumberOperator, SmartPlaylistRule, SmartPlaylistRuleSet,
+    SmartPlaylistTextField, SmartPlaylistTextOperator, SmartShuffleEntropy, Spellings, SyncDevice,
+    SyncDeviceId, SyncedLyrics, SystemMonotonicClock, Track, TrackAvailability, TrackColumnEntry,
     TrackColumnLayout, TrackColumnLayoutScope, TrackColumnSort, TrackContentHash, TrackFields,
     TrackId, TrackLocation, TrackMetadata, TrackRelativePath, UiSettings, UiSidebarSelection,
     UiWindowSize, UserSettings, VerifiedDuplicateMerge, VolumePercent, WaveformSegment,
-    WaveformSegments, YearCount, compare_optional_text, compute_library_statistics,
-    default_duplicate_merge_choices, duplicate_audio_quality, effective_sort_key,
-    highest_quality_duplicate_artwork, matching_tracks,
+    WaveformSegments, YearCount, YearRetrospective, compare_optional_text,
+    compute_library_statistics, default_duplicate_merge_choices, duplicate_audio_quality,
+    effective_sort_key, highest_quality_duplicate_artwork, listening_years, matching_tracks,
 };
 use sustain_i18n::{gettext, ngettext, plural_count, tr_format};
 use sustain_library_store::{AnalysisCapabilities, LibraryStore, OnlineCapabilities, StoreError};
@@ -116,6 +117,7 @@ pub mod online_scheduler;
 pub use online_scheduler::SchedulerProgress as OnlineProgress;
 mod library_changes;
 mod library_task;
+mod listening_history;
 mod playback;
 mod playlist_folders;
 mod playlist_items;
