@@ -419,6 +419,12 @@ section, hiding its rows. With the header focused, **Left** folds it and
 LIBRARY heading is static. Preferences can hide the Duplicates,
 Statistics and History entries.
 
+### Sidebar track counts — *Sustain-native*
+Music and every playlist, smart playlist and folder show how many songs
+they hold at the right of their row, as their view lists them: a folder
+counts each song of its lists once. The counts follow the library as it
+changes. Preferences can turn them off.
+
 ### Selection persistence — *Sustain-native*
 The sidebar's active row (Music, Albums, Statistics, or a specific playlist), its
 collapsed state, and the fold state of the PLAYLISTS section are restored

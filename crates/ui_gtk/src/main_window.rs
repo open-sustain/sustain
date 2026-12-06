@@ -889,11 +889,7 @@ pub(crate) fn build_main_window(
             let now_playing_state = {
                 let runtime = runtime.borrow();
                 let ui = &runtime.settings().ui;
-                sidebar.set_view_row_visibility(
-                    ui.sidebar_show_duplicates,
-                    ui.sidebar_show_statistics,
-                    ui.sidebar_show_history,
-                );
+                sidebar.apply_view_settings(ui);
                 runtime.now_playing()
             };
             now_playing.refresh(&now_playing_state);
@@ -1789,6 +1785,7 @@ fn ui_settings_from_widgets(
         sidebar_show_duplicates: current.sidebar_show_duplicates,
         sidebar_show_statistics: current.sidebar_show_statistics,
         sidebar_show_history: current.sidebar_show_history,
+        sidebar_show_counts: current.sidebar_show_counts,
         now_playing_waveform: current.now_playing_waveform,
         // GTK keeps the default size at the size the window has when it
         // is neither maximized nor full screen, so a maximized window
@@ -1838,6 +1835,7 @@ fn library_views_refresh_callback(
         albums_view.replace_tracks();
         duplicates_view.refresh_if_active();
         history_view.refresh_if_active();
+        sidebar.request_count_refresh();
         // The Statistics page is library-wide; rebuild it only when it is
         // the visible view (otherwise its activator refreshes it on the
         // next visit), so a scan/import does not pay for an off-screen

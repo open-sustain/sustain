@@ -12,7 +12,7 @@ use gtk::{gdk, glib};
 use sustain_app_runtime::{
     AnalysisCapability, AnalysisRunRequest, ConnectedDevice, DeviceKind, DeviceTarget,
     DiscIdentity, OnlineRunRequest, PlaylistItem, PlaylistTreeNode, SmartPlaylistId, SyncDeviceId,
-    TocSnapshot, TrackId,
+    TocSnapshot, TrackId, UiSettings,
 };
 use sustain_i18n::gettext;
 
@@ -22,10 +22,12 @@ use super::{
 };
 use crate::{STATUS_BAR_INSET, list_playback::ListPlayer};
 
+mod counts;
 mod drag_drop;
 mod model;
 mod row_context;
 
+use counts::SidebarCounts;
 pub(crate) use drag_drop::{DropPosition, parse_tracks_payload, tracks_drag_payload};
 use drag_drop::{SharedDropIndicator, attach_drag_and_drop};
 pub(crate) use model::playlist_item_icon;
@@ -144,6 +146,7 @@ pub(crate) struct PlaylistSidebar {
     duplicates_row: gtk::Box,
     statistics_row: gtk::Box,
     history_row: gtk::Box,
+    counts: SidebarCounts,
     library_state: Rc<Cell<LibraryRowState>>,
     runtime: SharedRuntime,
     on_selection_changed: Rc<RefCell<Option<SidebarSelectionChangedCallback>>>,
@@ -200,7 +203,16 @@ impl PlaylistSidebar {
         let library_header = build_static_section_header(&gettext("Library"));
         root.append(&library_header);
 
-        let music_row = build_standalone_sidebar_row(&gettext("Music"), "audio-x-generic-symbolic");
+        let counts = SidebarCounts::new(
+            runtime.clone(),
+            runtime.borrow().settings().ui.sidebar_show_counts,
+        );
+        let music_row = {
+            let parts =
+                build_standalone_sidebar_row_parts(&gettext("Music"), "audio-x-generic-symbolic");
+            parts.content.append(counts.music_label());
+            parts.row
+        };
         let albums_row = build_standalone_sidebar_row(&gettext("Albums"), "media-optical-symbolic");
         let duplicates_row =
             build_standalone_sidebar_row(&gettext("Duplicates"), "edit-copy-symbolic");
@@ -282,6 +294,7 @@ impl PlaylistSidebar {
                 online_busy_query.clone(),
                 list_player.clone(),
                 pending_rename.clone(),
+                counts.clone(),
             )),
         );
         list_view.add_css_class("playlist-sidebar-list");
@@ -414,6 +427,7 @@ impl PlaylistSidebar {
             duplicates_row,
             statistics_row,
             history_row,
+            counts,
             library_state,
             runtime,
             on_selection_changed,
@@ -460,18 +474,20 @@ impl PlaylistSidebar {
         self.root.clone()
     }
 
-    /// Show or hide the optional Library rows per the Views preferences.
-    /// Called live when the toggles change so the sidebar updates without
-    /// a relaunch.
-    pub(crate) fn set_view_row_visibility(
-        &self,
-        show_duplicates: bool,
-        show_statistics: bool,
-        show_history: bool,
-    ) {
-        self.duplicates_row.set_visible(show_duplicates);
-        self.statistics_row.set_visible(show_statistics);
-        self.history_row.set_visible(show_history);
+    /// Show or hide the optional Library rows and the track counts per
+    /// the Views preferences. Called live when the toggles change so the
+    /// sidebar updates without a relaunch.
+    pub(crate) fn apply_view_settings(&self, ui: &UiSettings) {
+        self.duplicates_row.set_visible(ui.sidebar_show_duplicates);
+        self.statistics_row.set_visible(ui.sidebar_show_statistics);
+        self.history_row.set_visible(ui.sidebar_show_history);
+        self.counts.set_shown(ui.sidebar_show_counts);
+    }
+
+    /// Recount the tracks of the Music row and of every list, once idle:
+    /// after the library or a list changed.
+    pub(crate) fn request_count_refresh(&self) {
+        self.counts.request_recount();
     }
 
     pub(crate) fn set_selection_changed(&self, callback: SidebarSelectionChangedCallback) {
@@ -868,6 +884,7 @@ impl PlaylistSidebar {
         let row_focus_taken = self.take_row_focus();
         let suspended = self.on_selection_changed.borrow_mut().take();
         self.tree.update(&self.runtime.borrow());
+        self.counts.request_recount();
         match previous {
             Some(SidebarSelection::Item(item)) => {
                 self.library_state.set(LibraryRowState::None);
@@ -1446,9 +1463,11 @@ fn build_row_factory(
     online_busy_query: OnlineBusyQueryHolder,
     list_player: ListPlayerHolder,
     pending_rename: Rc<RefCell<Option<PlaylistItem>>>,
+    counts: SidebarCounts,
 ) -> gtk::SignalListItemFactory {
     let current_indicator: SharedDropIndicator = Rc::new(RefCell::new(None));
     let factory = gtk::SignalListItemFactory::new();
+    let counts_for_setup = counts.clone();
     factory.connect_setup(move |_factory, list_item| {
         let Some(list_item) = list_item.downcast_ref::<gtk::ListItem>() else {
             return;
@@ -1479,7 +1498,10 @@ fn build_row_factory(
         // The icon is drawn by the row itself; see `LeadingIcon`. The frame
         // (padding, border-radius, drop indicators) lives on the TreeExpander
         // below so it spans the full row width.
-        let row = LeadingIcon::new(&name_stack);
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        content.append(&name_stack);
+        content.append(&counts_for_setup.new_label());
+        let row = LeadingIcon::new(&content);
         row.add_css_class("playlist-sidebar-icon");
 
         let expander = gtk::TreeExpander::new();
@@ -1551,9 +1573,16 @@ fn build_row_factory(
         let Ok(row) = row_widget.downcast::<LeadingIcon>() else {
             return;
         };
-        let Some(name_stack) = row.child().and_downcast::<gtk::Stack>() else {
+        let Some(content) = row.child() else {
             return;
         };
+        let Some(name_stack) = content.first_child().and_downcast::<gtk::Stack>() else {
+            return;
+        };
+        let Some(count) = content.last_child().and_downcast::<gtk::Label>() else {
+            return;
+        };
+        counts.bind(playlist_item, &count);
         let Some(label) = name_stack
             .child_by_name("label")
             .and_then(|child| child.downcast::<gtk::Label>().ok())
@@ -1778,6 +1807,10 @@ mod tests {
                 Default::default(),
                 Default::default(),
                 Default::default(),
+                super::SidebarCounts::new(
+                    crate::test_support::runtime_with_tracks(Vec::new()),
+                    true,
+                ),
             );
             let store = gio::ListStore::new::<glib::BoxedAnyObject>();
             for id in 1..=300 {
@@ -2060,6 +2093,27 @@ mod tests {
         }));
         shown.borrow_mut().clear();
         shown
+    }
+
+    #[test]
+    fn the_music_row_counts_the_library_unless_counts_are_turned_off() {
+        crate::test_support::with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(
+                (1..=3)
+                    .map(|id| crate::test_support::track(id, &format!("Song {id}")))
+                    .collect(),
+            );
+            let sidebar = PlaylistSidebar::new(runtime.clone(), false);
+            sidebar.request_count_refresh();
+            drain_main_context();
+            let music = sidebar.counts.music_label().clone();
+            assert_eq!(music.text(), "3");
+
+            let mut ui = runtime.borrow().settings().ui.clone();
+            ui.sidebar_show_counts = false;
+            sidebar.apply_view_settings(&ui);
+            assert!(!music.is_visible());
+        });
     }
 
     fn drain_main_context() {

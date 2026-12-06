@@ -7,7 +7,7 @@
 
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, BTreeSet, HashSet, VecDeque},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
     time::SystemTime,
@@ -3047,6 +3047,37 @@ impl ApplicationRuntime {
             }
         };
         Some(tracks.into_iter().map(|track| track.id).collect())
+    }
+
+    /// How many tracks each playlist, smart playlist and folder lists, as
+    /// its view lists them: a playlist counts each of its entries, a
+    /// folder each track of its lists once.
+    pub fn playlist_item_track_counts(&self) -> HashMap<PlaylistItem, usize> {
+        let tree = self.playlist_tree();
+        let mut lists: HashMap<PlaylistItem, Vec<TrackId>> = HashMap::new();
+        for node in tree.depth_first_under(None) {
+            let tracks = match node.item {
+                PlaylistItem::Playlist(id) => self.playlist_tracks(id),
+                PlaylistItem::SmartPlaylist(id) => self.smart_playlist_matching_tracks(id),
+                PlaylistItem::Folder(_) => continue,
+            };
+            lists.insert(node.item, tracks.iter().map(|track| track.id).collect());
+        }
+        let mut counts: HashMap<PlaylistItem, usize> = lists
+            .iter()
+            .map(|(item, track_ids)| (*item, track_ids.len()))
+            .collect();
+        for folder in &self.playlist_folders {
+            let tracks: HashSet<TrackId> = tree
+                .depth_first_under(Some(folder.id))
+                .into_iter()
+                .filter_map(|node| lists.get(&node.item))
+                .flatten()
+                .copied()
+                .collect();
+            counts.insert(PlaylistItem::Folder(folder.id), tracks.len());
+        }
+        counts
     }
 
     /// Request an analysis run for the tracks resolved from a sidebar

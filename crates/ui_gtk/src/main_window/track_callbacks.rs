@@ -197,6 +197,8 @@ pub(super) fn library_view_update_callback(
             history_view.update_rows(&touched.rows);
         }
 
+        // Any field can decide a smart playlist's membership.
+        sidebar.request_count_refresh();
         update_playlists_view_tracks(
             &runtime,
             &playlists_refresh,

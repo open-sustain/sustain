@@ -128,6 +128,9 @@ pub struct UiSettings {
     /// Whether the sidebar's Library → History row is shown. On by
     /// default.
     pub sidebar_show_history: bool,
+    /// Whether the sidebar shows the track count of the Music row and of
+    /// every playlist at its right. On by default.
+    pub sidebar_show_counts: bool,
     /// Whether Now Playing shows the playing track's waveform in place
     /// of its progress bar, when the track has one. Off by default.
     pub now_playing_waveform: bool,
@@ -158,6 +161,7 @@ impl Default for UiSettings {
             sidebar_show_duplicates: true,
             sidebar_show_statistics: true,
             sidebar_show_history: true,
+            sidebar_show_counts: true,
             now_playing_waveform: false,
             window_size: None,
             window_maximized: false,

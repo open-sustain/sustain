@@ -742,12 +742,12 @@ listview.album-track-table > row:focus-visible {
 
 /* Shared chrome for every selectable sidebar row — standalone rows under
    Library/Devices and every playlist/folder/smart-playlist row under Playlists.
-   No border-radius: the accent selection background painted by accent.rs
-   spans the full row width with square edges, matching the GTK default
-   `listview > row:selected` rectangle so the two row populations look
-   uniform. */
+   The accent selection painted by accent.rs fills this frame: a pill with
+   rounded ends, inset from both sides of the sidebar. */
 .playlist-sidebar-row {
-    padding: 4px 8px;
+    margin: 0 6px;
+    padding: 4px 6px;
+    border-radius: 6px;
 }
 
 /* A standalone sidebar row (Library destination, Devices row) takes
@@ -918,6 +918,32 @@ columnview.track-table listview row:not(:selected) cell {
     background-color: @theme_selected_bg_color;
     border-bottom-color: transparent;
     color: @theme_selected_fg_color;
+}
+
+/* A selected row is a pill, as in the sidebar: its cells paint it, the
+   first and last rounding its ends, over a row and cell slots left clear.
+   The rows and the column headers alike keep clear of the table's sides,
+   so the ends never touch them. */
+columnview.track-table listview row:selected,
+columnview.track-table listview row:selected cell {
+    background-color: transparent;
+    background-image: none;
+}
+
+columnview.track-table > listview,
+columnview.track-table > header {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.track-table listview row:selected cell:first-child .track-table-cell {
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
+}
+
+.track-table listview row:selected cell:last-child .track-table-cell {
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
 }
 
 /* Within-playlist drag-reorder drop indicator. A 2px accent stripe painted
@@ -1378,4 +1404,13 @@ listview.device-sync-checklist > row {
 
 .consolidation-intro {
     font-size: 1.1em;
+}
+
+/* The track count at the right of a sidebar row: muted, in figures of
+   one width so counts line up. A selected row's label colour reaches it
+   too; the opacity keeps it quieter than the name. */
+.playlist-sidebar-count {
+    opacity: 0.55;
+    font-size: 0.9em;
+    font-feature-settings: "tnum";
 }

@@ -4546,6 +4546,7 @@ fn runtime_saves_ui_settings_with_settings_store() {
         sidebar_show_duplicates: false,
         sidebar_show_statistics: true,
         sidebar_show_history: true,
+        sidebar_show_counts: true,
         now_playing_waveform: true,
         window_size: Some(UiWindowSize {
             width: 1280,
@@ -7577,6 +7578,16 @@ fn a_folder_lists_its_nested_lists_in_sidebar_order_each_track_once() {
         runtime.playlist_item_track_ids(PlaylistItem::Folder(folder_id(9))),
         None
     );
+    // Each sidebar count is the length of the list its view shows.
+    let counts = runtime.playlist_item_track_counts();
+    assert_eq!(counts.len(), 5);
+    for (item, count) in counts {
+        assert_eq!(
+            Some(count),
+            runtime.playlist_item_track_ids(item).map(|ids| ids.len()),
+            "{item:?}"
+        );
+    }
     assert_eq!(
         runtime
             .playlist_folder_track_verdicts(folder_id(1), &[track_id(4), track_id(3), track_id(5)])

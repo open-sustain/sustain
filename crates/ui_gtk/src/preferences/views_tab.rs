@@ -62,6 +62,19 @@ pub(super) fn build(
     );
     content.append(&history_row.container);
 
+    let counts_row = build_switch_row(
+        &gettext("Show track counts in the sidebar"),
+        &gettext("Shows how many songs Music and each playlist hold, at the right of their rows."),
+        initial.sidebar_show_counts,
+    );
+    wire_view_switch(
+        &counts_row.switch,
+        command_controller.clone(),
+        view_settings_changed.clone(),
+        ViewFlag::SidebarCounts,
+    );
+    content.append(&counts_row.container);
+
     let waveform_row = build_switch_row(
         &gettext("Show the waveform in Now Playing"),
         &gettext(
@@ -86,6 +99,7 @@ enum ViewFlag {
     SidebarDuplicates,
     SidebarStatistics,
     SidebarHistory,
+    SidebarCounts,
     NowPlayingWaveform,
 }
 
@@ -95,6 +109,7 @@ impl ViewFlag {
             Self::SidebarDuplicates => &mut settings.ui.sidebar_show_duplicates,
             Self::SidebarStatistics => &mut settings.ui.sidebar_show_statistics,
             Self::SidebarHistory => &mut settings.ui.sidebar_show_history,
+            Self::SidebarCounts => &mut settings.ui.sidebar_show_counts,
             Self::NowPlayingWaveform => &mut settings.ui.now_playing_waveform,
         }
     }
