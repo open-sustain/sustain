@@ -914,9 +914,14 @@ columnview.track-table listview row:not(:selected) cell {
 
 /* A selected row is a pill, as in the sidebar. The row paints it in one
    piece, so no seam shows where its cells meet, and its ends round off at
-   the table's sides, where the bands of the other rows end too. A cell
+   the table's sides, where the bands of the other rows end too; the table
+   keeps clear of the window's sides, so the rounded ends show. A cell
    draws its text in its own color, so the selected-row foreground goes on
    the cells. */
+track-table-frame {
+    margin: 0 6px;
+}
+
 columnview.track-table listview row:selected {
     background-color: @theme_selected_bg_color;
     background-image: none;
