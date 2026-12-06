@@ -93,6 +93,7 @@ impl HistoryView {
             "Hide these plays; the year retrospectives still count them",
         )));
         let purge = gtk::Button::with_label(&gettext("Purge\u{2026}"));
+        purge.add_css_class("destructive-action");
         purge.set_tooltip_text(Some(&gettext(
             "Delete the listening history, retrospectives included",
         )));
