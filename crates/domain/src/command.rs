@@ -72,6 +72,12 @@ pub enum ApplicationCommand {
     DeleteSmartPlaylist {
         smart_playlist_id: SmartPlaylistId,
     },
+    /// Show `picture`, an encoded image, in the item's header in place of
+    /// the artwork of its albums; `None` returns to the album artwork.
+    SetPlaylistItemPicture {
+        item: PlaylistItem,
+        picture: Option<Vec<u8>>,
+    },
     MovePlaylistItem {
         item: PlaylistItem,
         target_parent_folder_id: Option<PlaylistFolderId>,

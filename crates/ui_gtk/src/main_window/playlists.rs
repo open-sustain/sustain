@@ -9,10 +9,13 @@ use std::{collections::HashSet, time::SystemTime};
 
 use sustain_app_runtime::CollationKey;
 
+use sustain_artwork::{ArtworkReadError, normalize_artwork, read_artwork_file};
+
 use super::*;
 use crate::{
+    albums::list_cover_source, artwork_loader::ArtworkSource, artwork_picker::artwork_file_dialog,
     library_view_update::LibraryViewUpdate, local_time_zone_monitor::LocalTimeZoneMonitor,
-    wall_clock_alarm::WallClockAlarm,
+    playlists_header::PlaylistCover, wall_clock_alarm::WallClockAlarm,
 };
 
 #[derive(Clone)]
@@ -227,6 +230,76 @@ pub(super) fn refresh_shown_folder_callback(
 /// Re-derive the shown playlist's rows on the next idle, once for a burst
 /// of track changes, keeping the user's place in the table; a hidden view
 /// is rebuilt on its next visit.
+/// Let the header's cover menu choose a picture for the shown list, or
+/// return the list to its album artwork. The header shows the change once
+/// the library has kept it.
+pub(super) fn install_playlists_header_picture(
+    refresh_context: &PlaylistsViewRefreshContext,
+    runtime: &SharedRuntime,
+    command_controller: &SharedCommandController,
+    sidebar: &PlaylistSidebar,
+    current_search_text: &Rc<RefCell<String>>,
+) {
+    let set_picture: Rc<dyn Fn(PlaylistItem, Option<Vec<u8>>)> = {
+        let refresh_context = refresh_context.clone();
+        let runtime = runtime.clone();
+        let command_controller = command_controller.clone();
+        let sidebar = sidebar.clone();
+        let current_search_text = current_search_text.clone();
+        Rc::new(move |item, picture| {
+            if command_controller
+                .dispatch_succeeded(ApplicationCommand::SetPlaylistItemPicture { item, picture })
+            {
+                schedule_playlists_structural_refresh(
+                    runtime.clone(),
+                    refresh_context.clone(),
+                    sidebar.clone(),
+                    current_search_text.clone(),
+                );
+            }
+        })
+    };
+
+    let header = refresh_context.playlists_header.clone();
+    {
+        let set_picture = set_picture.clone();
+        let command_controller = command_controller.clone();
+        let parent = header.widget().clone();
+        header.connect_choose_picture(Rc::new(move |item| {
+            let set_picture = set_picture.clone();
+            let command_controller = command_controller.clone();
+            artwork_file_dialog(&gettext("Choose Picture")).open(
+                parent.root().and_downcast::<gtk::Window>().as_ref(),
+                None::<&gio::Cancellable>,
+                move |result| {
+                    let Some(path) = result.ok().and_then(|file| file.path()) else {
+                        return;
+                    };
+                    glib::MainContext::default().spawn_local(async move {
+                        // Reading and scaling a large image takes a while:
+                        // off the GTK thread.
+                        let picture = gio::spawn_blocking(move || {
+                            read_artwork_file(&path).and_then(|bytes| {
+                                normalize_artwork(&bytes).map_err(ArtworkReadError::from)
+                            })
+                        })
+                        .await;
+                        match picture {
+                            Ok(Ok(picture)) => set_picture(item, Some(picture)),
+                            Ok(Err(error)) => {
+                                command_controller.report_artwork_selection_error(&error);
+                            }
+                            // The worker panicked; the panic was reported.
+                            Err(_) => {}
+                        }
+                    });
+                },
+            );
+        }));
+    }
+    header.connect_use_album_artwork(Rc::new(move |item| set_picture(item, None)));
+}
+
 pub(super) fn schedule_playlists_structural_refresh(
     runtime: SharedRuntime,
     playlists_refresh: PlaylistsViewRefreshContext,
@@ -375,12 +448,17 @@ fn rebuild_playlists_view(
     update: RowSetUpdate,
 ) {
     let rows_profile = sustain_profiler::ProfileScope::start();
-    let (PlaylistTableRows { rows, changes_at }, header_state) = {
+    let (rows, changes_at, header_state) = {
         let runtime = runtime.borrow();
-        let rows = playlist_table_rows_for(&runtime, sidebar_selection, search_text);
-        let summary = TrackSummary::of_rows(&rows.rows);
-        let header_state = playlists_header_state_for(&runtime, sidebar_selection, summary);
-        (rows, header_state)
+        let PlaylistTableRows {
+            rows,
+            changes_at,
+            album_cover,
+        } = playlist_table_rows_for(&runtime, sidebar_selection, search_text);
+        let summary = TrackSummary::of_rows(&rows);
+        let header_state =
+            playlists_header_state_for(&runtime, sidebar_selection, summary, album_cover);
+        (rows, changes_at, header_state)
     };
     let row_count = rows.len();
     sustain_profiler::profile_mark!(rows_profile, "playlist rows built ({} rows)", row_count);
@@ -401,6 +479,7 @@ fn playlists_header_state_for(
     runtime: &ApplicationRuntime,
     selection: Option<SidebarSelection>,
     summary: TrackSummary,
+    album_cover: Option<ArtworkSource>,
 ) -> Option<PlaylistsHeaderState> {
     // Music / Albums selections do not render the playlists header at
     // all (the stack shows a different child).
@@ -408,7 +487,19 @@ fn playlists_header_state_for(
         return None;
     };
     let title = playlist_item_title(runtime, item)?;
-    Some(PlaylistsHeaderState { title, summary })
+    // A picture that cannot be read leaves the album artwork shown; the
+    // failure has nothing to tell the user they could act on.
+    let cover = match (runtime.playlist_item_picture(item), album_cover) {
+        (Ok(Some(picture)), _) => PlaylistCover::Picture(picture),
+        (_, Some(source)) => PlaylistCover::Album(source),
+        (_, None) => PlaylistCover::None,
+    };
+    Some(PlaylistsHeaderState {
+        item,
+        title,
+        summary,
+        cover,
+    })
 }
 
 /// The name the playlists header shows for a sidebar item.
@@ -439,6 +530,9 @@ struct PlaylistTableRows {
     /// When time passing alone next changes `rows`: a smart playlist's
     /// track leaving a relative date rule's window.
     changes_at: Option<SystemTime>,
+    /// The cover of the album most of the list's tracks come from, all of
+    /// them whatever the search shows: a sidebar item's own.
+    album_cover: Option<ArtworkSource>,
 }
 
 fn playlist_table_rows_for(
@@ -507,6 +601,13 @@ fn playlist_table_rows_for(
         _ => return PlaylistTableRows::default(),
     };
 
+    let album_cover = match selection {
+        Some(SidebarSelection::Item(_)) => list_cover_source(
+            candidates.iter().map(|(track, _)| track),
+            runtime.settings().library_path(),
+        ),
+        _ => None,
+    };
     let honor_sort_tags = runtime.settings().library.honor_sort_tags;
     let normalized = normalize_query(search_text);
     let rows = candidates
@@ -516,7 +617,11 @@ fn playlist_table_rows_for(
             TrackTableRow::from_track(&track, honor_sort_tags).with_playlist_position(position)
         })
         .collect();
-    PlaylistTableRows { rows, changes_at }
+    PlaylistTableRows {
+        rows,
+        changes_at,
+        album_cover,
+    }
 }
 
 pub(super) fn add_to_playlist_provider(runtime: &SharedRuntime) -> AddToPlaylistProvider {

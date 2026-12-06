@@ -127,8 +127,8 @@ use playback::{
 };
 use playlists::{
     PlaylistsViewRefreshContext, add_to_playlist_callback, add_to_playlist_provider,
-    install_playlists_view_activator, refresh_playlists_view_if_visible,
-    refresh_shown_folder_callback, update_playlists_view_tracks,
+    install_playlists_header_picture, install_playlists_view_activator,
+    refresh_playlists_view_if_visible, refresh_shown_folder_callback, update_playlists_view_tracks,
 };
 use result_consumers::{
     ArtworkFetchResultConsumerContext, LibraryHydrationResultConsumerContext,
@@ -512,7 +512,7 @@ pub(crate) fn build_main_window(
     );
     playback_changed();
     sustain_profiler::profile_mark!(window_profile, "tables/playback wired");
-    let playlists_header = PlaylistsHeader::new();
+    let playlists_header = PlaylistsHeader::new(&artwork_loader);
     let playlists_view = gtk::Box::new(gtk::Orientation::Vertical, 0);
     playlists_view.set_hexpand(true);
     playlists_view.set_vexpand(true);
@@ -593,6 +593,13 @@ pub(crate) fn build_main_window(
         &time_zone,
     );
     install_playlists_view_activator(&playlists_refresh, &runtime, &sidebar, &current_search_text);
+    install_playlists_header_picture(
+        &playlists_refresh,
+        &runtime,
+        &command_controller,
+        &sidebar,
+        &current_search_text,
+    );
     let songs_refresh =
         SongsViewRefresh::install(&content_stack, &songs_table, &runtime, &current_search_text);
     sustain_profiler::profile_mark!(window_profile, "content stack + activators installed");

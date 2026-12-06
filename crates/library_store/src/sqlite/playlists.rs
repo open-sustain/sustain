@@ -192,3 +192,55 @@ pub(super) fn delete_playlist_folder(
         .map(|_| ())
         .map_err(StoreError::from)
 }
+
+/// The column of `playlist_item_pictures` naming an item of `item`'s kind,
+/// and the item's id.
+fn picture_owner(item: PlaylistItem) -> (&'static str, i64) {
+    match item {
+        PlaylistItem::Playlist(id) => ("playlist_id", id.get()),
+        PlaylistItem::SmartPlaylist(id) => ("smart_playlist_id", id.get()),
+        PlaylistItem::Folder(id) => ("playlist_folder_id", id.get()),
+    }
+}
+
+pub(super) fn playlist_item_picture(
+    connection: &Connection,
+    item: PlaylistItem,
+) -> StoreResult<Option<Vec<u8>>> {
+    let (column, id) = picture_owner(item);
+    connection
+        .query_row(
+            &format!("SELECT image FROM playlist_item_pictures WHERE {column} = ?1"),
+            params![id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(StoreError::from)
+}
+
+/// Keep `picture` as `item`'s, replacing any it had, or drop its picture
+/// when `None`. A picture for an item the library no longer holds is
+/// refused by the foreign key.
+pub(super) fn set_playlist_item_picture(
+    connection: &mut Connection,
+    item: PlaylistItem,
+    picture: Option<&[u8]>,
+) -> StoreResult<()> {
+    let (column, id) = picture_owner(item);
+    let transaction = connection.transaction().map_err(StoreError::from)?;
+    transaction
+        .execute(
+            &format!("DELETE FROM playlist_item_pictures WHERE {column} = ?1"),
+            params![id],
+        )
+        .map_err(StoreError::from)?;
+    if let Some(picture) = picture {
+        transaction
+            .execute(
+                &format!("INSERT INTO playlist_item_pictures ({column}, image) VALUES (?1, ?2)"),
+                params![id, picture],
+            )
+            .map_err(StoreError::from)?;
+    }
+    transaction.commit().map_err(StoreError::from)
+}

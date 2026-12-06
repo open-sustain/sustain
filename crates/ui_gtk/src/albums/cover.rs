@@ -6,7 +6,7 @@ use gtk::prelude::*;
 
 const ALBUM_COVER_PLACEHOLDER_ICON: &str = "image-missing-symbolic";
 
-pub(super) fn build_cover_widget(size: i32, css_class: &str) -> gtk::Overlay {
+pub(crate) fn build_cover_widget(size: i32, css_class: &str) -> gtk::Overlay {
     let cover = gtk::Overlay::new();
     cover.add_css_class(css_class);
     cover.set_size_request(size, size);
@@ -46,7 +46,7 @@ pub(super) fn build_cover_widget(size: i32, css_class: &str) -> gtk::Overlay {
 /// image or the placeholder icon. Used both at construction time (called
 /// with `None` to install the placeholder) and from the artwork loader
 /// callback (called with the decoded texture once it arrives).
-pub(super) fn apply_cover_texture(cover: &gtk::Overlay, texture: Option<gdk::Texture>, size: i32) {
+pub(crate) fn apply_cover_texture(cover: &gtk::Overlay, texture: Option<gdk::Texture>, size: i32) {
     resize_cover_widget(cover, size);
     let Some(picture) = cover
         .first_child()

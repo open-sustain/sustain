@@ -768,6 +768,56 @@ fn sqlite_store_persists_nested_folder_parent() {
 }
 
 #[test]
+fn a_chosen_picture_is_kept_replaced_dropped_and_goes_with_its_list() {
+    let store = SqliteLibraryStore::open_in_memory().expect("open in-memory sqlite store");
+    let mixes = folder(1, "Mixes", None, 0);
+    let mut late_night = playlist(1, "Late Night", Vec::new());
+    late_night.parent_folder_id = Some(mixes.id);
+    let calm = playlist(2, "Calm", Vec::new());
+    assert_eq!(store.save_playlist_folder(mixes.clone()), Ok(()));
+    assert_eq!(store.save_playlist(late_night.clone()), Ok(()));
+    assert_eq!(store.save_playlist(calm.clone()), Ok(()));
+    let folder_item = super::PlaylistItem::Folder(mixes.id);
+    let nested = super::PlaylistItem::Playlist(late_night.id);
+    let other = super::PlaylistItem::Playlist(calm.id);
+
+    assert_eq!(store.playlist_item_picture(nested), Ok(None));
+    assert_eq!(
+        store.set_playlist_item_picture(nested, Some(b"first")),
+        Ok(())
+    );
+    assert_eq!(
+        store.set_playlist_item_picture(nested, Some(b"second")),
+        Ok(())
+    );
+    assert_eq!(
+        store.set_playlist_item_picture(folder_item, Some(b"folder")),
+        Ok(())
+    );
+    assert_eq!(
+        store.set_playlist_item_picture(other, Some(b"calm")),
+        Ok(())
+    );
+    assert_eq!(
+        store.playlist_item_picture(nested),
+        Ok(Some(b"second".to_vec()))
+    );
+    assert_eq!(
+        store.playlist_item_picture(folder_item),
+        Ok(Some(b"folder".to_vec()))
+    );
+
+    assert_eq!(store.set_playlist_item_picture(other, None), Ok(()));
+    assert_eq!(store.playlist_item_picture(other), Ok(None));
+
+    assert_eq!(store.delete_playlist_folder(mixes.id), Ok(()));
+    assert_eq!(store.save_playlist_folder(mixes), Ok(()));
+    assert_eq!(store.save_playlist(late_night), Ok(()));
+    assert_eq!(store.playlist_item_picture(folder_item), Ok(None));
+    assert_eq!(store.playlist_item_picture(nested), Ok(None));
+}
+
+#[test]
 fn sqlite_store_cascade_deletes_folder_and_contents() {
     let store = SqliteLibraryStore::open_in_memory().expect("open in-memory sqlite store");
     let folder = folder(1, "Mixes", None, 0);

@@ -7397,6 +7397,55 @@ fn runtime_creates_renames_and_deletes_playlist_folders() {
 }
 
 #[test]
+fn a_list_keeps_the_picture_chosen_for_it_until_it_returns_to_album_artwork() {
+    let store = Arc::new(library_without_starter_set());
+    let mut runtime = ApplicationRuntime::new()
+        .with_library_services(store, Arc::new(TestMetadataService))
+        .expect("library services initialize");
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::CreatePlaylistFolder {
+            name: "Mixes".to_owned(),
+            parent_folder_id: None,
+        }),
+        Ok(())
+    );
+    let item = PlaylistItem::Folder(folder_id(1));
+    let picture = crate::test_artwork::valid_artwork();
+
+    assert_eq!(runtime.playlist_item_picture(item), Ok(None));
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::SetPlaylistItemPicture {
+            item,
+            picture: Some(picture.clone()),
+        }),
+        Ok(())
+    );
+    assert_eq!(runtime.playlist_item_picture(item), Ok(Some(picture)));
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::SetPlaylistItemPicture {
+            item,
+            picture: Some(b"not an image".to_vec()),
+        }),
+        Err(ApplicationRuntimeError::ArtworkRejected)
+    );
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::SetPlaylistItemPicture {
+            item: PlaylistItem::Folder(folder_id(2)),
+            picture: None,
+        }),
+        Err(ApplicationRuntimeError::PlaylistFolderNotFound)
+    );
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::SetPlaylistItemPicture {
+            item,
+            picture: None,
+        }),
+        Ok(())
+    );
+    assert_eq!(runtime.playlist_item_picture(item), Ok(None));
+}
+
+#[test]
 fn runtime_rejects_blank_playlist_folder_names() {
     let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
     let mut runtime = ApplicationRuntime::new()
@@ -10626,6 +10675,18 @@ impl LibraryStore for CallCountingLibraryStore {
 
     fn delete_smart_playlist(&self, smart_playlist_id: SmartPlaylistId) -> StoreResult<()> {
         self.inner.delete_smart_playlist(smart_playlist_id)
+    }
+
+    fn playlist_item_picture(&self, item: PlaylistItem) -> StoreResult<Option<Vec<u8>>> {
+        self.inner.playlist_item_picture(item)
+    }
+
+    fn set_playlist_item_picture(
+        &self,
+        item: PlaylistItem,
+        picture: Option<&[u8]>,
+    ) -> StoreResult<()> {
+        self.inner.set_playlist_item_picture(item, picture)
     }
 
     fn load_track_column_layout(

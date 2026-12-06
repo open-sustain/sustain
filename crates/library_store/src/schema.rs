@@ -817,6 +817,22 @@ ALTER TABLE sync_devices ADD COLUMN sync_entire_library INTEGER NOT NULL DEFAULT
     CHECK (sync_entire_library IN (0, 1));
 "#;
 
+// Migration 29: the picture a user chose for a playlist, smart playlist or
+// folder, shown in its header in place of the album artwork. Each row
+// belongs to exactly one item, through the column of its kind, and goes
+// with it: deleting a folder deletes its nested lists' pictures too.
+pub(super) const ADD_PLAYLIST_ITEM_PICTURES_SQL: &str = r#"
+CREATE TABLE playlist_item_pictures (
+    playlist_id INTEGER UNIQUE REFERENCES playlists(id) ON DELETE CASCADE,
+    smart_playlist_id INTEGER UNIQUE REFERENCES smart_playlists(id) ON DELETE CASCADE,
+    playlist_folder_id INTEGER UNIQUE REFERENCES playlist_folders(id) ON DELETE CASCADE,
+    image BLOB NOT NULL,
+    CHECK ((playlist_id IS NOT NULL)
+         + (smart_playlist_id IS NOT NULL)
+         + (playlist_folder_id IS NOT NULL) = 1)
+);
+"#;
+
 // Migration 5 heals libraries that captured empty metadata strings from file
 // tags before Sustain normalized them at the read boundary. Empty tag values
 // are semantically absent and not all target containers can round-trip them.

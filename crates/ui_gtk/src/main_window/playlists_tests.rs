@@ -75,7 +75,7 @@ impl ShownSmartPlaylist {
         let view = PlaylistsViewRefreshContext::new(
             &content_stack,
             &playlists_table,
-            &PlaylistsHeader::new(),
+            &PlaylistsHeader::new(&crate::test_support::artwork_loader()),
             &StatusBar::new(Rc::new(|| {}), Rc::new(|_| {})),
             &Rc::new(Cell::new(true)),
             &LocalTimeZoneMonitor::new().expect("watch the local time zone"),

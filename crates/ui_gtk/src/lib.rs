@@ -26,6 +26,7 @@ mod albums;
 mod app_css;
 mod artwork_color;
 mod artwork_loader;
+mod artwork_picker;
 mod backdrop_blur;
 mod cd_import_panel;
 mod cell_registry;

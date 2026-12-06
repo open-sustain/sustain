@@ -384,6 +384,20 @@ impl LibraryStore for SqliteLibraryStore {
         playlists::delete_playlist_folder(&connection, folder_id)
     }
 
+    fn playlist_item_picture(&self, item: PlaylistItem) -> StoreResult<Option<Vec<u8>>> {
+        let connection = self.connection_guard()?;
+        playlists::playlist_item_picture(&connection, item)
+    }
+
+    fn set_playlist_item_picture(
+        &self,
+        item: PlaylistItem,
+        picture: Option<&[u8]>,
+    ) -> StoreResult<()> {
+        let mut connection = self.connection_guard()?;
+        playlists::set_playlist_item_picture(&mut connection, item, picture)
+    }
+
     fn save_smart_playlist(&self, smart_playlist: SmartPlaylist) -> StoreResult<()> {
         let mut connection = self.connection_guard()?;
         smart_playlists::save_smart_playlist(&mut connection, smart_playlist)

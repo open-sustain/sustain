@@ -487,6 +487,15 @@ An empty playlist, or one whose tracks the search filters out entirely,
 keeps its header with a zero summary. A folder gets the same header over
 the combined tracks of its nested lists.
 
+A cover leads the header. By default it is the artwork of the album most
+of the list's tracks come from, counting every track of the list whatever
+the search shows, and only tracks that carry artwork; among albums with as
+many tracks, the one met first in the list wins. Clicking the cover offers
+**Choose Picture…**, which shows an image of the user's choosing instead,
+kept in the library, and, once a picture is set, **Use Album Artwork**,
+which returns to the album cover. Playlists, smart playlists and folders
+each keep their own picture; deleting a list deletes its picture.
+
 ### Per-playlist analysis & online retrieval — *Sustain-native*
 Right-clicking a playlist or smart playlist exposes two submenus —
 **Analyze** (BPM / Key / Audio / All) and **Retrieve** (Lyrics /

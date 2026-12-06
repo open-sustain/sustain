@@ -591,6 +591,19 @@ button.album-detail-icon-button:focus {
     border-bottom: 1px solid alpha(@theme_fg_color, 0.08);
 }
 
+menubutton.playlists-header-cover-button > button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+}
+
+menubutton.playlists-header-cover-button > button:hover {
+    opacity: 0.85;
+}
+
 .playlists-header-title {
     font-size: 1.5em;
     font-weight: bold;

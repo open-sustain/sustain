@@ -231,6 +231,9 @@ impl ApplicationRuntime {
             ApplicationCommand::DeleteSmartPlaylist { smart_playlist_id } => {
                 self.delete_smart_playlist(smart_playlist_id)?;
             }
+            ApplicationCommand::SetPlaylistItemPicture { item, picture } => {
+                self.set_playlist_item_picture(item, picture)?;
+            }
             ApplicationCommand::MovePlaylistItem {
                 item,
                 target_parent_folder_id,

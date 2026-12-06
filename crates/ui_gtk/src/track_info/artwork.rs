@@ -9,7 +9,7 @@ use std::{
 };
 
 use gtk::prelude::*;
-use gtk::{FileDialog, FileFilter, gdk, gio, glib};
+use gtk::{gdk, gio, glib};
 use sustain_app_runtime::{ApplicationCommand, TrackId};
 use sustain_artwork::{
     ArtworkReadError, MAX_ENCODED_ARTWORK_BYTES, read_artwork_file, validate_encoded_artwork,
@@ -18,6 +18,7 @@ use sustain_i18n::gettext;
 
 use super::{ARTWORK_PREVIEW_SIZE, COVER_THUMB_SIZE};
 use crate::artwork_loader::{ArtworkLoader, ArtworkSource, PrimedArtwork};
+use crate::artwork_picker::{ARTWORK_MIME_TYPES, artwork_file_dialog};
 use crate::command_controller::SharedCommandController;
 use crate::{ArtworkChangedHolder, PlaybackChangedCallback};
 
@@ -304,20 +305,7 @@ impl ArtworkEditor {
     }
 
     fn choose(self: &Rc<Self>) {
-        let dialog = FileDialog::builder()
-            .title(gettext("Choose Artwork"))
-            .modal(true)
-            .build();
-
-        let filter = FileFilter::new();
-        filter.set_name(Some(&gettext("Images")));
-        for mime_type in ARTWORK_MIME_TYPES {
-            filter.add_mime_type(mime_type);
-        }
-        let filters = gio::ListStore::new::<FileFilter>();
-        filters.append(&filter);
-        dialog.set_filters(Some(&filters));
-        dialog.set_default_filter(Some(&filter));
+        let dialog = artwork_file_dialog(&gettext("Choose Artwork"));
 
         let target = self.target();
         let editor = self.clone();
@@ -432,10 +420,6 @@ impl ArtworkEditor {
         }
     }
 }
-
-/// The image formats artwork is accepted in, as MIME types: the picker's
-/// filter and the clipboard formats a paste asks for.
-const ARTWORK_MIME_TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
 /// Bytes read from the clipboard per step.
 const CLIPBOARD_READ_CHUNK: usize = 64 * 1024;

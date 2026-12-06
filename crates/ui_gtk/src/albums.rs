@@ -38,11 +38,13 @@ mod detail;
 mod model;
 mod track_list;
 
-use cover::{album_cover_with, apply_cover_texture, build_cover_widget, resize_cover_widget};
+use cover::{album_cover_with, resize_cover_widget};
+pub(crate) use cover::{apply_cover_texture, build_cover_widget};
 use detail::{
     ALBUM_DETAIL_ARROW_HEIGHT, album_detail_arrow_row, album_detail_palette_provider,
     apply_palette_class, detail_icon_button, install_palette_provider,
 };
+pub(crate) use model::list_cover_source;
 
 #[derive(Clone)]
 pub(crate) struct AlbumsView {

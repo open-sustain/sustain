@@ -13,10 +13,11 @@ use sustain_domain::{MusicalKey, TrackMetadata};
 use crate::{
     StoreError, StoreResult,
     schema::{
-        ADD_SYNC_DEVICE_ARTISTS_SQL, ADD_SYNC_DEVICE_ENTIRE_LIBRARY_SQL,
-        ADD_SYNC_MANIFEST_ANLZ_SQL, ADD_SYNC_PIONEER_EXPORT_SQL, ADD_SYNC_PLAYLIST_FILES_SQL,
-        ADD_TRACK_BEAT_GRID_SQL, ADD_TRACK_BIT_DEPTH_SQL, ADD_TRACK_BPM_SET_BY_USER_SQL,
-        ADD_TRACK_COLUMN_SORT_SQL, ADD_TRACK_KEY_ORIGIN_SQL, BACKFILL_GENERATED_SORT_FIELDS_SQL,
+        ADD_PLAYLIST_ITEM_PICTURES_SQL, ADD_SYNC_DEVICE_ARTISTS_SQL,
+        ADD_SYNC_DEVICE_ENTIRE_LIBRARY_SQL, ADD_SYNC_MANIFEST_ANLZ_SQL,
+        ADD_SYNC_PIONEER_EXPORT_SQL, ADD_SYNC_PLAYLIST_FILES_SQL, ADD_TRACK_BEAT_GRID_SQL,
+        ADD_TRACK_BIT_DEPTH_SQL, ADD_TRACK_BPM_SET_BY_USER_SQL, ADD_TRACK_COLUMN_SORT_SQL,
+        ADD_TRACK_KEY_ORIGIN_SQL, BACKFILL_GENERATED_SORT_FIELDS_SQL,
         INDEX_PLAYLIST_ENTRIES_BY_TRACK_SQL, MOVE_WAVEFORMS_TO_CACHE_SQL,
         NORMALIZE_EMPTY_TRACK_METADATA_SQL, RECORD_CHECKED_LIBRARY_ROOT_SQL,
         RECORD_TAG_MIRROR_FIELDS_SQL, RENAME_SYNC_CATALOGUE_RECORD_SQL,
@@ -27,7 +28,7 @@ use crate::{
     },
 };
 
-pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 28;
+pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 29;
 
 #[derive(Clone, Copy)]
 struct Migration {
@@ -188,6 +189,11 @@ const MIGRATIONS: &[Migration] = &[
         version: 28,
         description: "remember whether a device takes the entire library",
         step: MigrationStep::Sql(ADD_SYNC_DEVICE_ENTIRE_LIBRARY_SQL),
+    },
+    Migration {
+        version: 29,
+        description: "keep the picture a user chose for a playlist, smart playlist or folder",
+        step: MigrationStep::Sql(ADD_PLAYLIST_ITEM_PICTURES_SQL),
     },
 ];
 
@@ -438,6 +444,7 @@ mod tests {
         "checked_library_root",
         "playlist_entries",
         "playlist_folders",
+        "playlist_item_pictures",
         "playlists",
         "smart_playlist_rules",
         "smart_playlists",
@@ -1773,6 +1780,38 @@ mod tests {
     }
 
     #[test]
+    fn upgrade_from_v28_keeps_every_list_and_gives_none_a_picture() {
+        let connection = Connection::open_in_memory().expect("connection");
+        apply_pending_from_registry(&connection, &MIGRATIONS[..28]).expect("schema version 28");
+        connection
+            .execute_batch(
+                "INSERT INTO playlist_folders (id, name, position) VALUES (1, 'Moods', 0);
+                 INSERT INTO playlists (id, name, parent_folder_id, position)
+                 VALUES (2, 'Calm', 1, 0);",
+            )
+            .expect("seed a folder and a playlist");
+
+        apply_pending(&connection).expect("upgrade");
+
+        let lists: i64 = connection
+            .query_row(
+                "SELECT (SELECT count(*) FROM playlist_folders)
+                      + (SELECT count(*) FROM playlists)",
+                [],
+                |row| row.get(0),
+            )
+            .expect("lists");
+        assert_eq!(lists, 2);
+        let pictures: i64 = connection
+            .query_row("SELECT count(*) FROM playlist_item_pictures", [], |row| {
+                row.get(0)
+            })
+            .expect("pictures");
+        assert_eq!(pictures, 0);
+        assert_eq!(schema_text(&connection), fresh_schema_text());
+    }
+
+    #[test]
     fn upgrade_from_v27_keeps_each_device_on_its_ticked_selection() {
         let connection = Connection::open_in_memory().expect("connection");
         apply_pending_from_registry(&connection, &MIGRATIONS[..27]).expect("schema version 27");
@@ -2536,6 +2575,7 @@ WHERE track_id IN (SELECT id FROM tracks WHERE musical_key IS NOT NULL);
         0x370d1352548850b5,
         0xb12528bf671282f3,
         0xe86e07c8cd47db43,
+        0x48c60bb2ccee6402,
     ];
 
     fn migration_fingerprint(migration: &Migration) -> u64 {

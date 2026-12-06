@@ -615,6 +615,18 @@ impl LibraryStore for FaultyStore {
         self.inner.delete_smart_playlist(smart_playlist_id)
     }
 
+    fn playlist_item_picture(&self, item: PlaylistItem) -> StoreResult<Option<Vec<u8>>> {
+        self.inner.playlist_item_picture(item)
+    }
+
+    fn set_playlist_item_picture(
+        &self,
+        item: PlaylistItem,
+        picture: Option<&[u8]>,
+    ) -> StoreResult<()> {
+        self.inner.set_playlist_item_picture(item, picture)
+    }
+
     fn load_track_column_layout(
         &self,
         scope: TrackColumnLayoutScope,

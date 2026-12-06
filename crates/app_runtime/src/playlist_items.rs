@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
+use sustain_artwork::validate_encoded_artwork;
 use sustain_domain::{PlaylistFolderId, PlaylistItem, PlaylistTree};
 use sustain_library_store::LibraryStore;
 
@@ -180,6 +181,34 @@ fn folder_is_descendant_of(
 }
 
 impl ApplicationRuntime {
+    /// The picture the user chose for `item`, as encoded image bytes;
+    /// `None` when its header shows its album artwork.
+    pub fn playlist_item_picture(
+        &self,
+        item: PlaylistItem,
+    ) -> ApplicationRuntimeResult<Option<Vec<u8>>> {
+        self.library_store()?
+            .playlist_item_picture(item)
+            .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)
+    }
+
+    pub(super) fn set_playlist_item_picture(
+        &mut self,
+        item: PlaylistItem,
+        picture: Option<Vec<u8>>,
+    ) -> ApplicationRuntimeResult<()> {
+        if let Some(picture) = &picture {
+            validate_encoded_artwork(picture)
+                .map_err(|_| ApplicationRuntimeError::ArtworkRejected)?;
+        }
+        let library_store = self.library_store()?;
+        // Refuses an item the library no longer holds.
+        current_parent_of(library_store, item)?;
+        library_store
+            .set_playlist_item_picture(item, picture.as_deref())
+            .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)
+    }
+
     pub(super) fn move_playlist_item(
         &mut self,
         item: PlaylistItem,

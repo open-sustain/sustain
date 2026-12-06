@@ -523,6 +523,16 @@ pub trait LibraryStore: Send + Sync {
     ) -> StoreResult<Option<SmartPlaylist>>;
     fn smart_playlists(&self) -> StoreResult<Vec<SmartPlaylist>>;
     fn delete_smart_playlist(&self, smart_playlist_id: SmartPlaylistId) -> StoreResult<()>;
+    /// The picture the user chose for a playlist, smart playlist or folder,
+    /// as encoded image bytes.
+    fn playlist_item_picture(&self, item: PlaylistItem) -> StoreResult<Option<Vec<u8>>>;
+    /// Keep `picture` as the item's chosen picture, or drop it when `None`.
+    /// The picture goes with the item when the item is deleted.
+    fn set_playlist_item_picture(
+        &self,
+        item: PlaylistItem,
+        picture: Option<&[u8]>,
+    ) -> StoreResult<()>;
     fn load_track_column_layout(
         &self,
         scope: TrackColumnLayoutScope,
