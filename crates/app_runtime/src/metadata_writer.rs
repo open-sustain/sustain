@@ -1335,6 +1335,110 @@ mod tests {
     }
 
     #[test]
+    fn a_pending_year_edit_drains_into_a_tag_with_an_extended_header() {
+        use sustain_metadata::LoftyMetadataService;
+
+        fn synchsafe(value: usize) -> [u8; 4] {
+            let value = u32::try_from(value).expect("tag size");
+            [
+                ((value >> 21) & 0x7F) as u8,
+                ((value >> 14) & 0x7F) as u8,
+                ((value >> 7) & 0x7F) as u8,
+                (value & 0x7F) as u8,
+            ]
+        }
+
+        // An ID3v2.4 tag carrying a CRC extended header, like the file
+        // whose year edit kept failing (#376), followed by MPEG audio.
+        let mut title = vec![3];
+        title.extend_from_slice(b"Salope");
+        let mut body = vec![0, 0, 0, 12, 1, 0x20, 5, 0, 0, 0, 0, 0];
+        body.extend_from_slice(b"TIT2");
+        body.extend_from_slice(&synchsafe(title.len()));
+        body.extend_from_slice(&[0, 0]);
+        body.extend_from_slice(&title);
+        body.resize(body.len() + 64, 0);
+        let mut file_bytes = b"ID3\x04\x00\x40".to_vec();
+        file_bytes.extend_from_slice(&synchsafe(body.len()));
+        file_bytes.extend_from_slice(&body);
+        let mut frame = vec![0xFF, 0xFB, 0x90, 0x00];
+        frame.resize(417, 0);
+        let audio = frame.repeat(4);
+        file_bytes.extend_from_slice(&audio);
+
+        let root = unique_test_directory();
+        std::fs::create_dir_all(&root).expect("create library root");
+        let file = root.join("song.mp3");
+        std::fs::write(&file, &file_bytes).expect("write MP3");
+
+        let track_id = TrackId::new(1).expect("track id");
+        let store: Arc<dyn LibraryStore> =
+            Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+        store
+            .save_track(Track {
+                id: track_id,
+                location: TrackLocation::available(
+                    TrackRelativePath::new("song.mp3").expect("relative path"),
+                ),
+                metadata: TrackMetadata::default(),
+                rating: Rating::unrated(),
+                statistics: Default::default(),
+                file_size_bytes: None,
+                has_embedded_artwork: None,
+                file_modified_at: None,
+            })
+            .expect("save track");
+        store
+            .apply_track_metadata_change_and_enqueue_mirror(
+                track_id,
+                &MetadataChange {
+                    year: FieldChange::Set(2016),
+                    ..MetadataChange::default()
+                },
+            )
+            .expect("commit canonical edit and outbox row");
+        assert_eq!(
+            store
+                .tag_mirrors_due(i64::MAX, 10)
+                .expect("pending outbox")
+                .len(),
+            1
+        );
+
+        let (result_tx, result_rx) = async_channel::unbounded();
+        let writer = MetadataWriter::start(
+            Arc::new(LoftyMetadataService),
+            store.clone(),
+            Some(root.clone()),
+            ManagedLibraryFilesystemValidator::default(),
+            Some(result_tx),
+        );
+        writer.nudge();
+
+        assert_eq!(
+            recv_result(&result_rx, Duration::from_secs(10)).outcome,
+            MetadataWriteOutcome::Succeeded
+        );
+        assert!(
+            store
+                .tag_mirrors_due(i64::MAX, 10)
+                .expect("cleared outbox")
+                .is_empty()
+        );
+        writer.shutdown();
+
+        let tags = LoftyMetadataService
+            .read_initial_tags(&file)
+            .expect("read the rewritten file");
+        assert_eq!(tags.metadata.year, Some(2016));
+        assert_eq!(tags.metadata.title.as_deref(), Some("Salope"));
+        let written = std::fs::read(&file).expect("read the rewritten file");
+        assert!(written.ends_with(&audio), "the audio is kept byte for byte");
+
+        std::fs::remove_dir_all(root).expect("remove library root");
+    }
+
+    #[test]
     fn missing_tag_mirror_is_deferred_marks_missing_and_recovers_when_file_returns() {
         let root = unique_test_directory();
         std::fs::create_dir_all(&root).expect("create library root");

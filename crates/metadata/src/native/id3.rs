@@ -418,9 +418,15 @@ fn is_valid_language(language: &Lang) -> bool {
 ///
 /// It also clears the tag's unsynchronisation flag, as it does each
 /// frame's (see [`prepare_frames`]): lofty writes the frames as decoded.
+/// And it drops the tag's CRC and restrictions, which lofty 0.25 writes in
+/// an extended header that the tag's header does not flag, so every reader
+/// would take that header for the first frame and misread the tag (#376).
+/// Both only describe the tag.
 pub(super) fn prepare_for_save(tag: &mut Id3v2Tag) {
     tag.set_flags(Id3v2TagFlags {
         unsynchronisation: false,
+        crc: false,
+        restrictions: None,
         ..*tag.flags()
     });
     prepare_frames(tag);

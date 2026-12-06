@@ -217,6 +217,83 @@ const ID3V2_FRAME_HEADER_SIZE: usize = 10;
 /// Covers the largest footer lofty looks for at a file's end (ID3v1).
 const PROBE_PADDING_SIZE: usize = 128;
 const MAX_ID3V2_SYNCHSAFE_SIZE: usize = 0x0fff_ffff;
+/// Bit 6 of an ID3v2.3 or v2.4 header's flags: an extended header follows.
+const ID3V2_EXTENDED_HEADER_FLAG: u8 = 0x40;
+/// Bit 4 of an ID3v2.4 header's flags: a footer copies the header after
+/// the tag.
+const ID3V2_4_FOOTER_FLAG: u8 = 0x10;
+
+/// Whether `path` opens with an ID3v2.3 or v2.4 tag whose header flags an
+/// extended header (bit 6 of the flags byte in both versions).
+fn leading_id3v2_has_extended_header(path: &Path) -> MetadataResult<bool> {
+    let mut header = [0_u8; 6];
+    let mut file = std::fs::File::open(path).map_err(|_| MetadataError::ReadFailed)?;
+    match file.read_exact(&mut header) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(false),
+        Err(_) => return Err(MetadataError::ReadFailed),
+    }
+    let [i, d, three, major, _revision, flags] = header;
+    Ok(&[i, d, three] == b"ID3"
+        && matches!(major, 3 | 4)
+        && flags & ID3V2_EXTENDED_HEADER_FLAG != 0)
+}
+
+/// Removes the extended header of the ID3v2.4 tag that opens the file at
+/// `path`, keeping the tag's frames, padding and footer and every byte
+/// after the tag.
+///
+/// lofty 0.25 (`id3::find_id3v2`) reads an extended header and then skips
+/// the declared tag size, which already counts it, so the range its writer
+/// replaces runs that many bytes into the audio (#376). Without the
+/// extended header the range is the tag's. The extended header only
+/// describes the tag (a CRC, update and restriction flags), and the tag is
+/// rewritten whole by the save that follows, so nothing it holds is lost.
+///
+/// A v2.3 extended header is refused with
+/// [`MetadataError::Id3v2ExtendedHeader`]: lofty reads it in the v2.4
+/// layout, which ends four bytes early, so the frames it reads, and a save
+/// would write back, are not the file's. So is one whose size does not fit
+/// the tag.
+fn remove_leading_id3v2_4_extended_header(path: &Path) -> MetadataResult<()> {
+    const UNSUPPORTED: MetadataError = MetadataError::Id3v2ExtendedHeader;
+    let bytes = fs::read(path).map_err(|_| MetadataError::WriteFailed)?;
+    let header = bytes.get(..ID3V2_HEADER_SIZE).ok_or(UNSUPPORTED)?;
+    let (major, flags) = (header[3], header[5]);
+    if major != 4 {
+        return Err(UNSUPPORTED);
+    }
+    let tag_size = parse_synchsafe_u32(&header[6..10]).map_err(|_| UNSUPPORTED)?;
+    // The size counts the whole extended header, itself included.
+    let extended_size = bytes
+        .get(ID3V2_HEADER_SIZE..ID3V2_HEADER_SIZE + 4)
+        .map(parse_synchsafe_u32)
+        .ok_or(UNSUPPORTED)?
+        .map_err(|_| UNSUPPORTED)?;
+    let tag_end = ID3V2_HEADER_SIZE + tag_size;
+    let footer = flags & ID3V2_4_FOOTER_FLAG != 0;
+    let after_tag = tag_end + if footer { ID3V2_HEADER_SIZE } else { 0 };
+    if extended_size < 6 || extended_size > tag_size || after_tag > bytes.len() {
+        return Err(UNSUPPORTED);
+    }
+
+    let new_flags = flags & !ID3V2_EXTENDED_HEADER_FLAG;
+    let new_size = synchsafe_u32(
+        u32::try_from(tag_size - extended_size).map_err(|_| MetadataError::WriteFailed)?,
+    );
+    let mut rewritten = Vec::with_capacity(bytes.len() - extended_size);
+    rewritten.extend_from_slice(&header[..5]);
+    rewritten.push(new_flags);
+    rewritten.extend_from_slice(&new_size);
+    rewritten.extend_from_slice(&bytes[ID3V2_HEADER_SIZE + extended_size..tag_end]);
+    if footer {
+        rewritten.extend_from_slice(&bytes[tag_end..tag_end + 5]);
+        rewritten.push(new_flags);
+        rewritten.extend_from_slice(&new_size);
+    }
+    rewritten.extend_from_slice(&bytes[after_tag..]);
+    fs::write(path, rewritten).map_err(|_| MetadataError::WriteFailed)
+}
 
 // Persists the one tag Sustain edits over `path` through `save`, which
 // writes it into the file at the path it is given. The file's other tag
@@ -233,38 +310,17 @@ const MAX_ID3V2_SYNCHSAFE_SIZE: usize = 0x0fff_ffff;
 // directory entry, the prior inode is kept alive by outstanding fds.
 // That eliminates the audio glitch caused by lofty's default in-place
 // rewrite happening underneath an active playback read.
-/// Whether `path` opens with an ID3v2.3 or v2.4 tag whose header flags an
-/// extended header (bit 6 of the flags byte in both versions).
-///
-/// lofty 0.25 (`id3::find_id3v2`) reads the extended header and then skips
-/// the declared tag size, which already counts it, so the range its writer
-/// replaces runs that many bytes into the audio (#376). The tag it finds is
-/// the one at the start of the file, so that is the one checked. A file
-/// changed between this check and the save is refused by the save's
-/// version check.
-fn leading_id3v2_has_extended_header(path: &Path) -> MetadataResult<bool> {
-    const EXTENDED_HEADER_FLAG: u8 = 0x40;
-    let mut header = [0_u8; 6];
-    let mut file = std::fs::File::open(path).map_err(|_| MetadataError::ReadFailed)?;
-    match file.read_exact(&mut header) {
-        Ok(()) => {}
-        Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(false),
-        Err(_) => return Err(MetadataError::ReadFailed),
-    }
-    let [i, d, three, major, _revision, flags] = header;
-    Ok(&[i, d, three] == b"ID3" && matches!(major, 3 | 4) && flags & EXTENDED_HEADER_FLAG != 0)
-}
-
 pub(crate) fn atomic_save_lofty(
     path: &Path,
     read: SourceVersion,
     mut save: impl FnMut(&Path) -> Result<(), FileEncodingError>,
 ) -> MetadataResult<()> {
-    if leading_id3v2_has_extended_header(path)? {
-        return Err(MetadataError::Id3v2ExtendedHeader);
-    }
+    let has_extended_header = leading_id3v2_has_extended_header(path)?;
     let is_mp3 = audio_format_from_path(path) == Ok(AudioFormat::Mp3);
     atomic_write_via_rename(path, read, |temp_path| {
+        if has_extended_header {
+            remove_leading_id3v2_4_extended_header(temp_path)?;
+        }
         match save(temp_path) {
             Ok(()) => return Ok(()),
             // lofty re-detects the format on write and reports `UnknownFormat`

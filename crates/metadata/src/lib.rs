@@ -65,9 +65,12 @@ pub enum MetadataError {
     /// what was read was not made: it would have undone the change.
     /// Reading the file again and redoing the write makes it.
     SourceChanged,
-    /// The file opens with an ID3v2 tag carrying an extended header, which
-    /// lofty's ID3v2 writer miscounts: a save would overwrite the start of
-    /// the audio (#376). The write is refused and the file left as it is.
+    /// The file opens with an ID3v2 tag carrying an extended header that
+    /// Sustain cannot remove before a save: a v2.3 one, which lofty reads
+    /// four bytes short so that a save would write back frames that are not
+    /// the file's, or one whose size does not fit the tag. lofty's writer
+    /// would also overwrite the start of the audio (#376). The write is
+    /// refused and the file left as it is.
     Id3v2ExtendedHeader,
     ReadFailed,
 }

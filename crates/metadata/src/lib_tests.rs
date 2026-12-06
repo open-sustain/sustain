@@ -2798,17 +2798,127 @@ pub(crate) fn unique_test_directory() -> PathBuf {
     std::env::temp_dir().join(format!("sustain_metadata_test_{}_{id}", std::process::id()))
 }
 
+/// An MP3 whose ID3v2 tag of version `major` carries `extended_header`,
+/// a title and a composer frame, then audio and a trailing ID3v1 tag.
+/// Returns the file and where the tag ends: what follows is the payload a
+/// save must keep byte for byte.
+fn mp3_with_an_extended_header(
+    major: u8,
+    extended_header: &[u8],
+    footer: bool,
+) -> (Vec<u8>, usize) {
+    let frames = if major == 3 {
+        [
+            id3v2_3_text_frame("TIT2", "Salope"),
+            id3v2_3_text_frame("TCOM", "Composer"),
+        ]
+        .concat()
+    } else {
+        [
+            id3v2_4_text_frame("TIT2", "Salope"),
+            id3v2_4_text_frame("TCOM", "Composer"),
+        ]
+        .concat()
+    };
+    let size = synchsafe_size((extended_header.len() + frames.len() + 64) as u32);
+    let flags = 0x40 | if footer { 0x10 } else { 0 };
+    let mut bytes = vec![b'I', b'D', b'3', major, 0, flags];
+    bytes.extend_from_slice(&size);
+    bytes.extend_from_slice(extended_header);
+    bytes.extend_from_slice(&frames);
+    bytes.extend_from_slice(&[0; 64]);
+    if footer {
+        bytes.extend_from_slice(&[b'3', b'D', b'I', major, 0, flags]);
+        bytes.extend_from_slice(&size);
+    }
+    let tag_end = bytes.len();
+    bytes.extend_from_slice(&mpeg_audio_frames(4));
+    let mut id3v1 = b"TAG".to_vec();
+    id3v1.resize(128, b'x');
+    bytes.extend_from_slice(&id3v1);
+    (bytes, tag_end)
+}
+
+/// Where the ID3v2 tag opening `bytes` ends, its footer included.
+fn id3v2_tag_end(bytes: &[u8]) -> usize {
+    let size = bytes[6..10]
+        .iter()
+        .fold(0_usize, |size, byte| (size << 7) | usize::from(*byte));
+    10 + size + if bytes[5] & 0x10 != 0 { 10 } else { 0 }
+}
+
+/// lofty's writer miscounts a tag with an extended header and would
+/// overwrite the start of the audio (#376): the save removes a v2.4
+/// extended header first, and the tag is rewritten in place of the old one
+/// alone.
 #[test]
-fn a_tag_save_refuses_a_leading_id3v2_tag_with_an_extended_header() {
+fn a_tag_with_an_extended_header_is_rewritten_keeping_all_that_follows_it() {
     let root = unique_test_directory();
     fs::create_dir_all(&root).expect("create root");
-    // A v2.3 and a v2.4 header flagging an extended header, then a
-    // 6-byte extended header and bytes standing in for the audio.
-    for major in [3_u8, 4] {
-        let path = root.join(format!("v2{major}.mp3"));
-        let mut bytes = vec![b'I', b'D', b'3', major, 0, 0x40, 0, 0, 0, 6];
-        bytes.extend_from_slice(&[0, 0, 0, 6, 0, 0]);
-        bytes.extend_from_slice(b"audio stream");
+    // Julien's file carries the CRC one (#376 follow-up).
+    let fixtures: [(&str, &[u8], bool); 3] = [
+        ("plain", &[0, 0, 0, 6, 1, 0], false),
+        ("crc", &[0, 0, 0, 12, 1, 0x20, 5, 0, 0, 0, 0, 0], false),
+        ("footer", &[0, 0, 0, 6, 1, 0], true),
+    ];
+    for (name, extended_header, footer) in fixtures {
+        let path = root.join(format!("{name}.mp3"));
+        let (bytes, tag_end) = mp3_with_an_extended_header(4, extended_header, footer);
+        fs::write(&path, &bytes).expect("seed file");
+
+        LoftyMetadataService
+            .write_metadata(
+                &path,
+                MetadataChange {
+                    year: FieldChange::Set(2016),
+                    ..MetadataChange::default()
+                },
+            )
+            .map_err(|error| format!("{name}: {error:?}"))
+            .expect("the year is written");
+
+        let written = fs::read(&path).expect("read file");
+        assert_eq!(written[5] & 0x40, 0, "{name}: no extended header is left");
+        assert_eq!(
+            &written[10..14],
+            b"TIT2",
+            "{name}: the frames follow the header"
+        );
+        assert_eq!(
+            written[id3v2_tag_end(&written)..],
+            bytes[tag_end..],
+            "{name}: the audio and the trailing tag are kept byte for byte"
+        );
+        let tags = LoftyMetadataService
+            .read_persisted_tags(&path)
+            .expect("re-read written tags");
+        assert_eq!(tags.metadata.year, Some(2016), "{name}");
+        assert_eq!(tags.metadata.title.as_deref(), Some("Salope"), "{name}");
+        assert_eq!(
+            tags.metadata.composer.as_deref(),
+            Some("Composer"),
+            "{name}"
+        );
+    }
+    fs::remove_dir_all(root).expect("remove root");
+}
+
+/// An extended header the save cannot remove — a v2.3 one, which lofty
+/// reads four bytes short, finding none of the frames after it, or a size
+/// the tag cannot hold — refuses the save, leaving the file as it was.
+#[test]
+fn a_tag_save_refuses_an_extended_header_it_cannot_remove() {
+    let root = unique_test_directory();
+    fs::create_dir_all(&root).expect("create root");
+    let (v23, _) = mp3_with_an_extended_header(3, &[0, 0, 0, 6, 0, 0, 0, 0, 0, 0], false);
+    let oversized = [b'I', b'D', b'3', 4, 0, 0x40, 0, 0, 0, 6, 0, 0, 0, 9, 1, 0];
+    let fixtures: [(&str, &[u8]); 2] = [("v23", &v23), ("oversized", &oversized)];
+    for (name, tag) in fixtures {
+        let path = root.join(format!("{name}.mp3"));
+        let mut bytes = tag.to_vec();
+        if name == "oversized" {
+            bytes.extend_from_slice(&mpeg_audio_frames(2));
+        }
         fs::write(&path, &bytes).expect("seed file");
 
         let mut saved = false;
@@ -2817,19 +2927,9 @@ fn a_tag_save_refuses_a_leading_id3v2_tag_with_an_extended_header() {
             Ok(())
         });
 
-        assert_eq!(result, Err(MetadataError::Id3v2ExtendedHeader));
-        assert!(!saved, "lofty's writer is never run on the file");
-        assert_eq!(fs::read(&path).expect("read file"), bytes);
+        assert_eq!(result, Err(MetadataError::Id3v2ExtendedHeader), "{name}");
+        assert!(!saved, "{name}: lofty's writer is never run on the file");
+        assert_eq!(fs::read(&path).expect("read file"), bytes, "{name}");
     }
-    // Without the flag the save goes ahead.
-    let path = root.join("plain.mp3");
-    fs::write(&path, b"ID3\x04\x00\x00\x00\x00\x00\x00audio stream").expect("seed file");
-    let mut saved = false;
-    crate::tag_write::atomic_save_lofty(&path, read_now(&path), |_| {
-        saved = true;
-        Ok(())
-    })
-    .expect("save");
-    assert!(saved);
     fs::remove_dir_all(root).expect("remove root");
 }
