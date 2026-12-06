@@ -55,7 +55,14 @@ pub(crate) fn get_info_callback(context: GetInfoCallbackContext<'_>) -> TrackAct
     Rc::new(move |invocation: TrackActionInvocation| {
         let track_ids = invocation.selected_track_ids;
         if track_ids.len() > 1 {
-            open_multi_track_info_dialog(&parent_window, &command_controller, track_ids);
+            open_multi_track_info_dialog(
+                &parent_window,
+                &command_controller,
+                &artwork_changed_holder,
+                playback_changed.clone(),
+                &artwork_loader,
+                track_ids,
+            );
             return;
         }
         let Some(&track_id) = track_ids.first() else {

@@ -73,6 +73,7 @@ pub(super) struct DecodedArtworkRecord {
 }
 
 /// What loading a source's artwork came to.
+#[derive(Clone)]
 pub(crate) enum ArtworkLoad {
     /// The cover, or the confirmed absence of one: a texture-less
     /// [`DecodedArtwork`]. Both may be cached.
@@ -101,6 +102,7 @@ impl ArtworkLoad {
 /// thread; priming then changes the loader's state at once, leaving no
 /// moment in which the source's old artwork is gone and its new one not
 /// yet there.
+#[derive(Clone)]
 pub(crate) struct PrimedArtwork {
     pub(super) tile: ArtworkLoad,
     pub(super) detail: ArtworkLoad,

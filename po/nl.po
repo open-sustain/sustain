@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-06 12:33+0100\n"
+"POT-Creation-Date: 2026-12-06 12:43+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Dutch\n"
@@ -132,7 +132,8 @@ msgstr "AIFF-audiobestand"
 msgid "About"
 msgstr "Over"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:97
+#: crates/ui_gtk/src/track_info/artwork.rs:129
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:49
 #, rust-format
 msgid "Add Artwork…"
 msgstr "Albumhoes toevoegen…"
@@ -174,7 +175,7 @@ msgstr "Agressief"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:799
 #: crates/ui_gtk/src/track_info/details.rs:79
-#: crates/ui_gtk/src/track_info/multi.rs:300
+#: crates/ui_gtk/src/track_info/multi.rs:312
 #: crates/ui_gtk/src/track_table/columns.rs:62
 #, rust-format
 msgid "Album"
@@ -198,13 +199,13 @@ msgid "Album Artist"
 msgstr "Albumartiest"
 
 #: crates/ui_gtk/src/track_info/details.rs:82
-#: crates/ui_gtk/src/track_info/multi.rs:305
+#: crates/ui_gtk/src/track_info/multi.rs:317
 #, rust-format
 msgid "Album artist"
 msgstr "Albumartiest"
 
 #: crates/ui_gtk/src/track_info/details.rs:113
-#: crates/ui_gtk/src/track_info/multi.rs:363
+#: crates/ui_gtk/src/track_info/multi.rs:375
 #, rust-format
 msgid "Album is a compilation of songs by various artists"
 msgstr "Album is een compilatie van nummers van verschillende artiesten"
@@ -290,7 +291,7 @@ msgstr "Toepassing"
 #: crates/ui_gtk/src/cd_import_panel.rs:436
 #: crates/ui_gtk/src/duplicate_consolidation.rs:798
 #: crates/ui_gtk/src/track_info/details.rs:76
-#: crates/ui_gtk/src/track_info/multi.rs:298
+#: crates/ui_gtk/src/track_info/multi.rs:310
 #: crates/ui_gtk/src/track_table/columns.rs:61
 #, rust-format
 msgid "Artist"
@@ -309,17 +310,17 @@ msgstr "Te synchroniseren artiesten"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:550
 #: crates/ui_gtk/src/sidebar/row_context.rs:313
-#: crates/ui_gtk/src/track_context.rs:810 crates/ui_gtk/src/track_info.rs:109
+#: crates/ui_gtk/src/track_context.rs:810 crates/ui_gtk/src/track_info.rs:110
 #, rust-format
 msgid "Artwork"
 msgstr "Albumhoes"
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:536
+#: crates/ui_gtk/src/main_window/result_consumers.rs:541
 #, rust-format
 msgid "Artwork fetched. Saving it to the audio file."
 msgstr "Albumhoes opgehaald. Wordt opgeslagen in het audiobestand."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:129
+#: crates/ui_gtk/src/track_info/artwork.rs:161
 #, rust-format
 msgid "Artwork is embedded in the audio file."
 msgstr "De albumhoes is ingesloten in het audiobestand."
@@ -341,7 +342,7 @@ msgstr "Audio"
 msgid "Audio CD"
 msgstr "Audio-cd"
 
-#: crates/ui_gtk/src/missing_track.rs:170
+#: crates/ui_gtk/src/missing_track.rs:163
 #, rust-format
 msgid "Audio Files"
 msgstr "Audiobestanden"
@@ -367,7 +368,7 @@ msgstr "Audio van YouTube"
 #: crates/ui_gtk/src/sidebar/row_context.rs:235
 #: crates/ui_gtk/src/track_context.rs:764
 #: crates/ui_gtk/src/track_info/details.rs:120
-#: crates/ui_gtk/src/track_info/multi.rs:370
+#: crates/ui_gtk/src/track_info/multi.rs:382
 #: crates/ui_gtk/src/track_table/columns.rs:66
 #, rust-format
 msgid "BPM"
@@ -496,7 +497,7 @@ msgstr "Synchronisatieplan voor het apparaat berekenen…"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:218
 #: crates/ui_gtk/src/smart_playlist_editor.rs:455
 #: crates/ui_gtk/src/status_bar.rs:182 crates/ui_gtk/src/status_bar.rs:186
-#: crates/ui_gtk/src/track_info/multi.rs:73 crates/ui_gtk/src/track_info.rs:142
+#: crates/ui_gtk/src/track_info/multi.rs:84 crates/ui_gtk/src/track_info.rs:143
 #: crates/ui_gtk/src/verified_duplicates.rs:76
 #: crates/ui_gtk/src/youtube_audio_replacement.rs:75
 #, rust-format
@@ -532,7 +533,8 @@ msgstr "Kanalen"
 msgid "Choose"
 msgstr "Kiezen"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:308
+#: crates/ui_gtk/src/track_info/artwork.rs:340
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:71
 #, rust-format
 msgid "Choose Artwork"
 msgstr "Albumhoes kiezen"
@@ -607,13 +609,13 @@ msgstr "Kolommen"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:812
 #: crates/ui_gtk/src/track_info/details.rs:200
-#: crates/ui_gtk/src/track_info/multi.rs:386
+#: crates/ui_gtk/src/track_info/multi.rs:398
 #, rust-format
 msgid "Comments"
 msgstr "Opmerkingen"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:809
-#: crates/ui_gtk/src/track_info/multi.rs:362
+#: crates/ui_gtk/src/track_info/multi.rs:374
 #, rust-format
 msgid "Compilation"
 msgstr "Compilatie"
@@ -625,7 +627,7 @@ msgstr "Volledig"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:801
 #: crates/ui_gtk/src/track_info/details.rs:85
-#: crates/ui_gtk/src/track_info/multi.rs:310
+#: crates/ui_gtk/src/track_info/multi.rs:322
 #, rust-format
 msgid "Composer"
 msgstr "Componist"
@@ -666,7 +668,7 @@ msgstr "Kopiëren"
 msgid "Copying tracks ({completed}/{total})…"
 msgstr "Nummers kopiëren ({completed}/{total})…"
 
-#: crates/ui_gtk/src/track_context_ops.rs:255
+#: crates/ui_gtk/src/track_context_ops.rs:262
 #, rust-format
 msgid "Could not copy the files: {error}."
 msgstr "Kan de bestanden niet kopiëren: {error}."
@@ -681,7 +683,7 @@ msgstr "Kan het apparaat niet uitwerpen."
 msgid "Could not eject the disc."
 msgstr "Kan de schijf niet uitwerpen."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:563
+#: crates/ui_gtk/src/main_window/result_consumers.rs:568
 #, rust-format
 msgid "Could not fetch cover art."
 msgstr "Kan de albumhoes niet ophalen."
@@ -691,7 +693,7 @@ msgstr "Kan de albumhoes niet ophalen."
 msgid "Could not find the mounted device to eject."
 msgstr "Kan het aangekoppelde apparaat om uit te werpen niet vinden."
 
-#: crates/ui_gtk/src/track_context_ops.rs:197
+#: crates/ui_gtk/src/track_context_ops.rs:204
 #, rust-format
 msgid "Could not open Discogs: {error}."
 msgstr "Kan Discogs niet openen: {error}."
@@ -712,7 +714,7 @@ msgstr ""
 msgid "Could not scan for Android devices: {error}"
 msgstr "Kan niet zoeken naar Android-apparaten: {error}"
 
-#: crates/ui_gtk/src/track_context_ops.rs:279
+#: crates/ui_gtk/src/track_context_ops.rs:286
 #, rust-format
 msgid "Could not show the file's folder: {error}."
 msgstr "Kan de map van het bestand niet tonen: {error}."
@@ -784,7 +786,7 @@ msgstr "Afspeellijst verwijderen"
 msgid "Delete Smart Playlist"
 msgstr "Slimme afspeellijst verwijderen"
 
-#: crates/ui_gtk/src/track_info.rs:96
+#: crates/ui_gtk/src/track_info.rs:97
 #, rust-format
 msgid "Details"
 msgstr "Details"
@@ -870,15 +872,15 @@ msgid "Disc Total"
 msgstr "Aantal schijven"
 
 #: crates/ui_gtk/src/track_info/details.rs:302
-#: crates/ui_gtk/src/track_info/multi.rs:346
-#: crates/ui_gtk/src/track_info/multi.rs:437
+#: crates/ui_gtk/src/track_info/multi.rs:358
+#: crates/ui_gtk/src/track_info/multi.rs:449
 #, rust-format
 msgid "Disc number"
 msgstr "Schijfnummer"
 
 #: crates/ui_gtk/src/track_info/details.rs:305
-#: crates/ui_gtk/src/track_info/multi.rs:354
-#: crates/ui_gtk/src/track_info/multi.rs:442
+#: crates/ui_gtk/src/track_info/multi.rs:366
+#: crates/ui_gtk/src/track_info/multi.rs:454
 #, rust-format
 msgid "Disc total"
 msgstr "Aantal schijven"
@@ -938,6 +940,11 @@ msgstr "Duur"
 msgctxt "smart playlist field"
 msgid "Duration (seconds)"
 msgstr "Duur (seconden)"
+
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:52
+#, rust-format
+msgid "Each track keeps its own artwork."
+msgstr "Elk nummer behoudt zijn eigen albumhoes."
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:156
 #, rust-format
@@ -1022,7 +1029,7 @@ msgstr "Ontbrekende tags ophalen"
 msgid "Fetching artwork…"
 msgstr "Albumhoes ophalen…"
 
-#: crates/ui_gtk/src/track_info.rs:118
+#: crates/ui_gtk/src/track_info.rs:119
 #, rust-format
 msgctxt "Get Info page"
 msgid "File"
@@ -1079,7 +1086,7 @@ msgstr "Formaat bij het rippen van audio-cd's naar je bibliotheek."
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:803
 #: crates/ui_gtk/src/track_info/details.rs:95
-#: crates/ui_gtk/src/track_info/multi.rs:315
+#: crates/ui_gtk/src/track_info/multi.rs:327
 #: crates/ui_gtk/src/track_table/columns.rs:63
 #, rust-format
 msgid "Genre"
@@ -1102,14 +1109,14 @@ msgstr "Genre"
 msgid "Get Info"
 msgstr "Info"
 
-#: crates/ui_gtk/src/track_info/multi.rs:35
+#: crates/ui_gtk/src/track_info/multi.rs:41
 #, rust-format
 msgid "Get Info - {count} Track"
 msgid_plural "Get Info - {count} Tracks"
 msgstr[0] "Info - {count} nummer"
 msgstr[1] "Info - {count} nummers"
 
-#: crates/ui_gtk/src/track_info.rs:495
+#: crates/ui_gtk/src/track_info.rs:496
 #, rust-format
 msgid "Get Info - {track}"
 msgstr "Info - {track}"
@@ -1120,7 +1127,7 @@ msgstr "Metadata-editor met overname van tags naar ID3, Vorbis en MP4"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:802
 #: crates/ui_gtk/src/track_info/details.rs:88
-#: crates/ui_gtk/src/track_info/multi.rs:313
+#: crates/ui_gtk/src/track_info/multi.rs:325
 #, rust-format
 msgid "Grouping"
 msgstr "Groepering"
@@ -1240,7 +1247,7 @@ msgstr[1] "Behoudt {audio} · {path} · verwijdert {removed} kopieën"
 #: crates/ui_gtk/src/sidebar/row_context.rs:238
 #: crates/ui_gtk/src/track_context.rs:767
 #: crates/ui_gtk/src/track_info/details.rs:126
-#: crates/ui_gtk/src/track_info/multi.rs:378
+#: crates/ui_gtk/src/track_info/multi.rs:390
 #: crates/ui_gtk/src/track_table/columns.rs:67
 #, rust-format
 msgctxt "musical key"
@@ -1451,12 +1458,12 @@ msgstr ""
 msgid "Loading library…"
 msgstr "Bibliotheek laden…"
 
-#: crates/ui_gtk/src/missing_track.rs:96
+#: crates/ui_gtk/src/missing_track.rs:98
 #, rust-format
 msgid "Locate"
 msgstr "Zoeken"
 
-#: crates/ui_gtk/src/missing_track.rs:95
+#: crates/ui_gtk/src/missing_track.rs:97
 #, rust-format
 msgid "Locate Missing Track"
 msgstr "Ontbrekend nummer zoeken"
@@ -1499,7 +1506,7 @@ msgstr "Laag volume"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:813
 #: crates/ui_gtk/src/now_playing.rs:224
 #: crates/ui_gtk/src/sidebar/row_context.rs:303
-#: crates/ui_gtk/src/track_context.rs:804 crates/ui_gtk/src/track_info.rs:112
+#: crates/ui_gtk/src/track_context.rs:804 crates/ui_gtk/src/track_info.rs:113
 #: crates/ui_gtk/src/track_table/columns.rs:64
 #, rust-format
 msgid "Lyrics"
@@ -1674,7 +1681,7 @@ msgstr ""
 msgid "Next track"
 msgstr "Volgend nummer"
 
-#: crates/ui_gtk/src/track_info.rs:136
+#: crates/ui_gtk/src/track_info.rs:137
 #, rust-format
 msgid "Next track (Ctrl+])"
 msgstr "Volgend nummer (Ctrl+])"
@@ -1713,7 +1720,7 @@ msgstr "Er zijn geen audiobestanden gevonden."
 msgid "No changes."
 msgstr "Geen wijzigingen."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:555
+#: crates/ui_gtk/src/main_window/result_consumers.rs:560
 #, rust-format
 msgid "No cover art found for this track."
 msgstr "Geen albumhoes gevonden voor dit nummer."
@@ -1728,7 +1735,7 @@ msgstr "Er was geen vrije bestandsnaam meer over in de bibliotheekmap."
 msgid "No genres tagged yet."
 msgstr "Nog geen genres getagd."
 
-#: crates/ui_gtk/src/queue_view.rs:443
+#: crates/ui_gtk/src/queue_view.rs:445
 #, rust-format
 msgid "No manually queued track"
 msgstr "Geen handmatig toegevoegd nummer in de wachtrij"
@@ -1782,7 +1789,7 @@ msgstr "Niet genoeg ruimte — {needed} nodig, {free} vrij"
 msgid "Nothing added yet."
 msgstr "Nog niets toegevoegd."
 
-#: crates/ui_gtk/src/queue_view.rs:98 crates/ui_gtk/src/queue_view.rs:447
+#: crates/ui_gtk/src/queue_view.rs:100 crates/ui_gtk/src/queue_view.rs:449
 #, rust-format
 msgid "Nothing up next"
 msgstr "Niets hierna"
@@ -1806,7 +1813,7 @@ msgstr "Aantal nummers per decennium van verschijnen, verdeeld per genre."
 
 #: crates/ui_gtk/src/import_failures_dialog.rs:76
 #: crates/ui_gtk/src/smart_playlist_editor.rs:456
-#: crates/ui_gtk/src/track_info/multi.rs:74 crates/ui_gtk/src/track_info.rs:143
+#: crates/ui_gtk/src/track_info/multi.rs:85 crates/ui_gtk/src/track_info.rs:144
 #, rust-format
 msgid "OK"
 msgstr "OK"
@@ -1815,6 +1822,13 @@ msgstr "OK"
 #, rust-format
 msgid "Ogg audio file"
 msgstr "Ogg-audiobestand"
+
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:110
+#, rust-format
+msgid "On OK, this artwork replaces that of {count} file."
+msgid_plural "On OK, this artwork replaces that of {count} files."
+msgstr[0] "Met OK vervangt deze albumhoes die van {count} bestand."
+msgstr[1] "Met OK vervangt deze albumhoes die van {count} bestanden."
 
 #: crates/ui_gtk/src/device_panel.rs:288
 #, rust-format
@@ -1851,7 +1865,7 @@ msgstr ""
 "Online ophalen gepauzeerd: de bibliotheekdatabase kon niet worden gelezen of "
 "beschreven ({detail})."
 
-#: crates/ui_gtk/src/track_info/multi.rs:55
+#: crates/ui_gtk/src/track_info/multi.rs:61
 #, rust-format
 msgid ""
 "Only checked fields are applied to the selected tracks. Unchecked fields "
@@ -1921,7 +1935,7 @@ msgstr[1] "Overig ({count} genres)"
 msgid "Paranoid"
 msgstr "Paranoïde"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:98
+#: crates/ui_gtk/src/track_info/artwork.rs:130
 #, rust-format
 msgid "Paste Artwork"
 msgstr "Albumhoes plakken"
@@ -2100,7 +2114,7 @@ msgstr "Vorige"
 msgid "Previous track"
 msgstr "Vorig nummer"
 
-#: crates/ui_gtk/src/track_info.rs:135
+#: crates/ui_gtk/src/track_info.rs:136
 #, rust-format
 msgid "Previous track (Ctrl+[)"
 msgstr "Vorig nummer (Ctrl+[)"
@@ -2220,7 +2234,7 @@ msgstr ""
 msgid "Remote artwork retrieval is not available in this build."
 msgstr "Albumhoezen op afstand ophalen is niet beschikbaar in deze versie."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:102
+#: crates/ui_gtk/src/track_info/artwork.rs:134
 #, rust-format
 msgid "Remove Artwork"
 msgstr "Albumhoes verwijderen"
@@ -2237,7 +2251,7 @@ msgstr "Uit bibliotheek verwijderen"
 msgid "Remove from Playlist"
 msgstr "Uit afspeellijst verwijderen"
 
-#: crates/ui_gtk/src/queue_view.rs:530
+#: crates/ui_gtk/src/queue_view.rs:532
 #, rust-format
 msgid "Remove from queue"
 msgstr "Uit wachtrij verwijderen"
@@ -2541,7 +2555,7 @@ msgstr ""
 "nummer te gebruiken om het volgende te kiezen. Met audioanalyse ingeschakeld "
 "worden de keuzes nog beter."
 
-#: crates/ui_gtk/src/queue_view.rs:444
+#: crates/ui_gtk/src/queue_view.rs:446
 #, rust-format
 msgid "Smart Shuffle will choose the next track."
 msgstr "Smart Shuffle kiest het volgende nummer."
@@ -2587,7 +2601,7 @@ msgstr ""
 "Voer eerst Analyseren uit om de gaten te vullen."
 
 #: crates/ui_gtk/src/command_controller.rs:98
-#: crates/ui_gtk/src/track_info/multi.rs:172
+#: crates/ui_gtk/src/track_info/multi.rs:184
 #, rust-format
 msgid "Some selected tracks could not be updated."
 msgstr "Sommige gekozen nummers konden niet worden bijgewerkt."
@@ -2846,6 +2860,11 @@ msgstr ""
 msgid "The YouTube audio download was cancelled."
 msgstr "Het downloaden van de YouTube-audio is geannuleerd."
 
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:153
+#, rust-format
+msgid "The artwork could not be written to some of the selected tracks."
+msgstr "De albumhoes kon niet naar sommige geselecteerde nummers worden geschreven."
+
 #: crates/app_runtime/src/notifications.rs:1115
 #, rust-format
 msgid "The artwork is unsupported, corrupt, or exceeds Sustain's size limits."
@@ -2899,7 +2918,7 @@ msgstr ""
 "overgeslagen wordt opgeteld, en de oudste datum van toevoegen blijft "
 "behouden. Vink een groep uit om die zelf te beoordelen."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:337
+#: crates/ui_gtk/src/track_info/artwork.rs:369
 #, rust-format
 msgid "The clipboard holds no image."
 msgstr "Het klembord bevat geen afbeelding."
@@ -2938,13 +2957,13 @@ msgstr "De gedownloade audio kon dit nummer niet veilig vervangen."
 msgid "The duplicate tracks could not be consolidated safely."
 msgstr "De dubbele nummers konden niet veilig worden samengevoegd."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:549
+#: crates/ui_gtk/src/main_window/result_consumers.rs:554
 #, rust-format
 msgid "The fetched artwork could not be queued for saving."
 msgstr ""
 "De opgehaalde albumhoes kon niet in de wachtrij worden gezet om op te slaan."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:559
+#: crates/ui_gtk/src/main_window/result_consumers.rs:564
 #, rust-format
 msgid ""
 "The fetched cover art was rejected because it is unsupported, corrupt, or "
@@ -3250,7 +3269,7 @@ msgstr ""
 "formatteert hem voor Windows. Herstellen wist de iPod: kopieer eerst alles "
 "wat je wilt bewaren."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:131
+#: crates/ui_gtk/src/track_info/artwork.rs:163
 #, rust-format
 msgid "This track has no embedded artwork."
 msgstr "Dit nummer heeft geen ingesloten albumhoes."
@@ -3275,7 +3294,7 @@ msgstr "Tijd"
 #: crates/ui_gtk/src/cd_import_panel.rs:427
 #: crates/ui_gtk/src/duplicate_consolidation.rs:797
 #: crates/ui_gtk/src/track_info/details.rs:73
-#: crates/ui_gtk/src/track_info/multi.rs:296
+#: crates/ui_gtk/src/track_info/multi.rs:308
 #, rust-format
 msgid "Title"
 msgstr "Titel"
@@ -3338,16 +3357,16 @@ msgid "Track file is missing."
 msgstr "Het bestand van het nummer ontbreekt."
 
 #: crates/ui_gtk/src/track_info/details.rs:296
-#: crates/ui_gtk/src/track_info/multi.rs:330
-#: crates/ui_gtk/src/track_info/multi.rs:427
+#: crates/ui_gtk/src/track_info/multi.rs:342
+#: crates/ui_gtk/src/track_info/multi.rs:439
 #: crates/ui_gtk/src/track_table/inline_edit.rs:101
 #, rust-format
 msgid "Track number"
 msgstr "Tracknummer"
 
 #: crates/ui_gtk/src/track_info/details.rs:299
-#: crates/ui_gtk/src/track_info/multi.rs:338
-#: crates/ui_gtk/src/track_info/multi.rs:432
+#: crates/ui_gtk/src/track_info/multi.rs:350
+#: crates/ui_gtk/src/track_info/multi.rs:444
 #, rust-format
 msgid "Track total"
 msgstr "Aantal tracks"
@@ -3396,7 +3415,7 @@ msgstr "Onbekende artiest"
 msgid "Unrated"
 msgstr "Geen waardering"
 
-#: crates/ui_gtk/src/track_info.rs:489 crates/ui_gtk/src/track_info.rs:506
+#: crates/ui_gtk/src/track_info.rs:490 crates/ui_gtk/src/track_info.rs:507
 #, rust-format
 msgid "Untitled"
 msgstr "Naamloos"
@@ -3410,7 +3429,7 @@ msgstr "Wachtrij ‘Hierna’ met ‘Hierna afspelen’ en ‘Aan wachtrij toevo
 msgid "Use Album Artwork"
 msgstr "Albumhoes gebruiken"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:100
+#: crates/ui_gtk/src/track_info/artwork.rs:132
 #, rust-format
 msgid "Use the image, or the image file, on the clipboard (Ctrl+V)"
 msgstr ""
@@ -3466,8 +3485,8 @@ msgstr "Afspeellijsten schrijven…"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:808
 #: crates/ui_gtk/src/track_info/details.rs:99
 #: crates/ui_gtk/src/track_info/details.rs:308
-#: crates/ui_gtk/src/track_info/multi.rs:322
-#: crates/ui_gtk/src/track_info/multi.rs:422
+#: crates/ui_gtk/src/track_info/multi.rs:334
+#: crates/ui_gtk/src/track_info/multi.rs:434
 #: crates/ui_gtk/src/track_table/columns.rs:65
 #: crates/ui_gtk/src/track_table/inline_edit.rs:95
 #, rust-format

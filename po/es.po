@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-06 12:33+0100\n"
+"POT-Creation-Date: 2026-12-06 12:43+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Spanish\n"
@@ -135,7 +135,8 @@ msgstr "Archivo de audio AIFF"
 msgid "About"
 msgstr "Acerca de"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:97
+#: crates/ui_gtk/src/track_info/artwork.rs:129
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:49
 #, rust-format
 msgid "Add Artwork…"
 msgstr "Añadir portada…"
@@ -177,7 +178,7 @@ msgstr "Agresivo"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:799
 #: crates/ui_gtk/src/track_info/details.rs:79
-#: crates/ui_gtk/src/track_info/multi.rs:300
+#: crates/ui_gtk/src/track_info/multi.rs:312
 #: crates/ui_gtk/src/track_table/columns.rs:62
 #, rust-format
 msgid "Album"
@@ -201,13 +202,13 @@ msgid "Album Artist"
 msgstr "Artista del álbum"
 
 #: crates/ui_gtk/src/track_info/details.rs:82
-#: crates/ui_gtk/src/track_info/multi.rs:305
+#: crates/ui_gtk/src/track_info/multi.rs:317
 #, rust-format
 msgid "Album artist"
 msgstr "Artista del álbum"
 
 #: crates/ui_gtk/src/track_info/details.rs:113
-#: crates/ui_gtk/src/track_info/multi.rs:363
+#: crates/ui_gtk/src/track_info/multi.rs:375
 #, rust-format
 msgid "Album is a compilation of songs by various artists"
 msgstr "El álbum es un recopilatorio de canciones de varios artistas"
@@ -293,7 +294,7 @@ msgstr "Aplicación"
 #: crates/ui_gtk/src/cd_import_panel.rs:436
 #: crates/ui_gtk/src/duplicate_consolidation.rs:798
 #: crates/ui_gtk/src/track_info/details.rs:76
-#: crates/ui_gtk/src/track_info/multi.rs:298
+#: crates/ui_gtk/src/track_info/multi.rs:310
 #: crates/ui_gtk/src/track_table/columns.rs:61
 #, rust-format
 msgid "Artist"
@@ -312,17 +313,17 @@ msgstr "Artistas que sincronizar"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:550
 #: crates/ui_gtk/src/sidebar/row_context.rs:313
-#: crates/ui_gtk/src/track_context.rs:810 crates/ui_gtk/src/track_info.rs:109
+#: crates/ui_gtk/src/track_context.rs:810 crates/ui_gtk/src/track_info.rs:110
 #, rust-format
 msgid "Artwork"
 msgstr "Portada"
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:536
+#: crates/ui_gtk/src/main_window/result_consumers.rs:541
 #, rust-format
 msgid "Artwork fetched. Saving it to the audio file."
 msgstr "Portada obtenida. Guardándola en el archivo de audio."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:129
+#: crates/ui_gtk/src/track_info/artwork.rs:161
 #, rust-format
 msgid "Artwork is embedded in the audio file."
 msgstr "La portada está incrustada en el archivo de audio."
@@ -344,7 +345,7 @@ msgstr "Audio"
 msgid "Audio CD"
 msgstr "CD de audio"
 
-#: crates/ui_gtk/src/missing_track.rs:170
+#: crates/ui_gtk/src/missing_track.rs:163
 #, rust-format
 msgid "Audio Files"
 msgstr "Archivos de audio"
@@ -370,7 +371,7 @@ msgstr "Audio de YouTube"
 #: crates/ui_gtk/src/sidebar/row_context.rs:235
 #: crates/ui_gtk/src/track_context.rs:764
 #: crates/ui_gtk/src/track_info/details.rs:120
-#: crates/ui_gtk/src/track_info/multi.rs:370
+#: crates/ui_gtk/src/track_info/multi.rs:382
 #: crates/ui_gtk/src/track_table/columns.rs:66
 #, rust-format
 msgid "BPM"
@@ -499,7 +500,7 @@ msgstr "Calculando el plan de sincronización del dispositivo…"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:218
 #: crates/ui_gtk/src/smart_playlist_editor.rs:455
 #: crates/ui_gtk/src/status_bar.rs:182 crates/ui_gtk/src/status_bar.rs:186
-#: crates/ui_gtk/src/track_info/multi.rs:73 crates/ui_gtk/src/track_info.rs:142
+#: crates/ui_gtk/src/track_info/multi.rs:84 crates/ui_gtk/src/track_info.rs:143
 #: crates/ui_gtk/src/verified_duplicates.rs:76
 #: crates/ui_gtk/src/youtube_audio_replacement.rs:75
 #, rust-format
@@ -535,7 +536,8 @@ msgstr "Canales"
 msgid "Choose"
 msgstr "Elegir"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:308
+#: crates/ui_gtk/src/track_info/artwork.rs:340
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:71
 #, rust-format
 msgid "Choose Artwork"
 msgstr "Elegir portada"
@@ -609,13 +611,13 @@ msgstr "Columnas"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:812
 #: crates/ui_gtk/src/track_info/details.rs:200
-#: crates/ui_gtk/src/track_info/multi.rs:386
+#: crates/ui_gtk/src/track_info/multi.rs:398
 #, rust-format
 msgid "Comments"
 msgstr "Comentarios"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:809
-#: crates/ui_gtk/src/track_info/multi.rs:362
+#: crates/ui_gtk/src/track_info/multi.rs:374
 #, rust-format
 msgid "Compilation"
 msgstr "Recopilatorio"
@@ -627,7 +629,7 @@ msgstr "Completo"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:801
 #: crates/ui_gtk/src/track_info/details.rs:85
-#: crates/ui_gtk/src/track_info/multi.rs:310
+#: crates/ui_gtk/src/track_info/multi.rs:322
 #, rust-format
 msgid "Composer"
 msgstr "Compositor"
@@ -668,7 +670,7 @@ msgstr "Copiar"
 msgid "Copying tracks ({completed}/{total})…"
 msgstr "Copiando pistas ({completed}/{total})…"
 
-#: crates/ui_gtk/src/track_context_ops.rs:255
+#: crates/ui_gtk/src/track_context_ops.rs:262
 #, rust-format
 msgid "Could not copy the files: {error}."
 msgstr "No se pudieron copiar los archivos: {error}."
@@ -683,7 +685,7 @@ msgstr "No se pudo expulsar el dispositivo."
 msgid "Could not eject the disc."
 msgstr "No se pudo expulsar el disco."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:563
+#: crates/ui_gtk/src/main_window/result_consumers.rs:568
 #, rust-format
 msgid "Could not fetch cover art."
 msgstr "No se pudo obtener la portada."
@@ -693,7 +695,7 @@ msgstr "No se pudo obtener la portada."
 msgid "Could not find the mounted device to eject."
 msgstr "No se encontró el dispositivo montado que expulsar."
 
-#: crates/ui_gtk/src/track_context_ops.rs:197
+#: crates/ui_gtk/src/track_context_ops.rs:204
 #, rust-format
 msgid "Could not open Discogs: {error}."
 msgstr "No se pudo abrir Discogs: {error}."
@@ -714,7 +716,7 @@ msgstr ""
 msgid "Could not scan for Android devices: {error}"
 msgstr "No se pudieron buscar dispositivos Android: {error}"
 
-#: crates/ui_gtk/src/track_context_ops.rs:279
+#: crates/ui_gtk/src/track_context_ops.rs:286
 #, rust-format
 msgid "Could not show the file's folder: {error}."
 msgstr "No se pudo mostrar la carpeta del archivo: {error}."
@@ -786,7 +788,7 @@ msgstr "Eliminar lista de reproducción"
 msgid "Delete Smart Playlist"
 msgstr "Eliminar lista inteligente"
 
-#: crates/ui_gtk/src/track_info.rs:96
+#: crates/ui_gtk/src/track_info.rs:97
 #, rust-format
 msgid "Details"
 msgstr "Detalles"
@@ -872,15 +874,15 @@ msgid "Disc Total"
 msgstr "Total de discos"
 
 #: crates/ui_gtk/src/track_info/details.rs:302
-#: crates/ui_gtk/src/track_info/multi.rs:346
-#: crates/ui_gtk/src/track_info/multi.rs:437
+#: crates/ui_gtk/src/track_info/multi.rs:358
+#: crates/ui_gtk/src/track_info/multi.rs:449
 #, rust-format
 msgid "Disc number"
 msgstr "Número de disco"
 
 #: crates/ui_gtk/src/track_info/details.rs:305
-#: crates/ui_gtk/src/track_info/multi.rs:354
-#: crates/ui_gtk/src/track_info/multi.rs:442
+#: crates/ui_gtk/src/track_info/multi.rs:366
+#: crates/ui_gtk/src/track_info/multi.rs:454
 #, rust-format
 msgid "Disc total"
 msgstr "Total de discos"
@@ -940,6 +942,11 @@ msgstr "Duración"
 msgctxt "smart playlist field"
 msgid "Duration (seconds)"
 msgstr "Duración (segundos)"
+
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:52
+#, rust-format
+msgid "Each track keeps its own artwork."
+msgstr "Cada canción conserva su propia portada."
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:156
 #, rust-format
@@ -1024,7 +1031,7 @@ msgstr "Obtener etiquetas que faltan"
 msgid "Fetching artwork…"
 msgstr "Obteniendo portada…"
 
-#: crates/ui_gtk/src/track_info.rs:118
+#: crates/ui_gtk/src/track_info.rs:119
 #, rust-format
 msgctxt "Get Info page"
 msgid "File"
@@ -1081,7 +1088,7 @@ msgstr "Formato usado al extraer CD de audio a tu biblioteca."
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:803
 #: crates/ui_gtk/src/track_info/details.rs:95
-#: crates/ui_gtk/src/track_info/multi.rs:315
+#: crates/ui_gtk/src/track_info/multi.rs:327
 #: crates/ui_gtk/src/track_table/columns.rs:63
 #, rust-format
 msgid "Genre"
@@ -1104,14 +1111,14 @@ msgstr "Género"
 msgid "Get Info"
 msgstr "Información"
 
-#: crates/ui_gtk/src/track_info/multi.rs:35
+#: crates/ui_gtk/src/track_info/multi.rs:41
 #, rust-format
 msgid "Get Info - {count} Track"
 msgid_plural "Get Info - {count} Tracks"
 msgstr[0] "Información: {count} pista"
 msgstr[1] "Información: {count} pistas"
 
-#: crates/ui_gtk/src/track_info.rs:495
+#: crates/ui_gtk/src/track_info.rs:496
 #, rust-format
 msgid "Get Info - {track}"
 msgstr "Información: {track}"
@@ -1122,7 +1129,7 @@ msgstr "Editor de metadatos con reflejo de etiquetas en ID3, Vorbis y MP4"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:802
 #: crates/ui_gtk/src/track_info/details.rs:88
-#: crates/ui_gtk/src/track_info/multi.rs:313
+#: crates/ui_gtk/src/track_info/multi.rs:325
 #, rust-format
 msgid "Grouping"
 msgstr "Agrupación"
@@ -1242,7 +1249,7 @@ msgstr[1] "Conserva {audio} · {path} · elimina {removed} copias"
 #: crates/ui_gtk/src/sidebar/row_context.rs:238
 #: crates/ui_gtk/src/track_context.rs:767
 #: crates/ui_gtk/src/track_info/details.rs:126
-#: crates/ui_gtk/src/track_info/multi.rs:378
+#: crates/ui_gtk/src/track_info/multi.rs:390
 #: crates/ui_gtk/src/track_table/columns.rs:67
 #, rust-format
 msgctxt "musical key"
@@ -1458,12 +1465,12 @@ msgstr ""
 msgid "Loading library…"
 msgstr "Cargando la biblioteca…"
 
-#: crates/ui_gtk/src/missing_track.rs:96
+#: crates/ui_gtk/src/missing_track.rs:98
 #, rust-format
 msgid "Locate"
 msgstr "Localizar"
 
-#: crates/ui_gtk/src/missing_track.rs:95
+#: crates/ui_gtk/src/missing_track.rs:97
 #, rust-format
 msgid "Locate Missing Track"
 msgstr "Localizar pista perdida"
@@ -1506,7 +1513,7 @@ msgstr "Volumen bajo"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:813
 #: crates/ui_gtk/src/now_playing.rs:224
 #: crates/ui_gtk/src/sidebar/row_context.rs:303
-#: crates/ui_gtk/src/track_context.rs:804 crates/ui_gtk/src/track_info.rs:112
+#: crates/ui_gtk/src/track_context.rs:804 crates/ui_gtk/src/track_info.rs:113
 #: crates/ui_gtk/src/track_table/columns.rs:64
 #, rust-format
 msgid "Lyrics"
@@ -1679,7 +1686,7 @@ msgstr ""
 msgid "Next track"
 msgstr "Pista siguiente"
 
-#: crates/ui_gtk/src/track_info.rs:136
+#: crates/ui_gtk/src/track_info.rs:137
 #, rust-format
 msgid "Next track (Ctrl+])"
 msgstr "Pista siguiente (Ctrl+])"
@@ -1718,7 +1725,7 @@ msgstr "No se encontraron archivos de audio."
 msgid "No changes."
 msgstr "Sin cambios."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:555
+#: crates/ui_gtk/src/main_window/result_consumers.rs:560
 #, rust-format
 msgid "No cover art found for this track."
 msgstr "No se encontró portada para esta pista."
@@ -1735,7 +1742,7 @@ msgstr ""
 msgid "No genres tagged yet."
 msgstr "Aún no hay géneros etiquetados."
 
-#: crates/ui_gtk/src/queue_view.rs:443
+#: crates/ui_gtk/src/queue_view.rs:445
 #, rust-format
 msgid "No manually queued track"
 msgstr "No hay pistas añadidas manualmente a la cola"
@@ -1788,7 +1795,7 @@ msgstr "No hay espacio suficiente: se necesitan {needed}, hay {free} libres"
 msgid "Nothing added yet."
 msgstr "Aún no se ha añadido nada."
 
-#: crates/ui_gtk/src/queue_view.rs:98 crates/ui_gtk/src/queue_view.rs:447
+#: crates/ui_gtk/src/queue_view.rs:100 crates/ui_gtk/src/queue_view.rs:449
 #, rust-format
 msgid "Nothing up next"
 msgstr "No hay nada a continuación"
@@ -1811,7 +1818,7 @@ msgstr "Número de pistas por década de lanzamiento, desglosado por género."
 
 #: crates/ui_gtk/src/import_failures_dialog.rs:76
 #: crates/ui_gtk/src/smart_playlist_editor.rs:456
-#: crates/ui_gtk/src/track_info/multi.rs:74 crates/ui_gtk/src/track_info.rs:143
+#: crates/ui_gtk/src/track_info/multi.rs:85 crates/ui_gtk/src/track_info.rs:144
 #, rust-format
 msgid "OK"
 msgstr "Aceptar"
@@ -1820,6 +1827,13 @@ msgstr "Aceptar"
 #, rust-format
 msgid "Ogg audio file"
 msgstr "Archivo de audio Ogg"
+
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:110
+#, rust-format
+msgid "On OK, this artwork replaces that of {count} file."
+msgid_plural "On OK, this artwork replaces that of {count} files."
+msgstr[0] "Al pulsar OK, esta portada reemplaza la de {count} archivo."
+msgstr[1] "Al pulsar OK, esta portada reemplaza la de {count} archivos."
 
 #: crates/ui_gtk/src/device_panel.rs:288
 #, rust-format
@@ -1856,7 +1870,7 @@ msgstr ""
 "Recuperación en línea en pausa: no se pudo leer ni escribir la base de datos "
 "de la biblioteca ({detail})."
 
-#: crates/ui_gtk/src/track_info/multi.rs:55
+#: crates/ui_gtk/src/track_info/multi.rs:61
 #, rust-format
 msgid ""
 "Only checked fields are applied to the selected tracks. Unchecked fields "
@@ -1927,7 +1941,7 @@ msgstr[1] "Otros ({count} géneros)"
 msgid "Paranoid"
 msgstr "Paranoico"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:98
+#: crates/ui_gtk/src/track_info/artwork.rs:130
 #, rust-format
 msgid "Paste Artwork"
 msgstr "Pegar portada"
@@ -2102,7 +2116,7 @@ msgstr "Anterior"
 msgid "Previous track"
 msgstr "Pista anterior"
 
-#: crates/ui_gtk/src/track_info.rs:135
+#: crates/ui_gtk/src/track_info.rs:136
 #, rust-format
 msgid "Previous track (Ctrl+[)"
 msgstr "Pista anterior (Ctrl+[)"
@@ -2223,7 +2237,7 @@ msgid "Remote artwork retrieval is not available in this build."
 msgstr ""
 "La obtención remota de portadas no está disponible en esta compilación."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:102
+#: crates/ui_gtk/src/track_info/artwork.rs:134
 #, rust-format
 msgid "Remove Artwork"
 msgstr "Quitar portada"
@@ -2240,7 +2254,7 @@ msgstr "Quitar de la biblioteca"
 msgid "Remove from Playlist"
 msgstr "Quitar de la lista de reproducción"
 
-#: crates/ui_gtk/src/queue_view.rs:530
+#: crates/ui_gtk/src/queue_view.rs:532
 #, rust-format
 msgid "Remove from queue"
 msgstr "Quitar de la cola"
@@ -2543,7 +2557,7 @@ msgstr ""
 "descubrimiento de la canción actual para elegir la siguiente. Activar el "
 "análisis de audio permite elecciones aún mejores."
 
-#: crates/ui_gtk/src/queue_view.rs:444
+#: crates/ui_gtk/src/queue_view.rs:446
 #, rust-format
 msgid "Smart Shuffle will choose the next track."
 msgstr "Smart Shuffle elegirá la pista siguiente."
@@ -2588,7 +2602,7 @@ msgstr ""
 "Pioneer. Ejecuta Analizar primero para completar los huecos."
 
 #: crates/ui_gtk/src/command_controller.rs:98
-#: crates/ui_gtk/src/track_info/multi.rs:172
+#: crates/ui_gtk/src/track_info/multi.rs:184
 #, rust-format
 msgid "Some selected tracks could not be updated."
 msgstr "Algunas pistas seleccionadas no se pudieron actualizar."
@@ -2840,6 +2854,11 @@ msgstr ""
 msgid "The YouTube audio download was cancelled."
 msgstr "Se canceló la descarga del audio de YouTube."
 
+#: crates/ui_gtk/src/track_info/multi_artwork.rs:153
+#, rust-format
+msgid "The artwork could not be written to some of the selected tracks."
+msgstr "No se pudo escribir la portada en algunas de las canciones seleccionadas."
+
 #: crates/app_runtime/src/notifications.rs:1115
 #, rust-format
 msgid "The artwork is unsupported, corrupt, or exceeds Sustain's size limits."
@@ -2893,7 +2912,7 @@ msgstr ""
 "se conserva la fecha de adición más antigua. Desmarca un grupo para "
 "revisarlo tú mismo."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:337
+#: crates/ui_gtk/src/track_info/artwork.rs:369
 #, rust-format
 msgid "The clipboard holds no image."
 msgstr "El portapapeles no contiene ninguna imagen."
@@ -2932,12 +2951,12 @@ msgstr "El audio descargado no pudo reemplazar esta pista de forma segura."
 msgid "The duplicate tracks could not be consolidated safely."
 msgstr "Las pistas duplicadas no se pudieron consolidar de forma segura."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:549
+#: crates/ui_gtk/src/main_window/result_consumers.rs:554
 #, rust-format
 msgid "The fetched artwork could not be queued for saving."
 msgstr "La portada obtenida no se pudo poner en cola para guardarla."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:559
+#: crates/ui_gtk/src/main_window/result_consumers.rs:564
 #, rust-format
 msgid ""
 "The fetched cover art was rejected because it is unsupported, corrupt, or "
@@ -3247,7 +3266,7 @@ msgstr ""
 "formatea para Windows. La restauración borra el iPod: copia antes todo lo "
 "que quieras conservar."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:131
+#: crates/ui_gtk/src/track_info/artwork.rs:163
 #, rust-format
 msgid "This track has no embedded artwork."
 msgstr "Esta pista no tiene portada incrustada."
@@ -3270,7 +3289,7 @@ msgstr "Tiempo"
 #: crates/ui_gtk/src/cd_import_panel.rs:427
 #: crates/ui_gtk/src/duplicate_consolidation.rs:797
 #: crates/ui_gtk/src/track_info/details.rs:73
-#: crates/ui_gtk/src/track_info/multi.rs:296
+#: crates/ui_gtk/src/track_info/multi.rs:308
 #, rust-format
 msgid "Title"
 msgstr "Título"
@@ -3334,16 +3353,16 @@ msgid "Track file is missing."
 msgstr "Falta el archivo de la pista."
 
 #: crates/ui_gtk/src/track_info/details.rs:296
-#: crates/ui_gtk/src/track_info/multi.rs:330
-#: crates/ui_gtk/src/track_info/multi.rs:427
+#: crates/ui_gtk/src/track_info/multi.rs:342
+#: crates/ui_gtk/src/track_info/multi.rs:439
 #: crates/ui_gtk/src/track_table/inline_edit.rs:101
 #, rust-format
 msgid "Track number"
 msgstr "Número de pista"
 
 #: crates/ui_gtk/src/track_info/details.rs:299
-#: crates/ui_gtk/src/track_info/multi.rs:338
-#: crates/ui_gtk/src/track_info/multi.rs:432
+#: crates/ui_gtk/src/track_info/multi.rs:350
+#: crates/ui_gtk/src/track_info/multi.rs:444
 #, rust-format
 msgid "Track total"
 msgstr "Total de pistas"
@@ -3392,7 +3411,7 @@ msgstr "Artista desconocido"
 msgid "Unrated"
 msgstr "Sin valoración"
 
-#: crates/ui_gtk/src/track_info.rs:489 crates/ui_gtk/src/track_info.rs:506
+#: crates/ui_gtk/src/track_info.rs:490 crates/ui_gtk/src/track_info.rs:507
 #, rust-format
 msgid "Untitled"
 msgstr "Sin título"
@@ -3407,7 +3426,7 @@ msgstr ""
 msgid "Use Album Artwork"
 msgstr "Usar la portada del álbum"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:100
+#: crates/ui_gtk/src/track_info/artwork.rs:132
 #, rust-format
 msgid "Use the image, or the image file, on the clipboard (Ctrl+V)"
 msgstr "Usar la imagen, o el archivo de imagen, del portapapeles (Ctrl+V)"
@@ -3462,8 +3481,8 @@ msgstr "Escribiendo listas de reproducción…"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:808
 #: crates/ui_gtk/src/track_info/details.rs:99
 #: crates/ui_gtk/src/track_info/details.rs:308
-#: crates/ui_gtk/src/track_info/multi.rs:322
-#: crates/ui_gtk/src/track_info/multi.rs:422
+#: crates/ui_gtk/src/track_info/multi.rs:334
+#: crates/ui_gtk/src/track_info/multi.rs:434
 #: crates/ui_gtk/src/track_table/columns.rs:65
 #: crates/ui_gtk/src/track_table/inline_edit.rs:95
 #, rust-format

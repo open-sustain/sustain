@@ -8,14 +8,20 @@ use sustain_app_runtime::{
 };
 use sustain_i18n::{gettext, ngettext, pgettext, plural_count, tr_format};
 
+use crate::artwork_loader::ArtworkLoader;
 use crate::command_controller::SharedCommandController;
 use crate::metadata_diff::{parse_bpm, parse_key, parse_whole_number};
 
+use super::artwork::ArtworkChangePublisher;
+use super::multi_artwork::BatchArtwork;
 use super::{DIALOG_SIDE_MARGIN, DIALOG_WIDTH, NUMBER_ENTRY_WIDTH_CHARS, PAIR_ENTRY_WIDTH_CHARS};
 
 pub(crate) fn open_multi_track_info_dialog(
     parent: &gtk::Window,
     command_controller: &SharedCommandController,
+    artwork_changed_holder: &crate::ArtworkChangedHolder,
+    playback_changed: crate::PlaybackChangedCallback,
+    artwork_loader: &ArtworkLoader,
     track_ids: Vec<TrackId>,
 ) {
     if track_ids.len() < 2 {
@@ -58,6 +64,11 @@ pub(crate) fn open_multi_track_info_dialog(
     explanation.set_xalign(0.0);
     explanation.add_css_class("dim-label");
     outer.append(&explanation);
+
+    let artwork = BatchArtwork::new(&window, command_controller, track_ids.len());
+    outer.append(&artwork.widget);
+    let artwork_publisher =
+        ArtworkChangePublisher::new(artwork_changed_holder, playback_changed, artwork_loader);
 
     let genre_suggestions = command_controller.runtime().borrow().distinct_genres();
     let details = BatchDetailsPage::new(&initial_values, genre_suggestions);
@@ -114,12 +125,13 @@ pub(crate) fn open_multi_track_info_dialog(
                 return;
             }
         };
-        if change == MetadataChange::default() {
-            close();
-            return;
-        }
-
-        if dispatch_batch_metadata_change(&command_controller, &track_ids, &change) == 0 {
+        let metadata_failures = if change == MetadataChange::default() {
+            0
+        } else {
+            dispatch_batch_metadata_change(&command_controller, &track_ids, &change)
+        };
+        let artwork_failures = artwork.apply(&command_controller, &artwork_publisher, &track_ids);
+        if metadata_failures == 0 && artwork_failures == 0 {
             close();
         }
     });
@@ -711,6 +723,9 @@ mod tests {
             super::open_multi_track_info_dialog(
                 &parent,
                 &command_controller,
+                &crate::ArtworkChangedHolder::default(),
+                std::rc::Rc::new(|| {}),
+                &crate::test_support::artwork_loader(),
                 vec![
                     sustain_app_runtime::TrackId::new(1).expect("track id"),
                     sustain_app_runtime::TrackId::new(2).expect("track id"),

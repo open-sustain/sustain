@@ -940,9 +940,12 @@ the same actions.
 With multiple tracks selected, the same entry points open a conservative
 batch editor. Every editable metadata field is opt-in: unchecked fields
 preserve each track's existing value, while a checked blank deliberately
-clears that field across the selection. Per-track artwork, lyrics, ratings,
-and listening statistics remain outside the batch editor. Its Genre field
-offers the library's genres the same way.
+clears that field across the selection. Its Genre field offers the
+library's genres the same way. An image chosen with `Add Artwork…` becomes
+the cover of every selected track on OK — the editor says how many files it
+rewrites — and nothing is asked about artwork when the editor opens; each
+track keeps its own cover otherwise. Lyrics, ratings, and listening
+statistics remain outside the batch editor.
 
 ### Inline rating — *iso-iTunes*
 The Rating column in the table accepts clicks directly: click a star to

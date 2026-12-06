@@ -48,6 +48,20 @@ impl ArtworkSource {
         }
     }
 
+    /// The cover embedded in library track `track_id`'s file. `None` when
+    /// the track is gone or its file has no place on this machine.
+    pub(crate) fn of_library_track(
+        runtime: &sustain_app_runtime::ApplicationRuntime,
+        track_id: sustain_app_runtime::TrackId,
+    ) -> Option<Self> {
+        let track = runtime.library_track(track_id)?;
+        let file_path = runtime.absolute_track_path(track)?;
+        Some(Self::embedded_track(
+            track.location.path().to_path_buf(),
+            file_path,
+        ))
+    }
+
     pub(super) fn cache_key(&self) -> (&'static str, Vec<u8>) {
         match self {
             ArtworkSource::EmbeddedTrack { cache_path, .. } => (

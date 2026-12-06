@@ -233,7 +233,12 @@ pub(super) fn install_metadata_writer_event_consumer(
                     std::iter::once(merge.survivor_id)
                         .chain(merge.removed_track_ids.iter().copied())
                 })
-                .filter_map(|track_id| artwork_source_for_track(&runtime, track_id))
+                .filter_map(|track_id| {
+                    crate::artwork_loader::ArtworkSource::of_library_track(
+                        &runtime.borrow(),
+                        track_id,
+                    )
+                })
                 .collect::<Vec<_>>();
             runtime.borrow_mut().apply_metadata_writer_event(event);
             // Events that change the library reload it from SQLite, which
@@ -521,7 +526,7 @@ pub(super) fn install_artwork_fetch_result_consumer(context: ArtworkFetchResultC
                     // Only accepted bytes reach the cache: a superseded
                     // fetch leaves the chosen cover showing.
                     if queued
-                        && let Some(source) = artwork_source_for_track(&runtime, result.track_id)
+                        && let Some(source) = crate::artwork_loader::ArtworkSource::of_library_track(&runtime.borrow(), result.track_id)
                     {
                         // Replace the in-memory entry with the freshly
                         // fetched bytes. Priming drops the disk-cache
@@ -579,22 +584,4 @@ pub(super) fn install_artwork_fetch_result_consumer(context: ArtworkFetchResultC
             }
         }
     });
-}
-
-/// Resolve the [`ArtworkSource`](crate::artwork_loader::ArtworkSource)
-/// for a track in the current library. Returns `None` when the track
-/// no longer exists (removed mid-flight) or no library root is
-/// configured — both safe states for the caller to treat as
-/// "nothing to invalidate".
-fn artwork_source_for_track(
-    runtime: &SharedRuntime,
-    track_id: TrackId,
-) -> Option<crate::artwork_loader::ArtworkSource> {
-    let runtime = runtime.borrow();
-    let track = runtime.library_track(track_id)?;
-    let absolute = runtime.absolute_track_path(track)?;
-    let cache_path = track.location.path().to_path_buf();
-    Some(crate::artwork_loader::ArtworkSource::embedded_track(
-        cache_path, absolute,
-    ))
 }

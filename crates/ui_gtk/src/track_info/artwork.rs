@@ -29,13 +29,25 @@ use crate::{ArtworkChangedHolder, PlaybackChangedCallback};
 type ArtworkRefreshCallback = Rc<dyn Fn(Option<gdk::Texture>, bool)>;
 
 #[derive(Clone)]
-struct ArtworkChangePublisher {
+pub(super) struct ArtworkChangePublisher {
     artwork_changed_holder: ArtworkChangedHolder,
     playback_changed: PlaybackChangedCallback,
     artwork_loader: ArtworkLoader,
 }
 
 impl ArtworkChangePublisher {
+    pub(super) fn new(
+        artwork_changed_holder: &ArtworkChangedHolder,
+        playback_changed: PlaybackChangedCallback,
+        artwork_loader: &ArtworkLoader,
+    ) -> Self {
+        Self {
+            artwork_changed_holder: artwork_changed_holder.clone(),
+            playback_changed,
+            artwork_loader: artwork_loader.clone(),
+        }
+    }
+
     /// Show `artwork`, already decoded, as `track_id`'s new cover — or as
     /// its absence — everywhere.
     fn publish(
@@ -47,8 +59,28 @@ impl ArtworkChangePublisher {
         if let Some(source) = artwork_source {
             self.artwork_loader.prime(source, artwork);
         }
+        self.announce(&[track_id]);
+    }
+
+    /// Show `artwork`, already decoded, as the new cover of each track of
+    /// `tracks`, given with where its cover is read from.
+    pub(super) fn publish_many(
+        &self,
+        tracks: &[(TrackId, Option<ArtworkSource>)],
+        artwork: &PrimedArtwork,
+    ) {
+        for (_, source) in tracks {
+            if let Some(source) = source {
+                self.artwork_loader.prime(source.clone(), artwork.clone());
+            }
+        }
+        let track_ids: Vec<TrackId> = tracks.iter().map(|(track_id, _)| *track_id).collect();
+        self.announce(&track_ids);
+    }
+
+    fn announce(&self, track_ids: &[TrackId]) {
         if let Some(callback) = self.artwork_changed_holder.borrow().as_ref() {
-            callback(&[track_id]);
+            callback(track_ids);
         }
         (self.playback_changed)();
     }
@@ -589,7 +621,7 @@ mod tests {
     /// still loads that cover, and return whether the page then offers to
     /// remove artwork, once the cover landed.
     fn removable_once_the_cover_lands(edit: impl FnOnce(&ArtworkPage)) -> bool {
-        let loader = crate::test_support::artwork_loader_with_cover(VALID_PNG);
+        let loader = crate::test_support::artwork_loader_with_cover(crate::test_support::VALID_PNG);
         let (page, _published, _header_cover) = artwork_page_over(&loader);
         // No file: the cover is read through the metadata service, never
         // from the disk cache.
@@ -667,8 +699,8 @@ mod tests {
             page.editor.apply(
                 pasted,
                 LoadedArtwork::Ready {
-                    bytes: VALID_PNG.to_vec(),
-                    decoded: PrimedArtwork::decode(Some(VALID_PNG)),
+                    bytes: crate::test_support::VALID_PNG.to_vec(),
+                    decoded: PrimedArtwork::decode(Some(crate::test_support::VALID_PNG)),
                     preview: None,
                 },
             );
@@ -686,15 +718,6 @@ mod tests {
             .expect("memory stream reads")
     }
 
-    /// A minimal valid 1×1 PNG, shared with the artwork policy tests.
-    const VALID_PNG: &[u8] = &[
-        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
-        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x04, 0x00, 0x00, 0x00, 0xb5,
-        0x1c, 0x0c, 0x02, 0x00, 0x00, 0x00, 0x0b, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x64,
-        0xf8, 0x0f, 0x00, 0x01, 0x05, 0x01, 0x01, 0x27, 0x18, 0xe3, 0x66, 0x00, 0x00, 0x00, 0x00,
-        0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
-    ];
-
     #[test]
     fn picker_decode_rejects_unparseable_bytes() {
         // The picker worker decodes off the GTK thread; garbage must
@@ -703,7 +726,7 @@ mod tests {
         with_gtk(|| {
             let preview = |bytes: &[u8]| PrimedArtwork::decode_with_preview(bytes, 320).1;
             assert!(preview(b"definitely not an image").is_none());
-            assert!(preview(VALID_PNG).is_some());
+            assert!(preview(crate::test_support::VALID_PNG).is_some());
         });
     }
 
@@ -729,7 +752,7 @@ mod tests {
                 "absent artwork renders the missing-image placeholder"
             );
 
-            let texture = PrimedArtwork::decode_with_preview(VALID_PNG, 96)
+            let texture = PrimedArtwork::decode_with_preview(crate::test_support::VALID_PNG, 96)
                 .1
                 .expect("valid png decodes");
             set_frame_texture(&frame, Some(&texture), 96);

@@ -11,7 +11,7 @@ use sustain_app_runtime::{
 use sustain_i18n::gettext;
 
 use crate::{
-    PlaybackChangedCallback, SharedRuntime,
+    PlaybackChangedCallback,
     artwork_loader::{ArtworkLoader, ArtworkSource},
     command_controller::SharedCommandController,
 };
@@ -61,7 +61,9 @@ pub(crate) fn missing_track_relocation_completed_callback(
         if !succeeded {
             return;
         }
-        if let Some(source) = artwork_source_for_track(&command_controller.runtime(), track_id) {
+        if let Some(source) =
+            ArtworkSource::of_library_track(&command_controller.runtime().borrow(), track_id)
+        {
             artwork_loader.invalidate(&source);
         }
         let Some(queue) = queue else {
@@ -124,9 +126,10 @@ pub(crate) fn locate_missing_track_callback(
                 pending_playbacks_for_open.borrow_mut().remove(&track_id);
                 return;
             };
-            if let Some(source) =
-                artwork_source_for_track(&command_controller_for_open.runtime(), track_id)
-            {
+            if let Some(source) = ArtworkSource::of_library_track(
+                &command_controller_for_open.runtime().borrow(),
+                track_id,
+            ) {
                 artwork_loader_for_open.invalidate(&source);
             }
             if !command_controller_for_open.dispatch_succeeded(
@@ -153,16 +156,6 @@ pub(crate) fn locate_missing_track_callback(
             }
         });
     })
-}
-
-fn artwork_source_for_track(runtime: &SharedRuntime, track_id: TrackId) -> Option<ArtworkSource> {
-    let runtime = runtime.borrow();
-    let track = runtime.library_track(track_id)?;
-    let absolute_path = runtime.absolute_track_path(track)?;
-    Some(ArtworkSource::embedded_track(
-        track.location.relative_path.to_path_buf(),
-        absolute_path,
-    ))
 }
 
 fn install_audio_filters(dialog: &FileDialog) {

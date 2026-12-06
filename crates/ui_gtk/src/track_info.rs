@@ -22,6 +22,7 @@ mod form;
 mod format;
 mod lyrics;
 mod multi;
+mod multi_artwork;
 
 use artwork::{ArtworkPage, set_frame_texture};
 use details::DetailsPage;
