@@ -71,9 +71,10 @@ pub enum PlaybackCommand {
     /// continuation or the shuffle seed. Dispatched by the queue popover's
     /// per-track evict control. No-op for read-only continuation rows.
     RemoveFromQueue(PlayableId),
-    /// Reorder one curated Up Next track immediately before or after
-    /// another. Dispatched by the queue popover's drag-to-reorder. No-op
-    /// for read-only continuation rows.
+    /// Move one upcoming track immediately before or after another; it and
+    /// every upcoming track above it join Up Next (see
+    /// [`PlaybackQueue::move_within_queue`]). Dispatched by the queue
+    /// popover's drag-to-reorder.
     ReorderQueue {
         track_id: PlayableId,
         target_track_id: PlayableId,

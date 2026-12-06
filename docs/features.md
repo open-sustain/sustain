@@ -693,15 +693,18 @@ Right-clicking the transport **Next** button opens an autohiding
 popover, its arrow on Next, its start edge lined up with the start of the
 transport controls. The popover is frosted glass, like the status bar: the
 window shows through it blurred. The list shows every curated Up Next track,
-followed by a read-only peek at the next ten tracks from the source
+followed by a peek at the next ten tracks from the source
 continuation; the full library playthrough remains internal rather than
 becoming a thousands-row browser. Each row is a two-line cell — title
 over artist — with artwork or the neutral missing-artwork tile on the
 left and striped backgrounds matching the library tables; the first row
 is untinted, so the arrow flows into it. Double-clicking
-any row starts that track within the existing queue. Curated rows reorder
-by drag-and-drop and evict via a cross that fades in on hover; both edits
-update the live queue immediately. The list scrolls inside the popover once
+any row starts that track within the existing queue. Any row reorders by
+drag-and-drop: the moved track and every track above where it lands join
+Up Next, so a continuation track dragged up leaves the continuation, and
+the tracks it passes keep their places ahead of it. Curated rows evict via
+a cross that fades in on hover. Both edits update the live queue
+immediately. The list scrolls inside the popover once
 it runs past about a dozen tracks, and click-outside or **Escape** closes
 it. Under Smart Shuffle the list shows curated tracks and any successors
 already chosen on demand; when both are empty, the popover explains that

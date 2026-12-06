@@ -11,8 +11,10 @@
 //!
 //! Each row is a two-line cell (title over artist) with the track's
 //! artwork on the left. Explicit Up Next rows expose an evict control that
-//! fades in on hover and reorder by drag-and-drop; source-continuation rows
-//! are a read-only preview. Double-clicking either kind starts that track
+//! fades in on hover. Any row reorders by drag-and-drop, which makes it and
+//! every row above where it lands part of Up Next (see
+//! [`sustain_app_runtime::PlaybackQueue::move_within_queue`]). Double-clicking
+//! either kind starts that track
 //! within the existing queue. Mutations flow through [`PlaybackCommand`] so
 //! the runtime's `PlaybackQueue` stays the single source of truth. A
 //! secondary (right) click on the Next button opens the popover; being
@@ -599,9 +601,6 @@ fn install_queue_row_drag(row: &gtk::Box, list_item: &gtk::ListItem) {
     drag_source.connect_prepare(move |_, _, _| {
         let list_item = list_item.upgrade()?;
         let entry = queue_row_entry(list_item.item())?;
-        if !entry.is_curated() {
-            return None;
-        }
         Some(gdk::ContentProvider::for_value(
             &queue_drag_payload(entry.track_id()).to_value(),
         ))
@@ -627,7 +626,7 @@ fn install_queue_row_drop(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &Queue
         let (Some(list_item), Some(row)) = (item_for_motion.upgrade(), target.widget()) else {
             return gdk::DragAction::empty();
         };
-        if !queue_row_entry(list_item.item()).is_some_and(PlaybackQueueEntry::is_curated) {
+        if queue_row_entry(list_item.item()).is_none() {
             return gdk::DragAction::empty();
         }
         set_queue_drop_indicator(&row, drop_after(&row, y));
@@ -660,9 +659,6 @@ fn install_queue_row_drop(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &Queue
         let Some(target) = queue_row_entry(list_item.item()) else {
             return false;
         };
-        if !target.is_curated() {
-            return false;
-        }
         let target_id = target.track_id();
         if dragged == target_id {
             return false;

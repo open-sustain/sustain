@@ -1018,12 +1018,64 @@ fn move_within_queue_leaves_source_pool_membership_unchanged() {
     );
 }
 
+fn upcoming_kinds(queue: &PlaybackQueue) -> Vec<(PlayableId, bool)> {
+    queue
+        .upcoming_preview(usize::MAX)
+        .into_iter()
+        .map(|entry| (entry.track_id(), entry.is_curated()))
+        .collect()
+}
+
+#[test]
+fn a_continuation_track_moved_up_joins_up_next_with_the_tracks_above_it() {
+    let tracks: Vec<PlayableId> = (1..=6).map(track_id).collect();
+    let mut queue = PlaybackQueue::new(
+        PlaybackQueueSource::Library,
+        tracks,
+        track_id(1),
+        PlaybackOptions::default(),
+        10,
+    );
+
+    // Upcoming is the continuation [2, 3, 4, 5, 6]; move 5 before 3.
+    assert!(queue.move_within_queue(track_id(5), track_id(3), false));
+
+    let expected = [(2, true), (5, true), (3, false), (4, false), (6, false)]
+        .map(|(id, curated)| (track_id(id), curated));
+    assert_eq!(upcoming_kinds(&queue), expected);
+    // Up Next survives a rebuild of the continuation, each track once.
+    queue.set_shuffle_mode(ShuffleMode::Pure, 11);
+    queue.set_shuffle_mode(ShuffleMode::Off, 12);
+    assert_eq!(upcoming_kinds(&queue), expected);
+}
+
+#[test]
+fn an_up_next_track_moved_into_the_continuation_takes_the_tracks_it_passes() {
+    let tracks: Vec<PlayableId> = (1..=5).map(track_id).collect();
+    let mut queue = PlaybackQueue::new(
+        PlaybackQueueSource::Library,
+        tracks,
+        track_id(1),
+        PlaybackOptions::default(),
+        10,
+    );
+    assert!(queue.enqueue_after_current(&[track_id(5)]));
+
+    // Upcoming is [5 | 2, 3, 4]; move 5 after 3.
+    assert!(queue.move_within_queue(track_id(5), track_id(3), true));
+
+    assert_eq!(
+        upcoming_kinds(&queue),
+        [(2, true), (3, true), (5, true), (4, false)].map(|(id, curated)| (track_id(id), curated))
+    );
+}
+
 #[test]
 fn move_within_queue_refuses_current_or_non_upcoming_tracks() {
     let mut queue = queue_with_options(track_id(2), PlaybackOptions::default());
 
-    // Continuation is a read-only preview. Neither current nor source
-    // playthrough tracks can participate in an Up Next reorder.
+    // Only upcoming tracks move: neither the current track nor one
+    // already played.
     assert!(!queue.move_within_queue(track_id(2), track_id(3), true));
     assert!(!queue.move_within_queue(track_id(3), track_id(1), false));
     assert!(!queue.move_within_queue(track_id(3), track_id(3), true));

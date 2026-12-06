@@ -720,15 +720,17 @@ impl PlaybackQueue {
         true
     }
 
-    /// Reorder one curated Up Next track within the queue, moving it so it plays
-    /// immediately before (`place_after == false`) or after
-    /// (`place_after == true`) another upcoming track. Edits only the
-    /// realised play order — the source pool's membership is unchanged —
-    /// so no shuffle re-roll happens.
+    /// Move one upcoming track so it plays immediately before
+    /// (`place_after == false`) or after (`place_after == true`) another
+    /// upcoming track, then make every upcoming track down to the moved one
+    /// part of Up Next: what the user lined up by hand keeps its order
+    /// whatever the source does later. A continuation track dragged up thus
+    /// leaves the source playthrough, taking the tracks it passes with it.
+    /// Edits only the realised play order — the source pool's membership is
+    /// unchanged — so no shuffle re-roll happens.
     ///
-    /// No-op (returns `false`) when the two tracks are the same, when
-    /// either is not a curated upcoming entry. Backs the queue view's
-    /// drag-to-reorder.
+    /// No-op (returns `false`) when the two tracks are the same or either is
+    /// not upcoming. Backs the queue view's drag-to-reorder.
     pub fn move_within_queue(
         &mut self,
         track_id: PlayableId,
@@ -738,22 +740,30 @@ impl PlaybackQueue {
         if track_id == target_track_id {
             return false;
         }
-        {
-            let upcoming = self.upcoming_entries();
-            if !contains_curated(upcoming, track_id) || !contains_curated(upcoming, target_track_id)
-            {
-                return false;
-            }
+        let Some(start) = self.upcoming_start() else {
+            return false;
+        };
+        let upcoming = match &mut self.layout {
+            PlaybackQueueLayout::Eager { play_order } => &mut play_order[start..],
+            PlaybackQueueLayout::Lazy { played_history, .. } => &mut played_history[start..],
+        };
+        let (Some(from), Some(target)) = (
+            entry_position(upcoming, track_id),
+            entry_position(upcoming, target_track_id),
+        ) else {
+            return false;
+        };
+        // The slot the moved entry lands in, counted once it has left its own.
+        let to = target - usize::from(from < target) + usize::from(place_after);
+        if from < to {
+            upcoming[from..=to].rotate_left(1);
+        } else {
+            upcoming[to..=from].rotate_right(1);
         }
-
-        match &mut self.layout {
-            PlaybackQueueLayout::Eager { play_order } => {
-                reposition_track(play_order, track_id, target_track_id, place_after)
-            }
-            PlaybackQueueLayout::Lazy { played_history, .. } => {
-                reposition_track(played_history, track_id, target_track_id, place_after)
-            }
+        for entry in &mut upcoming[..=to] {
+            entry.kind = PlaybackQueueEntryKind::Curated;
         }
+        true
     }
 
     fn adjacent_track_id(&self, step: TrackStep) -> Option<PlayableId> {
@@ -834,24 +844,28 @@ impl PlaybackQueue {
     }
 
     fn upcoming_entries(&self) -> &[PlaybackQueueEntry] {
-        let Some(current_track_id) = self.current_track_id else {
+        let Some(start) = self.upcoming_start() else {
             return &[];
         };
         match &self.layout {
-            PlaybackQueueLayout::Eager { play_order } => match play_order
+            PlaybackQueueLayout::Eager { play_order } => &play_order[start..],
+            PlaybackQueueLayout::Lazy { played_history, .. } => &played_history[start..],
+        }
+    }
+
+    /// Where the upcoming entries start in the realised order; `None` when
+    /// nothing plays.
+    fn upcoming_start(&self) -> Option<usize> {
+        let current_track_id = self.current_track_id?;
+        match &self.layout {
+            PlaybackQueueLayout::Eager { play_order } => play_order
                 .iter()
                 .position(|entry| entry.track_id == current_track_id)
-            {
-                Some(index) => &play_order[index + 1..],
-                None => &[],
-            },
+                .map(|index| index + 1),
             PlaybackQueueLayout::Lazy {
                 played_history,
                 cursor,
-            } => {
-                let start = cursor.saturating_add(1).min(played_history.len());
-                &played_history[start..]
-            }
+            } => Some(cursor.saturating_add(1).min(played_history.len())),
         }
     }
 }
@@ -1000,39 +1014,6 @@ fn curated_tail(order: &[PlaybackQueueEntry], start: usize) -> usize {
         .take_while(|entry| entry.is_curated())
         .count()
         + start
-}
-
-fn contains_curated(entries: &[PlaybackQueueEntry], track_id: PlayableId) -> bool {
-    entries
-        .iter()
-        .any(|entry| entry.track_id == track_id && entry.is_curated())
-}
-
-/// Move `moved` within `order` so it sits immediately before or after
-/// `target`. Both ids are expected to be present (the caller validates
-/// against the upcoming slice); if `target` somehow vanished after the
-/// removal the move is rolled back and `false` returned.
-fn reposition_track(
-    order: &mut Vec<PlaybackQueueEntry>,
-    moved: PlayableId,
-    target: PlayableId,
-    place_after: bool,
-) -> bool {
-    let Some(from) = entry_position(order, moved) else {
-        return false;
-    };
-    let entry = order.remove(from);
-    let Some(target_index) = entry_position(order, target) else {
-        order.insert(from, entry);
-        return false;
-    };
-    let insert_at = if place_after {
-        target_index + 1
-    } else {
-        target_index
-    };
-    order.insert(insert_at, entry);
-    true
 }
 
 fn build_pure_play_order(
