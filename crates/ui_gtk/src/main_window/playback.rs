@@ -176,72 +176,30 @@ pub(super) fn install_queue_resort(
     }));
 }
 
-/// Wires the Playlists header's play and shuffle buttons to start
-/// playback from the Playlists table, matching the album detail header's
-/// play/shuffle behaviour: the first non-missing track in display order
-/// is the one PlayTrack anchors on; the shuffle toggle decides what comes
-/// after.
+/// Wires the Playlists header's Play and Shuffle buttons to play the
+/// listed tracks (see [`PlaybackCommand::PlayList`]).
 pub(super) fn install_playlists_header_playback(
     playlists_header: &PlaylistsHeader,
     command_controller: &SharedCommandController,
-    runtime: &SharedRuntime,
     view_queues: &VisibleViewQueues,
     playback_changed: &PlaybackChangedCallback,
 ) {
-    playlists_header.connect_play(make_playlists_header_play_callback(
-        false,
-        command_controller,
-        runtime,
-        view_queues,
-        playback_changed,
-    ));
-    playlists_header.connect_shuffle(make_playlists_header_play_callback(
-        true,
-        command_controller,
-        runtime,
-        view_queues,
-        playback_changed,
-    ));
-}
-
-fn make_playlists_header_play_callback(
-    shuffle: bool,
-    command_controller: &SharedCommandController,
-    runtime: &SharedRuntime,
-    view_queues: &VisibleViewQueues,
-    playback_changed: &PlaybackChangedCallback,
-) -> Rc<dyn Fn()> {
-    let command_controller = command_controller.clone();
-    let runtime = runtime.clone();
-    let view_queues = view_queues.clone();
-    let playback_changed = playback_changed.clone();
-    Rc::new(move || {
-        // Set shuffle first so subsequent `PlayTrack` builds its queue
-        // with the right ordering. Both dispatches are independent —
-        // the runtime does not coalesce them. The playlist header's
-        // Shuffle button pins the queue to Pure random regardless of
-        // the transport setting — Smart's library-wide signals are
-        // not the right fit for "shuffle this playlist's tracks".
-        let shuffle_mode = if shuffle {
-            ShuffleMode::Pure
+    for shuffle in [false, true] {
+        let command_controller = command_controller.clone();
+        let view_queues = view_queues.clone();
+        let playback_changed = playback_changed.clone();
+        let play = Rc::new(move || {
+            let Some(queue) = view_queues.playlists_queue_request() else {
+                return;
+            };
+            crate::list_playback::play_list(&command_controller, queue, shuffle, &playback_changed);
+        });
+        if shuffle {
+            playlists_header.connect_shuffle(play);
         } else {
-            ShuffleMode::Off
-        };
-        let _ = command_controller.dispatch(ApplicationCommand::Playback(
-            PlaybackCommand::SetShuffleMode(shuffle_mode),
-        ));
-        let Some(queue) = view_queues.playlists_queue_request() else {
-            return;
-        };
-        let Some(track_id) = first_playable_track(&runtime.borrow(), &queue) else {
-            return;
-        };
-        if command_controller.dispatch_succeeded(ApplicationCommand::Playback(
-            PlaybackCommand::PlayTrack { track_id, queue },
-        )) {
-            playback_changed();
+            playlists_header.connect_play(play);
         }
-    })
+    }
 }
 
 fn first_playable_track(

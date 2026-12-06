@@ -34,6 +34,15 @@ pub enum PlaybackCommand {
         track_id: TrackId,
         queue: PlaybackQueueRequest,
     },
+    /// Play a whole list — a playlist, folder, album — from its start:
+    /// in order with shuffle off, or with Pure shuffle from a random
+    /// track. The Play and Shuffle controls of every list dispatch this.
+    /// Neither playback nor the shuffle mode changes when the list holds
+    /// no playable track.
+    PlayList {
+        queue: PlaybackQueueRequest,
+        shuffle: bool,
+    },
     /// Start playback at an already-upcoming queue entry without rebuilding
     /// the queue. Dispatched by double-clicking a row in the queue popover so
     /// the existing curated region and source continuation remain intact.

@@ -14,8 +14,8 @@ use sustain_app_runtime::{
     CdImportProgress, CdImportRequest, CdImportResult, DeviceTarget, MetadataChange,
     NotificationAction, PlaybackCommand, PlaybackEvent, PlaybackQueueRequest, PlaybackQueueSource,
     PlaybackState, Playlist, PlaylistEntry, PlaylistFolder, PlaylistFolderId, PlaylistItem, Rating,
-    ShuffleMode, TocSnapshot, Track, TrackColumnLayout, TrackColumnLayoutScope, TrackId,
-    TrackMetadata, UiSettings, UiSidebarSelection, UiWindowSize, normalize_query,
+    TocSnapshot, Track, TrackColumnLayout, TrackColumnLayoutScope, TrackId, TrackMetadata,
+    UiSettings, UiSidebarSelection, UiWindowSize, normalize_query,
 };
 use sustain_i18n::gettext;
 
@@ -608,7 +608,6 @@ pub(crate) fn build_main_window(
     install_playlists_header_playback(
         &playlists_header,
         &command_controller,
-        &runtime,
         &view_queues,
         &playback_changed,
     );

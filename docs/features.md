@@ -685,7 +685,9 @@ to the playback it controls without growing the LIBRARY section.
 ### Album-scoped play — *iTunes-adjacent*
 Triggering Play or Shuffle Play from an album (header button, expanded
 track double-click) scopes playback to that album only. Normal album Play
-disables shuffle; Shuffle Play explicitly enables Pure shuffle.
+disables shuffle; Shuffle Play explicitly enables Pure shuffle and,
+like every Shuffle button, starts on a random track rather than the
+first one.
 
 ### MPRIS / media keys — *Sustain-native*
 A D-Bus MPRIS2 service exposes playback controls to the desktop:

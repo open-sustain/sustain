@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime};
 
 use sustain_domain::{
     PlayableId, PlaybackCommand, PlaybackQueue, PlaybackQueueRequest, PlaybackQueueSource,
-    PlaybackSession, PlaybackSource, PlaybackState, Track, TrackAvailability, TrackId,
+    PlaybackSession, PlaybackSource, PlaybackState, ShuffleMode, Track, TrackAvailability, TrackId,
 };
 use sustain_i18n::{gettext, tr_format};
 use sustain_playback::{PlaybackBackendError, PlaybackService};
@@ -55,6 +55,7 @@ impl ApplicationRuntime {
                 self.playing_disc = None;
                 Ok(())
             }
+            PlaybackCommand::PlayList { queue, shuffle } => self.play_list(queue, shuffle),
             PlaybackCommand::PlayQueueTrack(track_id) => self.play_queue_track(track_id),
             PlaybackCommand::PlayPreviousTrack => self.play_previous_track(),
             PlaybackCommand::PlayNextTrack => self.play_next_track(),
@@ -254,6 +255,38 @@ impl ApplicationRuntime {
             self.playback_queue.options(),
             playback_shuffle_seed(),
         ))
+    }
+
+    /// See [`PlaybackCommand::PlayList`]. The start track is picked from
+    /// the playable tracks before anything changes, so a list with none
+    /// leaves the shuffle mode and playback as they were.
+    fn play_list(
+        &mut self,
+        queue: PlaybackQueueRequest,
+        shuffle: bool,
+    ) -> ApplicationRuntimeResult<()> {
+        let playable: Vec<TrackId> = queue
+            .ordered_track_ids
+            .iter()
+            .copied()
+            .filter(|track_id| self.track_is_playable(*track_id))
+            .collect();
+        let start = if shuffle {
+            let index = playback_shuffle_seed() % playable.len().max(1) as u64;
+            playable.get(index as usize)
+        } else {
+            playable.first()
+        };
+        let Some(&track_id) = start else {
+            return Ok(());
+        };
+        let shuffle_mode = if shuffle {
+            ShuffleMode::Pure
+        } else {
+            ShuffleMode::Off
+        };
+        self.handle_playback_command(PlaybackCommand::SetShuffleMode(shuffle_mode))?;
+        self.handle_playback_command(PlaybackCommand::PlayTrack { track_id, queue })
     }
 
     fn resolve_playback_queue_request(

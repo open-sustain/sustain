@@ -1294,10 +1294,12 @@ impl AlbumsView {
         let command_controller_for_play = self.command_controller.clone();
         let playback_changed_for_play = self.playback_changed.clone();
         play_button.connect_clicked(move |_| {
-            ensure_shuffle_disabled(&command_controller_for_play);
-            if play_album(&command_controller_for_play, &album_for_play) {
-                playback_changed_for_play();
-            }
+            play_album(
+                &command_controller_for_play,
+                &album_for_play,
+                false,
+                &playback_changed_for_play,
+            );
         });
         header.append(&play_button);
 
@@ -1307,15 +1309,12 @@ impl AlbumsView {
         let command_controller_for_shuffle = self.command_controller.clone();
         let playback_changed_for_shuffle = self.playback_changed.clone();
         shuffle_button.connect_clicked(move |_| {
-            // Album header's Shuffle button always means "pure
-            // random over this album" — Smart shuffle's discovery
-            // model is meaningless inside a single album, so we
-            // pin the queue's mode to Pure regardless of the
-            // transport setting.
-            set_shuffle_mode(&command_controller_for_shuffle, ShuffleMode::Pure);
-            if play_album(&command_controller_for_shuffle, &album_for_shuffle) {
-                playback_changed_for_shuffle();
-            }
+            play_album(
+                &command_controller_for_shuffle,
+                &album_for_shuffle,
+                true,
+                &playback_changed_for_shuffle,
+            );
         });
         header.append(&shuffle_button);
 
@@ -2012,38 +2011,28 @@ fn resize_album_tile_content(content: &AlbumTileContent, size: i32) {
     resize_cover_widget(&content.cover, size);
 }
 
-fn play_album(command_controller: &SharedCommandController, album: &AlbumViewModel) -> bool {
-    // First playable track is the one that actually starts; the queue
-    // pins the rest of the album behind it so auto-advance walks the
-    // album in display order instead of leaking into the library.
-    let ordered_track_ids: Vec<TrackId> = album
-        .tracks
-        .iter()
-        .filter(|track| !track.is_missing)
-        .map(|track| track.id)
-        .collect();
-    let Some(&track_id) = ordered_track_ids.first() else {
-        return false;
-    };
-
-    command_controller.dispatch_succeeded(ApplicationCommand::Playback(
-        PlaybackCommand::PlayTrack {
-            track_id,
-            queue: PlaybackQueueRequest {
-                source: PlaybackQueueSource::Album,
-                ordered_track_ids,
-            },
+/// Play `album` from its start, in order or shuffled. The queue holds
+/// the album alone, so auto-advance never leaks into the library.
+fn play_album(
+    command_controller: &SharedCommandController,
+    album: &AlbumViewModel,
+    shuffle: bool,
+    playback_changed: &PlaybackChangedCallback,
+) {
+    crate::list_playback::play_list(
+        command_controller,
+        PlaybackQueueRequest {
+            source: PlaybackQueueSource::Album,
+            ordered_track_ids: album.tracks.iter().map(|track| track.id).collect(),
         },
-    ))
+        shuffle,
+        playback_changed,
+    );
 }
 
 pub(crate) fn ensure_shuffle_disabled(command_controller: &SharedCommandController) {
-    set_shuffle_mode(command_controller, ShuffleMode::Off);
-}
-
-fn set_shuffle_mode(command_controller: &SharedCommandController, mode: ShuffleMode) {
     let _result = command_controller.dispatch(ApplicationCommand::Playback(
-        PlaybackCommand::SetShuffleMode(mode),
+        PlaybackCommand::SetShuffleMode(ShuffleMode::Off),
     ));
 }
 

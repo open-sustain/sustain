@@ -5280,6 +5280,92 @@ fn play_queue_track_starts_upcoming_entry_without_rebuilding_the_queue() {
 }
 
 #[test]
+fn play_list_starts_the_first_track_in_order_with_shuffle_off() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::Playback(
+            PlaybackCommand::SetShuffleMode(ShuffleMode::Smart)
+        )),
+        Ok(())
+    );
+
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayList {
+            queue: PlaybackQueueRequest {
+                source: PlaybackQueueSource::Album,
+                ordered_track_ids: vec![track_id(3), track_id(1), track_id(2)],
+            },
+            shuffle: false,
+        })),
+        Ok(())
+    );
+
+    assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Off);
+    assert_eq!(runtime.playback_state().playable(), Some(playable(3)));
+    assert_eq!(
+        runtime
+            .playback_queue_upcoming_preview(10)
+            .iter()
+            .map(|entry| entry.track_id())
+            .collect::<Vec<_>>(),
+        &[playable(1), playable(2)]
+    );
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn play_list_shuffled_starts_anywhere_in_the_list_with_pure_shuffle() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    let list = vec![track_id(1), track_id(2), track_id(3)];
+
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayList {
+            queue: PlaybackQueueRequest {
+                source: PlaybackQueueSource::Album,
+                ordered_track_ids: list.clone(),
+            },
+            shuffle: true,
+        })),
+        Ok(())
+    );
+
+    assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Pure);
+    let Some(sustain_domain::PlayableId::Library(started)) = runtime.playback_state().playable()
+    else {
+        panic!("a shuffled list starts playing");
+    };
+    assert!(list.contains(&started));
+    assert_eq!(runtime.playback_queue_upcoming_preview(10).len(), 2);
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn play_list_without_a_playable_track_changes_nothing() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayList {
+            queue: PlaybackQueueRequest {
+                source: PlaybackQueueSource::Album,
+                ordered_track_ids: vec![track_id(99)],
+            },
+            shuffle: true,
+        })),
+        Ok(())
+    );
+
+    assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Off);
+    assert_eq!(runtime.playback_state(), PlaybackState::Stopped);
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
 fn repopulate_queue_preserves_curated_up_next_before_widened_continuation() {
     let root = unique_test_directory();
     let mut runtime = three_track_playback_runtime(&root);
