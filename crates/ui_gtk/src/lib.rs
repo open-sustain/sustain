@@ -88,7 +88,7 @@ const MEDIA_ICON_SIZE: i32 = 32;
 const TITLEBAR_GAP: i32 = TITLEBAR_HEIGHT / 2;
 /// How narrow the top bar's blank spaces get in a narrow window.
 const TITLEBAR_MIN_GAP: i32 = 12;
-const NOW_PLAYING_ICON_SIZE: i32 = 16;
+const NOW_PLAYING_ICON_SIZE: i32 = 21;
 const NOW_PLAYING_SIDE_WIDTH: i32 = 58;
 const NOW_PLAYING_WIDTH: i32 = 600;
 /// How narrow the now-playing area gets in a narrow window.
