@@ -55,7 +55,9 @@ Prioritize:
 - playlist sidebar stays below the media top bar, left of the main content
 - mode switcher belongs to the main content column, not to the full window root
 - predictable iTunes-like library and playlist behavior
-- first-class native GTK light and dark appearance; do not add an Sustain theme picker
+- first-class native GTK light and dark appearance, chosen by Sustain's Appearance
+  preference: Follow System (the default), Light or Dark; do not add themes of
+  Sustain's own beyond GTK's light and dark
 - every CSS color decision must work in both light and dark themes and respect the system accent color (prefer `alpha(@theme_fg_color, X)` and `@theme_selected_bg_color` over hard-coded colors)
 - fast search/filtering over a large local music library
 - settings/preferences

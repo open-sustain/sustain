@@ -18,11 +18,11 @@ use directories::BaseDirs;
 use serde::{Deserialize, Serialize};
 
 pub use sustain_domain::{
-    AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange, CdReadMode,
-    DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings, LibraryManagementMode,
-    LibrarySettings, OnlineSettings, PlaybackSettings, PlaylistFolderId, PlaylistId, PlaylistItem,
-    ShuffleMode, SmartPlaylistId, SmartShuffleEntropy, UiSettings, UiSidebarSelection,
-    UiWindowSize, UserSettings, VolumePercent,
+    AnalysisSettings, Appearance, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange,
+    CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings,
+    LibraryManagementMode, LibrarySettings, OnlineSettings, PlaybackSettings, PlaylistFolderId,
+    PlaylistId, PlaylistItem, ShuffleMode, SmartPlaylistId, SmartShuffleEntropy, UiSettings,
+    UiSidebarSelection, UiWindowSize, UserSettings, VolumePercent,
 };
 
 pub type SettingsResult<T> = Result<T, SettingsError>;
@@ -412,6 +412,8 @@ struct UiSettingsDocument {
     #[serde(flatten)]
     unknown: toml::Table,
     #[serde(default)]
+    appearance: AppearanceDocument,
+    #[serde(default)]
     search_text: String,
     #[serde(default)]
     sidebar_selection: UiSidebarSelectionDocument,
@@ -451,6 +453,7 @@ impl Default for UiSettingsDocument {
     fn default() -> Self {
         Self {
             unknown: toml::Table::new(),
+            appearance: AppearanceDocument::default(),
             search_text: String::new(),
             sidebar_selection: UiSidebarSelectionDocument::default(),
             sidebar_collapsed: false,
@@ -468,6 +471,33 @@ impl Default for UiSettingsDocument {
             window_width: None,
             window_height: None,
             window_maximized: false,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum AppearanceDocument {
+    #[default]
+    FollowSystem,
+    Light,
+    Dark,
+}
+
+impl AppearanceDocument {
+    fn from_domain(appearance: Appearance) -> Self {
+        match appearance {
+            Appearance::FollowSystem => Self::FollowSystem,
+            Appearance::Light => Self::Light,
+            Appearance::Dark => Self::Dark,
+        }
+    }
+
+    fn into_domain(self) -> Appearance {
+        match self {
+            Self::FollowSystem => Appearance::FollowSystem,
+            Self::Light => Appearance::Light,
+            Self::Dark => Appearance::Dark,
         }
     }
 }
@@ -677,6 +707,7 @@ impl SettingsDocument {
             ui: UiSettingsDocument {
                 unknown: previous.ui.unknown,
                 search_text: settings.ui.search_text,
+                appearance: AppearanceDocument::from_domain(settings.ui.appearance),
                 sidebar_selection: UiSidebarSelectionDocument::from_domain(
                     settings.ui.sidebar_selection,
                 ),
@@ -742,6 +773,7 @@ impl SettingsDocument {
                 smart_shuffle_entropy: self.playback.smart_shuffle_entropy.into_domain(),
             },
             ui: UiSettings {
+                appearance: self.ui.appearance.into_domain(),
                 search_text: self.ui.search_text,
                 sidebar_selection: self.ui.sidebar_selection.into_domain(),
                 sidebar_collapsed: self.ui.sidebar_collapsed,
@@ -883,11 +915,11 @@ mod tests {
     };
 
     use super::{
-        AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange, CdReadMode,
-        DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings, InMemorySettingsStore,
-        LibraryManagementMode, OnlineSettings, PlaylistFolderId, PlaylistId, PlaylistItem,
-        SettingsStore, ShuffleMode, SmartShuffleEntropy, TomlSettingsStore, UiSettings,
-        UiSidebarSelection, UiWindowSize, UserSettings, VolumePercent, atomic_replace,
+        AnalysisSettings, Appearance, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange,
+        CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings,
+        InMemorySettingsStore, LibraryManagementMode, OnlineSettings, PlaylistFolderId, PlaylistId,
+        PlaylistItem, SettingsStore, ShuffleMode, SmartShuffleEntropy, TomlSettingsStore,
+        UiSettings, UiSidebarSelection, UiWindowSize, UserSettings, VolumePercent, atomic_replace,
         create_temporary_sibling_file,
     };
 
@@ -1070,6 +1102,7 @@ mod tests {
         let store = TomlSettingsStore::new(&path);
         let settings = UserSettings {
             ui: UiSettings {
+                appearance: Appearance::Dark,
                 search_text: "radiohead".to_owned(),
                 sidebar_selection: UiSidebarSelection::Playlist(PlaylistItem::Playlist(
                     PlaylistId::new(7).expect("positive playlist id"),

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-06 17:11+0100\n"
+"POT-Creation-Date: 2026-12-06 18:39+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: French\n"
@@ -97,7 +97,7 @@ msgstr "Une synchronisation d’appareil est déjà en cours."
 msgid "A folder cannot be moved inside itself."
 msgstr "Un dossier ne peut pas être déplacé dans lui-même."
 
-#: crates/app_runtime/src/lib.rs:1268
+#: crates/app_runtime/src/lib.rs:1269
 #, rust-format
 msgid ""
 "A managed-library metadata edit could not finish safely. Sustain retained "
@@ -213,7 +213,7 @@ msgstr "Artiste de l’album"
 msgid "Album is a compilation of songs by various artists"
 msgstr "L’album est une compilation de morceaux de différents artistes"
 
-#: crates/ui_gtk/src/sidebar.rs:222
+#: crates/ui_gtk/src/sidebar.rs:224
 #, rust-format
 msgid "Albums"
 msgstr "Albums"
@@ -285,6 +285,11 @@ msgstr "Analyse des morceaux ({processed}/{total})..."
 msgid "Another background task is already running."
 msgstr "Une autre tâche d’arrière-plan est déjà en cours."
 
+#: crates/ui_gtk/src/preferences/views_tab.rs:128
+#, rust-format
+msgid "Appearance"
+msgstr "Apparence"
+
 #: crates/ui_gtk/src/shortcuts.rs:483
 #, rust-format
 msgctxt "shortcuts group"
@@ -306,7 +311,7 @@ msgctxt "smart playlist field"
 msgid "Artist"
 msgstr "Artiste"
 
-#: crates/ui_gtk/src/sidebar.rs:228
+#: crates/ui_gtk/src/sidebar.rs:230
 #, rust-format
 msgid "Artists"
 msgstr "Artistes"
@@ -333,7 +338,7 @@ msgstr "Illustration récupérée. Enregistrement dans le fichier audio."
 msgid "Artwork is embedded in the audio file."
 msgstr "L’illustration est intégrée au fichier audio."
 
-#: crates/app_runtime/src/lib.rs:1191
+#: crates/app_runtime/src/lib.rs:1192
 #, rust-format
 msgid "Artwork updated."
 msgstr "Illustration mise à jour."
@@ -345,7 +350,7 @@ msgid "Audio"
 msgstr "Audio"
 
 #: crates/app_runtime/src/cd_import/plan.rs:57
-#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:698
+#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:713
 #, rust-format
 msgid "Audio CD"
 msgstr "CD audio"
@@ -404,7 +409,7 @@ msgstr "Le BPM doit être un nombre supérieur à 0 et au plus {max}."
 msgid "BPM range"
 msgstr "Plage de BPM"
 
-#: crates/app_runtime/src/lib.rs:3309
+#: crates/app_runtime/src/lib.rs:3310
 #, rust-format
 msgid ""
 "Background BPM analysis is enabled. These tracks are already queued by the "
@@ -413,7 +418,7 @@ msgstr ""
 "L’analyse du BPM en arrière-plan est activée. Ces morceaux sont déjà dans la "
 "file de l’analyse globale."
 
-#: crates/app_runtime/src/lib.rs:3315
+#: crates/app_runtime/src/lib.rs:3316
 #, rust-format
 msgid ""
 "Background audio analysis is enabled. These tracks are already queued by the "
@@ -422,7 +427,7 @@ msgstr ""
 "L’analyse audio en arrière-plan est activée. Ces morceaux sont déjà dans la "
 "file de l’analyse globale."
 
-#: crates/app_runtime/src/lib.rs:3312
+#: crates/app_runtime/src/lib.rs:3313
 #, rust-format
 msgid ""
 "Background key detection is enabled. These tracks are already queued by the "
@@ -604,7 +609,7 @@ msgstr "Fermer la fenêtre"
 msgid "Collapse sidebar"
 msgstr "Masquer la barre latérale"
 
-#: crates/app_runtime/src/lib.rs:2812
+#: crates/app_runtime/src/lib.rs:2813
 #, rust-format
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr ""
@@ -706,12 +711,12 @@ msgstr "Copie des morceaux ({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "Impossible de copier les fichiers : {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1538
+#: crates/ui_gtk/src/main_window.rs:1541
 #, rust-format
 msgid "Could not eject the device."
 msgstr "Impossible d’éjecter l’appareil."
 
-#: crates/ui_gtk/src/main_window.rs:1498
+#: crates/ui_gtk/src/main_window.rs:1501
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "Impossible d’éjecter le disque."
@@ -721,7 +726,7 @@ msgstr "Impossible d’éjecter le disque."
 msgid "Could not fetch cover art."
 msgstr "Impossible de récupérer la pochette."
 
-#: crates/ui_gtk/src/main_window.rs:1522
+#: crates/ui_gtk/src/main_window.rs:1525
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "Impossible de trouver l’appareil monté à éjecter."
@@ -736,7 +741,7 @@ msgstr "Impossible d’ouvrir Discogs : {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "Impossible de planifier la synchronisation de l’appareil : {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1415
+#: crates/ui_gtk/src/main_window.rs:1418
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -752,7 +757,7 @@ msgstr "Impossible de rechercher les appareils Android : {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "Impossible d’afficher le dossier du fichier : {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1553
+#: crates/ui_gtk/src/main_window.rs:1556
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "Impossible de démonter l’appareil."
@@ -774,6 +779,11 @@ msgid "Created {converted} {format} version."
 msgid_plural "Created {converted} {format} versions."
 msgstr[0] "{converted} version {format} créée."
 msgstr[1] "{converted} versions {format} créées."
+
+#: crates/ui_gtk/src/preferences/views_tab.rs:139
+#, rust-format
+msgid "Dark"
+msgstr "Sombre"
 
 #: crates/ui_gtk/src/track_table/columns.rs:87
 #, rust-format
@@ -902,7 +912,7 @@ msgstr "Échec de la synchronisation de l’appareil : {detail}"
 msgid "Device sync plan unavailable"
 msgstr "Plan de synchronisation de l’appareil indisponible"
 
-#: crates/ui_gtk/src/sidebar.rs:259
+#: crates/ui_gtk/src/sidebar.rs:261
 #, rust-format
 msgid "Devices"
 msgstr "Appareils"
@@ -957,7 +967,7 @@ msgstr "Télécharger et remplacer"
 msgid "Downloading replacement audio from YouTube..."
 msgstr "Téléchargement de l’audio de remplacement depuis YouTube..."
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:94
+#: crates/ui_gtk/src/preferences/views_tab.rs:103
 #, rust-format
 msgid ""
 "Draws the playing track's waveform in place of the progress bar, once audio "
@@ -981,7 +991,7 @@ msgstr "Échec de la recherche de doublons."
 msgid "Duplicate scan unavailable."
 msgstr "Recherche de doublons indisponible."
 
-#: crates/ui_gtk/src/sidebar.rs:233
+#: crates/ui_gtk/src/sidebar.rs:235
 #, rust-format
 msgid "Duplicates"
 msgstr "Doublons"
@@ -1008,7 +1018,7 @@ msgstr "Chaque morceau garde sa propre illustration."
 msgid "Edit…"
 msgstr "Modifier…"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1072
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1089
 #, rust-format
 msgid "Eject"
 msgstr "Éjecter"
@@ -1145,6 +1155,16 @@ msgstr "Aller à la barre de recherche"
 msgid "Focused"
 msgstr "Ciblé"
 
+#: crates/ui_gtk/src/preferences/views_tab.rs:137
+#, rust-format
+msgid "Follow System"
+msgstr "Suivre le système"
+
+#: crates/ui_gtk/src/preferences/views_tab.rs:154
+#, rust-format
+msgid "Follow System draws Sustain light or dark as the desktop's style asks."
+msgstr "Suivre le système affiche Sustain en clair ou en sombre selon le style du bureau."
+
 #: crates/ui_gtk/src/device_panel.rs:688
 #, rust-format
 msgid "Forget device"
@@ -1221,7 +1241,7 @@ msgstr ""
 msgid "High volume"
 msgstr "Volume élevé"
 
-#: crates/ui_gtk/src/sidebar.rs:237
+#: crates/ui_gtk/src/sidebar.rs:239
 #, rust-format
 msgid "History"
 msgstr "Historique"
@@ -1262,7 +1282,7 @@ msgid_plural "Imported {imported} tracks from CD."
 msgstr[0] "{imported} morceau importé depuis le CD."
 msgstr[1] "{imported} morceaux importés depuis le CD."
 
-#: crates/ui_gtk/src/sidebar.rs:702
+#: crates/ui_gtk/src/sidebar.rs:717
 #, rust-format
 msgid "Importing"
 msgstr "Importation"
@@ -1402,7 +1422,7 @@ msgid "Left alone: {groups}."
 msgstr "Laissés de côté : {groups}."
 
 #: crates/ui_gtk/src/device_panel.rs:343
-#: crates/ui_gtk/src/preferences/mod.rs:337 crates/ui_gtk/src/sidebar.rs:207
+#: crates/ui_gtk/src/preferences/mod.rs:337 crates/ui_gtk/src/sidebar.rs:209
 #, rust-format
 msgid "Library"
 msgstr "Bibliothèque"
@@ -1526,38 +1546,43 @@ msgstr "L’analyse de la bibliothèque n’est pas disponible dans cette versio
 msgid "Licensed under GPL-3.0-or-later"
 msgstr "Sous licence GPL-3.0-or-later"
 
+#: crates/ui_gtk/src/preferences/views_tab.rs:138
+#, rust-format
+msgid "Light"
+msgstr "Clair"
+
 #: crates/ui_gtk/src/smart_playlist_editor.rs:401
 #, rust-format
 msgid "Limit to"
 msgstr "Limiter à"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:28
+#: crates/ui_gtk/src/preferences/views_tab.rs:37
 #, rust-format
 msgid "Lists the Artists view in the left column's Library section."
 msgstr ""
 "Affiche la vue Artistes dans la section Bibliothèque de la colonne de gauche."
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:41
+#: crates/ui_gtk/src/preferences/views_tab.rs:50
 #, rust-format
 msgid "Lists the Duplicates view in the left column's Library section."
 msgstr ""
 "Affiche la vue Doublons dans la section Bibliothèque de la colonne de gauche."
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:67
+#: crates/ui_gtk/src/preferences/views_tab.rs:76
 #, rust-format
 msgid "Lists the History view in the left column's Library section."
 msgstr ""
 "Affiche la vue Historique dans la section Bibliothèque de la colonne de "
 "gauche."
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:54
+#: crates/ui_gtk/src/preferences/views_tab.rs:63
 #, rust-format
 msgid "Lists the Statistics view in the left column's Library section."
 msgstr ""
 "Affiche la vue Statistiques dans la section Bibliothèque de la colonne de "
 "gauche."
 
-#: crates/app_runtime/src/lib.rs:1043
+#: crates/app_runtime/src/lib.rs:1044
 #, rust-format
 msgid "Loading library…"
 msgstr "Chargement de la bibliothèque…"
@@ -1719,7 +1744,7 @@ msgstr "Genres les plus écoutés"
 msgid "Move to Trash"
 msgstr "Placer dans la corbeille"
 
-#: crates/ui_gtk/src/sidebar.rs:216
+#: crates/ui_gtk/src/sidebar.rs:218
 #, rust-format
 msgid "Music"
 msgstr "Musique"
@@ -2105,7 +2130,7 @@ msgstr ""
 "Choisissez les attributs à conserver ; un seul fichier fusionné sera gardé "
 "dans votre bibliothèque après confirmation."
 
-#: crates/ui_gtk/src/artists.rs:878 crates/ui_gtk/src/list_playback.rs:58
+#: crates/ui_gtk/src/artists.rs:884 crates/ui_gtk/src/list_playback.rs:58
 #: crates/ui_gtk/src/playlists_header.rs:103
 #, rust-format
 msgctxt "playback control"
@@ -2129,7 +2154,7 @@ msgid "Play Next"
 msgstr "Lire ensuite"
 
 #: crates/ui_gtk/src/albums.rs:1293
-#: crates/ui_gtk/src/artists/album_section.rs:131
+#: crates/ui_gtk/src/artists/album_section.rs:135
 #, rust-format
 msgid "Play album"
 msgstr "Lire l’album"
@@ -2171,7 +2196,7 @@ msgstr "La lecture n’est pas disponible."
 msgid "Playlist"
 msgstr "Liste de lecture"
 
-#: crates/ui_gtk/src/sidebar.rs:280
+#: crates/ui_gtk/src/sidebar.rs:282
 #, rust-format
 msgid "Playlists"
 msgstr "Listes de lecture"
@@ -2262,21 +2287,21 @@ msgstr "Purger…"
 msgid "Quality"
 msgstr "Qualité"
 
-#: crates/app_runtime/src/lib.rs:3372
+#: crates/app_runtime/src/lib.rs:3373
 #, rust-format
 msgid "Queued {count} track for BPM analysis."
 msgid_plural "Queued {count} tracks for BPM analysis."
 msgstr[0] "{count} morceau mis en file pour l’analyse du BPM."
 msgstr[1] "{count} morceaux mis en file pour l’analyse du BPM."
 
-#: crates/app_runtime/src/lib.rs:3387
+#: crates/app_runtime/src/lib.rs:3388
 #, rust-format
 msgid "Queued {count} track for analysis."
 msgid_plural "Queued {count} tracks for analysis."
 msgstr[0] "{count} morceau mis en file pour l’analyse."
 msgstr[1] "{count} morceaux mis en file pour l’analyse."
 
-#: crates/app_runtime/src/lib.rs:3469
+#: crates/app_runtime/src/lib.rs:3470
 #, rust-format
 msgid "Queued {count} track for artwork retrieval."
 msgid_plural "Queued {count} tracks for artwork retrieval."
@@ -2284,35 +2309,35 @@ msgstr[0] "{count} morceau mis en file pour la récupération de l’illustratio
 msgstr[1] ""
 "{count} morceaux mis en file pour la récupération des illustrations."
 
-#: crates/app_runtime/src/lib.rs:3382
+#: crates/app_runtime/src/lib.rs:3383
 #, rust-format
 msgid "Queued {count} track for audio analysis."
 msgid_plural "Queued {count} tracks for audio analysis."
 msgstr[0] "{count} morceau mis en file pour l’analyse audio."
 msgstr[1] "{count} morceaux mis en file pour l’analyse audio."
 
-#: crates/app_runtime/src/lib.rs:3377
+#: crates/app_runtime/src/lib.rs:3378
 #, rust-format
 msgid "Queued {count} track for key detection."
 msgid_plural "Queued {count} tracks for key detection."
 msgstr[0] "{count} morceau mis en file pour la détection de la tonalité."
 msgstr[1] "{count} morceaux mis en file pour la détection de la tonalité."
 
-#: crates/app_runtime/src/lib.rs:3464
+#: crates/app_runtime/src/lib.rs:3465
 #, rust-format
 msgid "Queued {count} track for lyrics retrieval."
 msgid_plural "Queued {count} tracks for lyrics retrieval."
 msgstr[0] "{count} morceau mis en file pour la récupération des paroles."
 msgstr[1] "{count} morceaux mis en file pour la récupération des paroles."
 
-#: crates/app_runtime/src/lib.rs:3479
+#: crates/app_runtime/src/lib.rs:3480
 #, rust-format
 msgid "Queued {count} track for online retrieval."
 msgid_plural "Queued {count} tracks for online retrieval."
 msgstr[0] "{count} morceau mis en file pour la récupération en ligne."
 msgstr[1] "{count} morceaux mis en file pour la récupération en ligne."
 
-#: crates/app_runtime/src/lib.rs:3474
+#: crates/app_runtime/src/lib.rs:3475
 #, rust-format
 msgid "Queued {count} track for tag enrichment."
 msgid_plural "Queued {count} tracks for tag enrichment."
@@ -2493,7 +2518,7 @@ msgstr "Fréquence d’échantillonnage"
 msgid "Save library path and scan now"
 msgstr "Enregistrer le chemin de la bibliothèque et l’analyser maintenant"
 
-#: crates/app_runtime/src/lib.rs:2785
+#: crates/app_runtime/src/lib.rs:2786
 #, rust-format
 msgid "Saved columns could not be read; default columns are shown."
 msgstr ""
@@ -2556,7 +2581,7 @@ msgstr "Rechercher"
 msgid "Select all tracks"
 msgstr "Sélectionner tous les morceaux"
 
-#: crates/ui_gtk/src/artists.rs:218
+#: crates/ui_gtk/src/artists.rs:219
 #, rust-format
 msgid "Select an artist"
 msgstr "Sélectionnez un artiste"
@@ -2608,27 +2633,27 @@ msgstr "Part des morceaux par genre dans toute la bibliothèque."
 msgid "Show Album"
 msgstr "Afficher l’album"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:27
+#: crates/ui_gtk/src/preferences/views_tab.rs:36
 #, rust-format
 msgid "Show Artists in the sidebar"
 msgstr "Afficher Artistes dans la barre latérale"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:40
+#: crates/ui_gtk/src/preferences/views_tab.rs:49
 #, rust-format
 msgid "Show Duplicates in the sidebar"
 msgstr "Afficher Doublons dans la barre latérale"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:66
+#: crates/ui_gtk/src/preferences/views_tab.rs:75
 #, rust-format
 msgid "Show History in the sidebar"
 msgstr "Afficher Historique dans la barre latérale"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:53
+#: crates/ui_gtk/src/preferences/views_tab.rs:62
 #, rust-format
 msgid "Show Statistics in the sidebar"
 msgstr "Afficher Statistiques dans la barre latérale"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:79
+#: crates/ui_gtk/src/preferences/views_tab.rs:88
 #, rust-format
 msgid "Show counts in the sidebar"
 msgstr "Afficher les nombres dans la barre latérale"
@@ -2648,12 +2673,12 @@ msgstr "Afficher les paroles"
 msgid "Show sidebar"
 msgstr "Afficher la barre latérale"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:92
+#: crates/ui_gtk/src/preferences/views_tab.rs:101
 #, rust-format
 msgid "Show the waveform in Now Playing"
 msgstr "Afficher la forme d’onde dans En cours de lecture"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:80
+#: crates/ui_gtk/src/preferences/views_tab.rs:89
 #, rust-format
 msgid ""
 "Shows how many songs Music and each playlist hold, at the right of their "
@@ -2662,7 +2687,7 @@ msgstr ""
 "Indique combien de morceaux contiennent Musique et chaque liste de lecture, "
 "à droite de leur ligne."
 
-#: crates/ui_gtk/src/artists.rs:883 crates/ui_gtk/src/list_playback.rs:59
+#: crates/ui_gtk/src/artists.rs:889 crates/ui_gtk/src/list_playback.rs:59
 #: crates/ui_gtk/src/now_playing.rs:240
 #: crates/ui_gtk/src/playlists_header.rs:109
 #, rust-format
@@ -2677,7 +2702,7 @@ msgid "Shuffle"
 msgstr "Aléatoire"
 
 #: crates/ui_gtk/src/albums.rs:1308
-#: crates/ui_gtk/src/artists/album_section.rs:136
+#: crates/ui_gtk/src/artists/album_section.rs:140
 #, rust-format
 msgid "Shuffle album"
 msgstr "Lecture aléatoire de l’album"
@@ -2736,14 +2761,14 @@ msgstr ""
 msgid "Smart Shuffle will choose the next track."
 msgstr "La lecture aléatoire intelligente choisira le morceau suivant."
 
-#: crates/app_runtime/src/lib.rs:2713
+#: crates/app_runtime/src/lib.rs:2714
 #, rust-format
 msgid "Smart Shuffle: failed to persist the rebuilt index."
 msgstr ""
 "Lecture aléatoire intelligente : impossible d’enregistrer l’index "
 "reconstruit."
 
-#: crates/app_runtime/src/lib.rs:2699
+#: crates/app_runtime/src/lib.rs:2700
 #, rust-format
 msgid "Smart Shuffle: failed to serialise the rebuilt index."
 msgstr ""
@@ -2806,7 +2831,7 @@ msgstr ""
 msgid "Sort using sort-order tags"
 msgstr "Trier selon les tags d’ordre de tri"
 
-#: crates/ui_gtk/src/sidebar.rs:235
+#: crates/ui_gtk/src/sidebar.rs:237
 #, rust-format
 msgid "Statistics"
 msgstr "Statistiques"
@@ -2821,7 +2846,7 @@ msgstr "Stéréo"
 msgid "Strict matching"
 msgstr "Correspondance stricte"
 
-#: crates/ui_gtk/src/main_window.rs:230
+#: crates/ui_gtk/src/main_window.rs:231
 #: data/io.github.open_sustain.sustain.desktop:3
 #: data/io.github.open_sustain.sustain.metainfo.xml:8
 #, rust-format
@@ -2932,7 +2957,7 @@ msgstr "Synchronisation partielle : {changes} ; {unplayable}."
 msgid "Sync stopped: {changes}."
 msgstr "Synchronisation arrêtée : {changes}."
 
-#: crates/ui_gtk/src/sidebar.rs:662
+#: crates/ui_gtk/src/sidebar.rs:677
 #, rust-format
 msgid "Syncing"
 msgstr "Synchronisation"
@@ -2985,7 +3010,7 @@ msgstr ""
 "Ce dossier n’a pas pu être ouvert : le dossier de la bibliothèque reste "
 "inchangé."
 
-#: crates/app_runtime/src/lib.rs:3401
+#: crates/app_runtime/src/lib.rs:3402
 #, rust-format
 msgid "That track already has BPM analysis — nothing to queue."
 msgid_plural "All {count} tracks already have BPM analysis — nothing to queue."
@@ -2993,14 +3018,14 @@ msgstr[0] "Ce morceau a déjà une analyse du BPM : rien à mettre en file."
 msgstr[1] ""
 "Les {count} morceaux ont déjà une analyse du BPM : rien à mettre en file."
 
-#: crates/app_runtime/src/lib.rs:3416
+#: crates/app_runtime/src/lib.rs:3417
 #, rust-format
 msgid "That track already has analysis — nothing to queue."
 msgid_plural "All {count} tracks already have analysis — nothing to queue."
 msgstr[0] "Ce morceau est déjà analysé : rien à mettre en file."
 msgstr[1] "Les {count} morceaux sont déjà analysés : rien à mettre en file."
 
-#: crates/app_runtime/src/lib.rs:3411
+#: crates/app_runtime/src/lib.rs:3412
 #, rust-format
 msgid "That track already has audio analysis — nothing to queue."
 msgid_plural ""
@@ -3009,7 +3034,7 @@ msgstr[0] "Ce morceau a déjà une analyse audio : rien à mettre en file."
 msgstr[1] ""
 "Les {count} morceaux ont déjà une analyse audio : rien à mettre en file."
 
-#: crates/app_runtime/src/lib.rs:3406
+#: crates/app_runtime/src/lib.rs:3407
 #, rust-format
 msgid "That track already has key detection — nothing to queue."
 msgid_plural ""
@@ -3197,7 +3222,7 @@ msgstr ""
 msgid "The library database could not be updated."
 msgstr "La base de données de la bibliothèque n’a pas pu être mise à jour."
 
-#: crates/app_runtime/src/lib.rs:1082
+#: crates/app_runtime/src/lib.rs:1083
 #, rust-format
 msgid "The music library could not be loaded."
 msgstr "La bibliothèque musicale n’a pas pu être chargée."
@@ -3401,7 +3426,7 @@ msgstr ""
 msgid "This combination of field and operator is not supported."
 msgstr "Cette combinaison de champ et d’opérateur n’est pas prise en charge."
 
-#: crates/ui_gtk/src/main_window.rs:1562
+#: crates/ui_gtk/src/main_window.rs:1565
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "Cet appareil ne peut pas être éjecté par le bureau."
@@ -4162,7 +4187,7 @@ msgid_plural "{count} added"
 msgstr[0] "{count} ajouté"
 msgstr[1] "{count} ajoutés"
 
-#: crates/ui_gtk/src/artists.rs:851
+#: crates/ui_gtk/src/artists.rs:857
 #, rust-format
 msgctxt "count of albums"
 msgid "{count} album"

@@ -88,10 +88,10 @@ pub use playlist_tree::{PlaylistTree, PlaylistTreeNode};
 pub use rating::Rating;
 pub use recording_identity::{RecordingIdentity, RecordingProfile, compare_recordings};
 pub use settings::{
-    AnalysisSettings, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange, CdReadMode,
-    DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings, LibraryManagementMode,
-    LibrarySettings, OnlineSettings, PlaybackSettings, SmartShuffleEntropy, UiSettings,
-    UiSidebarSelection, UiWindowSize, UserSettings,
+    AnalysisSettings, Appearance, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange,
+    CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings,
+    LibraryManagementMode, LibrarySettings, OnlineSettings, PlaybackSettings, SmartShuffleEntropy,
+    UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
 };
 pub use smart_playlist::{
     SmartPlaylist, SmartPlaylistBoolField, SmartPlaylistBoolRule, SmartPlaylistDateField,

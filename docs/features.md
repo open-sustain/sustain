@@ -1306,10 +1306,14 @@ While any background task (scan, import, organize) is running, the
 status bar shows a Cancel button next to its spinner. Cancellation is
 cooperative — the current file finishes and the worker exits cleanly.
 
-### Native light/dark theme — *Sustain-native*
-Sustain follows the system color scheme. There is no in-app theme
-picker by design; light and dark are first-class and identical in
-quality.
+### Light and dark appearance — *Sustain-native*
+Light and dark are GTK's own appearances, first-class and identical in
+quality. **Appearance**, in the Views tab of Preferences, chooses
+between them: **Follow System**, the default, draws Sustain as the
+desktop's style asks and follows it when it changes; **Light** and
+**Dark** keep that appearance whatever the desktop's style. A choice
+applies at once. GTK before 4.20 does not see the desktop's style, so
+there Follow System draws light.
 
 ### System accent color — *Sustain-native*
 GNOME's accent color is honored for selection highlights, buttons, and
@@ -1319,8 +1323,8 @@ focus rings. Changing the system accent updates Sustain immediately.
 Sustain speaks the desktop's language. The interface, notifications,
 dialogs, the desktop entry, and the AppStream description are translated
 into French, German, Spanish, European Portuguese, Italian, Dutch, and
-Korean, and fall back to English for any other locale. As with the
-theme, there is no in-app language picker: the standard locale
+Korean, and fall back to English for any other locale. There is no
+in-app language picker: the standard locale
 environment (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`) decides.
 Counts follow each language's plural rules, and large numbers use its
 thousands separator.
@@ -1380,8 +1384,8 @@ The Preferences window currently exposes:
 - Manual library scan trigger
 - Analysis tab: BPM / Key / Audio background toggles
 - Online tab: Artwork / Tags / Lyrics background toggles
-- Views tab: show/hide the sidebar's Duplicates and Statistics rows
-  (both on by default), applied live
+- Views tab: the light or dark appearance, and show/hide the sidebar's
+  Duplicates and Statistics rows (both on by default), applied live
 
 Settings persist to `~/.config/sustain/settings.toml`.
 

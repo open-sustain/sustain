@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
+use std::cell::Cell;
 use std::rc::Rc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use sustain_app_runtime::UserSettings;
+use sustain_app_runtime::{Appearance, UserSettings};
 use sustain_i18n::gettext;
 
-use super::super::{ApplicationCommand, command_controller::SharedCommandController};
+use super::super::{
+    ApplicationCommand, appearance::apply_appearance, command_controller::SharedCommandController,
+};
 use super::ViewSettingsChangedCallback;
-use super::switch_row::{build_switch_row, connect_setting_switch};
+use super::switch_row::{build_helper_label, build_switch_row, connect_setting_switch};
 
 pub(super) fn build(
     command_controller: SharedCommandController,
@@ -22,6 +26,11 @@ pub(super) fn build(
     content.set_margin_start(24);
 
     let initial = command_controller.runtime().borrow().settings().ui.clone();
+
+    content.append(&build_appearance_row(
+        command_controller.clone(),
+        initial.appearance,
+    ));
 
     let artists_row = build_switch_row(
         &gettext("Show Artists in the sidebar"),
@@ -105,6 +114,90 @@ pub(super) fn build(
     content.append(&waveform_row.container);
 
     content.upcast()
+}
+
+/// The Appearance row: Follow System, Light or Dark, side by side in a
+/// linked group, the held one pressed.
+fn build_appearance_row(
+    command_controller: SharedCommandController,
+    initial: Appearance,
+) -> gtk::Widget {
+    let container = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    container.add_css_class("preference-switch-row");
+    let header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let label = gtk::Label::new(Some(&gettext("Appearance")));
+    label.set_xalign(0.0);
+    label.set_hexpand(true);
+    header.append(&label);
+
+    let choices = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    choices.add_css_class("linked");
+    choices.set_valign(gtk::Align::Center);
+    let buttons: Vec<(Appearance, gtk::ToggleButton)> = [
+        (Appearance::FollowSystem, gettext("Follow System")),
+        (Appearance::Light, gettext("Light")),
+        (Appearance::Dark, gettext("Dark")),
+    ]
+    .into_iter()
+    .map(|(appearance, text)| (appearance, gtk::ToggleButton::with_label(&text)))
+    .collect();
+    for (appearance, button) in &buttons {
+        if let Some((_, first)) = buttons.first().filter(|(_, first)| first != button) {
+            button.set_group(Some(first));
+        }
+        button.set_active(*appearance == initial);
+        choices.append(button);
+    }
+    header.append(&choices);
+    container.append(&header);
+    container.append(&build_helper_label(&gettext(
+        "Follow System draws Sustain light or dark as the desktop's style asks.",
+    )));
+
+    let weak_buttons: Rc<[(Appearance, glib::WeakRef<gtk::ToggleButton>)]> = buttons
+        .iter()
+        .map(|(appearance, button)| (*appearance, button.downgrade()))
+        .collect();
+    // Set while a refused change presses the held choice again, which
+    // toggles the buttons without a new request.
+    let syncing = Rc::new(Cell::new(false));
+    for (appearance, button) in buttons {
+        let command_controller = command_controller.clone();
+        let weak_buttons = weak_buttons.clone();
+        let syncing = syncing.clone();
+        button.connect_toggled(move |button| {
+            if !button.is_active() || syncing.get() {
+                return;
+            }
+            let mut settings = command_controller.runtime().borrow().settings().clone();
+            if settings.ui.appearance == appearance {
+                return;
+            }
+            settings.ui.appearance = appearance;
+            // A refusal is reported once by `UiCommandController`.
+            let _result = command_controller.dispatch(ApplicationCommand::UpdateSettings(settings));
+            let held = command_controller
+                .runtime()
+                .borrow()
+                .settings()
+                .ui
+                .appearance;
+            apply_appearance(held);
+            if held != appearance {
+                let held_button = weak_buttons
+                    .iter()
+                    .find(|(choice, _)| *choice == held)
+                    .and_then(|(_, button)| button.upgrade());
+                if let Some(held_button) = held_button {
+                    syncing.set(true);
+                    held_button.set_active(true);
+                    syncing.set(false);
+                }
+            }
+        });
+    }
+
+    container.upcast()
 }
 
 #[derive(Clone, Copy)]

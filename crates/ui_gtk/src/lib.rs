@@ -24,6 +24,7 @@ pub use sustain_app_runtime::{
 mod accent;
 mod albums;
 mod app_css;
+mod appearance;
 mod artists;
 mod artwork_color;
 mod artwork_loader;

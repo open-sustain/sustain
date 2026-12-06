@@ -96,6 +96,8 @@ impl SmartShuffleEntropy {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UiSettings {
+    /// Whether Sustain is drawn light or dark, or as the desktop asks.
+    pub appearance: Appearance,
     pub search_text: String,
     /// What the sidebar currently has selected — i.e. which view the
     /// user is looking at. The sidebar is the sole navigation surface,
@@ -152,6 +154,17 @@ pub struct UiSettings {
     pub window_maximized: bool,
 }
 
+/// Whether Sustain is drawn with GTK's light or dark appearance. Both are
+/// the toolkit's own; Sustain has no themes of its own.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Appearance {
+    /// Light or dark as the desktop's style asks.
+    #[default]
+    FollowSystem,
+    Light,
+    Dark,
+}
+
 /// A window size in logical pixels; both sides are positive.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct UiWindowSize {
@@ -162,6 +175,7 @@ pub struct UiWindowSize {
 impl Default for UiSettings {
     fn default() -> Self {
         Self {
+            appearance: Appearance::default(),
             search_text: String::new(),
             sidebar_selection: UiSidebarSelection::default(),
             sidebar_collapsed: false,

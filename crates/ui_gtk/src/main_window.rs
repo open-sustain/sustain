@@ -33,6 +33,7 @@ use super::{
     accent::install_accent_css,
     albums::AlbumsView,
     app_css::install_app_css,
+    appearance::apply_appearance,
     artists::ArtistsView,
     artwork_loader::ArtworkLoader,
     backdrop_blur::BackdropBlur,
@@ -236,6 +237,7 @@ pub(crate) fn build_main_window(
     window.set_icon_name(Some(APP_ID));
     install_app_css();
     install_accent_css();
+    apply_appearance(initial_ui_settings.appearance);
 
     let initial_search_text = initial_ui_settings.search_text.trim().to_owned();
 
@@ -1801,6 +1803,8 @@ fn ui_settings_from_widgets(
     current: &UiSettings,
 ) -> UiSettings {
     UiSettings {
+        // Set in the Views tab, like the toggles below.
+        appearance: current.appearance,
         search_text: titlebar.search_text(),
         // `persisted_selection` (not `current_selection`) so a transient
         // view that is showing right now — e.g. a connected device — is

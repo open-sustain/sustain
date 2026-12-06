@@ -4537,6 +4537,7 @@ fn runtime_saves_ui_settings_with_settings_store() {
     let mut runtime =
         ApplicationRuntime::with_settings_store(store).expect("load settings from test store");
     let ui = UiSettings {
+        appearance: crate::Appearance::Light,
         search_text: "jazz".to_owned(),
         sidebar_selection: UiSidebarSelection::Albums,
         sidebar_collapsed: true,
