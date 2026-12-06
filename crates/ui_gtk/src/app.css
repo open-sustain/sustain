@@ -726,13 +726,23 @@ gridview.artist-albums > child {
     margin: 0;
 }
 
+/* The artists scroll under the top bar (72px, `TITLEBAR_HEIGHT`) and
+   rest 6px below it. */
 listview.artist-list {
-    padding: 6px 0;
+    padding-top: 78px;
 }
 
+/* The albums scroll under the selected artist's frosted header and on
+   under the top bar: both 72px (`TITLEBAR_HEIGHT`, `ARTIST_HEADER_HEIGHT`). */
+gridview.artist-albums {
+    padding-top: 144px;
+}
+
+/* The thumbnail sits as far from the row's left edge as from its top and
+   bottom. */
 listview.artist-list > row {
     margin: 1px 8px;
-    padding: 4px 8px;
+    padding: 4px 8px 4px 4px;
     border-radius: 6px;
 }
 
@@ -750,9 +760,10 @@ listview.artist-list > row:hover:not(:selected) {
     background-color: transparent;
 }
 
+/* The header floats over the albums, which show through it blurred
+   (`BackdropBlur`) behind the top bar's veil. */
 .artist-header {
-    padding-top: 12px;
-    padding-bottom: 12px;
+    background-color: alpha(@theme_bg_color, 0.6);
 }
 
 .artist-album-section {

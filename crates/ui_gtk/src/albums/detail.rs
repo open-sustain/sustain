@@ -122,27 +122,37 @@ pub(super) fn install_palette_provider(
 
 fn album_detail_palette_css(palette: ArtworkPalette) -> String {
     let background = palette.background_css();
+    let panel = palette_css(".album-detail-dominant-color", palette);
+    format!(
+        r#"{panel}
+        .album-detail-palette-arrow {{
+            color: {background};
+        }}
+        "#,
+    )
+}
+
+/// The rules that tint the panel `scope` selects, and the text, buttons
+/// and track lists inside it, in `palette`'s colours. They reach only into
+/// that panel: the Albums detail panel and the Artists view's album
+/// sections tag the same widgets with the same palette classes, each
+/// under its own scope, and one view's provider may still be installed
+/// while the other shows.
+pub(crate) fn palette_css(scope: &str, palette: ArtworkPalette) -> String {
+    let background = palette.background_css();
     let foreground = palette.foreground_css();
     let secondary = palette.secondary_css();
 
     format!(
         r#"
-        .album-detail-dominant-color {{
+        {scope} {{
             background-color: {background};
             border: none;
             color: {foreground};
         }}
 
-        .album-detail-palette-arrow {{
-            color: {background};
-        }}
-
-        /* The rules below reach only into the panel the palette was
-           derived for: the Artists view shows the same track lists and
-           buttons, untinted, while this panel's provider may still be
-           installed for the hidden Albums page. */
-        .album-detail-dominant-color .album-detail-palette-primary,
-        .album-detail-dominant-color button.album-detail-palette-button {{
+        {scope} .album-detail-palette-primary,
+        {scope} button.album-detail-palette-button {{
             color: {foreground};
         }}
 
@@ -152,30 +162,30 @@ fn album_detail_palette_css(palette: ArtworkPalette) -> String {
            white/black. The track-playing speaker icon is intentionally
            not in this set: it keeps the strict-contrast foreground so
            the "now playing" cue is unmissable on any artwork. */
-        .album-detail-dominant-color .album-detail-palette-secondary,
-        .album-detail-dominant-color .album-detail-palette-muted {{
+        {scope} .album-detail-palette-secondary,
+        {scope} .album-detail-palette-muted {{
             color: {secondary};
         }}
 
-        .album-detail-dominant-color .album-detail-palette-surface {{
+        {scope} .album-detail-palette-surface {{
             background-color: alpha({foreground}, 0.12);
         }}
 
-        .album-detail-dominant-color button.album-detail-palette-button:hover,
-        .album-detail-dominant-color button.album-detail-palette-button:active,
-        .album-detail-dominant-color button.album-detail-palette-button:focus {{
+        {scope} button.album-detail-palette-button:hover,
+        {scope} button.album-detail-palette-button:active,
+        {scope} button.album-detail-palette-button:focus {{
             background-color: alpha({foreground}, 0.14);
         }}
 
         /* Status icons keep the strict-contrast foreground on artwork:
            a cover dominated by the theme's warning orange would hide the
            missing-file mark. The glyph itself tells the states apart. */
-        .album-detail-dominant-color .album-track-table .track-table-status-playing,
-        .album-detail-dominant-color .album-track-table .track-table-status-missing {{
+        {scope} .album-track-table .track-table-status-playing,
+        {scope} .album-track-table .track-table-status-missing {{
             color: {foreground};
         }}
 
-        .album-detail-dominant-color listview.album-track-table > row:focus-visible {{
+        {scope} listview.album-track-table > row:focus-visible {{
             outline-color: {foreground};
         }}
         "#,

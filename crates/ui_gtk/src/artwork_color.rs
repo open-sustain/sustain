@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use gtk::{gdk, gdk_pixbuf};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct ArtworkPalette {
     background: RgbColor,
     foreground: RgbColor,
@@ -40,7 +40,7 @@ struct ColorBucket {
     pixels: u64,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 struct RgbColor {
     red: u8,
     green: u8,

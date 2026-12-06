@@ -4541,6 +4541,7 @@ fn runtime_saves_ui_settings_with_settings_store() {
         sidebar_selection: UiSidebarSelection::Albums,
         sidebar_collapsed: true,
         sidebar_width: Some(212),
+        artist_list_width: Some(280),
         library_section_collapsed: true,
         playlists_section_collapsed: false,
         sidebar_show_artists: false,

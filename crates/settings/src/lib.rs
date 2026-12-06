@@ -420,6 +420,8 @@ struct UiSettingsDocument {
     #[serde(default)]
     sidebar_width: Option<u32>,
     #[serde(default)]
+    artist_list_width: Option<u32>,
+    #[serde(default)]
     library_section_collapsed: bool,
     #[serde(default)]
     playlists_section_collapsed: bool,
@@ -451,6 +453,7 @@ impl Default for UiSettingsDocument {
             sidebar_selection: UiSidebarSelectionDocument::default(),
             sidebar_collapsed: false,
             sidebar_width: None,
+            artist_list_width: None,
             library_section_collapsed: false,
             playlists_section_collapsed: false,
             sidebar_show_artists: default_view_visible(),
@@ -675,6 +678,7 @@ impl SettingsDocument {
                 ),
                 sidebar_collapsed: settings.ui.sidebar_collapsed,
                 sidebar_width: settings.ui.sidebar_width,
+                artist_list_width: settings.ui.artist_list_width,
                 library_section_collapsed: settings.ui.library_section_collapsed,
                 playlists_section_collapsed: settings.ui.playlists_section_collapsed,
                 sidebar_show_artists: settings.ui.sidebar_show_artists,
@@ -732,6 +736,7 @@ impl SettingsDocument {
                 sidebar_selection: self.ui.sidebar_selection.into_domain(),
                 sidebar_collapsed: self.ui.sidebar_collapsed,
                 sidebar_width: self.ui.sidebar_width,
+                artist_list_width: self.ui.artist_list_width,
                 library_section_collapsed: self.ui.library_section_collapsed,
                 playlists_section_collapsed: self.ui.playlists_section_collapsed,
                 sidebar_show_artists: self.ui.sidebar_show_artists,
@@ -1055,6 +1060,7 @@ mod tests {
                 )),
                 sidebar_collapsed: true,
                 sidebar_width: Some(248),
+                artist_list_width: Some(320),
                 library_section_collapsed: false,
                 playlists_section_collapsed: true,
                 // Non-default values so the round-trip proves these

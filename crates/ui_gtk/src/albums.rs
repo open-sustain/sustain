@@ -37,11 +37,11 @@ mod track_list;
 
 use cover::{album_cover_with, resize_cover_widget};
 pub(crate) use cover::{apply_cover_texture, build_cover_widget};
-pub(crate) use detail::detail_icon_button;
 use detail::{
     ALBUM_DETAIL_ARROW_HEIGHT, album_detail_arrow_row, album_detail_palette_provider,
     apply_palette_class, install_palette_provider,
 };
+pub(crate) use detail::{detail_icon_button, palette_css};
 pub(crate) use model::{
     AlbumKey, AlbumTrackViewModel, AlbumViewModel, album_and_artist_counts, album_track,
     group_albums, list_cover_source, replace_tracks_in_albums,

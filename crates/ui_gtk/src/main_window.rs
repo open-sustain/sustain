@@ -471,6 +471,7 @@ pub(crate) fn build_main_window(
         context_menu.clone(),
         locate_missing_track.clone(),
         artwork_loader.clone(),
+        initial_ui_settings.artist_list_width,
     );
     artists_view_holder.replace(Some(artists_view.clone()));
     // The search restored from the last session. The search wiring only
@@ -1021,8 +1022,8 @@ pub(crate) fn build_main_window(
 
     // The top bar floats over the top of the content, and the status bar
     // over its bottom, both frosted: the content scrolls under them blurred
-    // (#316, #416). Albums and Statistics scroll under the top bar; the
-    // other pages and the sidebar start below it. Each view's main
+    // (#316, #416). Albums, Artists and Statistics scroll under the top
+    // bar; the other pages and the sidebar start below it. Each view's main
     // scroller carries `STATUS_BAR_INSET` so its last row can scroll clear
     // of the status bar.
     //
@@ -1054,6 +1055,7 @@ pub(crate) fn build_main_window(
     let titlebar_for_close = titlebar.clone();
     let runtime_for_close = runtime.clone();
     let sidebar_for_close = sidebar.clone();
+    let artists_view_for_close = artists_view.clone();
     let collapse_controller_for_close = collapse_controller.clone();
     // The window's views listen to the time zone while it is open.
     let time_zone_for_close = time_zone.clone();
@@ -1076,6 +1078,7 @@ pub(crate) fn build_main_window(
             window,
             &titlebar_for_close,
             &sidebar_for_close,
+            &artists_view_for_close,
             collapse_controller_for_close.is_collapsed(),
             collapse_controller_for_close.expanded_width(),
             &current_ui,
@@ -1790,6 +1793,7 @@ fn ui_settings_from_widgets(
     window: &gtk::ApplicationWindow,
     titlebar: &Titlebar,
     sidebar: &PlaylistSidebar,
+    artists_view: &ArtistsView,
     sidebar_collapsed: bool,
     sidebar_width: u32,
     current: &UiSettings,
@@ -1810,6 +1814,7 @@ fn ui_settings_from_widgets(
         },
         sidebar_collapsed,
         sidebar_width: Some(sidebar_width),
+        artist_list_width: Some(artists_view.artist_list_width()),
         library_section_collapsed: sidebar.library_section_collapsed(),
         playlists_section_collapsed: sidebar.playlists_section_collapsed(),
         // View-preference toggles are set in the Views tab, not derived

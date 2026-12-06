@@ -20,10 +20,12 @@ use crate::albums::{
     ALBUM_TILE_COVER_SIZE, AlbumTrackListView, AlbumTrackViewModel, AlbumViewModel,
     album_queue_request, apply_cover_texture, build_cover_widget, detail_icon_button,
 };
+use crate::artwork_color::ArtworkPalette;
 use crate::artwork_loader::{ArtworkLoader, ArtworkSource};
 use crate::list_playback::ListPlaybackAction;
 
 use super::SectionServices;
+use super::palettes::SectionPalettes;
 
 /// Space between the cover and the album's text and tracks.
 const COVER_SPACING: i32 = 24;
@@ -55,6 +57,7 @@ struct SectionParts {
     year: gtk::Label,
     track_lists: [AlbumTrackListView; 2],
     artwork_loader: ArtworkLoader,
+    palettes: SectionPalettes,
 }
 
 mod imp {
@@ -70,6 +73,8 @@ mod imp {
         /// Advanced on every cover change, so a load that finishes after
         /// the section moved on to another album is dropped.
         pub(super) artwork_generation: Cell<u64>,
+        /// The cover's colours the section is tinted in, and their class.
+        pub(super) palette: RefCell<Option<(ArtworkPalette, String)>>,
     }
 
     #[glib::object_subclass]
@@ -79,7 +84,13 @@ mod imp {
         type ParentType = gtk::Box;
     }
 
-    impl ObjectImpl for ArtistAlbumSection {}
+    impl ObjectImpl for ArtistAlbumSection {
+        fn dispose(&self) {
+            if let (Some(parts), Some((palette, _))) = (self.parts.get(), self.palette.take()) {
+                parts.palettes.release(palette);
+            }
+        }
+    }
     impl WidgetImpl for ArtistAlbumSection {}
     impl BoxImpl for ArtistAlbumSection {}
 }
@@ -107,6 +118,7 @@ impl ArtistAlbumSection {
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         let title = gtk::Label::new(None);
         title.add_css_class("artist-album-title");
+        title.add_css_class("album-detail-palette-primary");
         title.set_xalign(0.0);
         title.set_wrap(true);
         title.set_wrap_mode(gtk::pango::WrapMode::WordChar);
@@ -148,6 +160,7 @@ impl ArtistAlbumSection {
 
         let year = gtk::Label::new(None);
         year.add_css_class("album-detail-subtitle");
+        year.add_css_class("album-detail-palette-secondary");
         year.set_xalign(0.0);
         column.append(&year);
 
@@ -174,6 +187,7 @@ impl ArtistAlbumSection {
             year,
             track_lists,
             artwork_loader: services.artwork_loader.clone(),
+            palettes: services.palettes.clone(),
         };
         if section.imp().parts.set(parts).is_err() {
             unreachable!("a new section has no parts yet");
@@ -261,9 +275,11 @@ impl ArtistAlbumSection {
             .and_then(|source| parts.artwork_loader.cached(source));
         if let Some(decoded) = cached {
             apply_cover_texture(&parts.cover, decoded.tile_texture, ALBUM_TILE_COVER_SIZE);
+            self.show_palette(decoded.palette);
             return;
         }
         apply_cover_texture(&parts.cover, None, ALBUM_TILE_COVER_SIZE);
+        self.show_palette(None);
         let Some(source) = source else {
             return;
         };
@@ -282,8 +298,28 @@ impl ArtistAlbumSection {
                     decoded.tile_texture,
                     ALBUM_TILE_COVER_SIZE,
                 );
+                section.show_palette(decoded.palette);
             }),
         );
+    }
+
+    /// Tint the section in `palette`, its cover's colours, or not at all
+    /// when the cover yields none.
+    fn show_palette(&self, palette: Option<ArtworkPalette>) {
+        let imp = self.imp();
+        if imp.palette.borrow().as_ref().map(|(shown, _)| *shown) == palette {
+            return;
+        }
+        let palettes = &self.parts().palettes;
+        if let Some((previous, class)) = imp.palette.take() {
+            self.remove_css_class(&class);
+            palettes.release(previous);
+        }
+        if let Some(palette) = palette {
+            let class = palettes.acquire(palette);
+            self.add_css_class(&class);
+            imp.palette.replace(Some((palette, class)));
+        }
     }
 
     /// Whether the section shows an album whose tracks answer `holds`.

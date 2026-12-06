@@ -112,6 +112,10 @@ pub struct UiSettings {
     /// the sidebar does not zero this out, so re-expanding restores
     /// the same width.
     pub sidebar_width: Option<u32>,
+    /// The width the user dragged the Artists view's artist list to, in
+    /// pixels. `None` keeps the list at its default, which is also its
+    /// narrowest.
+    pub artist_list_width: Option<u32>,
     /// Legacy Library fold state. The GTK sidebar keeps Library always
     /// visible and writes this as `false`; retained so older settings files
     /// still parse without a migration layer.
@@ -159,6 +163,7 @@ impl Default for UiSettings {
             sidebar_selection: UiSidebarSelection::default(),
             sidebar_collapsed: false,
             sidebar_width: None,
+            artist_list_width: None,
             library_section_collapsed: false,
             playlists_section_collapsed: false,
             sidebar_show_artists: true,

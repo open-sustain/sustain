@@ -68,14 +68,14 @@ impl ContentStack {
         stack.set_hhomogeneous(false);
         stack.set_vhomogeneous(false);
 
-        // The top bar floats over the top of the pages. Albums and
+        // The top bar floats over the top of the pages. Albums, Artists and
         // Statistics scroll under it (`scroll_under_top_bar`); the others
         // start below it. A table cannot: its rows never pass under its
         // column headers, which stay at its top (#416).
         for (page, name, under_top_bar) in [
             (pages.songs, SONGS_VIEW, false),
             (pages.albums, ALBUMS_VIEW, true),
-            (pages.artists, ARTISTS_VIEW, false),
+            (pages.artists, ARTISTS_VIEW, true),
             (pages.duplicates, DUPLICATES_VIEW, false),
             (pages.statistics, STATISTICS_VIEW, true),
             (pages.history, HISTORY_VIEW, false),

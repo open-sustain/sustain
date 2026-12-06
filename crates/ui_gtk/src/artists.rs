@@ -12,6 +12,7 @@
 
 mod album_section;
 mod model;
+mod palettes;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -26,6 +27,7 @@ use crate::albums::{
     AlbumTrackViewModel, HiddenChanges, album_track, group_albums, replace_tracks_in_albums,
 };
 use crate::artwork_loader::{ArtworkLoader, ArtworkSource};
+use crate::backdrop_blur::BackdropBlur;
 use crate::cell_registry::{BindingRegistry, CellBinding};
 use crate::command_controller::SharedCommandController;
 use crate::list_playback::{ListPlaybackAction, ListPlayer};
@@ -34,14 +36,22 @@ use crate::playlists_header::header_icon_button;
 use crate::status_bar::{duration_text, grouped, songs_text};
 use crate::track_context::TrackRowContextMenu;
 use crate::track_summary::TrackSummary;
-use crate::{PlaybackChangedCallback, STATUS_BAR_INSET, SharedRuntime};
+use crate::{
+    PlaybackChangedCallback, STATUS_BAR_INSET, SharedRuntime, TITLEBAR_HEIGHT, scroll_under_top_bar,
+};
 use album_section::{AlbumSectionItem, ArtistAlbumSection, TWO_COLUMN_MIN_WIDTH};
 use model::{ArtistViewModel, ShownArtist, group_artists, shown_artists};
+use palettes::SectionPalettes;
 
-/// The width of the artist list.
-const ARTIST_LIST_WIDTH: i32 = 240;
+/// The width of the artist list, which the user can drag wider but not
+/// narrower.
+const ARTIST_LIST_MIN_WIDTH: i32 = 240;
 /// The side of an artist's thumbnail in the list.
 const ARTIST_THUMBNAIL_SIZE: i32 = 32;
+/// The height of the selected artist's header, which floats over the
+/// albums below the top bar: as tall as the Playlists header. `app.css`
+/// starts the albums below the two, `.artist-albums`.
+const ARTIST_HEADER_HEIGHT: i32 = TITLEBAR_HEIGHT;
 const ARTIST_PLACEHOLDER_ICON: &str = "avatar-default-symbolic";
 const EMPTY_PAGE: &str = "empty";
 const ARTIST_PAGE: &str = "artist";
@@ -55,6 +65,7 @@ struct SectionServices {
     locate_missing_track: LocateMissingTrackCallback,
     artwork_loader: ArtworkLoader,
     list_player: ListPlayer,
+    palettes: SectionPalettes,
 }
 
 /// What a row of the artist list shows.
@@ -69,7 +80,7 @@ pub(crate) struct ArtistsView {
 }
 
 struct Inner {
-    root: gtk::Box,
+    root: gtk::Paned,
     runtime: SharedRuntime,
     list_player: ListPlayer,
     artwork_loader: ArtworkLoader,
@@ -126,6 +137,7 @@ impl ArtistsView {
         context_menu: TrackRowContextMenu,
         locate_missing_track: LocateMissingTrackCallback,
         artwork_loader: ArtworkLoader,
+        artist_list_width: Option<u32>,
     ) -> Self {
         let list_player = ListPlayer::new(&command_controller, &playback_changed);
         let services = SectionServices {
@@ -135,10 +147,16 @@ impl ArtistsView {
             locate_missing_track,
             artwork_loader: artwork_loader.clone(),
             list_player: list_player.clone(),
+            palettes: SectionPalettes::default(),
         };
 
-        let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let root = gtk::Paned::new(gtk::Orientation::Horizontal);
         root.add_css_class("artists-view");
+        root.set_wide_handle(false);
+        root.set_resize_start_child(false);
+        root.set_shrink_start_child(false);
+        root.set_resize_end_child(true);
+        root.set_shrink_end_child(false);
         root.set_hexpand(true);
         root.set_vexpand(true);
 
@@ -153,11 +171,18 @@ impl ArtistsView {
         let artist_scroller = gtk::ScrolledWindow::new();
         artist_scroller.add_css_class(STATUS_BAR_INSET);
         artist_scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
-        artist_scroller.set_size_request(ARTIST_LIST_WIDTH, -1);
+        scroll_under_top_bar(&artist_scroller);
+        artist_scroller.set_size_request(ARTIST_LIST_MIN_WIDTH, -1);
         artist_scroller.set_vexpand(true);
         artist_scroller.set_child(Some(&artist_list));
-        root.append(&artist_scroller);
-        root.append(&gtk::Separator::new(gtk::Orientation::Vertical));
+        root.set_start_child(Some(&artist_scroller));
+        root.set_position(
+            artist_list_width
+                .and_then(|width| i32::try_from(width).ok())
+                .map_or(ARTIST_LIST_MIN_WIDTH, |width| {
+                    width.max(ARTIST_LIST_MIN_WIDTH)
+                }),
+        );
 
         let (header, header_title, header_subtitle, play_button, shuffle_button) =
             build_artist_header();
@@ -178,9 +203,17 @@ impl ArtistsView {
         album_scroller.set_vexpand(true);
         album_scroller.set_hexpand(true);
         album_scroller.set_child(Some(&album_list));
-        let artist_page = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        artist_page.append(&header);
-        artist_page.append(&album_scroller);
+        // The albums scroll under the header, frosted as the top bar is,
+        // and on under the top bar.
+        album_scroller
+            .vscrollbar()
+            .set_margin_top(TITLEBAR_HEIGHT + ARTIST_HEADER_HEIGHT);
+        let frosted_header = BackdropBlur::new(&header, &album_scroller);
+        frosted_header.set_valign(gtk::Align::Start);
+        frosted_header.set_margin_top(TITLEBAR_HEIGHT);
+        let artist_page = gtk::Overlay::new();
+        artist_page.set_child(Some(&album_scroller));
+        artist_page.add_overlay(&frosted_header);
 
         let empty_page = gtk::Label::new(Some(&gettext("Select an artist")));
         empty_page.add_css_class("album-empty-state");
@@ -191,7 +224,7 @@ impl ArtistsView {
         detail.add_named(&empty_page, Some(EMPTY_PAGE));
         detail.add_named(&artist_page, Some(ARTIST_PAGE));
         detail.set_visible_child_name(EMPTY_PAGE);
-        root.append(&detail);
+        root.set_end_child(Some(&detail));
 
         let view = Self {
             inner: Rc::new(Inner {
@@ -246,8 +279,13 @@ impl ArtistsView {
         Rc::downgrade(&self.inner)
     }
 
-    pub(crate) fn widget(&self) -> gtk::Box {
+    pub(crate) fn widget(&self) -> gtk::Paned {
         self.inner.root.clone()
+    }
+
+    /// The width of the artist list, to restore at the next launch.
+    pub(crate) fn artist_list_width(&self) -> u32 {
+        self.inner.root.position().unsigned_abs()
     }
 
     /// Follow the Artists page being shown or hidden. Showing it brings
@@ -821,9 +859,14 @@ fn albums_text(album_count: usize) -> String {
 /// The pinned header above the selected artist's albums: their name, Play
 /// and Shuffle, and what their albums hold.
 fn build_artist_header() -> (gtk::Box, gtk::Label, gtk::Label, gtk::Button, gtk::Button) {
-    let header = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    let header = gtk::Box::new(gtk::Orientation::Vertical, 0);
     header.add_css_class("playlists-header");
     header.add_css_class("artist-header");
+    header.set_height_request(ARTIST_HEADER_HEIGHT);
+    let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    text.set_vexpand(true);
+    text.set_valign(gtk::Align::Center);
+    header.append(&text);
     let title_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     let title = gtk::Label::new(None);
     title.add_css_class("playlists-header-title");
@@ -840,12 +883,12 @@ fn build_artist_header() -> (gtk::Box, gtk::Label, gtk::Label, gtk::Button, gtk:
         &sustain_i18n::pgettext("playback control", "Shuffle"),
     );
     title_row.append(&shuffle_button);
-    header.append(&title_row);
+    text.append(&title_row);
     let subtitle = gtk::Label::new(None);
     subtitle.add_css_class("playlists-header-subtitle");
     subtitle.set_xalign(0.0);
     subtitle.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    header.append(&subtitle);
+    text.append(&subtitle);
     (header, title, subtitle, play_button, shuffle_button)
 }
 
