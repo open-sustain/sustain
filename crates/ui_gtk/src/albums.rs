@@ -44,7 +44,7 @@ use detail::{
     ALBUM_DETAIL_ARROW_HEIGHT, album_detail_arrow_row, album_detail_palette_provider,
     apply_palette_class, detail_icon_button, install_palette_provider,
 };
-pub(crate) use model::list_cover_source;
+pub(crate) use model::{album_count, list_cover_source};
 
 #[derive(Clone)]
 pub(crate) struct AlbumsView {

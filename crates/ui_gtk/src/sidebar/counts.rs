@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-//! The track counts at the right of the sidebar's Music row and of every
-//! playlist, smart playlist and folder row, recounted on idle after the
-//! library or a list changes.
+//! The counts at the right of the sidebar's rows: the library's tracks on
+//! the Music row, its albums on the Albums row, and the tracks of every
+//! playlist, smart playlist and folder on theirs, recounted on idle after
+//! the library or a list changes.
 
 use std::{
     cell::{Cell, RefCell},
@@ -15,12 +16,13 @@ use gtk::glib;
 use gtk::prelude::*;
 use sustain_app_runtime::PlaylistItem;
 
-use crate::{SharedRuntime, status_bar::grouped};
+use crate::{SharedRuntime, albums::album_count, status_bar::grouped};
 
 #[derive(Clone)]
 pub(super) struct SidebarCounts {
     runtime: SharedRuntime,
     music: gtk::Label,
+    albums: gtk::Label,
     counts: Rc<RefCell<HashMap<PlaylistItem, usize>>>,
     /// The count label each bound playlist row shows, by the item it
     /// stands for. A recycled row's label moves to its new item; a row
@@ -34,9 +36,12 @@ impl SidebarCounts {
     pub(super) fn new(runtime: SharedRuntime, shown: bool) -> Self {
         let music = count_label();
         music.set_visible(shown);
+        let albums = count_label();
+        albums.set_visible(shown);
         Self {
             runtime,
             music,
+            albums,
             counts: Rc::default(),
             bound: Rc::default(),
             shown: Rc::new(Cell::new(shown)),
@@ -47,6 +52,11 @@ impl SidebarCounts {
     /// The Music row's count label.
     pub(super) fn music_label(&self) -> &gtk::Label {
         &self.music
+    }
+
+    /// The Albums row's count label.
+    pub(super) fn albums_label(&self) -> &gtk::Label {
+        &self.albums
     }
 
     /// A count label for a playlist row; [`Self::bind`] fills it.
@@ -71,6 +81,7 @@ impl SidebarCounts {
     pub(super) fn set_shown(&self, shown: bool) {
         self.shown.set(shown);
         self.music.set_visible(shown);
+        self.albums.set_visible(shown);
         for label in self
             .bound
             .borrow()
@@ -99,14 +110,16 @@ impl SidebarCounts {
     }
 
     fn recount(&self) {
-        let (library, counts) = {
+        let (library, albums, counts) = {
             let runtime = self.runtime.borrow();
             (
                 runtime.library_tracks().len(),
+                album_count(runtime.library_tracks()),
                 runtime.playlist_item_track_counts(),
             )
         };
         self.music.set_text(&count_text(Some(&library)));
+        self.albums.set_text(&count_text(Some(&albums)));
         for (item, label) in self.bound.borrow().iter() {
             if let Some(label) = label.upgrade() {
                 label.set_text(&count_text(counts.get(item)));

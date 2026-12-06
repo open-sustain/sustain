@@ -63,7 +63,7 @@ pub(super) fn build(
     content.append(&history_row.container);
 
     let counts_row = build_switch_row(
-        &gettext("Show track counts in the sidebar"),
+        &gettext("Show counts in the sidebar"),
         &gettext("Shows how many songs Music and each playlist hold, at the right of their rows."),
         initial.sidebar_show_counts,
     );

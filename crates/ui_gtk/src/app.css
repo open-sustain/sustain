@@ -912,38 +912,25 @@ columnview.track-table listview row:not(:selected) cell {
     color: alpha(currentColor, 0.55);
 }
 
-/* The selected-row colors go on the cell, which draws its text in its
-   own color. */
-.track-table listview row:selected .track-table-cell {
+/* A selected row is a pill, as in the sidebar. The row paints it in one
+   piece, so no seam shows where its cells meet, and its ends round off at
+   the table's sides, where the bands of the other rows end too. A cell
+   draws its text in its own color, so the selected-row foreground goes on
+   the cells. */
+columnview.track-table listview row:selected {
     background-color: @theme_selected_bg_color;
-    border-bottom-color: transparent;
-    color: @theme_selected_fg_color;
+    background-image: none;
+    border-radius: 6px;
 }
 
-/* A selected row is a pill, as in the sidebar: its cells paint it, the
-   first and last rounding its ends, over a row and cell slots left clear.
-   The rows and the column headers alike keep clear of the table's sides,
-   so the ends never touch them. */
-columnview.track-table listview row:selected,
 columnview.track-table listview row:selected cell {
     background-color: transparent;
     background-image: none;
 }
 
-columnview.track-table > listview,
-columnview.track-table > header {
-    padding-left: 6px;
-    padding-right: 6px;
-}
-
-.track-table listview row:selected cell:first-child .track-table-cell {
-    border-top-left-radius: 6px;
-    border-bottom-left-radius: 6px;
-}
-
-.track-table listview row:selected cell:last-child .track-table-cell {
-    border-top-right-radius: 6px;
-    border-bottom-right-radius: 6px;
+.track-table listview row:selected .track-table-cell {
+    border-bottom-color: transparent;
+    color: @theme_selected_fg_color;
 }
 
 /* Within-playlist drag-reorder drop indicator. A 2px accent stripe painted

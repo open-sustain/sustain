@@ -213,7 +213,12 @@ impl PlaylistSidebar {
             parts.content.append(counts.music_label());
             parts.row
         };
-        let albums_row = build_standalone_sidebar_row(&gettext("Albums"), "media-optical-symbolic");
+        let albums_row = {
+            let parts =
+                build_standalone_sidebar_row_parts(&gettext("Albums"), "media-optical-symbolic");
+            parts.content.append(counts.albums_label());
+            parts.row
+        };
         let duplicates_row =
             build_standalone_sidebar_row(&gettext("Duplicates"), "edit-copy-symbolic");
         let statistics_row =
@@ -2096,23 +2101,31 @@ mod tests {
     }
 
     #[test]
-    fn the_music_row_counts_the_library_unless_counts_are_turned_off() {
+    fn the_music_and_albums_rows_count_the_library_unless_counts_are_turned_off() {
         crate::test_support::with_gtk(|| {
             let runtime = crate::test_support::runtime_with_tracks(
-                (1..=3)
-                    .map(|id| crate::test_support::track(id, &format!("Song {id}")))
+                [(1, "Blue"), (2, "Blue"), (3, "Red")]
+                    .into_iter()
+                    .map(|(id, album)| {
+                        let mut track = crate::test_support::track(id, &format!("Song {id}"));
+                        track.metadata.album = Some(album.to_owned());
+                        track
+                    })
                     .collect(),
             );
             let sidebar = PlaylistSidebar::new(runtime.clone(), false);
             sidebar.request_count_refresh();
             drain_main_context();
             let music = sidebar.counts.music_label().clone();
+            let albums = sidebar.counts.albums_label().clone();
             assert_eq!(music.text(), "3");
+            assert_eq!(albums.text(), "2");
 
             let mut ui = runtime.borrow().settings().ui.clone();
             ui.sidebar_show_counts = false;
             sidebar.apply_view_settings(&ui);
             assert!(!music.is_visible());
+            assert!(!albums.is_visible());
         });
     }
 

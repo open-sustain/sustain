@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-06 13:18+0100\n"
+"POT-Creation-Date: 2026-12-06 13:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -201,7 +201,7 @@ msgstr ""
 msgid "Album is a compilation of songs by various artists"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:216
+#: crates/ui_gtk/src/sidebar.rs:218
 #, rust-format
 msgid "Albums"
 msgstr ""
@@ -324,7 +324,7 @@ msgid "Audio"
 msgstr ""
 
 #: crates/app_runtime/src/cd_import/plan.rs:57
-#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:680
+#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:685
 #, rust-format
 msgid "Audio CD"
 msgstr ""
@@ -829,7 +829,7 @@ msgstr ""
 msgid "Device sync plan unavailable"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:242
+#: crates/ui_gtk/src/sidebar.rs:247
 #, rust-format
 msgid "Devices"
 msgstr ""
@@ -906,7 +906,7 @@ msgstr ""
 msgid "Duplicate scan unavailable."
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:218
+#: crates/ui_gtk/src/sidebar.rs:223
 #, rust-format
 msgid "Duplicates"
 msgstr ""
@@ -933,7 +933,7 @@ msgstr ""
 msgid "Edit…"
 msgstr ""
 
-#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1063
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1068
 #, rust-format
 msgid "Eject"
 msgstr ""
@@ -1132,7 +1132,7 @@ msgstr ""
 msgid "High volume"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:222
+#: crates/ui_gtk/src/sidebar.rs:227
 #, rust-format
 msgid "History"
 msgstr ""
@@ -1173,7 +1173,7 @@ msgid_plural "Imported {imported} tracks from CD."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/ui_gtk/src/sidebar.rs:684
+#: crates/ui_gtk/src/sidebar.rs:689
 #, rust-format
 msgid "Importing"
 msgstr ""
@@ -2000,7 +2000,7 @@ msgstr ""
 msgid "Playlist"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:263
+#: crates/ui_gtk/src/sidebar.rs:268
 #, rust-format
 msgid "Playlists"
 msgstr ""
@@ -2416,6 +2416,11 @@ msgstr ""
 msgid "Show Statistics in the sidebar"
 msgstr ""
 
+#: crates/ui_gtk/src/preferences/views_tab.rs:66
+#, rust-format
+msgid "Show counts in the sidebar"
+msgstr ""
+
 #: crates/ui_gtk/src/track_context.rs:287
 #, rust-format
 msgid "Show in Folder"
@@ -2434,11 +2439,6 @@ msgstr ""
 #: crates/ui_gtk/src/preferences/views_tab.rs:79
 #, rust-format
 msgid "Show the waveform in Now Playing"
-msgstr ""
-
-#: crates/ui_gtk/src/preferences/views_tab.rs:66
-#, rust-format
-msgid "Show track counts in the sidebar"
 msgstr ""
 
 #: crates/ui_gtk/src/preferences/views_tab.rs:67
@@ -2571,7 +2571,7 @@ msgstr ""
 msgid "Sort using sort-order tags"
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:220
+#: crates/ui_gtk/src/sidebar.rs:225
 #, rust-format
 msgid "Statistics"
 msgstr ""
@@ -2683,7 +2683,7 @@ msgstr ""
 msgid "Sync stopped: {changes}."
 msgstr ""
 
-#: crates/ui_gtk/src/sidebar.rs:644
+#: crates/ui_gtk/src/sidebar.rs:649
 #, rust-format
 msgid "Syncing"
 msgstr ""
@@ -3263,13 +3263,13 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: crates/ui_gtk/src/albums/model.rs:336
+#: crates/ui_gtk/src/albums/model.rs:348
 #, rust-format
 msgid "Unknown Album"
 msgstr ""
 
 #: crates/app_runtime/src/cd_import/plan.rs:53
-#: crates/ui_gtk/src/albums/model.rs:410
+#: crates/ui_gtk/src/albums/model.rs:422
 #: crates/ui_gtk/src/cd_import_panel.rs:62 crates/ui_gtk/src/util.rs:43
 #, rust-format
 msgid "Unknown Artist"
@@ -3306,7 +3306,7 @@ msgid_plural "Uses {workers} of {total} cores on this machine."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/ui_gtk/src/albums/model.rs:366 crates/ui_gtk/src/albums/model.rs:367
+#: crates/ui_gtk/src/albums/model.rs:378 crates/ui_gtk/src/albums/model.rs:379
 #, rust-format
 msgid "Various Artists"
 msgstr ""

@@ -145,9 +145,12 @@ fn accent_css(palette: AccentPalette) -> String {
             color: {background};
         }}
 
-        columnview.track-table listview row:selected .track-table-cell {{
+        columnview.track-table listview row:selected {{
             background-color: {background};
             background-image: none;
+        }}
+
+        columnview.track-table listview row:selected .track-table-cell {{
             color: {foreground};
         }}
 

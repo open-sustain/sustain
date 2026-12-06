@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use sustain_app_runtime::{
@@ -24,13 +24,22 @@ pub(super) struct AlbumKey {
     title: CollationKey,
 }
 
-#[cfg(test)]
 impl AlbumKey {
-    pub(super) fn for_test(artist: &str, title: &str) -> Self {
+    fn new(key_artist: &str, title: &str) -> Self {
         Self {
-            artist: CollationKey::new(artist),
+            artist: CollationKey::new(key_artist),
             title: CollationKey::new(title),
         }
+    }
+
+    /// The key of the album `metadata` files its track under.
+    fn of(metadata: &TrackMetadata) -> Self {
+        Self::new(&album_grouping(metadata).key_artist, &album_title(metadata))
+    }
+
+    #[cfg(test)]
+    pub(super) fn for_test(artist: &str, title: &str) -> Self {
+        Self::new(artist, title)
     }
 }
 
@@ -106,10 +115,7 @@ pub(super) fn group_albums(
     for track in tracks {
         let title = album_title(&track.metadata);
         let grouping = album_grouping(&track.metadata);
-        let key = AlbumKey {
-            artist: CollationKey::new(&grouping.key_artist),
-            title: CollationKey::new(&title),
-        };
+        let key = AlbumKey::new(&grouping.key_artist, &title);
         let bucket = albums.entry(key.clone()).or_insert_with(|| AlbumBucket {
             key,
             title,
@@ -189,10 +195,7 @@ pub(crate) fn list_cover_source<'a>(
         if track.location.is_missing() || track.has_embedded_artwork != Some(true) {
             continue;
         }
-        let key = AlbumKey {
-            artist: CollationKey::new(&album_grouping(&track.metadata).key_artist),
-            title: CollationKey::new(&album_title(&track.metadata)),
-        };
+        let key = AlbumKey::of(&track.metadata);
         match index_of.get(&key) {
             Some(&index) => albums[index].1 += 1,
             None => {
@@ -208,6 +211,15 @@ pub(crate) fn list_cover_source<'a>(
         .rev()
         .max_by_key(|(_, count, _)| *count)?;
     representative_track_path_to_source(Some(&track.location.path().to_path_buf()), library_root)
+}
+
+/// How many albums the Albums view shows for `tracks`.
+pub(crate) fn album_count<'a>(tracks: impl IntoIterator<Item = &'a Track>) -> usize {
+    tracks
+        .into_iter()
+        .map(|track| AlbumKey::of(&track.metadata))
+        .collect::<HashSet<_>>()
+        .len()
 }
 
 /// Replace the rows of `new_tracks` inside whichever albums hold them, in
