@@ -216,14 +216,16 @@ fn accent_css(palette: AccentPalette) -> String {
             color: {foreground};
         }}
 
-        /* A playlist popover is parented below its anchor row, so the broad
-           selected-row label rule above also reaches into the menu. Restore
-           theme foreground inside the popover: selected-row contrast belongs
-           to the row, not to the separate popover surface. */
+        /* A playlist or artist popover is parented below its anchor row, so
+           the broad selected-row label rules above also reach into the menu.
+           Restore theme foreground inside the popover: selected-row contrast
+           belongs to the row, not to the separate popover surface. */
         .playlist-sidebar-row.selected popover,
         .playlist-sidebar-row.selected popover label,
         listview.playlist-sidebar-list > row:selected popover,
-        listview.playlist-sidebar-list > row:selected popover label {{
+        listview.playlist-sidebar-list > row:selected popover label,
+        listview.artist-list > row:selected popover,
+        listview.artist-list > row:selected popover label {{
             color: @theme_fg_color;
         }}
 
@@ -364,10 +366,11 @@ mod tests {
     }
 
     #[test]
-    fn accent_css_restores_theme_text_inside_selected_sidebar_popovers() {
+    fn accent_css_restores_theme_text_inside_selected_row_popovers() {
         let css = accent_css(accent_palette("green"));
 
         assert!(css.contains("listview.playlist-sidebar-list > row:selected popover label"));
+        assert!(css.contains("listview.artist-list > row:selected popover label"));
         assert!(css.contains("color: @theme_fg_color"));
     }
 

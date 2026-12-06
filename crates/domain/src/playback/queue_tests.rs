@@ -161,20 +161,28 @@ fn reordering_the_source_keeps_the_place_of_tracks_the_list_no_longer_shows() {
 }
 
 #[test]
-fn reordering_the_source_moves_each_occurrence_of_a_repeated_track() {
+fn a_track_listed_twice_is_queued_once_at_its_first_place() {
+    // History lists a replayed song once per play.
     let mut queue = PlaybackQueue::new(
-        PlaybackQueueSource::Library,
+        PlaybackQueueSource::History,
         vec![track_id(1), track_id(2), track_id(1), track_id(3)],
-        track_id(3),
+        track_id(1),
         PlaybackOptions::default(),
         10,
     );
 
-    queue.reorder_source(&[track_id(1), track_id(1), track_id(3), track_id(2)]);
+    let mut played = vec![track_id(1)];
+    while let Some(next) = queue.next_track_id() {
+        assert!(played.len() < 4, "playback loops: {played:?}");
+        queue.move_to_track(next);
+        played.push(next);
+    }
 
+    assert_eq!(played, [track_id(1), track_id(2), track_id(3)]);
+    queue.reorder_source(&[track_id(3), track_id(1), track_id(3), track_id(2)]);
     assert_eq!(
         queue.ordered_track_ids(),
-        &[track_id(1), track_id(1), track_id(3), track_id(2)]
+        &[track_id(3), track_id(1), track_id(2)]
     );
 }
 

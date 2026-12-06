@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use crate::{PlaylistFolderId, PlaylistId, PlaylistItem, SmartPlaylistId, TrackId};
 
@@ -66,7 +66,9 @@ impl PlaybackQueueSource {
 /// view's current sort — so playback without shuffle continues down the
 /// list as displayed. Track ids that don't resolve to a playable library
 /// track are silently dropped so the queue never tries to play missing
-/// entries.
+/// entries. A track the list shows more than once — a replay in History, a
+/// playlist holding it twice — is queued once, at its first place: the
+/// queue finds the playing track by its id.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PlaybackQueueRequest {
     pub source: PlaybackQueueSource,
@@ -178,6 +180,7 @@ impl PlaybackQueue {
         options: PlaybackOptions,
         shuffle_seed: u64,
     ) -> Self {
+        let ordered_track_ids = first_occurrences(ordered_track_ids);
         let current_track_id = ordered_track_ids
             .contains(&current_track_id)
             .then_some(current_track_id);
@@ -433,7 +436,7 @@ impl PlaybackQueue {
             .filter(|entry| entry.is_curated() && available_track_ids.contains(&entry.track_id))
             .map(|entry| entry.track_id)
             .collect::<Vec<_>>();
-        self.ordered_track_ids = ordered_track_ids;
+        self.ordered_track_ids = first_occurrences(ordered_track_ids);
         self.current_track_id = current_track_id;
         self.layout = build_layout(
             &self.ordered_track_ids,
@@ -470,29 +473,22 @@ impl PlaybackQueue {
     /// as rolled: the new order is what playback follows once shuffle is
     /// turned off.
     pub fn reorder_source(&mut self, listed_track_ids: &[PlayableId]) {
-        // The listed tracks the source holds, in the list's order, each
-        // as many times as both hold it.
-        let mut unclaimed = track_counts(&self.ordered_track_ids);
-        let listed: Vec<PlayableId> = listed_track_ids
-            .iter()
-            .copied()
-            .filter(|track_id| match unclaimed.get_mut(track_id) {
-                Some(count) if *count > 0 => {
-                    *count -= 1;
-                    true
-                }
-                _ => false,
-            })
-            .collect();
+        // The listed tracks the source holds, in the list's order.
+        let held: HashSet<PlayableId> = self.ordered_track_ids.iter().copied().collect();
+        let listed = first_occurrences(
+            listed_track_ids
+                .iter()
+                .copied()
+                .filter(|track_id| held.contains(track_id))
+                .collect(),
+        );
         // Their positions in the source, filled in the list's order.
-        let mut positions_left = track_counts(&listed);
+        let listed_set: HashSet<PlayableId> = listed.iter().copied().collect();
         let mut listed = listed.into_iter();
         for track_id in &mut self.ordered_track_ids {
-            if let Some(count) = positions_left.get_mut(track_id)
-                && *count > 0
+            if listed_set.contains(track_id)
                 && let Some(listed_track_id) = listed.next()
             {
-                *count -= 1;
                 *track_id = listed_track_id;
             }
         }
@@ -962,13 +958,11 @@ fn eager_play_order(
     play_order
 }
 
-/// How many times each track occurs in `track_ids`.
-fn track_counts(track_ids: &[PlayableId]) -> HashMap<PlayableId, usize> {
-    let mut counts = HashMap::with_capacity(track_ids.len());
-    for track_id in track_ids {
-        *counts.entry(*track_id).or_insert(0) += 1;
-    }
-    counts
+/// `track_ids` with each track kept at its first place only.
+fn first_occurrences(mut track_ids: Vec<PlayableId>) -> Vec<PlayableId> {
+    let mut seen = HashSet::with_capacity(track_ids.len());
+    track_ids.retain(|track_id| seen.insert(*track_id));
+    track_ids
 }
 
 fn queue_candidates(track_ids: &[PlayableId], current_track_id: PlayableId) -> Vec<PlayableId> {

@@ -359,14 +359,19 @@ impl ArtistsView {
                 settings.library.honor_sort_tags,
             )
         };
+        // Read before the regrouping: the selection indexes the old artists.
+        let selected = self.selected_artist_key();
         *self.inner.artists.borrow_mut() = group_artists(albums);
-        self.apply_search();
+        self.list_artists(selected);
     }
 
-    /// List the artists the search admits, keeping the selected one
-    /// selected if it still is.
     fn apply_search(&self) {
-        let selected = self.selected_artist_key();
+        self.list_artists(self.selected_artist_key());
+    }
+
+    /// List the artists the search admits, keeping `selected` selected if
+    /// it still is.
+    fn list_artists(&self, selected: Option<sustain_app_runtime::CollationKey>) {
         let (rows, position) = {
             let artists = self.inner.artists.borrow();
             let shown = shown_artists(&artists, &self.inner.search_text.borrow());
@@ -951,11 +956,72 @@ fn show_thumbnail(thumbnail: &gtk::Image, texture: Option<gdk::Texture>) {
 
 #[cfg(test)]
 mod tests {
+    use gtk::prelude::*;
+
     use super::{TWO_COLUMN_MIN_WIDTH, columns_for_width};
 
     #[test]
     fn tracks_split_over_two_columns_only_where_both_fit() {
         assert_eq!(columns_for_width(TWO_COLUMN_MIN_WIDTH - 1), 1);
         assert_eq!(columns_for_width(TWO_COLUMN_MIN_WIDTH), 2);
+    }
+
+    /// A regroup that moves the selected artist's place keeps that artist
+    /// selected, not whoever now holds the place.
+    #[test]
+    fn a_library_change_keeps_the_selected_artist_selected() {
+        crate::test_support::with_gtk(|| {
+            let root = std::env::temp_dir()
+                .join(format!("sustain-ui-artists-regroup-{}", std::process::id()));
+            let tracks = ["ABBA", "Air", "Muse"]
+                .into_iter()
+                .zip(1..)
+                .map(|(artist, id)| {
+                    let mut track = crate::test_support::track(id, artist);
+                    track.metadata.artist = Some(artist.to_owned());
+                    track
+                })
+                .collect();
+            let runtime = crate::test_support::playable_runtime_with_tracks(&root, tracks);
+            let window = gtk::Window::new();
+            let view = super::ArtistsView::new(
+                runtime.clone(),
+                std::rc::Rc::new(crate::command_controller::UiCommandController::new(
+                    runtime.clone(),
+                )),
+                std::rc::Rc::new(|| {}),
+                crate::track_context::TrackRowContextMenu::new(
+                    crate::track_context::TrackContextActionSet::new(Vec::new()),
+                    window.clone(),
+                    crate::track_context::TrackContextInvocationState::default(),
+                ),
+                std::rc::Rc::new(|_, _| {}),
+                crate::test_support::artwork_loader(),
+                None,
+            );
+            let selected_name = || {
+                let key = view.selected_artist_key()?;
+                let artists = view.inner.artists.borrow();
+                let artist = artists.iter().find(|artist| artist.key == key)?;
+                Some(artist.name.clone())
+            };
+            view.set_shown(true);
+            view.inner.artist_selection.set_selected(2);
+            assert_eq!(selected_name().as_deref(), Some("Muse"));
+
+            runtime
+                .borrow_mut()
+                .handle_command(
+                    sustain_app_runtime::ApplicationCommand::RemoveTracksFromLibrary {
+                        track_ids: vec![sustain_app_runtime::TrackId::new(1).expect("positive id")],
+                    },
+                )
+                .expect("the track leaves the library");
+            view.replace_tracks();
+
+            assert_eq!(selected_name().as_deref(), Some("Muse"));
+            window.destroy();
+            std::fs::remove_dir_all(&root).expect("the library folder is removed");
+        });
     }
 }

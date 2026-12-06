@@ -168,6 +168,8 @@ pub(crate) struct PlaylistSidebar {
     pending_rename: Rc<RefCell<Option<PlaylistItem>>>,
     /// Fold state of the Playlists disclosure section.
     playlists_section_collapsed: Rc<Cell<bool>>,
+    /// Folds (`true`) or unfolds the Playlists section.
+    set_playlists_section_collapsed: Rc<dyn Fn(bool)>,
     /// Static header for the dynamically-rebuilt Devices rows. Hidden with
     /// the body while there are no device rows.
     devices_header: gtk::Box,
@@ -341,7 +343,7 @@ impl PlaylistSidebar {
         // keeps `vexpand`, so the now-empty area is held by the scroller
         // instead of letting the list float up under the header.
         let playlists_section_collapsed = Rc::new(Cell::new(playlists_collapsed));
-        connect_section_toggle(
+        let set_playlists_section_collapsed = connect_section_toggle(
             &playlists_header,
             &playlists_caret,
             playlists_section_collapsed.clone(),
@@ -456,6 +458,7 @@ impl PlaylistSidebar {
             open_and_play,
             pending_rename,
             playlists_section_collapsed,
+            set_playlists_section_collapsed,
             devices_header,
             devices_body,
             on_device_selected,
@@ -938,14 +941,16 @@ impl PlaylistSidebar {
         }
     }
 
-    /// Scroll the row of a rename armed for this refresh into view. The
-    /// update may have bound the row, opening its entry, already; a row
-    /// far from the shown ones gets bound by the scroll. An item the tree
+    /// Scroll the row of a rename armed for this refresh into view,
+    /// unfolding the Playlists section. The update may have bound the row,
+    /// opening its entry, already; a row far from the shown ones gets bound
+    /// by the scroll. An item the tree
     /// does not show disarms the rename, lest a later scroll open one the
     /// user no longer expects.
     fn reveal_rename(&self, item: PlaylistItem) {
         match row_position(self.tree.model(), item) {
             Some(position) => {
+                (self.set_playlists_section_collapsed)(false);
                 self.list_view
                     .scroll_to(position, gtk::ListScrollFlags::NONE, None);
             }
@@ -1184,13 +1189,14 @@ fn apply_section_visual(caret: &gtk::Image, bodies: &[gtk::Widget], collapsed: b
 /// Enter/Space while it is focused) toggles the section, while Left
 /// folds and Right unfolds it. `collapsed` is the persisted fold cell;
 /// `bodies` are the widgets shown only while the section is open. The
-/// initial visual state is applied immediately from `collapsed`.
+/// initial visual state is applied immediately from `collapsed`. Returns
+/// the setter that folds (`true`) or unfolds the section.
 fn connect_section_toggle(
     header: &gtk::Box,
     caret: &gtk::Image,
     collapsed: Rc<Cell<bool>>,
     bodies: Vec<gtk::Widget>,
-) {
+) -> Rc<dyn Fn(bool)> {
     apply_section_visual(caret, &bodies, collapsed.get());
 
     let set_collapsed: Rc<dyn Fn(bool)> = {
@@ -1241,6 +1247,7 @@ fn connect_section_toggle(
         });
     }
     header.add_controller(keys);
+    set_collapsed
 }
 
 /// Toggle the `.selected` highlight on a single Library row.
@@ -1760,6 +1767,31 @@ mod tests {
                     "play".to_owned()
                 ]
             );
+        });
+    }
+
+    /// A new playlist or folder opens on its name even with the Playlists
+    /// section folded: the section unfolds to show it.
+    #[test]
+    fn a_rename_armed_in_a_folded_section_unfolds_it() {
+        crate::test_support::with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(Vec::new());
+            let sidebar = PlaylistSidebar::new(runtime.clone(), true);
+            runtime
+                .borrow_mut()
+                .handle_command(sustain_app_runtime::ApplicationCommand::CreatePlaylist {
+                    name: "Mix".to_owned(),
+                    parent_folder_id: None,
+                })
+                .expect("create the playlist");
+
+            sidebar.arm_pending_rename(PlaylistItem::Playlist(
+                PlaylistId::new(1).expect("positive id"),
+            ));
+            sidebar.refresh();
+
+            assert!(!sidebar.playlists_section_collapsed());
+            assert!(sidebar.list_view.is_visible());
         });
     }
 

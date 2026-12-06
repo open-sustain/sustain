@@ -155,7 +155,12 @@ impl BatchArtwork {
             )),
             (_, None) => {}
         }
-        if !written.is_empty() {
+        if written.is_empty() {
+            if first_error.is_some() {
+                // It reached no track: the dialog stays open for a retry.
+                self.chosen.replace(Some(ChosenArtwork { bytes, decoded }));
+            }
+        } else {
             let runtime = command_controller.runtime();
             let sources: Vec<(TrackId, Option<ArtworkSource>)> = {
                 let runtime = runtime.borrow();
@@ -227,6 +232,14 @@ mod tests {
                 decoded: PrimedArtwork::decode(Some(VALID_PNG)),
             }));
             // Track 3 is not in the library.
+            assert_eq!(
+                artwork.apply(&command_controller, &publisher, &ids(&[3])),
+                1
+            );
+            assert!(
+                artwork.chosen.borrow().is_some(),
+                "a cover that reached no track is kept for a retry"
+            );
             assert_eq!(
                 artwork.apply(&command_controller, &publisher, &ids(&[1, 2, 3])),
                 1
