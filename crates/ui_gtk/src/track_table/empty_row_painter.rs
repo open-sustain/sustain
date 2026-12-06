@@ -11,8 +11,7 @@
 //! here without touching the underlying `gio::ListModel`.
 //!
 //! The painter takes the `ScrolledWindow` as its only child (via
-//! `gtk::Widget::set_parent`) and frames the table (node name
-//! `track-table-frame`). It forwards measure/allocate to the child
+//! `gtk::Widget::set_parent`). It forwards measure/allocate to the child
 //! unchanged and, in `snapshot()`, paints the bands its rows' cells paint
 //! ([`band_color`]) from the bottom of the last real row down to
 //! the viewport bottom. Geometry is driven by two inputs: the y where data
@@ -61,10 +60,6 @@ pub(crate) mod imp {
         const NAME: &'static str = "SustainEmptyRowPainter";
         type Type = super::EmptyRowPainter;
         type ParentType = gtk::Widget;
-
-        fn class_init(klass: &mut Self::Class) {
-            klass.set_css_name("track-table-frame");
-        }
     }
 
     impl ObjectImpl for EmptyRowPainter {
