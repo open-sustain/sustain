@@ -78,8 +78,7 @@ impl ApplicationRuntime {
             .as_ref()
             .ok_or(ApplicationRuntimeError::LibraryServicesUnavailable)?;
         let root = self
-            .settings
-            .library_path()
+            .library_root()
             .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
             .to_path_buf();
 

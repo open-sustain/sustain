@@ -54,8 +54,7 @@ impl ApplicationRuntime {
         }
 
         let library_path = self
-            .settings
-            .library_path()
+            .library_root()
             .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
             .to_path_buf();
         let library_store = self
@@ -186,8 +185,7 @@ impl ApplicationRuntime {
             // operation synchronously and drain its durable mirror intent
             // through the common fallback below.
             let library_path = self
-                .settings
-                .library_path()
+                .library_root()
                 .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?;
             let outcome = retarget_managed_metadata(
                 library_path,
@@ -429,7 +427,7 @@ impl ApplicationRuntime {
         }
 
         if self.settings.library.management_mode == LibraryManagementMode::CopyAddedFilesIntoLibrary
-            && let Some(library_root) = self.settings.library_path()
+            && let Some(library_root) = self.library_root()
         {
             let prune_outcome = prune_empty_ancestor_directories_for_sources(
                 library_root,
@@ -502,7 +500,7 @@ impl ApplicationRuntime {
                 crate::metadata_writer::drain_due_synchronously(
                     metadata_service.as_ref(),
                     library_store.as_ref(),
-                    self.settings.library.path.as_ref(),
+                    self.library_root.as_ref(),
                     self.metadata_writer_event_sink.as_ref(),
                 );
             }

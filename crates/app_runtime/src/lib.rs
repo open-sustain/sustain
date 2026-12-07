@@ -384,7 +384,13 @@ pub struct LibraryScanTask {
 
 pub struct LibraryImportTask {
     paths: Vec<PathBuf>,
-    settings: UserSettings,
+    /// The library folder as configured: a referenced file is named
+    /// relative to it, so a link inside the library still names its file.
+    library_folder: Option<PathBuf>,
+    /// The library folder by its real path, which organized imports
+    /// write into.
+    library_root: Option<PathBuf>,
+    management_mode: LibraryManagementMode,
     existing_tracks: Vec<Track>,
     library_store: Arc<dyn LibraryStore>,
     metadata_service: Arc<dyn MetadataService>,
@@ -393,7 +399,7 @@ pub struct LibraryImportTask {
 }
 
 pub struct LibraryConsolidationTask {
-    settings: UserSettings,
+    library_root: Option<PathBuf>,
     existing_tracks: Vec<Track>,
     library_store: Arc<dyn LibraryStore>,
     managed_library_filesystem_validator: managed_library::ManagedLibraryFilesystemValidator,
@@ -483,6 +489,14 @@ pub struct LibraryConsolidationSummary {
 
 pub struct ApplicationRuntime {
     settings: UserSettings,
+    /// The configured library folder by its real path, resolved through
+    /// symbolic links when the settings are adopted: the root every file
+    /// path the runtime works on is derived from. The file operations
+    /// refuse to follow a link on their way to a track, so a folder reached
+    /// through one (`~/Music` linked to a data disk, `/home` linked to
+    /// `/var/home`) has to be named by its real path. The settings keep the
+    /// folder as the user chose it.
+    library_root: Option<PathBuf>,
     settings_store: Option<Box<dyn SettingsStore>>,
     library_store: Option<Arc<dyn LibraryStore>>,
     metadata_service: Option<Arc<dyn MetadataService>>,
@@ -802,6 +816,7 @@ impl ApplicationRuntime {
         let (optical_discovery_sink, optical_discovery_source) = async_channel::unbounded();
         let (cd_lookup_sink, cd_lookup_source) = async_channel::unbounded();
         Self {
+            library_root: resolve_library_root(settings.library_path()),
             settings,
             settings_store,
             library_store: None,
@@ -929,7 +944,7 @@ impl ApplicationRuntime {
     ) -> ApplicationRuntimeResult<()> {
         self.track_column_layouts
             .replace(TrackColumnLayoutCache::default());
-        if let Some(library_path) = self.settings.library_path() {
+        if let Some(library_path) = self.library_root() {
             duplicate_consolidation::recover_duplicate_consolidation_journal(
                 library_path,
                 library_store.as_ref(),
@@ -952,7 +967,7 @@ impl ApplicationRuntime {
         let availability_at_open = library_root_check::settle_availability_at_open(
             library_store.as_ref(),
             &mut self.library_tracks,
-            self.settings.library_path(),
+            self.library_root.as_deref(),
             &mut self.checked_library_root,
         );
         self.report_availability_at_open(availability_at_open);
@@ -991,7 +1006,7 @@ impl ApplicationRuntime {
     ) -> ApplicationRuntimeResult<()> {
         self.track_column_layouts
             .replace(TrackColumnLayoutCache::default());
-        if let Some(library_path) = self.settings.library_path() {
+        if let Some(library_path) = self.library_root() {
             duplicate_consolidation::recover_duplicate_consolidation_journal(
                 library_path,
                 library_store.as_ref(),
@@ -1050,7 +1065,7 @@ impl ApplicationRuntime {
         );
         self.library_hydration_notification_id = Some(notification_id);
         self.library_hydration_worker
-            .start(store, self.settings.library.path.clone());
+            .start(store, self.library_root.clone());
         true
     }
 
@@ -1142,7 +1157,7 @@ impl ApplicationRuntime {
         self.metadata_writer = Some(metadata_writer::MetadataWriter::start(
             metadata_service,
             library_store,
-            self.settings.library.path.clone(),
+            self.library_root.clone(),
             self.managed_library_filesystem_validator.clone(),
             self.metadata_writer_event_sink.clone(),
         ));
@@ -1550,7 +1565,7 @@ impl ApplicationRuntime {
                 initial_settings: self.settings.analysis,
                 initial_resource_usage: self.settings.background_jobs.resource_usage,
                 processor_count: priority::available_processors(),
-                library_path: self.settings.library.path.clone(),
+                library_path: self.library_root.clone(),
                 analyzer_versions: sustain_analysis::ANALYZER_VERSIONS,
             },
         );
@@ -1759,7 +1774,7 @@ impl ApplicationRuntime {
                 track_updated,
                 clock,
                 initial_settings: self.settings.online,
-                library_path: self.settings.library.path.clone(),
+                library_path: self.library_root.clone(),
                 provider_version: ONLINE_PROVIDER_VERSION,
             });
         self.online_scheduler = Some(scheduler);
@@ -1890,6 +1905,12 @@ impl ApplicationRuntime {
 
     pub fn settings(&self) -> &UserSettings {
         &self.settings
+    }
+
+    /// The configured library folder by its real path, or `None` when none
+    /// is configured.
+    pub(crate) fn library_root(&self) -> Option<&Path> {
+        self.library_root.as_deref()
     }
 
     pub fn metadata_service(&self) -> Option<Arc<dyn MetadataService>> {
@@ -2521,8 +2542,7 @@ impl ApplicationRuntime {
     }
 
     pub fn absolute_track_path(&self, track: &Track) -> Option<PathBuf> {
-        self.settings
-            .library_path()
+        self.library_root()
             .map(|library_path| track.location.absolute_path(library_path))
     }
 
@@ -2534,7 +2554,7 @@ impl ApplicationRuntime {
     /// being set; this probes the filesystem directly. With no library folder
     /// configured every track counts as unreachable.
     pub fn duplicate_consolidation_missing_files(&self, tracks: &[Track]) -> Vec<TrackId> {
-        let Some(library_path) = self.settings.library_path() else {
+        let Some(library_path) = self.library_root() else {
             return tracks.iter().map(|track| track.id).collect();
         };
         tracks
@@ -3234,6 +3254,13 @@ impl ApplicationRuntime {
 
 /// Mirror the live index's bookkeeping into the cached metadata the
 /// Preferences caption reads.
+/// `configured` by its real path, through any symbolic link on the way to
+/// it. A folder that cannot be resolved now (an unmounted disk) is kept as
+/// configured, so it reads as unavailable rather than as no library.
+fn resolve_library_root(configured: Option<&Path>) -> Option<PathBuf> {
+    configured.map(|folder| std::fs::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf()))
+}
+
 fn index_metadata(index: &SmartShuffleIndex) -> SmartShuffleIndexMetadata {
     SmartShuffleIndexMetadata {
         indexed_track_count: index.indexed_track_count(),

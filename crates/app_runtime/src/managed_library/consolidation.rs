@@ -44,7 +44,7 @@ pub fn run_library_consolidation_task(
     task: LibraryConsolidationTask,
 ) -> ApplicationRuntimeResult<LibraryConsolidationResult> {
     let context = LibraryConsolidationContext {
-        settings: task.settings,
+        library_root: task.library_root,
         existing_tracks: task.existing_tracks,
         library_store: task.library_store,
         managed_library_filesystem_validator: task.managed_library_filesystem_validator,
@@ -55,7 +55,7 @@ pub fn run_library_consolidation_task(
 }
 
 struct LibraryConsolidationContext {
-    settings: sustain_domain::UserSettings,
+    library_root: Option<std::path::PathBuf>,
     existing_tracks: Vec<Track>,
     library_store: std::sync::Arc<dyn sustain_library_store::LibraryStore>,
     managed_library_filesystem_validator: ManagedLibraryFilesystemValidator,
@@ -65,10 +65,9 @@ struct LibraryConsolidationContext {
 impl LibraryConsolidationContext {
     fn consolidate_library(self) -> ApplicationRuntimeResult<LibraryConsolidationResult> {
         let library_path = self
-            .settings
-            .library_path()
-            .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
-            .to_path_buf();
+            .library_root
+            .clone()
+            .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?;
 
         self.managed_library_filesystem_validator
             .validate(&library_path)

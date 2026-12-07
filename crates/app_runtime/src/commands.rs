@@ -80,10 +80,8 @@ impl ApplicationRuntime {
                         != LibraryManagementMode::CopyAddedFilesIntoLibrary
                         || settings.library.path != self.settings.library.path);
                 if organized_library_contract_changed {
-                    let library_path = settings
-                        .library_path()
-                        .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
-                        .to_path_buf();
+                    let library_path = crate::resolve_library_root(settings.library_path())
+                        .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?;
                     self.ensure_managed_library_filesystem_supported_at(&library_path)?;
                 }
                 let previous_library_path = self.settings.library.path.clone();
@@ -99,6 +97,9 @@ impl ApplicationRuntime {
                         .map_err(|_| ApplicationRuntimeError::SettingsSaveFailed)?;
                 }
                 self.settings = settings;
+                if self.settings.library.path != previous_library_path {
+                    self.library_root = crate::resolve_library_root(self.settings.library_path());
+                }
                 // Before the workers learn the root: told it, an idle sweep
                 // polls the store, which must already hold the availability
                 // under it.
@@ -119,7 +120,7 @@ impl ApplicationRuntime {
                 if self.settings.library.path != previous_library_path
                     && let Some(scheduler) = self.analysis_scheduler()
                 {
-                    scheduler.set_library_path(self.settings.library.path.clone());
+                    scheduler.set_library_path(self.library_root.clone());
                 }
                 if self.settings.online != previous_online
                     && let Some(scheduler) = self.online_scheduler()
@@ -129,12 +130,12 @@ impl ApplicationRuntime {
                 if self.settings.library.path != previous_library_path
                     && let Some(scheduler) = self.online_scheduler()
                 {
-                    scheduler.set_library_path(self.settings.library.path.clone());
+                    scheduler.set_library_path(self.library_root.clone());
                 }
                 if self.settings.library.path != previous_library_path
                     && let Some(writer) = self.metadata_writer()
                 {
-                    writer.set_library_path(self.settings.library.path.clone());
+                    writer.set_library_path(self.library_root.clone());
                 }
                 // Resource-usage flips trigger a teardown + respawn of
                 // the analysis worker pool at the new size + priority.

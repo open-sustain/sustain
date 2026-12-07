@@ -210,7 +210,7 @@ impl ApplicationRuntime {
         if self.library_hydration_state() != crate::LibraryHydrationState::Ready {
             return;
         }
-        let Some(library_root) = self.settings.library.path.clone() else {
+        let Some(library_root) = self.library_root.clone() else {
             return;
         };
         match self.check_track_availability_with(

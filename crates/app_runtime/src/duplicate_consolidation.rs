@@ -153,8 +153,7 @@ impl ApplicationRuntime {
     ) -> ApplicationRuntimeResult<()> {
         self.ensure_no_conflicting_library_mutation()?;
         let library_root = self
-            .settings
-            .library_path()
+            .library_root()
             .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
             .to_path_buf();
         let store = self
@@ -244,8 +243,7 @@ impl ApplicationRuntime {
         }
         self.ensure_no_conflicting_library_mutation()?;
         let library_root = self
-            .settings
-            .library_path()
+            .library_root()
             .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
             .to_path_buf();
         let store = self

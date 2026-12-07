@@ -94,7 +94,9 @@ impl ApplicationRuntime {
 
         Ok(LibraryImportTask {
             paths,
-            settings: self.settings.clone(),
+            library_folder: self.settings.library.path.clone(),
+            library_root: self.library_root.clone(),
+            management_mode: self.settings.library.management_mode,
             existing_tracks: self.library_tracks.clone(),
             library_store,
             metadata_service,
@@ -178,7 +180,7 @@ impl ApplicationRuntime {
         )?;
 
         Ok(LibraryConsolidationTask {
-            settings: self.settings.clone(),
+            library_root: self.library_root.clone(),
             existing_tracks: self.library_tracks.clone(),
             library_store,
             managed_library_filesystem_validator: self.managed_library_filesystem_validator.clone(),
@@ -233,8 +235,7 @@ impl ApplicationRuntime {
         &mut self,
     ) -> ApplicationRuntimeResult<()> {
         let library_path = self
-            .settings
-            .library_path()
+            .library_root()
             .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
             .to_path_buf();
         self.ensure_managed_library_filesystem_supported_at(&library_path)

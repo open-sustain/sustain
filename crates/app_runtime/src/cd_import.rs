@@ -329,8 +329,7 @@ impl ApplicationRuntime {
         // even in reference mode — an optical track has no durable path to
         // reference — so the managed-library filesystem must be usable.
         let library_path = self
-            .settings
-            .library_path()
+            .library_root()
             .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
             .to_path_buf();
         self.ensure_managed_library_filesystem_supported_at(&library_path)?;

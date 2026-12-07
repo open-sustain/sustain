@@ -11,7 +11,7 @@
 use std::{
     env,
     ffi::OsString,
-    fs::File,
+    fs::{self, File},
     io::{self, Write},
     os::unix::{
         ffi::{OsStrExt, OsStringExt},
@@ -171,14 +171,12 @@ fn ensure_private_directory(path: &Path) -> io::Result<File> {
             "desktop-trash directory does not belong to the current user",
         ));
     }
-    fchmod(&directory, PRIVATE_DIRECTORY_MODE).map_err(io::Error::from)?;
+    // Best effort: a volume without POSIX permissions (FAT, exFAT, NTFS,
+    // many network shares) refuses the mode or does not keep it, and the
+    // specification only asks for the directory to exist. Ownership,
+    // checked above, keeps another user's directory out of use.
+    let _ = fchmod(&directory, PRIVATE_DIRECTORY_MODE);
     directory.sync_all()?;
-    if directory.metadata()?.mode() & 0o777 != 0o700 {
-        return Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            "desktop-trash directory is not private to the current user",
-        ));
-    }
     Ok(directory)
 }
 
@@ -203,11 +201,16 @@ fn filesystem_topdir(path: &Path, source_device: u64) -> io::Result<PathBuf> {
 }
 
 /// `$XDG_DATA_HOME/Trash`. An empty or relative `XDG_DATA_HOME` is
-/// ignored, as the base-directory specification requires.
+/// ignored, as the base-directory specification requires. The data
+/// directory is named by its real path: the trash is reached without
+/// following links, and a home can lie behind one (`/home` linked to
+/// `/var/home`).
 fn home_trash_directory() -> io::Result<PathBuf> {
-    directories::BaseDirs::new()
-        .map(|dirs| dirs.data_dir().join("Trash"))
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no home directory is known"))
+    let data_dir = directories::BaseDirs::new()
+        .map(|dirs| dirs.data_dir().to_path_buf())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no home directory is known"))?;
+    let data_dir = fs::canonicalize(&data_dir).unwrap_or(data_dir);
+    Ok(data_dir.join("Trash"))
 }
 
 fn create_trash_info(

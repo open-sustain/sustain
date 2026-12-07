@@ -125,8 +125,7 @@ impl ApplicationRuntime {
         // The new files are published with the no-overwrite move beneath
         // the library path, which the filesystem must support.
         let library_path = self
-            .settings
-            .library_path()
+            .library_root()
             .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
             .to_path_buf();
         self.ensure_managed_library_filesystem_supported_at(&library_path)?;

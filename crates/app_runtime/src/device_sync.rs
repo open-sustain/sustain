@@ -534,7 +534,7 @@ impl ApplicationRuntime {
         let preparation = DevicePlanPreparation {
             mount: mount.clone(),
             store,
-            library_path: self.settings.library.path.clone(),
+            library_path: self.library_root.clone(),
             clock: self.clock.clone(),
             export_date: sustain_device_sync::calendar_date(self.clock_unix_secs()),
         };
@@ -669,7 +669,7 @@ impl ApplicationRuntime {
             mount: mount_identity(&connected),
             store,
             metadata_service,
-            library_path: self.settings.library.path.clone(),
+            library_path: self.library_root.clone(),
             clock: self.clock.clone(),
             export_date: sustain_device_sync::calendar_date(self.clock_unix_secs()),
             remove_stale,

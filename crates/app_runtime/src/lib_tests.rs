@@ -1072,6 +1072,50 @@ fn managed_import_copies_external_files_into_planned_library_path() {
     std::fs::remove_dir_all(external_root).expect("remove external root");
 }
 
+/// A library folder reached through a symbolic link (`~/Music` linked to a
+/// data disk) is organized like any other: the file operations work on
+/// the folder's real path.
+#[test]
+fn managed_import_works_in_a_library_folder_reached_through_a_link() {
+    let test_root = unique_test_directory();
+    let real_root = test_root.join("data-disk");
+    let linked_root = test_root.join("Music");
+    let external_root = test_root.join("external");
+    std::fs::create_dir_all(&real_root).expect("create library folder");
+    std::fs::create_dir_all(&external_root).expect("create external root");
+    std::os::unix::fs::symlink(&real_root, &linked_root).expect("link the library folder");
+    let source_path = external_root.join("source.flac");
+    std::fs::write(&source_path, b"audio bytes").expect("write external source");
+    let store: Arc<dyn LibraryStore> =
+        Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    let mut settings = UserSettings::with_library_path(Some(linked_root.clone()));
+    settings.library.management_mode = LibraryManagementMode::CopyAddedFilesIntoLibrary;
+    let mut runtime =
+        ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(settings)))
+            .expect("load settings")
+            .with_library_services(store, Arc::new(TestMetadataService))
+            .expect("library services initialize");
+
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
+            paths: vec![source_path]
+        }),
+        Ok(())
+    );
+
+    assert_eq!(
+        std::fs::read(real_root.join("Unknown Artist/Unknown Album/Track.flac"))
+            .expect("copied into the real folder"),
+        b"audio bytes"
+    );
+    assert_eq!(
+        runtime.settings().library_path(),
+        Some(linked_root.as_path())
+    );
+
+    std::fs::remove_dir_all(test_root).expect("remove test root");
+}
+
 #[test]
 fn managed_import_repairs_owned_staging_copy_not_external_source() {
     let library_root = unique_test_directory();

@@ -105,7 +105,9 @@ pub fn run_library_import_task_with_progress(
     mut progress: impl FnMut(LibraryImportProgress),
 ) -> ApplicationRuntimeResult<LibraryImportResult> {
     let mut context = LibraryImportContext {
-        settings: task.settings,
+        library_folder: task.library_folder,
+        library_root: task.library_root,
+        management_mode: task.management_mode,
         existing_tracks: task.existing_tracks,
         library_store: task.library_store,
         metadata_service: task.metadata_service,
@@ -118,7 +120,9 @@ pub fn run_library_import_task_with_progress(
 }
 
 struct LibraryImportContext<'a> {
-    settings: sustain_domain::UserSettings,
+    library_folder: Option<PathBuf>,
+    library_root: Option<PathBuf>,
+    management_mode: sustain_domain::LibraryManagementMode,
     existing_tracks: Vec<Track>,
     library_store: std::sync::Arc<dyn sustain_library_store::LibraryStore>,
     metadata_service: std::sync::Arc<dyn sustain_metadata::MetadataService>,
@@ -140,7 +144,7 @@ impl LibraryImportContext<'_> {
             });
         }
 
-        match self.settings.library.management_mode {
+        match self.management_mode {
             sustain_domain::LibraryManagementMode::ReferenceFilesInPlace => {
                 self.add_referenced_external_library_items(paths)
             }
@@ -159,10 +163,9 @@ impl LibraryImportContext<'_> {
         paths: Vec<PathBuf>,
     ) -> ApplicationRuntimeResult<LibraryImportResult> {
         let library_path = self
-            .settings
-            .library_path()
-            .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
-            .to_path_buf();
+            .library_root
+            .clone()
+            .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?;
         self.managed_library_filesystem_validator
             .validate(&library_path)
             .map_err(ApplicationRuntimeError::ManagedLibraryFilesystemUnsupported)?;
@@ -336,10 +339,9 @@ impl LibraryImportContext<'_> {
         paths: Vec<PathBuf>,
     ) -> ApplicationRuntimeResult<LibraryImportResult> {
         let library_path = self
-            .settings
-            .library_path()
-            .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?
-            .to_path_buf();
+            .library_folder
+            .clone()
+            .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?;
         let canonical_library_path = fs::canonicalize(&library_path)
             .map_err(|_| ApplicationRuntimeError::LibraryImportFailed)?;
 
