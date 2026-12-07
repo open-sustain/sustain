@@ -530,9 +530,9 @@ fn build_queue_row() -> gtk::Box {
     evict.add_css_class("flat");
     evict.set_valign(gtk::Align::Center);
     evict.set_tooltip_text(Some(&gettext("Remove from queue")));
-    // Hidden until the row is hovered; kept allocated (opacity, not
-    // visibility) so revealing it never shifts the title's width, and
-    // untargetable while invisible so it is never an unseen click target.
+    // Shown while the row is hovered; kept allocated (opacity, not
+    // visibility) so revealing it never shifts the title's width.
+    // `apply_queue_row_kind` makes it a click target on Up Next rows.
     evict.set_opacity(0.0);
     evict.set_can_target(false);
     row.append(&evict);
@@ -579,12 +579,10 @@ fn install_queue_row_handlers(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &Q
                 return;
             }
             evict_enter.set_opacity(1.0);
-            evict_enter.set_can_target(true);
         });
         let evict_leave = evict.clone();
         motion.connect_leave(move |_| {
             evict_leave.set_opacity(0.0);
-            evict_leave.set_can_target(false);
         });
         row.add_controller(motion);
     }
@@ -860,9 +858,16 @@ fn apply_queue_row_kind(row: &gtk::Box, entry: PlaybackQueueEntry) {
     let Some((_, _, _, evict)) = queue_row_widgets(row) else {
         return;
     };
-    evict.set_opacity(0.0);
-    evict.set_can_target(false);
-    if entry.is_curated() {
+    // An Up Next row's control takes clicks even before it is revealed.
+    // Removing an entry rebinds the rows, and the next one slides under
+    // a pointer that has not moved, so no hover reveals its control;
+    // clicking the same spot again must remove that entry too, not land
+    // on the row, where two clicks start the song (#452).
+    let curated = entry.is_curated();
+    evict.set_can_target(curated);
+    let hovered = row.state_flags().contains(gtk::StateFlags::PRELIGHT);
+    evict.set_opacity(if curated && hovered { 1.0 } else { 0.0 });
+    if curated {
         row.remove_css_class("queue-row-continuation");
     } else {
         row.add_css_class("queue-row-continuation");
@@ -1090,6 +1095,78 @@ mod tests {
                 .expect("the track leaves the library");
             view.library_changed(&std::iter::once(id(3)).collect());
             assert_eq!(view.store.n_items(), 1, "the departed track's row is gone");
+            window.destroy();
+            std::fs::remove_dir_all(&root).expect("the library folder is removed");
+        });
+    }
+
+    /// Every Up Next row's remove control takes clicks before any hover
+    /// reveals it: removing an entry rebinds the rows under a pointer
+    /// that has not moved, and a click aimed at the control must not
+    /// land on the row, where two clicks start the song (#452).
+    #[test]
+    fn up_next_remove_controls_take_clicks_after_the_rows_rebind() {
+        crate::test_support::with_gtk(|| {
+            use gtk::prelude::*;
+            use sustain_app_runtime::{
+                ApplicationCommand, PlaybackCommand, PlaybackQueueRequest, PlaybackQueueSource,
+            };
+            let id = |value| TrackId::new(value).expect("valid test track id");
+            let root = std::env::temp_dir().join(format!(
+                "sustain-ui-test-queue-evict-{}",
+                std::process::id()
+            ));
+            let runtime = crate::test_support::playable_runtime_with_tracks(
+                &root,
+                vec![
+                    crate::test_support::track(1, "One"),
+                    crate::test_support::track(2, "Two"),
+                    crate::test_support::track(3, "Three"),
+                ],
+            );
+            for command in [
+                PlaybackCommand::PlayTrack {
+                    track_id: id(1),
+                    queue: PlaybackQueueRequest {
+                        source: PlaybackQueueSource::Library,
+                        ordered_track_ids: vec![id(1)],
+                    },
+                },
+                PlaybackCommand::EnqueueLast(vec![id(2), id(3)]),
+            ] {
+                runtime
+                    .borrow_mut()
+                    .handle_command(ApplicationCommand::Playback(command))
+                    .expect("the command runs");
+            }
+            let (window, view) = open_queue_view(&runtime);
+            let evict_targets = || {
+                view.list_items
+                    .borrow()
+                    .iter()
+                    .filter_map(glib::WeakRef::upgrade)
+                    // A released list item keeps its item until reused.
+                    .filter(|list_item| {
+                        list_item.item().is_some()
+                            && list_item.item() == view.store.item(list_item.position())
+                    })
+                    .filter_map(|list_item| list_item.child())
+                    .filter_map(|child| child.downcast::<gtk::Box>().ok())
+                    .map(|row| super::queue_row_widgets(&row).expect("a queue row").3)
+                    .map(|evict| evict.can_target())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(evict_targets(), [true, true]);
+
+            runtime
+                .borrow_mut()
+                .handle_command(ApplicationCommand::Playback(
+                    PlaybackCommand::RemoveFromQueue(track_id(2)),
+                ))
+                .expect("the entry leaves Up Next");
+            view.rebuild();
+            drain_main_context();
+            assert_eq!(evict_targets(), [true]);
             window.destroy();
             std::fs::remove_dir_all(&root).expect("the library folder is removed");
         });
