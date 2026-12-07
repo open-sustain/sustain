@@ -72,6 +72,10 @@ pub enum PlaybackCommand {
     /// shuffle seed (see [`PlaybackQueue::remove_from_queue`]). Dispatched
     /// by the queue popover's per-track remove control.
     RemoveFromQueue(PlayableId),
+    /// Remove every explicitly queued Up Next track, leaving the current
+    /// track playing and the source continuation in place. Dispatched by
+    /// the queue popover's Clear Queue button.
+    ClearQueue,
     /// Move one upcoming track immediately before or after another; it and
     /// every upcoming track above it join Up Next (see
     /// [`PlaybackQueue::move_within_queue`]). Dispatched by the queue

@@ -127,12 +127,20 @@ impl QueueEmptyState {
     }
 }
 
+/// What a rebuild of the queue fills in.
 #[derive(Clone)]
-pub(crate) struct QueueView {
-    runtime: SharedRuntime,
+struct QueueContents {
     store: gio::ListStore,
     stack: gtk::Stack,
     empty_state: QueueEmptyState,
+    /// Clears the tracks queued by hand; shown while there are some.
+    clear_queue: gtk::Button,
+}
+
+#[derive(Clone)]
+pub(crate) struct QueueView {
+    runtime: SharedRuntime,
+    contents: QueueContents,
     is_open: Rc<Cell<bool>>,
     artwork_loader: ArtworkLoader,
     /// Every row the list has set up, so a changed track's row can be
@@ -153,10 +161,19 @@ impl QueueView {
         previous_button: &gtk::Button,
         window: &gtk::Window,
     ) -> Self {
-        let store = gio::ListStore::new::<glib::BoxedAnyObject>();
-        let stack = gtk::Stack::new();
+        let contents = QueueContents {
+            store: gio::ListStore::new::<glib::BoxedAnyObject>(),
+            stack: gtk::Stack::new(),
+            empty_state: QueueEmptyState::new(),
+            clear_queue: build_clear_queue_button(),
+        };
+        let QueueContents {
+            store,
+            stack,
+            empty_state,
+            clear_queue,
+        } = contents.clone();
         let is_open = Rc::new(Cell::new(false));
-        let empty_state = QueueEmptyState::new();
 
         let popover = gtk::Popover::new();
         popover.add_css_class("queue-popover");
@@ -174,11 +191,9 @@ impl QueueView {
 
         let on_mutated: Rc<dyn Fn()> = {
             let runtime = runtime.clone();
-            let store = store.clone();
-            let stack = stack.clone();
-            let empty_state = empty_state.clone();
+            let contents = contents.clone();
             Rc::new(move || {
-                rebuild_queue_model(&runtime, &store, &stack, &empty_state);
+                rebuild_queue_model(&runtime, &contents);
                 playback_changed();
             })
         };
@@ -202,6 +217,7 @@ impl QueueView {
         {
             let store = store.clone();
             let command_controller = command_controller.clone();
+            let on_mutated = on_mutated.clone();
             list.connect_activate(move |_, position| {
                 let Some(entry) = queue_row_entry(store.item(position)) else {
                     return;
@@ -213,6 +229,13 @@ impl QueueView {
                 }
             });
         }
+        clear_queue.connect_clicked(move |_| {
+            if command_controller
+                .dispatch_succeeded(ApplicationCommand::Playback(PlaybackCommand::ClearQueue))
+            {
+                on_mutated();
+            }
+        });
 
         let scroller = gtk::ScrolledWindow::new();
         scroller.add_css_class("queue-scroller");
@@ -233,6 +256,7 @@ impl QueueView {
         let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
         content.add_css_class("queue-popover-content");
         content.append(&stack);
+        content.append(&clear_queue);
         // Frosted glass: the window shows through the popover blurred.
         popover.set_child(Some(&BackdropBlur::new(&content, window)));
         popover.set_parent(next_button);
@@ -261,9 +285,7 @@ impl QueueView {
 
         let view = Self {
             runtime,
-            store,
-            stack,
-            empty_state,
+            contents,
             is_open,
             artwork_loader,
             list_items,
@@ -274,7 +296,7 @@ impl QueueView {
 
     /// Rebuild the queue from the runtime.
     fn rebuild(&self) {
-        rebuild_queue_model(&self.runtime, &self.store, &self.stack, &self.empty_state);
+        rebuild_queue_model(&self.runtime, &self.contents);
     }
 
     /// Rebuild the visible queue if the popover is currently open. Wired
@@ -297,8 +319,9 @@ impl QueueView {
         if !self.is_open.get() {
             return;
         }
-        let shown: Vec<_> = (0..self.store.n_items())
-            .filter_map(|position| queue_row_entry(self.store.item(position)))
+        let store = &self.contents.store;
+        let shown: Vec<_> = (0..store.n_items())
+            .filter_map(|position| queue_row_entry(store.item(position)))
             .collect();
         let upcoming = self
             .runtime
@@ -333,12 +356,13 @@ impl QueueView {
 /// peek and switch to the matching page. Releases the
 /// runtime borrow before the splice so the synchronous re-bind it
 /// triggers can look tracks back up freely.
-fn rebuild_queue_model(
-    runtime: &SharedRuntime,
-    store: &gio::ListStore,
-    stack: &gtk::Stack,
-    empty_state: &QueueEmptyState,
-) {
+fn rebuild_queue_model(runtime: &SharedRuntime, contents: &QueueContents) {
+    let QueueContents {
+        store,
+        stack,
+        empty_state,
+        clear_queue,
+    } = contents;
     let (upcoming, uses_lazy_continuation) = {
         let runtime = runtime.borrow();
         (
@@ -346,6 +370,7 @@ fn rebuild_queue_model(
             runtime.playback_queue_uses_lazy_continuation(),
         )
     };
+    clear_queue.set_visible(upcoming.iter().any(|entry| entry.is_curated()));
     if upcoming.is_empty() {
         empty_state.sync(uses_lazy_continuation);
         store.remove_all();
@@ -437,6 +462,20 @@ fn start_edge_alignment_offset(
         controls_start.x() - anchor.x()
     };
     offset.round() as i32
+}
+
+/// The button under the list that clears the tracks queued by hand. It
+/// stays out of the scrolling list, so it is in reach however long the
+/// queue is.
+fn build_clear_queue_button() -> gtk::Button {
+    let button = gtk::Button::with_label(&gettext("Clear Queue"));
+    button.add_css_class("queue-clear");
+    button.set_halign(gtk::Align::Center);
+    button.set_tooltip_text(Some(&gettext(
+        "Remove the tracks added with Play Next and Add to Queue",
+    )));
+    button.set_visible(false);
+    button
 }
 
 fn empty_queue_text(uses_lazy_continuation: bool) -> (String, Option<String>) {
@@ -1081,7 +1120,11 @@ mod tests {
                 })
                 .expect("the track leaves the library");
             view.library_changed(&std::iter::once(id(3)).collect());
-            assert_eq!(view.store.n_items(), 1, "the departed track's row is gone");
+            assert_eq!(
+                view.contents.store.n_items(),
+                1,
+                "the departed track's row is gone"
+            );
             window.destroy();
             std::fs::remove_dir_all(&root).expect("the library folder is removed");
         });
@@ -1135,7 +1178,7 @@ mod tests {
                     // A released list item keeps its item until reused.
                     .filter(|list_item| {
                         list_item.item().is_some()
-                            && list_item.item() == view.store.item(list_item.position())
+                            && list_item.item() == view.contents.store.item(list_item.position())
                     })
                     .filter_map(|list_item| list_item.child())
                     .filter_map(|child| child.downcast::<gtk::Box>().ok())
@@ -1214,7 +1257,71 @@ mod tests {
                     .is_empty(),
                 "the song no longer plays next"
             );
-            assert_eq!(view.store.n_items(), 0, "its row is gone");
+            assert_eq!(view.contents.store.n_items(), 0, "its row is gone");
+            window.destroy();
+            std::fs::remove_dir_all(&root).expect("the library folder is removed");
+        });
+    }
+
+    /// Clear Queue shows while tracks are queued by hand, and takes out
+    /// those only: the tracks coming from the list being played stay
+    /// (#455).
+    #[test]
+    fn clear_queue_removes_the_queued_tracks_and_keeps_the_continuation() {
+        crate::test_support::with_gtk(|| {
+            use gtk::prelude::*;
+            use sustain_app_runtime::{
+                ApplicationCommand, PlaybackCommand, PlaybackQueueRequest, PlaybackQueueSource,
+            };
+            let id = |value| TrackId::new(value).expect("valid test track id");
+            let root = std::env::temp_dir().join(format!(
+                "sustain-ui-test-queue-clear-{}",
+                std::process::id()
+            ));
+            let runtime = crate::test_support::playable_runtime_with_tracks(
+                &root,
+                vec![
+                    crate::test_support::track(1, "One"),
+                    crate::test_support::track(2, "Two"),
+                    crate::test_support::track(3, "Three"),
+                ],
+            );
+            for command in [
+                PlaybackCommand::PlayTrack {
+                    track_id: id(1),
+                    queue: PlaybackQueueRequest {
+                        source: PlaybackQueueSource::Library,
+                        ordered_track_ids: vec![id(1), id(2)],
+                    },
+                },
+                PlaybackCommand::EnqueueNext(vec![id(3)]),
+            ] {
+                runtime
+                    .borrow_mut()
+                    .handle_command(ApplicationCommand::Playback(command))
+                    .expect("the command runs");
+            }
+            let (window, view) = open_queue_view(&runtime);
+            let clear_queue = &view.contents.clear_queue;
+            assert!(clear_queue.is_visible(), "a track is queued");
+
+            clear_queue.emit_clicked();
+            drain_main_context();
+
+            let upcoming: Vec<_> = runtime
+                .borrow()
+                .playback_queue_upcoming_preview(10)
+                .into_iter()
+                .map(|entry| entry.track_id())
+                .collect();
+            assert_eq!(upcoming, [track_id(2)], "the continuation stays");
+            assert_eq!(view.contents.store.n_items(), 1);
+            assert!(!clear_queue.is_visible(), "nothing is queued any more");
+            assert_eq!(
+                runtime.borrow().playback_state().playable(),
+                Some(track_id(1)),
+                "the current track plays on"
+            );
             window.destroy();
             std::fs::remove_dir_all(&root).expect("the library folder is removed");
         });
@@ -1304,7 +1411,7 @@ mod tests {
                 },
             }));
             let (window, view) = open_queue_view(&runtime);
-            assert_eq!(view.store.n_items(), 0, "nothing is up next");
+            assert_eq!(view.contents.store.n_items(), 0, "nothing is up next");
 
             run(ApplicationCommand::AddTracksToPlaylist {
                 playlist_id,
@@ -1312,7 +1419,7 @@ mod tests {
             });
             view.library_changed(&std::collections::HashSet::new());
             assert_eq!(
-                super::queue_row_track_id(view.store.item(0)),
+                super::queue_row_track_id(view.contents.store.item(0)),
                 Some(track_id(2)),
                 "the joining track is up next"
             );

@@ -83,6 +83,10 @@ impl ApplicationRuntime {
                 self.playback_queue.remove_from_queue(track_id);
                 Ok(())
             }
+            PlaybackCommand::ClearQueue => {
+                self.playback_queue.clear_curated();
+                Ok(())
+            }
             PlaybackCommand::ReorderQueue {
                 track_id,
                 target_track_id,

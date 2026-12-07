@@ -992,6 +992,108 @@ fn remove_from_queue_takes_the_last_upcoming_track() {
     assert_eq!(queue.previous_track_id(), Some(track_id(1)));
 }
 
+/// Clearing takes out the tracks queued from outside the list being
+/// played, and nothing else.
+#[test]
+fn clear_curated_removes_the_tracks_queued_from_outside_the_source() {
+    let mut queue = queue_with_options(track_id(1), PlaybackOptions::default());
+    assert!(queue.enqueue_after_current(&[track_id(8), track_id(9)]));
+    assert_eq!(
+        queue.upcoming_track_ids(),
+        &[track_id(8), track_id(9), track_id(2), track_id(3)]
+    );
+
+    assert!(queue.clear_curated());
+
+    assert_eq!(queue.current_track_id(), Some(track_id(1)));
+    assert_eq!(queue.upcoming_track_ids(), &[track_id(2), track_id(3)]);
+    assert!(!queue.clear_curated(), "nothing is left to clear");
+}
+
+/// A drag makes the moved track and those it passes part of Up Next.
+/// They belong to the list being played: clearing returns them to their
+/// places in it rather than dropping them.
+#[test]
+fn clear_curated_returns_the_source_s_tracks_to_their_places() {
+    let mut queue = PlaybackQueue::new(
+        PlaybackQueueSource::Library,
+        vec![track_id(1), track_id(2), track_id(3), track_id(4)],
+        track_id(2),
+        PlaybackOptions::default(),
+        10,
+    );
+    assert!(queue.enqueue_after_current(&[track_id(1)]));
+    assert!(queue.move_within_queue(track_id(4), track_id(3), false));
+    assert_eq!(
+        queue.upcoming_track_ids(),
+        &[track_id(1), track_id(4), track_id(3)]
+    );
+
+    assert!(queue.clear_curated());
+
+    assert_eq!(queue.upcoming_track_ids(), &[track_id(3), track_id(4)]);
+    assert_eq!(queue.previous_track_id(), Some(track_id(1)));
+    assert!(
+        queue
+            .upcoming_preview(10)
+            .iter()
+            .all(|entry| !entry.is_curated())
+    );
+}
+
+/// A shuffled order has no places to return tracks to: the source's
+/// tracks stay where they are, no longer queued, and the rolled order
+/// behind them is untouched.
+#[test]
+fn clear_curated_keeps_a_shuffled_order_as_rolled() {
+    let mut queue = PlaybackQueue::new(
+        PlaybackQueueSource::Library,
+        vec![track_id(1), track_id(2), track_id(3), track_id(4)],
+        track_id(1),
+        PlaybackOptions {
+            shuffle_mode: ShuffleMode::Pure,
+            repeat_mode: RepeatMode::Off,
+        },
+        10,
+    );
+    let rolled = queue.upcoming_track_ids();
+    assert!(queue.move_within_queue(rolled[2], rolled[0], false));
+    assert!(queue.enqueue_after_current(&[track_id(9)]));
+    let moved: Vec<PlayableId> = vec![rolled[2], rolled[0], rolled[1]];
+
+    assert!(queue.clear_curated());
+
+    assert_eq!(queue.upcoming_track_ids(), moved);
+    assert!(
+        queue
+            .upcoming_preview(10)
+            .iter()
+            .all(|entry| !entry.is_curated())
+    );
+}
+
+/// Under Smart Shuffle the queued tracks leave and the played history
+/// stays, so Previous still steps back.
+#[test]
+fn clear_curated_keeps_the_smart_shuffle_history() {
+    let mut queue = queue_with_options(
+        track_id(1),
+        PlaybackOptions {
+            shuffle_mode: ShuffleMode::Smart,
+            repeat_mode: RepeatMode::Off,
+        },
+    );
+    assert!(queue.lazy_append_pick(track_id(2)));
+    assert!(queue.move_to_track(track_id(2)));
+    assert!(queue.enqueue_at_end(&[track_id(3)]));
+
+    assert!(queue.clear_curated());
+
+    assert!(queue.upcoming_track_ids().is_empty());
+    assert_eq!(queue.current_track_id(), Some(track_id(2)));
+    assert_eq!(queue.previous_track_id(), Some(track_id(1)));
+}
+
 #[test]
 fn remove_from_queue_keeps_pure_shuffle_order_intact() {
     let mut queue = queue_with_options(

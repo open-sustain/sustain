@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 19:43+0100\n"
+"POT-Creation-Date: 2026-12-07 21:42+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: German\n"
@@ -328,7 +328,7 @@ msgstr "Zu synchronisierende Interpreten"
 msgid "Artwork"
 msgstr "Cover"
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:541
+#: crates/ui_gtk/src/main_window/result_consumers.rs:557
 #, rust-format
 msgid "Artwork fetched. Saving it to the audio file."
 msgstr "Cover abgerufen. Es wird in der Audiodatei gespeichert."
@@ -491,7 +491,7 @@ msgstr "CD-Lesegenauigkeit"
 msgid "CD ripping is not available in this build."
 msgstr "Das Rippen von CDs ist in dieser Version nicht verfügbar."
 
-#: crates/app_runtime/src/playback.rs:198
+#: crates/app_runtime/src/playback.rs:202
 #, rust-format
 msgid "CD track {number}"
 msgstr "CD-Titel {number}"
@@ -592,6 +592,11 @@ msgstr "CD-Importformat auswählen"
 msgid "Clear"
 msgstr "Leeren"
 
+#: crates/ui_gtk/src/queue_view.rs:471
+#, rust-format
+msgid "Clear Queue"
+msgstr "Warteschlange leeren"
+
 #: crates/ui_gtk/src/preferences/mod.rs:382
 #: crates/ui_gtk/src/smart_playlist_editor.rs:619
 #, rust-format
@@ -615,7 +620,7 @@ msgstr ""
 "Spaltenänderungen konnten nicht gespeichert werden und gehen beim Neustart "
 "verloren."
 
-#: crates/ui_gtk/src/track_table.rs:1458
+#: crates/ui_gtk/src/track_table.rs:1465
 #, rust-format
 msgid "Columns"
 msgstr "Spalten"
@@ -720,7 +725,7 @@ msgstr "Das Gerät konnte nicht ausgeworfen werden."
 msgid "Could not eject the disc."
 msgstr "Die CD konnte nicht ausgeworfen werden."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:568
+#: crates/ui_gtk/src/main_window/result_consumers.rs:584
 #, rust-format
 msgid "Could not fetch cover art."
 msgstr "Das Cover konnte nicht abgerufen werden."
@@ -1793,7 +1798,7 @@ msgstr "Als Nächstes, Rechtsklick zeigt die Warteschlange"
 msgid "No"
 msgstr "Nein"
 
-#: crates/ui_gtk/src/albums.rs:1992
+#: crates/ui_gtk/src/albums.rs:2000
 #, rust-format
 msgid "No albums"
 msgstr "Keine Alben"
@@ -1815,7 +1820,7 @@ msgstr "Es wurden keine Audiodateien gefunden."
 msgid "No changes."
 msgstr "Keine Änderungen."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:560
+#: crates/ui_gtk/src/main_window/result_consumers.rs:576
 #, rust-format
 msgid "No cover art found for this track."
 msgstr "Für diesen Titel wurde kein Cover gefunden."
@@ -1830,7 +1835,7 @@ msgstr "Im Mediathek-Ordner war kein freier Dateiname mehr dafür übrig."
 msgid "No genres tagged yet."
 msgstr "Noch keine Genres getaggt."
 
-#: crates/ui_gtk/src/queue_view.rs:445
+#: crates/ui_gtk/src/queue_view.rs:484
 #, rust-format
 msgid "No manually queued track"
 msgstr "Kein manuell eingereihter Titel"
@@ -1895,7 +1900,7 @@ msgstr "Noch nichts hinzugefügt."
 msgid "Nothing played this year."
 msgstr "In diesem Jahr wurde nichts gespielt."
 
-#: crates/ui_gtk/src/queue_view.rs:100 crates/ui_gtk/src/queue_view.rs:449
+#: crates/ui_gtk/src/queue_view.rs:100 crates/ui_gtk/src/queue_view.rs:488
 #, rust-format
 msgid "Nothing up next"
 msgstr "Nichts als Nächstes"
@@ -2071,7 +2076,7 @@ msgstr ""
 "übereinstimmt und seine Bitrate weder minderwertig noch schlechter als die "
 "der aktuellen Datei ist."
 
-#: crates/app_runtime/src/playback.rs:181
+#: crates/app_runtime/src/playback.rs:185
 #, rust-format
 msgid ""
 "Paused: the audio output was disconnected or taken by another application."
@@ -2118,7 +2123,7 @@ msgstr "Wiedergaben"
 msgid "Play Next"
 msgstr "Als Nächstes spielen"
 
-#: crates/ui_gtk/src/albums.rs:1293
+#: crates/ui_gtk/src/albums.rs:1300
 #: crates/ui_gtk/src/artists/album_section.rs:135
 #, rust-format
 msgid "Play album"
@@ -2141,14 +2146,14 @@ msgctxt "shortcuts group"
 msgid "Playback"
 msgstr "Wiedergabe"
 
-#: crates/app_runtime/src/playback.rs:202
+#: crates/app_runtime/src/playback.rs:206
 #, rust-format
 msgid "Playback failed for {track_name}. Skipping to the next track."
 msgstr ""
 "Wiedergabe von {track_name} fehlgeschlagen. Es wird zum nächsten Titel "
 "gesprungen."
 
-#: crates/app_runtime/src/playback.rs:188
+#: crates/app_runtime/src/playback.rs:192
 #, rust-format
 msgid "Playback failed. Skipping to the next track."
 msgstr "Wiedergabe fehlgeschlagen. Es wird zum nächsten Titel gesprungen."
@@ -2158,7 +2163,7 @@ msgstr "Wiedergabe fehlgeschlagen. Es wird zum nächsten Titel gesprungen."
 msgid "Playback is not available."
 msgstr "Wiedergabe ist nicht verfügbar."
 
-#: crates/app_runtime/src/playback.rs:142
+#: crates/app_runtime/src/playback.rs:146
 #, rust-format
 msgid "Playback stopped: several tracks in a row failed to play."
 msgstr ""
@@ -2388,7 +2393,7 @@ msgstr "Aus der Mediathek entfernen"
 msgid "Remove from Playlist"
 msgstr "Aus der Wiedergabeliste entfernen"
 
-#: crates/ui_gtk/src/queue_view.rs:532
+#: crates/ui_gtk/src/queue_view.rs:571
 #, rust-format
 msgid "Remove from queue"
 msgstr "Aus der Warteschlange entfernen"
@@ -2397,6 +2402,13 @@ msgstr "Aus der Warteschlange entfernen"
 #, rust-format
 msgid "Remove rule"
 msgstr "Regel entfernen"
+
+#: crates/ui_gtk/src/queue_view.rs:475
+#, rust-format
+msgid "Remove the tracks added with Play Next and Add to Queue"
+msgstr ""
+"Die mit „Als Nächstes spielen“ und „Zur Warteschlange hinzufügen“ "
+"hinzugefügten Titel entfernen"
 
 #: crates/app_runtime/src/notifications.rs:1213
 #, rust-format
@@ -2672,7 +2684,7 @@ msgctxt "preferences tab"
 msgid "Shuffle"
 msgstr "Zufallswiedergabe"
 
-#: crates/ui_gtk/src/albums.rs:1308
+#: crates/ui_gtk/src/albums.rs:1315
 #: crates/ui_gtk/src/artists/album_section.rs:140
 #, rust-format
 msgid "Shuffle album"
@@ -2727,7 +2739,7 @@ msgstr ""
 "nutzt, um den nächsten zu wählen. Mit aktivierter Audioanalyse wird die "
 "Auswahl noch besser."
 
-#: crates/ui_gtk/src/queue_view.rs:446
+#: crates/ui_gtk/src/queue_view.rs:485
 #, rust-format
 msgid "Smart Shuffle will choose the next track."
 msgstr "Smart Shuffle wählt den nächsten Titel."
@@ -2852,7 +2864,7 @@ msgstr ""
 "seiner Mediathek nötig ist. Trennen Sie den iPod, schließen Sie ihn erneut "
 "an und versuchen Sie es noch einmal."
 
-#: crates/app_runtime/src/playback.rs:803
+#: crates/app_runtime/src/playback.rs:807
 #, rust-format
 msgid ""
 "Sustain could not save listening statistics. The pending play count is "
@@ -3148,12 +3160,12 @@ msgstr "Das heruntergeladene Audio konnte diesen Titel nicht sicher ersetzen."
 msgid "The duplicate tracks could not be consolidated safely."
 msgstr "Die doppelten Titel konnten nicht sicher zusammengeführt werden."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:554
+#: crates/ui_gtk/src/main_window/result_consumers.rs:570
 #, rust-format
 msgid "The fetched artwork could not be queued for saving."
 msgstr "Das abgerufene Cover konnte nicht zum Speichern vorgemerkt werden."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:564
+#: crates/ui_gtk/src/main_window/result_consumers.rs:580
 #, rust-format
 msgid ""
 "The fetched cover art was rejected because it is unsupported, corrupt, or "

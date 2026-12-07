@@ -687,7 +687,7 @@ impl PlaybackQueue {
     /// preserving the rest of it and the shuffle seed. The source pool
     /// keeps the track: a continuation track taken out is skipped in this
     /// play order only, and is back when the order is next laid out — a
-    /// shuffle change, the list played again.
+    /// shuffle change, the queue cleared, the list played again.
     ///
     /// Refuses to remove the currently playing track, and only acts on a
     /// track that is actually upcoming (not already-played history, not
@@ -716,6 +716,48 @@ impl PlaybackQueue {
             .collect();
         order.extend(kept);
         order.len() != before
+    }
+
+    /// Forget the hand-made Up Next region, leaving the current track as
+    /// it is: the source playthrough continues as if nothing had been
+    /// queued. Tracks queued from outside the source leave; tracks of the
+    /// source — queued, or moved up by a drag together with the tracks
+    /// they passed — keep playing as part of it. Unshuffled, they return to
+    /// their places in the source, whose order is laid out again; a
+    /// shuffled order has no place to return them to, so they stay where
+    /// they are, ahead of the rest. Smart Shuffle picks from the source on
+    /// demand, so there the queued tracks simply leave.
+    ///
+    /// Returns `true` when Up Next held a queued track.
+    pub fn clear_curated(&mut self) -> bool {
+        if self.upcoming_curated_track_ids().is_empty() {
+            return false;
+        }
+        let Some(start) = self.upcoming_start() else {
+            return false;
+        };
+        let shuffled =
+            effective_shuffle_mode(self.options.shuffle_mode, &self.source) != ShuffleMode::Off;
+        match &mut self.layout {
+            PlaybackQueueLayout::Eager { play_order } if shuffled => {
+                let source: HashSet<PlayableId> = self.ordered_track_ids.iter().copied().collect();
+                let upcoming = play_order.split_off(start);
+                play_order.extend(
+                    upcoming
+                        .into_iter()
+                        .filter(|entry| !entry.is_curated() || source.contains(&entry.track_id))
+                        .map(|entry| PlaybackQueueEntry::continuation(entry.track_id)),
+                );
+            }
+            PlaybackQueueLayout::Eager { play_order } => {
+                *play_order =
+                    eager_play_order(self.ordered_track_ids.clone(), self.current_track_id, &[]);
+            }
+            PlaybackQueueLayout::Lazy { .. } => {
+                self.remove_upcoming(|entry| entry.is_curated());
+            }
+        }
+        true
     }
 
     /// Move one upcoming track so it plays immediately before

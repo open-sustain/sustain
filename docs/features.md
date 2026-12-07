@@ -790,7 +790,12 @@ Up Next, so a continuation track dragged up leaves the continuation, and
 the tracks it passes keep their places ahead of it. Every row is removed
 by a cross that fades in on hover. Removing a track that comes from the
 list being played skips it this time only: the list keeps it. Both edits
-update the live queue immediately. The list scrolls inside the popover once
+update the live queue immediately. While tracks are queued by hand, a
+**Clear Queue** button under the list forgets them all at once: the current
+track keeps playing and the list being played continues as if nothing had
+been queued. Tracks added from elsewhere leave; tracks of that list moved up
+by hand go back to their places in it.
+The list scrolls inside the popover once
 it runs past about a dozen tracks, and click-outside or **Escape** closes
 it. Under Smart Shuffle the list shows curated tracks and any successors
 already chosen on demand; when both are empty, the popover explains that

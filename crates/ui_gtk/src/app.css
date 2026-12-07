@@ -1123,6 +1123,12 @@ popover.queue-popover > contents {
     box-shadow: inset 0 -2px 0 0 @theme_selected_bg_color;
 }
 
+/* Under the list, centred, with room above and below so it reads as an
+   action on the whole queue rather than as one more row. */
+.queue-clear {
+    margin: 12px 0;
+}
+
 .queue-empty {
     padding: 24px 12px;
 }
