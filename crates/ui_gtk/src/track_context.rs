@@ -2,6 +2,7 @@
 // Copyright (C) 2026 AnnoyingTechnology
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use gtk::prelude::*;
@@ -40,6 +41,27 @@ const ADD_TO_PLAYLIST_ACTION: &str = "add-to-playlist";
 pub(crate) struct TrackActionInvocation {
     pub(crate) selected_track_ids: Vec<TrackId>,
     pub(crate) displayed_track_ids: Vec<TrackId>,
+}
+
+impl TrackActionInvocation {
+    /// The invocation for the tracks of the selected rows. A view listing a
+    /// track on several rows (History, a playlist holding it twice) can
+    /// select it more than once; an action on the selection acts on each
+    /// track once, in the order first selected.
+    pub(crate) fn for_selection(
+        selected_track_ids: Vec<TrackId>,
+        displayed_track_ids: Vec<TrackId>,
+    ) -> Self {
+        let mut seen = HashSet::new();
+        let selected_track_ids = selected_track_ids
+            .into_iter()
+            .filter(|track_id| seen.insert(*track_id))
+            .collect();
+        Self {
+            selected_track_ids,
+            displayed_track_ids,
+        }
+    }
 }
 
 #[derive(Clone, Default)]
@@ -557,10 +579,7 @@ impl TrackRowContextMenu {
             (point.x() as f64, point.y() as f64)
         };
 
-        let invocation = TrackActionInvocation {
-            selected_track_ids: track_ids,
-            displayed_track_ids,
-        };
+        let invocation = TrackActionInvocation::for_selection(track_ids, displayed_track_ids);
         let invocation_serial = self.invocation_state.activate(invocation.clone());
         let local_action_group = format!("{TRACK_CONTEXT_ACTION_GROUP}-{invocation_serial}");
         let action_group = gio::SimpleActionGroup::new();
@@ -1092,6 +1111,18 @@ mod tests {
             TrackContextActionId::CopyFiles.detailed_action("track-context-17"),
             "track-context-17.copy-files"
         );
+    }
+
+    #[test]
+    fn a_track_selected_on_several_rows_is_acted_on_once() {
+        let id = |raw| TrackId::new(raw).expect("positive track id");
+        let invocation = TrackActionInvocation::for_selection(
+            vec![id(3), id(1), id(3), id(2), id(1)],
+            vec![id(3), id(1), id(3), id(2), id(1)],
+        );
+
+        assert_eq!(invocation.selected_track_ids, vec![id(3), id(1), id(2)]);
+        assert_eq!(invocation.displayed_track_ids.len(), 5);
     }
 
     #[test]

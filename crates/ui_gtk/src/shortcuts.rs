@@ -236,25 +236,24 @@ fn install_get_info(context: &GlobalShortcutContext) {
     let content_stack = context.content_stack.clone();
     let track_context_invocation = context.track_context_invocation.clone();
     action.connect_activate(move |_action, _parameter| {
-        let invocation =
-            track_context_invocation
-                .current()
-                .unwrap_or_else(|| TrackActionInvocation {
-                    selected_track_ids: current_view_selection(
-                        &content_stack,
-                        &songs_table,
-                        &playlists_table,
-                        &duplicates_view,
-                        &history_view,
-                    ),
-                    displayed_track_ids: current_view_order(
-                        &content_stack,
-                        &songs_table,
-                        &playlists_table,
-                        &duplicates_view,
-                        &history_view,
-                    ),
-                });
+        let invocation = track_context_invocation.current().unwrap_or_else(|| {
+            TrackActionInvocation::for_selection(
+                current_view_selection(
+                    &content_stack,
+                    &songs_table,
+                    &playlists_table,
+                    &duplicates_view,
+                    &history_view,
+                ),
+                current_view_order(
+                    &content_stack,
+                    &songs_table,
+                    &playlists_table,
+                    &duplicates_view,
+                    &history_view,
+                ),
+            )
+        });
         if invocation.selected_track_ids.is_empty() {
             return;
         }
@@ -279,19 +278,18 @@ fn install_show_in_folder(context: &GlobalShortcutContext) {
     let content_stack = context.content_stack.clone();
     let track_context_invocation = context.track_context_invocation.clone();
     action.connect_activate(move |_action, _parameter| {
-        let invocation =
-            track_context_invocation
-                .current()
-                .unwrap_or_else(|| TrackActionInvocation {
-                    selected_track_ids: current_view_selection(
-                        &content_stack,
-                        &songs_table,
-                        &playlists_table,
-                        &duplicates_view,
-                        &history_view,
-                    ),
-                    displayed_track_ids: Vec::new(),
-                });
+        let invocation = track_context_invocation.current().unwrap_or_else(|| {
+            TrackActionInvocation::for_selection(
+                current_view_selection(
+                    &content_stack,
+                    &songs_table,
+                    &playlists_table,
+                    &duplicates_view,
+                    &history_view,
+                ),
+                Vec::new(),
+            )
+        });
         if invocation.selected_track_ids.is_empty() {
             return;
         }
