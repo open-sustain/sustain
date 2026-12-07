@@ -198,7 +198,7 @@ pub(crate) fn settings_button(
     button.add_css_class("flat");
     button.add_css_class("status-bar-settings-button");
     button.set_child(Some(&content));
-    button.set_tooltip_text(Some(&gettext("Preferences (Ctrl+,)")));
+    button.set_tooltip_text(Some(&gettext("Settings (Ctrl+,)")));
 
     let window = window.clone();
     let command_controller = command_controller.clone();
@@ -231,7 +231,7 @@ fn open_preferences_window(
         return;
     }
     let window = gtk::Window::builder()
-        .title(gettext("Preferences"))
+        .title(gettext("Settings"))
         .transient_for(parent)
         .modal(true)
         .default_width(PREFERENCES_WIDTH)
@@ -515,7 +515,7 @@ mod tests {
                 hooks,
                 TAB_LIBRARY,
             );
-            crate::test_support::assert_closes_and_disposes("Preferences");
+            crate::test_support::assert_closes_and_disposes("Settings");
             parent.destroy();
         });
     }
@@ -545,7 +545,7 @@ mod tests {
 
             open(TAB_LIBRARY);
             open(TAB_ENCODING);
-            let windows = open_windows_titled("Preferences");
+            let windows = open_windows_titled("Settings");
             assert_eq!(windows.len(), 1);
             let stack = descendants(windows[0].upcast_ref())
                 .into_iter()
@@ -560,7 +560,7 @@ mod tests {
             // Once closed, the next request opens a fresh window.
             windows[0].close();
             open(TAB_LIBRARY);
-            let reopened = open_windows_titled("Preferences");
+            let reopened = open_windows_titled("Settings");
             assert_eq!(reopened.len(), 1);
             assert_ne!(reopened[0], windows[0]);
             reopened[0].close();

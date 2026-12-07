@@ -539,6 +539,30 @@ impl TrackRowContextMenu {
         self
     }
 
+    /// Run the action `id` on `track_ids` as picking it from the menu
+    /// would, its confirmation included. `false` when the menu does not
+    /// offer that action for them.
+    pub(crate) fn run_action(
+        &self,
+        id: TrackContextActionId,
+        track_ids: &[TrackId],
+        displayed_track_ids: Vec<TrackId>,
+    ) -> bool {
+        let Some(action) = self
+            .actions
+            .available_actions(track_ids)
+            .find(|action| action.id == id)
+        else {
+            return false;
+        };
+        run_context_action(
+            action,
+            &self.parent_window,
+            TrackActionInvocation::for_selection(track_ids.to_vec(), displayed_track_ids),
+        );
+        true
+    }
+
     pub(crate) fn popup_at(
         &self,
         track_ids: Vec<TrackId>,

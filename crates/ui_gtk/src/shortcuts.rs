@@ -16,6 +16,12 @@
 //! [`gtk::Editable`] owns focus. That keeps the full shortcut surface in the
 //! application action registry without stealing Space, Ctrl+A, Ctrl+L, or
 //! Ctrl+Left / Ctrl+Right from text fields.
+//!
+//! An application accelerator is matched before the focused widget sees
+//! the key, so a key that widgets inside a track table also use, such as
+//! Delete and Backspace on a rating or an inline edit, is not one: the
+//! tables bind those themselves, and [`TABLE_KEYS`] only lists them in
+//! the overlay.
 
 use std::{collections::HashSet, rc::Rc};
 
@@ -40,7 +46,7 @@ use super::{
         new_playlist_default_name, new_smart_playlist_default_name, unique_default_name,
     },
     smart_playlist_editor::{SmartPlaylistEditorMode, open_smart_playlist_editor},
-    titlebar::Titlebar,
+    titlebar::{Titlebar, VolumeStep},
     track_context::{TrackActionInvocation, TrackContextInvocationState},
     track_context_ops::{GetInfoCallbackContext, get_info_callback, show_in_folder_callback},
     track_table::TrackTable,
@@ -62,6 +68,7 @@ pub(crate) struct GlobalShortcutContext {
     pub(crate) artists_view: ArtistsView,
     pub(crate) content_stack: ContentStack,
     pub(crate) toggle_or_start_playback: Rc<dyn Fn()>,
+    pub(crate) shuffle_play: Rc<dyn Fn()>,
     pub(crate) playback_changed: PlaybackChangedCallback,
     pub(crate) artwork_changed_holder: ArtworkChangedHolder,
     pub(crate) artwork_loader: ArtworkLoader,
@@ -79,8 +86,13 @@ pub(crate) fn install_global_shortcuts(context: GlobalShortcutContext) {
     install_play_pause(&context, &mut focus_aware_actions);
     install_previous_track(&context, &mut focus_aware_actions);
     install_next_track(&context, &mut focus_aware_actions);
+    install_shuffle_play(&context, &mut focus_aware_actions);
+    install_playback_option_cycles(&context);
+    install_volume_steps(&context);
     install_jump_to_current_track(&context, &mut focus_aware_actions);
     install_select_all(&context, &mut focus_aware_actions);
+    install_select_none(&context, &mut focus_aware_actions);
+    install_view_shortcuts(&context);
     install_close_window(&context);
     install_quit(&context);
     install_help(&context);
@@ -129,12 +141,35 @@ const PREVIOUS_TRACK: ShortcutDescription = shortcut("previous-track", "<Primary
 });
 const NEXT_TRACK: ShortcutDescription =
     shortcut("next-track", "<Primary>Right", || gettext("Next track"));
+const SHUFFLE_PLAY: ShortcutDescription =
+    shortcut("shuffle-play", "<Primary>space", || gettext("Shuffle play"));
+const CYCLE_SHUFFLE: ShortcutDescription = shortcut("cycle-shuffle", "<Primary><Shift>s", || {
+    gettext("Change the shuffle mode")
+});
+const CYCLE_REPEAT: ShortcutDescription = shortcut("cycle-repeat", "<Primary><Shift>r", || {
+    gettext("Change the repeat mode")
+});
+const VOLUME_UP: ShortcutDescription =
+    shortcut("volume-up", "<Primary>Up", || gettext("Volume up"));
+const VOLUME_DOWN: ShortcutDescription =
+    shortcut("volume-down", "<Primary>Down", || gettext("Volume down"));
 const JUMP_TO_CURRENT_TRACK: ShortcutDescription =
     shortcut("jump-to-current-track", "<Primary>l", || {
         gettext("Jump to currently playing track")
     });
 const SELECT_ALL: ShortcutDescription =
     shortcut("select-all", "<Primary>a", || gettext("Select all tracks"));
+const SELECT_NONE: ShortcutDescription = shortcut("select-none", "<Primary><Shift>a", || {
+    gettext("Select none")
+});
+const SHOW_MUSIC: ShortcutDescription = shortcut("show-music", "<Primary>1", || gettext("Music"));
+const SHOW_ALBUMS: ShortcutDescription =
+    shortcut("show-albums", "<Primary>2", || gettext("Albums"));
+const SHOW_ARTISTS: ShortcutDescription =
+    shortcut("show-artists", "<Primary>3", || gettext("Artists"));
+const TOGGLE_SIDEBAR: ShortcutDescription = shortcut("toggle-sidebar", "<Primary><Shift>l", || {
+    gettext("Show or hide the sidebar")
+});
 const CLOSE_WINDOW: ShortcutDescription =
     shortcut("close-window", "<Primary>w", || gettext("Close window"));
 const QUIT: ShortcutDescription = shortcut("quit", "<Primary>q", || gettext("Quit Sustain"));
@@ -142,15 +177,20 @@ const HELP: ShortcutDescription = shortcut("help", "F1", || gettext("Help"));
 const SHOW_SHORTCUTS: ShortcutDescription = shortcut("show-shortcuts", "<Primary>question", || {
     gettext("Keyboard shortcuts")
 });
-/// Opens Preferences on its Library tab, the action's string target.
+/// Opens Settings on its Library tab, the action's string target.
 const PREFERENCES: ShortcutDescription = shortcut("preferences::library", "<Primary>comma", || {
-    gettext("Preferences")
+    gettext("Settings")
 });
 
 const PLAYBACK_SHORTCUTS: &[ShortcutDescription] = &[
     PLAY_PAUSE,
     PREVIOUS_TRACK,
     NEXT_TRACK,
+    SHUFFLE_PLAY,
+    CYCLE_SHUFFLE,
+    CYCLE_REPEAT,
+    VOLUME_UP,
+    VOLUME_DOWN,
     JUMP_TO_CURRENT_TRACK,
 ];
 const LIBRARY_SHORTCUTS: &[ShortcutDescription] = &[
@@ -158,8 +198,30 @@ const LIBRARY_SHORTCUTS: &[ShortcutDescription] = &[
     NEW_SMART_PLAYLIST,
     FOCUS_SEARCH,
     SELECT_ALL,
+    SELECT_NONE,
     GET_INFO,
     SHOW_IN_FOLDER,
+];
+const VIEW_SHORTCUTS: &[ShortcutDescription] =
+    &[SHOW_MUSIC, SHOW_ALBUMS, SHOW_ARTISTS, TOGGLE_SIDEBAR];
+
+/// A key the track tables bind themselves (see
+/// [`crate::track_table`]), listed in the overlay with the library
+/// shortcuts.
+struct TableKeyDescription {
+    accelerator: &'static str,
+    title: fn() -> String,
+}
+
+const TABLE_KEYS: &[TableKeyDescription] = &[
+    TableKeyDescription {
+        accelerator: "Delete",
+        title: || gettext("Move to Trash"),
+    },
+    TableKeyDescription {
+        accelerator: "BackSpace",
+        title: || gettext("Remove from the playlist, or from the library"),
+    },
 ];
 const APPLICATION_SHORTCUTS: &[ShortcutDescription] =
     &[PREFERENCES, HELP, SHOW_SHORTCUTS, CLOSE_WINDOW, QUIT];
@@ -357,6 +419,43 @@ fn install_next_track(
     );
 }
 
+/// Yields to text entries like Space does: Ctrl+Space is also the key
+/// input methods are switched with.
+fn install_shuffle_play(
+    context: &GlobalShortcutContext,
+    focus_aware_actions: &mut Vec<gio::SimpleAction>,
+) {
+    let shuffle_play = context.shuffle_play.clone();
+    install_focus_aware_action(
+        &context.app,
+        SHUFFLE_PLAY,
+        move || shuffle_play(),
+        focus_aware_actions,
+    );
+}
+
+/// The shortcuts of the Shuffle and Repeat controls in Now Playing: each
+/// press moves to the mode the next click on the control would.
+fn install_playback_option_cycles(context: &GlobalShortcutContext) {
+    for (shortcut, command) in [
+        (CYCLE_SHUFFLE, PlaybackCommand::CycleShuffleMode),
+        (CYCLE_REPEAT, PlaybackCommand::CycleRepeatMode),
+    ] {
+        let command_controller = context.command_controller.clone();
+        let playback_changed = context.playback_changed.clone();
+        install_action(&context.app, shortcut, move || {
+            dispatch_transport(&command_controller, &playback_changed, command.clone());
+        });
+    }
+}
+
+fn install_volume_steps(context: &GlobalShortcutContext) {
+    for (shortcut, step) in [(VOLUME_UP, VolumeStep::Up), (VOLUME_DOWN, VolumeStep::Down)] {
+        let titlebar = context.titlebar.clone();
+        install_action(&context.app, shortcut, move || titlebar.step_volume(step));
+    }
+}
+
 fn dispatch_transport(
     command_controller: &SharedCommandController,
     playback_changed: &PlaybackChangedCallback,
@@ -421,6 +520,50 @@ fn install_select_all(
     );
 }
 
+fn install_select_none(
+    context: &GlobalShortcutContext,
+    focus_aware_actions: &mut Vec<gio::SimpleAction>,
+) {
+    let songs_table = context.songs_table.clone();
+    let playlists_table = context.playlists_table.clone();
+    let duplicates_view = context.duplicates_view.clone();
+    let history_view = context.history_view.clone();
+    let content_stack = context.content_stack.clone();
+    install_focus_aware_action(
+        &context.app,
+        SELECT_NONE,
+        move || match content_stack.visible_child_name().as_deref() {
+            Some(SONGS_VIEW) => songs_table.unselect_all(),
+            Some(PLAYLISTS_VIEW) => playlists_table.unselect_all(),
+            Some(DUPLICATES_VIEW) => duplicates_view.unselect_all(),
+            Some(HISTORY_VIEW) => history_view.unselect_all(),
+            _ => {}
+        },
+        focus_aware_actions,
+    );
+}
+
+/// Ctrl+1, 2 and 3 open the first three Library rows of the sidebar, and
+/// Ctrl+Shift+L shows or hides the sidebar itself.
+fn install_view_shortcuts(context: &GlobalShortcutContext) {
+    let sidebar = context.sidebar.clone();
+    install_action(&context.app, SHOW_MUSIC, move || sidebar.select_music());
+    let sidebar = context.sidebar.clone();
+    install_action(&context.app, SHOW_ALBUMS, move || sidebar.select_albums());
+    let sidebar = context.sidebar.clone();
+    install_action(&context.app, SHOW_ARTISTS, move || {
+        // The Artists row is optional: with it hidden there is no Artists
+        // view to open.
+        if sidebar.shows_artists() {
+            sidebar.select_artists();
+        }
+    });
+    let sidebar_collapse = context.sidebar_collapse.clone();
+    install_action(&context.app, TOGGLE_SIDEBAR, move || {
+        sidebar_collapse.toggle();
+    });
+}
+
 fn install_close_window(context: &GlobalShortcutContext) {
     let window = context.window.downgrade();
     install_action(&context.app, CLOSE_WINDOW, move || {
@@ -474,12 +617,22 @@ fn build_shortcuts_overlay(window: &gtk::ApplicationWindow) -> gtk::ShortcutsWin
         .section_name("general")
         .title(gettext("Sustain shortcuts"))
         .build();
-    for (title, shortcuts) in [
-        (pgettext("shortcuts group", "Playback"), PLAYBACK_SHORTCUTS),
-        (pgettext("shortcuts group", "Library"), LIBRARY_SHORTCUTS),
+    for (title, shortcuts, table_keys) in [
+        (
+            pgettext("shortcuts group", "Playback"),
+            PLAYBACK_SHORTCUTS,
+            &[][..],
+        ),
+        (
+            pgettext("shortcuts group", "Library"),
+            LIBRARY_SHORTCUTS,
+            TABLE_KEYS,
+        ),
+        (pgettext("shortcuts group", "View"), VIEW_SHORTCUTS, &[]),
         (
             pgettext("shortcuts group", "Application"),
             APPLICATION_SHORTCUTS,
+            &[],
         ),
     ] {
         let group = gtk::ShortcutsGroup::builder().title(title).build();
@@ -489,6 +642,14 @@ fn build_shortcuts_overlay(window: &gtk::ApplicationWindow) -> gtk::ShortcutsWin
                     .title((shortcut.title)())
                     .accelerator(shortcut.accelerator)
                     .action_name(detailed_action_name(*shortcut))
+                    .build(),
+            );
+        }
+        for key in table_keys {
+            group.add_shortcut(
+                &gtk::ShortcutsShortcut::builder()
+                    .title((key.title)())
+                    .accelerator(key.accelerator)
                     .build(),
             );
         }
@@ -535,7 +696,7 @@ fn register_action(
     app.set_accels_for_action(&detailed_action_name(shortcut), &[shortcut.accelerator]);
 }
 
-/// Registers Ctrl+, on the Preferences action, which
+/// Registers Ctrl+, on the Settings action, which
 /// [`crate::preferences`] installs with its tab target.
 pub(crate) fn register_preferences_accelerator(app: &gtk::Application) {
     app.set_accels_for_action(
@@ -745,16 +906,21 @@ mod tests {
     use super::*;
     use crate::test_support::with_gtk;
 
-    #[test]
-    fn overlay_descriptors_keep_actions_and_accelerators_unique() {
-        let shortcuts = PLAYBACK_SHORTCUTS
+    fn all_shortcuts() -> impl Iterator<Item = &'static ShortcutDescription> {
+        PLAYBACK_SHORTCUTS
             .iter()
             .chain(LIBRARY_SHORTCUTS)
-            .chain(APPLICATION_SHORTCUTS);
-        let mut actions = HashSet::new();
-        let mut accelerators = HashSet::new();
+            .chain(VIEW_SHORTCUTS)
+            .chain(APPLICATION_SHORTCUTS)
+    }
 
-        for shortcut in shortcuts {
+    #[test]
+    fn overlay_descriptors_keep_actions_and_accelerators_unique() {
+        let mut actions = HashSet::new();
+        let mut accelerators: HashSet<&str> =
+            TABLE_KEYS.iter().map(|key| key.accelerator).collect();
+
+        for shortcut in all_shortcuts() {
             assert!(
                 actions.insert(shortcut.action),
                 "duplicate shortcut action: {}",
@@ -786,15 +952,13 @@ mod tests {
             let window = gtk::ApplicationWindow::default();
             let overlay = build_shortcuts_overlay(&window);
 
-            for shortcut in PLAYBACK_SHORTCUTS
-                .iter()
-                .chain(LIBRARY_SHORTCUTS)
-                .chain(APPLICATION_SHORTCUTS)
+            for accelerator in all_shortcuts()
+                .map(|shortcut| shortcut.accelerator)
+                .chain(TABLE_KEYS.iter().map(|key| key.accelerator))
             {
                 assert!(
-                    gtk::accelerator_parse(shortcut.accelerator).is_some(),
-                    "invalid shortcut accelerator: {}",
-                    shortcut.accelerator
+                    gtk::accelerator_parse(accelerator).is_some(),
+                    "invalid shortcut accelerator: {accelerator}"
                 );
             }
             assert!(overlay.is_modal());

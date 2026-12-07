@@ -24,7 +24,7 @@ never written to file tags. See `AGENTS.md` for the full persistence policy.
 ## Library management
 
 ### Two library modes — *iso-iTunes*
-A single tickbox in Preferences chooses between:
+A single tickbox in Settings chooses between:
 
 - **Don't touch my files** *(default)* — Sustain indexes the configured
   library folder in place. Files are never moved, renamed, or copied. A
@@ -48,7 +48,7 @@ shares) the tagged copy is renamed over the file. Sustain never falls back
 to an in-place tag rewrite.
 
 ### Library folder picker — *iso-iTunes*
-Preferences exposes a folder chooser plus a manual "Scan Library" trigger.
+Settings exposes a folder chooser plus a manual "Scan Library" trigger.
 The path is the only library root; tracks outside it are never indexed as
 canonical locations under managed mode. A typed path is saved only by
 Enter, Scan or the folder chooser, and only if it is a folder; while it is
@@ -195,7 +195,7 @@ on the extra row in the meantime goes with that row.
 ### Create a FLAC or MP3 version — *iso-iTunes*
 The row context menu's **Create FLAC Version** (or **Create MP3 Version**)
 converts the selected tracks into the format chosen in the **Encoding**
-Preferences tab: FLAC, MP3 256 kbps, or MP3 320 kbps. It is offered for
+Settings tab: FLAC, MP3 256 kbps, or MP3 320 kbps. It is offered for
 tracks whose file is present and not in that format already, so a WAV or
 AIFF can be replaced by a FLAC. The original stays in the library. The new
 version is a new track that inherits everything the library knows of the
@@ -279,7 +279,7 @@ Double-clicking an artist, or pressing Enter on it, plays their albums;
 right-clicking it offers Play, Shuffle and, while a track plays, Play
 Next and Add to Queue. The search filters artists the way it filters
 the Albums grid: searching an artist's name shows all their albums,
-searching an album's title or year shows only that album. Preferences
+searching an album's title or year shows only that album. Settings
 can hide the entry.
 
 ### Duplicates — *iTunes-adjacent*
@@ -462,7 +462,7 @@ The PLAYLISTS header is a disclosure row: it carries a caret (▾ open,
 ▸ folded) and the whole row is the toggle. Clicking it folds the
 section, hiding its rows. With the header focused, **Left** folds it and
 **Right** unfolds it. The fold state is persisted across launches. The
-LIBRARY heading is static. Preferences can hide the Artists,
+LIBRARY heading is static. Settings can hide the Artists,
 Duplicates, Statistics and History entries.
 
 ### Sidebar counts — *Sustain-native*
@@ -470,7 +470,7 @@ Music and every playlist, smart playlist and folder show how many songs
 they hold at the right of their row, as their view lists them: a folder
 counts each song of its lists once. Albums shows how many albums the
 Albums view holds, and Artists how many artists the Artists view lists. The counts follow the library as it changes.
-Preferences can turn them off.
+Settings can turn them off.
 
 ### Selection persistence — *Sustain-native*
 The sidebar's active row (Music, Albums, Artists, Statistics, or a specific playlist), its
@@ -974,7 +974,7 @@ and cached into the Smart Shuffle index. Because they all come from one
 decode, a single toggle governs the whole pass.
 
 ### Background analysis scheduler — *Sustain-native*
-The Analysis tab in Preferences exposes three toggles — BPM / Key /
+The Analysis tab in Settings exposes three toggles — BPM / Key /
 Audio — that gate which capabilities the background sweep requests.
 Because the Audio pass yields BPM and key off the same decode, turning
 it on forces the BPM and Key toggles on and locks them. Turning Audio
@@ -1148,7 +1148,7 @@ as they were: an MP3's ID3v1 and APE tags, a WAV's RIFF INFO list, and an
 AIFF's native text chunks.
 
 ### Background metadata retrieval — *iTunes-adjacent*
-The Online tab in Preferences exposes three independent toggles —
+The Online tab in Settings exposes three independent toggles —
 Artwork / Tags / Lyrics — that gate which capabilities a paced
 background worker requests for tracks missing the matching data.
 Providers:
@@ -1318,7 +1318,7 @@ cooperative — the current file finishes and the worker exits cleanly.
 
 ### Light and dark appearance — *Sustain-native*
 Light and dark are GTK's own appearances, first-class and identical in
-quality. **Appearance**, in the Views tab of Preferences, chooses
+quality. **Appearance**, in the Views tab of Settings, chooses
 between them: **Follow System**, the default, draws Sustain as the
 desktop's style asks and follows it when it changes; **Light** and
 **Dark** keep that appearance whatever the desktop's style. A choice
@@ -1382,13 +1382,13 @@ retrieval*):
 
 ---
 
-## Preferences
+## Settings
 
-Open Preferences from the **Settings** entry in the status bar's
+Open it from the **Settings** entry in the status bar's
 bottom-left, just to the right of the sidebar collapse toggle (flat
 chrome — no button outline until hovered or pressed), or with `Ctrl+,`.
 
-The Preferences window currently exposes:
+The Settings window currently exposes:
 
 - Library folder picker (with validation)
 - Managed-mode tickbox
@@ -1455,23 +1455,47 @@ Global shortcuts are wired as GTK application actions and listed in the
 in-app shortcuts overlay (`Ctrl+?`). Shortcuts that overlap text editing
 yield while a text entry has focus.
 
-| Shortcut         | Action                                |
-| ---------------- | ------------------------------------- |
-| `Space`          | Play / pause toggle                   |
-| `Ctrl+Left`      | Previous track                        |
-| `Ctrl+Right`     | Next track                            |
-| `Ctrl+L`         | Jump to the currently playing track   |
-| `Ctrl+N`         | New playlist                          |
-| `Ctrl+Alt+N`     | New smart playlist (opens editor)     |
-| `Ctrl+F`         | Focus the search bar (select-all)     |
-| `Ctrl+A`         | Select all tracks in the visible list |
-| `Ctrl+I`         | Song Info on the current selection     |
-| `Ctrl+R`         | Reveal the selected track in Files    |
-| `Ctrl+,`         | Preferences                           |
-| `F1`             | Help (opens the documentation)        |
-| `Ctrl+?`         | Keyboard shortcuts overlay            |
-| `Ctrl+W`         | Close window                          |
-| `Ctrl+Q`         | Quit Sustain                          |
+| Shortcut         | Action                                           |
+| ---------------- | ------------------------------------------------ |
+| `Space`          | Play / pause toggle                              |
+| `Ctrl+Left`      | Previous track                                   |
+| `Ctrl+Right`     | Next track                                       |
+| `Ctrl+Space`     | Shuffle play: the visible list, shuffled         |
+| `Ctrl+Shift+S`   | Change the shuffle mode                          |
+| `Ctrl+Shift+R`   | Change the repeat mode                           |
+| `Ctrl+Up`        | Volume up                                        |
+| `Ctrl+Down`      | Volume down                                      |
+| `Ctrl+L`         | Jump to the currently playing track              |
+| `Ctrl+N`         | New playlist                                     |
+| `Ctrl+Alt+N`     | New smart playlist (opens editor)                |
+| `Ctrl+F`         | Focus the search bar (select-all)                |
+| `Ctrl+A`         | Select all tracks in the visible list            |
+| `Ctrl+Shift+A`   | Select none                                      |
+| `Ctrl+I`         | Song Info on the current selection               |
+| `Ctrl+R`         | Reveal the selected track in Files               |
+| `Delete`         | Move the selected tracks to the Trash            |
+| `Backspace`      | Remove the selected tracks from the playlist, or from the library |
+| `Ctrl+1`         | Music                                            |
+| `Ctrl+2`         | Albums                                           |
+| `Ctrl+3`         | Artists                                          |
+| `Ctrl+Shift+L`   | Show or hide the sidebar                         |
+| `Ctrl+,`         | Settings                                         |
+| `F1`             | Help (opens the documentation)                   |
+| `Ctrl+?`         | Keyboard shortcuts overlay                       |
+| `Ctrl+W`         | Close window                                     |
+| `Ctrl+Q`         | Quit Sustain                                     |
+
+`Ctrl+Space` shuffles what the visible view lists: the track list, the
+selected artist on Artists, and the whole library on Albums.
+`Ctrl+Shift+S` and `Ctrl+Shift+R` step through the modes as a click on
+the Shuffle and Repeat controls does. `Ctrl+Up` and `Ctrl+Down` move the
+volume by 5 %.
+
+`Delete` and `Backspace` act on the selection of the focused track list
+and ask for the same confirmation as the menu entries they stand for:
+`Delete` is **Move to Trash**; `Backspace` is **Remove from Playlist**
+in a regular playlist and **Remove from Library** everywhere else. A
+rating or an inline edit with keyboard focus keeps both keys.
 
 Inside Song Info, `Ctrl+[` and `Ctrl+]` navigate to the previous / next
 track in the active list while committing pending edits.
@@ -1668,7 +1692,7 @@ header, and embedded in every imported track. Discovery and the lookup run off
 the UI thread and never block the main loop; the first probe happens only after
 startup so cold start is unaffected.
 
-Encoding is configured in the **Encoding** Preferences tab. The **Encoding
+Encoding is configured in the **Encoding** Settings tab. The **Encoding
 format**, shared with **Create FLAC/MP3 Version**, offers three profiles — **FLAC** (lossless, the default), **MP3 256
 kbps**, and **MP3 320 kbps**. A second **CD read accuracy** control trades speed
 against error correction: **Fast** (raw read at full drive speed), **Balanced**

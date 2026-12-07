@@ -92,7 +92,7 @@ See the [documentation](https://open-sustain.github.io/sustain/docs/) for the fu
 - Play and rip audio CDs: play a disc straight from the drive, or rip it into the library with MusicBrainz Disc ID lookup, embedded cover art, and FLAC / MP3 256 / MP3 320 encoding (*iso-iTunes*)
 - Create a FLAC or MP3 version of any track, inheriting its ratings, statistics and playlist places (*iso-iTunes*)
 - MPRIS integration: media keys, the desktop's media controls, and the lock screen drive playback (*Sustain-native*)
-- Native light / dark appearance, following the system or chosen in Preferences, and system accent color (*Sustain-native*)
+- Native light / dark appearance, following the system or chosen in Settings, and system accent color (*Sustain-native*)
 - Localized in French, German, Spanish, Portuguese, Italian, Dutch, and Korean, following the desktop's language (*iso-iTunes*)
 
 ## Install

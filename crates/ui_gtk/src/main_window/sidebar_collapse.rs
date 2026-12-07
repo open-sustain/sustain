@@ -128,7 +128,9 @@ impl SidebarCollapseController {
         }
     }
 
-    fn toggle(&self) {
+    /// Hide the sidebar when it shows, show it at its last width when it
+    /// is hidden.
+    pub(crate) fn toggle(&self) {
         // Move the splitter; the position-notify handler installed in
         // `new` repaints the toggle icon and records the expanded width,
         // so collapse-by-click and collapse-by-drag stay in lockstep.

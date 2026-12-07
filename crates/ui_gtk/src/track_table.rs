@@ -643,6 +643,10 @@ impl TrackTable {
         self.selection.select_all();
     }
 
+    pub(crate) fn unselect_all(&self) {
+        self.selection.unselect_all();
+    }
+
     /// Returns every displayed track id in the table's current sort order.
     pub(crate) fn ordered_track_ids(&self) -> Vec<TrackId> {
         ordered_track_ids(&self.selection)

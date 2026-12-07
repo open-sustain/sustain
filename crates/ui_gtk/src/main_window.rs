@@ -125,7 +125,7 @@ pub(crate) use sidebar_collapse::SidebarCollapseController;
 use mpris_bridge::{install_mpris_command_consumer, now_playing_to_mpris_metadata};
 use playback::{
     VisibleViewQueues, current_track_metadata_changed_callback, install_playback_event_callback,
-    install_playlists_header_playback, install_queue_resort, make_open_and_play,
+    install_playlists_header_playback, install_queue_resort, make_open_and_play, make_shuffle_play,
     make_toggle_or_start_playback, playback_changed_callback, playlists_queue_source,
     songs_queue_source, track_activated_callback, update_play_pause_sensitivity,
 };
@@ -677,6 +677,7 @@ pub(crate) fn build_main_window(
         &playback_changed,
     );
     connect_titlebar_play_button(&titlebar, toggle_or_start_playback.clone());
+    let shuffle_play = make_shuffle_play(&command_controller, &view_queues, &playback_changed);
     let visible_summary_refresh = visible_summary_refresh_callback(
         &runtime,
         &content_stack,
@@ -1018,6 +1019,7 @@ pub(crate) fn build_main_window(
         artists_view: artists_view.clone(),
         content_stack: content_stack.clone(),
         toggle_or_start_playback: toggle_or_start_playback.clone(),
+        shuffle_play,
         playback_changed: playback_changed.clone(),
         artwork_changed_holder: artwork_changed_holder.clone(),
         artwork_loader: artwork_loader.clone(),

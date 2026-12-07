@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 21:42+0100\n"
+"POT-Creation-Date: 2026-12-07 21:58+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Spanish\n"
@@ -146,7 +146,7 @@ msgstr "Añadir portada…"
 msgid "Add rule"
 msgstr "Añadir regla"
 
-#: crates/ui_gtk/src/track_context.rs:658
+#: crates/ui_gtk/src/track_context.rs:682
 #, rust-format
 msgid "Add to Playlist…"
 msgstr "Añadir a lista de reproducción…"
@@ -213,15 +213,15 @@ msgstr "Artista del álbum"
 msgid "Album is a compilation of songs by various artists"
 msgstr "El álbum es un recopilatorio de canciones de varios artistas"
 
-#: crates/ui_gtk/src/sidebar.rs:224
+#: crates/ui_gtk/src/shortcuts.rs:167 crates/ui_gtk/src/sidebar.rs:224
 #, rust-format
 msgid "Albums"
 msgstr "Álbumes"
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:273
 #: crates/ui_gtk/src/sidebar/row_context.rs:338
-#: crates/ui_gtk/src/track_context.rs:842
-#: crates/ui_gtk/src/track_context.rs:884
+#: crates/ui_gtk/src/track_context.rs:866
+#: crates/ui_gtk/src/track_context.rs:908
 #, rust-format
 msgid "All"
 msgstr "Todo"
@@ -270,7 +270,7 @@ msgstr[0] "{completed} pista analizada."
 msgstr[1] "{completed} pistas analizadas."
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:202
-#: crates/ui_gtk/src/track_context.rs:737
+#: crates/ui_gtk/src/track_context.rs:761
 #, rust-format
 msgid "Analyze…"
 msgstr "Analizar…"
@@ -290,7 +290,7 @@ msgstr "Ya hay otra tarea en segundo plano en curso."
 msgid "Appearance"
 msgstr "Apariencia"
 
-#: crates/ui_gtk/src/shortcuts.rs:481
+#: crates/ui_gtk/src/shortcuts.rs:623
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Application"
@@ -311,7 +311,7 @@ msgctxt "smart playlist field"
 msgid "Artist"
 msgstr "Artista"
 
-#: crates/ui_gtk/src/sidebar.rs:230
+#: crates/ui_gtk/src/shortcuts.rs:169 crates/ui_gtk/src/sidebar.rs:230
 #, rust-format
 msgid "Artists"
 msgstr "Artistas"
@@ -323,7 +323,7 @@ msgstr "Artistas que sincronizar"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:550
 #: crates/ui_gtk/src/sidebar/row_context.rs:314
-#: crates/ui_gtk/src/track_context.rs:866 crates/ui_gtk/src/track_info.rs:110
+#: crates/ui_gtk/src/track_context.rs:890 crates/ui_gtk/src/track_info.rs:110
 #, rust-format
 msgid "Artwork"
 msgstr "Portada"
@@ -344,7 +344,7 @@ msgid "Artwork updated."
 msgstr "Portada actualizada."
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:244
-#: crates/ui_gtk/src/track_context.rs:826
+#: crates/ui_gtk/src/track_context.rs:850
 #, rust-format
 msgid "Audio"
 msgstr "Audio"
@@ -371,7 +371,7 @@ msgstr "Análisis de audio"
 msgid "Audio file"
 msgstr "Archivo de audio"
 
-#: crates/ui_gtk/src/track_context.rs:896
+#: crates/ui_gtk/src/track_context.rs:920
 #, rust-format
 msgid "Audio from YouTube"
 msgstr "Audio de YouTube"
@@ -379,7 +379,7 @@ msgstr "Audio de YouTube"
 #: crates/ui_gtk/src/device_panel.rs:439
 #: crates/ui_gtk/src/duplicate_consolidation.rs:810
 #: crates/ui_gtk/src/sidebar/row_context.rs:236
-#: crates/ui_gtk/src/track_context.rs:820
+#: crates/ui_gtk/src/track_context.rs:844
 #: crates/ui_gtk/src/track_info/details.rs:120
 #: crates/ui_gtk/src/track_info/multi.rs:382
 #: crates/ui_gtk/src/track_table/columns.rs:77
@@ -526,10 +526,20 @@ msgstr ""
 "Abarca más y reparte las elecciones de forma más uniforme. Más variedad, más "
 "rarezas."
 
-#: crates/ui_gtk/src/playlists_header.rs:86
+#: crates/ui_gtk/src/playlists_header.rs:87
 #, rust-format
 msgid "Change Picture"
 msgstr "Cambiar imagen"
+
+#: crates/ui_gtk/src/shortcuts.rs:150
+#, rust-format
+msgid "Change the repeat mode"
+msgstr "Cambiar el modo de repetición"
+
+#: crates/ui_gtk/src/shortcuts.rs:147
+#, rust-format
+msgid "Change the shuffle mode"
+msgstr "Cambiar el modo aleatorio"
 
 #: crates/ui_gtk/src/track_info/file_page.rs:82
 #, rust-format
@@ -557,7 +567,7 @@ msgstr "Elegir carpeta de la biblioteca"
 msgid "Choose Picture"
 msgstr "Elegir imagen"
 
-#: crates/ui_gtk/src/playlists_header.rs:273
+#: crates/ui_gtk/src/playlists_header.rs:274
 #, rust-format
 msgid "Choose Picture…"
 msgstr "Elegir imagen…"
@@ -603,12 +613,12 @@ msgstr "Vaciar la cola"
 msgid "Close"
 msgstr "Cerrar"
 
-#: crates/ui_gtk/src/shortcuts.rs:139
+#: crates/ui_gtk/src/shortcuts.rs:174
 #, rust-format
 msgid "Close window"
 msgstr "Cerrar ventana"
 
-#: crates/ui_gtk/src/main_window/sidebar_collapse.rs:158
+#: crates/ui_gtk/src/main_window/sidebar_collapse.rs:160
 #, rust-format
 msgid "Collapse sidebar"
 msgstr "Contraer barra lateral"
@@ -619,7 +629,7 @@ msgid "Column changes could not be saved and will not survive a restart."
 msgstr ""
 "No se pudieron guardar los cambios de columnas y se perderán al reiniciar."
 
-#: crates/ui_gtk/src/track_table.rs:1465
+#: crates/ui_gtk/src/track_table.rs:1469
 #, rust-format
 msgid "Columns"
 msgstr "Columnas"
@@ -714,12 +724,12 @@ msgstr "Copiando pistas ({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "No se pudieron copiar los archivos: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1541
+#: crates/ui_gtk/src/main_window.rs:1543
 #, rust-format
 msgid "Could not eject the device."
 msgstr "No se pudo expulsar el dispositivo."
 
-#: crates/ui_gtk/src/main_window.rs:1501
+#: crates/ui_gtk/src/main_window.rs:1503
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "No se pudo expulsar el disco."
@@ -729,7 +739,7 @@ msgstr "No se pudo expulsar el disco."
 msgid "Could not fetch cover art."
 msgstr "No se pudo obtener la portada."
 
-#: crates/ui_gtk/src/main_window.rs:1525
+#: crates/ui_gtk/src/main_window.rs:1527
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "No se encontró el dispositivo montado que expulsar."
@@ -744,7 +754,7 @@ msgstr "No se pudo abrir Discogs: {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "No se pudo planificar la sincronización del dispositivo: {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1418
+#: crates/ui_gtk/src/main_window.rs:1420
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -760,7 +770,7 @@ msgstr "No se pudieron buscar dispositivos Android: {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "No se pudo mostrar la carpeta del archivo: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1556
+#: crates/ui_gtk/src/main_window.rs:1558
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "No se pudo desmontar el dispositivo."
@@ -978,17 +988,17 @@ msgstr ""
 "Dibuja la forma de onda de la pista en reproducción en lugar de la barra de "
 "progreso, una vez que el análisis de audio la ha medido."
 
-#: crates/ui_gtk/src/duplicates.rs:282 crates/ui_gtk/src/duplicates.rs:286
+#: crates/ui_gtk/src/duplicates.rs:288 crates/ui_gtk/src/duplicates.rs:292
 #, rust-format
 msgid "Duplicate scan could not be started."
 msgstr "No se pudo iniciar la búsqueda de duplicados."
 
-#: crates/ui_gtk/src/duplicates.rs:369
+#: crates/ui_gtk/src/duplicates.rs:375
 #, rust-format
 msgid "Duplicate scan failed."
 msgstr "Error en la búsqueda de duplicados."
 
-#: crates/ui_gtk/src/duplicates.rs:263
+#: crates/ui_gtk/src/duplicates.rs:269
 #, rust-format
 msgid "Duplicate scan unavailable."
 msgstr "Búsqueda de duplicados no disponible."
@@ -1020,7 +1030,7 @@ msgstr "Cada canción conserva su propia portada."
 msgid "Edit…"
 msgstr "Editar…"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1089
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1095
 #, rust-format
 msgid "Eject"
 msgstr "Expulsar"
@@ -1045,7 +1055,7 @@ msgstr "Formato de codificación"
 msgid "Error correction used when ripping audio CDs."
 msgstr "Corrección de errores al extraer CD de audio."
 
-#: crates/ui_gtk/src/history.rs:302
+#: crates/ui_gtk/src/history.rs:308
 #, rust-format
 msgid ""
 "Every logged play and skip is deleted, cleared ones included. No year's "
@@ -1147,7 +1157,7 @@ msgstr ""
 msgid "Files per folder"
 msgstr "Archivos por carpeta"
 
-#: crates/ui_gtk/src/shortcuts.rs:121
+#: crates/ui_gtk/src/shortcuts.rs:133
 #, rust-format
 msgid "Focus search bar"
 msgstr "Enfocar la barra de búsqueda"
@@ -1206,7 +1216,7 @@ msgstr "Género"
 msgid "Grouping"
 msgstr "Agrupación"
 
-#: crates/ui_gtk/src/shortcuts.rs:141
+#: crates/ui_gtk/src/shortcuts.rs:176
 #, rust-format
 msgid "Help"
 msgstr "Ayuda"
@@ -1314,7 +1324,7 @@ msgstr ""
 msgid "Its tags could not be read."
 msgstr "No se pudieron leer sus etiquetas."
 
-#: crates/ui_gtk/src/shortcuts.rs:134
+#: crates/ui_gtk/src/shortcuts.rs:158
 #, rust-format
 msgid "Jump to currently playing track"
 msgstr "Ir a la pista en reproducción"
@@ -1329,7 +1339,7 @@ msgstr[1] "Conserva {audio} · {path} · elimina {removed} copias"
 #: crates/ui_gtk/src/device_panel.rs:441
 #: crates/ui_gtk/src/duplicate_consolidation.rs:811
 #: crates/ui_gtk/src/sidebar/row_context.rs:239
-#: crates/ui_gtk/src/track_context.rs:823
+#: crates/ui_gtk/src/track_context.rs:847
 #: crates/ui_gtk/src/track_info/details.rs:126
 #: crates/ui_gtk/src/track_info/multi.rs:390
 #: crates/ui_gtk/src/track_table/columns.rs:78
@@ -1348,7 +1358,7 @@ msgstr "Detección de tonalidad"
 msgid "Key must be a musical key, such as Am, F#, or 8A."
 msgstr "La tonalidad debe ser una tonalidad musical, como Am, F# u 8A."
 
-#: crates/ui_gtk/src/shortcuts.rs:143
+#: crates/ui_gtk/src/shortcuts.rs:178
 #, rust-format
 msgid "Keyboard shortcuts"
 msgstr "Atajos de teclado"
@@ -1406,7 +1416,7 @@ msgstr "Sin tocar: {groups}."
 msgid "Library"
 msgstr "Biblioteca"
 
-#: crates/ui_gtk/src/shortcuts.rs:479
+#: crates/ui_gtk/src/shortcuts.rs:617
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Library"
@@ -1612,7 +1622,7 @@ msgstr "Volumen bajo"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:813
 #: crates/ui_gtk/src/now_playing.rs:224
 #: crates/ui_gtk/src/sidebar/row_context.rs:304
-#: crates/ui_gtk/src/track_context.rs:860 crates/ui_gtk/src/track_info.rs:113
+#: crates/ui_gtk/src/track_context.rs:884 crates/ui_gtk/src/track_info.rs:113
 #: crates/ui_gtk/src/track_table/columns.rs:75
 #, rust-format
 msgid "Lyrics"
@@ -1714,14 +1724,14 @@ msgstr "Géneros favoritos"
 msgid "Most played genres"
 msgstr "Géneros más escuchados"
 
-#: crates/ui_gtk/src/track_context.rs:409
-#: crates/ui_gtk/src/track_context.rs:979
-#: crates/ui_gtk/src/track_context.rs:981
+#: crates/ui_gtk/src/shortcuts.rs:219 crates/ui_gtk/src/track_context.rs:409
+#: crates/ui_gtk/src/track_context.rs:1003
+#: crates/ui_gtk/src/track_context.rs:1005
 #, rust-format
 msgid "Move to Trash"
 msgstr "Mover a la papelera"
 
-#: crates/ui_gtk/src/sidebar.rs:218
+#: crates/ui_gtk/src/shortcuts.rs:165 crates/ui_gtk/src/sidebar.rs:218
 #, rust-format
 msgid "Music"
 msgstr "Música"
@@ -1761,12 +1771,12 @@ msgstr "Nueva carpeta de listas"
 msgid "New Smart Playlist…"
 msgstr "Nueva lista inteligente…"
 
-#: crates/ui_gtk/src/shortcuts.rs:115
+#: crates/ui_gtk/src/shortcuts.rs:127
 #, rust-format
 msgid "New playlist"
 msgstr "Nueva lista de reproducción"
 
-#: crates/ui_gtk/src/shortcuts.rs:118
+#: crates/ui_gtk/src/shortcuts.rs:130
 #, rust-format
 msgid "New smart playlist"
 msgstr "Nueva lista inteligente"
@@ -1780,7 +1790,7 @@ msgstr ""
 "Las pistas nuevas se copian en carpetas ordenadas de artista, álbum y pista. "
 "Las pistas existentes se organizan en segundo plano al activar esta opción."
 
-#: crates/ui_gtk/src/shortcuts.rs:131
+#: crates/ui_gtk/src/shortcuts.rs:143
 #, rust-format
 msgid "Next track"
 msgstr "Pista siguiente"
@@ -1851,7 +1861,7 @@ msgstr "No hay pistas añadidas manualmente a la cola"
 msgid "No playlists yet. Create a playlist to sync it."
 msgstr "Aún no hay listas de reproducción. Crea una lista para sincronizarla."
 
-#: crates/ui_gtk/src/track_context.rs:781
+#: crates/ui_gtk/src/track_context.rs:805
 #, rust-format
 msgid "No playlists."
 msgstr "No hay listas de reproducción."
@@ -2101,13 +2111,13 @@ msgstr ""
 "archivo consolidado en tu biblioteca."
 
 #: crates/ui_gtk/src/artists.rs:884 crates/ui_gtk/src/list_playback.rs:58
-#: crates/ui_gtk/src/playlists_header.rs:103
+#: crates/ui_gtk/src/playlists_header.rs:104
 #, rust-format
 msgctxt "playback control"
 msgid "Play"
 msgstr "Reproducir"
 
-#: crates/ui_gtk/src/shortcuts.rs:126
+#: crates/ui_gtk/src/shortcuts.rs:138
 #, rust-format
 msgid "Play / pause"
 msgstr "Reproducir / pausar"
@@ -2140,7 +2150,7 @@ msgstr "Reproducciones"
 msgid "Play/Pause"
 msgstr "Reproducir/Pausar"
 
-#: crates/ui_gtk/src/shortcuts.rs:478
+#: crates/ui_gtk/src/shortcuts.rs:612
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Playback"
@@ -2203,16 +2213,6 @@ msgstr "Listas de reproducción, listas inteligentes y carpetas de listas"
 msgid "Plays"
 msgstr "Reproducciones"
 
-#: crates/ui_gtk/src/preferences/mod.rs:234 crates/ui_gtk/src/shortcuts.rs:147
-#, rust-format
-msgid "Preferences"
-msgstr "Preferencias"
-
-#: crates/ui_gtk/src/preferences/mod.rs:201
-#, rust-format
-msgid "Preferences (Ctrl+,)"
-msgstr "Preferencias (Ctrl+,)"
-
 #: crates/app_runtime/src/notifications.rs:1201
 #, rust-format
 msgid "Preparing tracks ({completed}/{total})…"
@@ -2232,7 +2232,7 @@ msgstr ""
 msgid "Previous"
 msgstr "Anterior"
 
-#: crates/ui_gtk/src/shortcuts.rs:128
+#: crates/ui_gtk/src/shortcuts.rs:140
 #, rust-format
 msgid "Previous track"
 msgstr "Pista anterior"
@@ -2242,12 +2242,12 @@ msgstr "Pista anterior"
 msgid "Previous track (Ctrl+[)"
 msgstr "Pista anterior (Ctrl+[)"
 
-#: crates/ui_gtk/src/history.rs:304
+#: crates/ui_gtk/src/history.rs:310
 #, rust-format
 msgid "Purge"
 msgstr "Purgar"
 
-#: crates/ui_gtk/src/history.rs:300
+#: crates/ui_gtk/src/history.rs:306
 #, rust-format
 msgid "Purge the listening history?"
 msgstr "¿Purgar el historial de escucha?"
@@ -2318,7 +2318,7 @@ msgid_plural "Queued {count} tracks for tag enrichment."
 msgstr[0] "{count} pista en cola para completar etiquetas."
 msgstr[1] "{count} pistas en cola para completar etiquetas."
 
-#: crates/ui_gtk/src/shortcuts.rs:140
+#: crates/ui_gtk/src/shortcuts.rs:175
 #, rust-format
 msgid "Quit Sustain"
 msgstr "Salir de Sustain"
@@ -2379,8 +2379,8 @@ msgid "Remove Artwork"
 msgstr "Quitar portada"
 
 #: crates/ui_gtk/src/track_context.rs:385
-#: crates/ui_gtk/src/track_context.rs:964
-#: crates/ui_gtk/src/track_context.rs:966
+#: crates/ui_gtk/src/track_context.rs:988
+#: crates/ui_gtk/src/track_context.rs:990
 #, rust-format
 msgid "Remove from Library"
 msgstr "Quitar de la biblioteca"
@@ -2394,6 +2394,11 @@ msgstr "Quitar de la lista de reproducción"
 #, rust-format
 msgid "Remove from queue"
 msgstr "Quitar de la cola"
+
+#: crates/ui_gtk/src/shortcuts.rs:223
+#, rust-format
+msgid "Remove from the playlist, or from the library"
+msgstr "Quitar de la lista de reproducción o de la biblioteca"
 
 #: crates/ui_gtk/src/smart_playlist_editor.rs:646
 #, rust-format
@@ -2448,7 +2453,7 @@ msgid "Reset"
 msgstr "Restablecer"
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:206
-#: crates/ui_gtk/src/track_context.rs:748
+#: crates/ui_gtk/src/track_context.rs:772
 #, rust-format
 msgid "Retrieve…"
 msgstr "Obtener…"
@@ -2463,7 +2468,7 @@ msgstr "Obteniendo datos en línea ({completed}/{total})…"
 msgid "Retrospective"
 msgstr "Resumen anual"
 
-#: crates/ui_gtk/src/shortcuts.rs:124
+#: crates/ui_gtk/src/shortcuts.rs:136
 #, rust-format
 msgid "Reveal selected track in Files"
 msgstr "Mostrar la pista seleccionada en Archivos"
@@ -2542,7 +2547,7 @@ msgstr "Análisis detenido."
 msgid "Scan stopped: {changes}."
 msgstr "Análisis detenido: {changes}."
 
-#: crates/ui_gtk/src/duplicates.rs:247
+#: crates/ui_gtk/src/duplicates.rs:253
 #, rust-format
 msgid "Scanning for duplicate tracks..."
 msgstr "Buscando pistas duplicadas…"
@@ -2557,7 +2562,7 @@ msgstr "Analizando la biblioteca…"
 msgid "Search"
 msgstr "Buscar"
 
-#: crates/ui_gtk/src/shortcuts.rs:137
+#: crates/ui_gtk/src/shortcuts.rs:161
 #, rust-format
 msgid "Select all tracks"
 msgstr "Seleccionar todas las pistas"
@@ -2571,6 +2576,11 @@ msgstr "Selecciona un artista"
 #, rust-format
 msgid "Select at least one track to import."
 msgstr "Selecciona al menos una pista para importar."
+
+#: crates/ui_gtk/src/shortcuts.rs:163
+#, rust-format
+msgid "Select none"
+msgstr "No seleccionar nada"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:181
 #, rust-format
@@ -2594,9 +2604,15 @@ msgstr ""
 "si los resultados suelen quedar en la mitad o el doble del tempo esperado."
 
 #: crates/ui_gtk/src/preferences/mod.rs:190
+#: crates/ui_gtk/src/preferences/mod.rs:234 crates/ui_gtk/src/shortcuts.rs:182
 #, rust-format
 msgid "Settings"
 msgstr "Ajustes"
+
+#: crates/ui_gtk/src/preferences/mod.rs:201
+#, rust-format
+msgid "Settings (Ctrl+,)"
+msgstr "Ajustes (Ctrl+,)"
 
 #: crates/ui_gtk/src/statistics.rs:356
 #, rust-format
@@ -2648,7 +2664,12 @@ msgstr "Mostrar en la carpeta"
 msgid "Show lyrics"
 msgstr "Mostrar letra"
 
-#: crates/ui_gtk/src/main_window/sidebar_collapse.rs:156
+#: crates/ui_gtk/src/shortcuts.rs:171
+#, rust-format
+msgid "Show or hide the sidebar"
+msgstr "Mostrar u ocultar la barra lateral"
+
+#: crates/ui_gtk/src/main_window/sidebar_collapse.rs:158
 #, rust-format
 msgid "Show sidebar"
 msgstr "Mostrar barra lateral"
@@ -2669,7 +2690,7 @@ msgstr ""
 
 #: crates/ui_gtk/src/artists.rs:889 crates/ui_gtk/src/list_playback.rs:59
 #: crates/ui_gtk/src/now_playing.rs:240
-#: crates/ui_gtk/src/playlists_header.rs:109
+#: crates/ui_gtk/src/playlists_header.rs:110
 #, rust-format
 msgctxt "playback control"
 msgid "Shuffle"
@@ -2686,6 +2707,11 @@ msgstr "Aleatorio"
 #, rust-format
 msgid "Shuffle album"
 msgstr "Álbum en orden aleatorio"
+
+#: crates/ui_gtk/src/shortcuts.rs:145
+#, rust-format
+msgid "Shuffle play"
+msgstr "Reproducir en aleatorio"
 
 #: crates/ui_gtk/src/track_info/file_page.rs:61
 #, rust-format
@@ -2795,7 +2821,7 @@ msgstr ""
 "Algunos cambios de pistas no se pudieron leer de la base de datos de la "
 "biblioteca. Sustain lo volverá a intentar."
 
-#: crates/ui_gtk/src/shortcuts.rs:122 crates/ui_gtk/src/track_context.rs:304
+#: crates/ui_gtk/src/shortcuts.rs:134 crates/ui_gtk/src/track_context.rs:304
 #, rust-format
 msgid "Song Info"
 msgstr "Información de la canción"
@@ -2899,7 +2925,7 @@ msgstr ""
 "Sustain conservó archivos de recuperación porque la limpieza no pudo "
 "terminar de forma segura."
 
-#: crates/ui_gtk/src/shortcuts.rs:475
+#: crates/ui_gtk/src/shortcuts.rs:608
 #, rust-format
 msgid "Sustain shortcuts"
 msgstr "Atajos de Sustain"
@@ -2980,7 +3006,7 @@ msgid "Syncing {label}…"
 msgstr "Sincronizando {label}…"
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:309
-#: crates/ui_gtk/src/track_context.rs:863
+#: crates/ui_gtk/src/track_context.rs:887
 #, rust-format
 msgid "Tags"
 msgstr "Etiquetas"
@@ -3067,7 +3093,7 @@ msgstr ""
 "La portada no es compatible, está dañada o supera los límites de tamaño de "
 "Sustain."
 
-#: crates/ui_gtk/src/track_context.rs:989
+#: crates/ui_gtk/src/track_context.rs:1013
 #, rust-format
 msgid ""
 "The audio file will be moved to the system trash and the track will be "
@@ -3082,7 +3108,7 @@ msgstr[1] ""
 "Los {count} archivos de audio se moverán a la papelera del sistema y las "
 "pistas se quitarán de la biblioteca."
 
-#: crates/ui_gtk/src/track_context.rs:1000
+#: crates/ui_gtk/src/track_context.rs:1024
 #, rust-format
 msgid ""
 "The audio file will stay on disk, but the track will be removed from "
@@ -3414,7 +3440,7 @@ msgstr ""
 msgid "This combination of field and operator is not supported."
 msgstr "Esta combinación de campo y operador no es compatible."
 
-#: crates/ui_gtk/src/main_window.rs:1565
+#: crates/ui_gtk/src/main_window.rs:1567
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "El escritorio no puede expulsar este dispositivo."
@@ -3649,7 +3675,7 @@ msgid "Up Next queue with Play Next and Add to Queue"
 msgstr ""
 "Cola «A continuación» con «Reproducir a continuación» y «Añadir a la cola»"
 
-#: crates/ui_gtk/src/playlists_header.rs:278
+#: crates/ui_gtk/src/playlists_header.rs:279
 #, rust-format
 msgid "Use Album Artwork"
 msgstr "Usar la portada del álbum"
@@ -3676,6 +3702,12 @@ msgstr "Varios artistas"
 msgid "Version {version}"
 msgstr "Versión {version}"
 
+#: crates/ui_gtk/src/shortcuts.rs:621
+#, rust-format
+msgctxt "shortcuts group"
+msgid "View"
+msgstr "Vista"
+
 #: crates/ui_gtk/src/preferences/mod.rs:345
 #, rust-format
 msgid "Views"
@@ -3685,6 +3717,16 @@ msgstr "Vistas"
 #, rust-format
 msgid "Volume"
 msgstr "Volumen"
+
+#: crates/ui_gtk/src/shortcuts.rs:155
+#, rust-format
+msgid "Volume down"
+msgstr "Bajar el volumen"
+
+#: crates/ui_gtk/src/shortcuts.rs:153
+#, rust-format
+msgid "Volume up"
+msgstr "Subir el volumen"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:222
 #, rust-format
@@ -4240,7 +4282,7 @@ msgid_plural "{count} duplicate files skipped"
 msgstr[0] "{count} archivo duplicado omitido"
 msgstr[1] "{count} archivos duplicados omitidos"
 
-#: crates/ui_gtk/src/duplicates.rs:386
+#: crates/ui_gtk/src/duplicates.rs:392
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} duplicate group"
@@ -4439,7 +4481,7 @@ msgid_plural "{count} tracks"
 msgstr[0] "{count} pista"
 msgstr[1] "{count} pistas"
 
-#: crates/ui_gtk/src/duplicates.rs:395
+#: crates/ui_gtk/src/duplicates.rs:401
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} track"
@@ -4486,7 +4528,7 @@ msgid_plural "{count} updated"
 msgstr[0] "{count} actualizada"
 msgstr[1] "{count} actualizadas"
 
-#: crates/ui_gtk/src/duplicates.rs:404
+#: crates/ui_gtk/src/duplicates.rs:410
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} verified by their audio"

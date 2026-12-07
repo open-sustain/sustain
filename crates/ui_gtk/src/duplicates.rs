@@ -185,6 +185,12 @@ impl DuplicatesView {
         }
     }
 
+    pub(crate) fn unselect_all(&self) {
+        if let Some(table) = self.table.borrow().as_ref() {
+            table.unselect_all();
+        }
+    }
+
     /// Repaint the rows of these tracks in place, in one table pass.
     pub(crate) fn update_rows(&self, rows: &HashMap<sustain_app_runtime::TrackId, TrackTableRow>) {
         if let Some(table) = self.table.borrow().as_ref() {

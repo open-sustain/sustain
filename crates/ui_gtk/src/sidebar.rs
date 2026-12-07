@@ -855,6 +855,12 @@ impl PlaylistSidebar {
         self.activate_library_row(LibraryRowState::Artists);
     }
 
+    /// Whether the optional Artists row is shown (see
+    /// [`Self::apply_view_settings`]).
+    pub(crate) fn shows_artists(&self) -> bool {
+        self.library_rows.artists.get_visible()
+    }
+
     pub(crate) fn select_statistics(&self) {
         self.activate_library_row(LibraryRowState::Statistics);
     }

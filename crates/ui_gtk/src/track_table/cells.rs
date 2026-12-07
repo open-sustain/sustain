@@ -14,7 +14,7 @@ use super::{
 use crate::cell_registry::{BindingRegistry, CellBinding};
 use crate::rating_stars::RatingStars;
 use crate::table_cell::TableCell;
-use crate::track_context::TrackRowContextMenu;
+use crate::track_context::{TrackContextActionId, TrackRowContextMenu};
 
 const STATUS_COLUMN_WIDTH: i32 = 26;
 const STATUS_ICON_SIZE: i32 = 14;
@@ -25,6 +25,12 @@ const STATUS_ICON_MISSING: &str = "dialog-warning-symbolic";
 /// `table`, first selecting the clicked row if it is not part of the
 /// selection; or, from the keyboard, on the Menu key or Shift+F10, at the
 /// focused row.
+///
+/// Delete and Backspace run the menu's removal actions on the selection,
+/// with the confirmation the menu asks for: Delete moves the files to the
+/// Trash; Backspace removes from the playlist where the menu offers that,
+/// and from the library elsewhere. A cell that uses those keys itself, a
+/// rating or an inline edit, sees them first.
 pub(super) fn install_context_menu(
     table: &gtk::ColumnView,
     menu: TrackRowContextMenu,
@@ -60,6 +66,8 @@ pub(super) fn install_context_menu(
     table.add_controller(gesture);
 
     let keys = gtk::ShortcutController::new();
+    let menu_for_popup = menu.clone();
+    let selection_for_popup = selection.clone();
     keys.add_shortcut(gtk::Shortcut::new(
         gtk::ShortcutTrigger::parse_string("Menu|<Shift>F10"),
         Some(gtk::CallbackAction::new(move |table, _| {
@@ -71,8 +79,8 @@ pub(super) fn install_context_menu(
                 .filter(|focus| focus.is_ancestor(table));
             let anchor = focused.as_ref().unwrap_or(table);
             popup_for_selection(
-                &menu,
-                &selection,
+                &menu_for_popup,
+                &selection_for_popup,
                 anchor,
                 anchor,
                 0.0,
@@ -81,6 +89,33 @@ pub(super) fn install_context_menu(
             glib::Propagation::Stop
         })),
     ));
+    for (trigger, actions) in [
+        ("Delete|KP_Delete", &[TrackContextActionId::MoveToTrash][..]),
+        (
+            "BackSpace",
+            &[
+                TrackContextActionId::RemoveFromPlaylist,
+                TrackContextActionId::RemoveFromLibrary,
+            ],
+        ),
+    ] {
+        let menu = menu.clone();
+        let selection = selection.clone();
+        keys.add_shortcut(gtk::Shortcut::new(
+            gtk::ShortcutTrigger::parse_string(trigger),
+            Some(gtk::CallbackAction::new(move |_table, _| {
+                let track_ids = collect_selected_track_ids(&selection);
+                let ran = actions.iter().any(|action| {
+                    menu.run_action(*action, &track_ids, super::ordered_track_ids(&selection))
+                });
+                if ran {
+                    glib::Propagation::Stop
+                } else {
+                    glib::Propagation::Proceed
+                }
+            })),
+        ));
+    }
     table.add_controller(keys);
 }
 
@@ -674,8 +709,10 @@ mod tests {
         row::TrackTableRow,
     };
     use crate::track_context::{
-        TrackContextActionSet, TrackContextInvocationState, TrackRowContextMenu,
+        TrackContextAction, TrackContextActionSet, TrackContextInvocationState, TrackRowContextMenu,
     };
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
 
     #[test]
     fn the_menu_key_opens_the_track_menu_for_the_selection() {
@@ -724,6 +761,76 @@ mod tests {
                 .iter()
                 .any(|widget| widget.type_().name() == "GtkPopoverMenu");
             assert!(opened, "the track menu opened");
+            window.destroy();
+        });
+    }
+
+    /// The action of the table's shortcut whose trigger names `key`.
+    fn table_key_action(table: &gtk::ColumnView, key: &str) -> gtk::ShortcutAction {
+        let controllers = table.observe_controllers();
+        (0..controllers.n_items())
+            .filter_map(|index| {
+                controllers
+                    .item(index)
+                    .and_downcast::<gtk::ShortcutController>()
+            })
+            .flat_map(|keys| {
+                (0..keys.n_items())
+                    .filter_map(move |index| keys.item(index).and_downcast::<gtk::Shortcut>())
+            })
+            .find(|shortcut| {
+                shortcut
+                    .trigger()
+                    .is_some_and(|trigger| trigger.to_str().contains(key))
+            })
+            .and_then(|shortcut| shortcut.action())
+            .expect("the table binds the key")
+    }
+
+    #[test]
+    fn backspace_removes_the_selection_from_the_playlist_where_the_menu_offers_it() {
+        crate::test_support::with_gtk(|| {
+            let window = gtk::Window::new();
+            let in_playlist = Rc::new(Cell::new(true));
+            let removed = Rc::new(RefCell::new(Vec::new()));
+            let removed_for_action = removed.clone();
+            let in_playlist_for_action = in_playlist.clone();
+            let menu = TrackRowContextMenu::new(
+                TrackContextActionSet::new(vec![TrackContextAction::remove_from_playlist(
+                    Rc::new(move |invocation| {
+                        removed_for_action
+                            .borrow_mut()
+                            .extend(invocation.selected_track_ids);
+                    }),
+                    Rc::new(move |_| in_playlist_for_action.get()),
+                )]),
+                window.clone(),
+                TrackContextInvocationState::default(),
+            );
+            let table = build_track_table(
+                vec![TrackTableRow::test_row(1), TrackTableRow::test_row(2)],
+                None,
+                Some(menu),
+                None,
+                None,
+                None,
+            );
+            window.set_child(Some(&table.widget()));
+            let backspace = table_key_action(&table.table, "BackSpace");
+            let press =
+                || backspace.activate(gtk::ShortcutActionFlags::empty(), &table.table, None);
+
+            assert!(!press(), "nothing selected, nothing to remove");
+
+            table.selection.select_item(1, true);
+            assert!(press());
+            assert_eq!(*removed.borrow(), [table.selected_track_ids()[0]]);
+
+            // Outside a playlist the menu does not offer the removal, and
+            // this menu has no other: the key is left to whoever wants it.
+            in_playlist.set(false);
+            assert!(!press());
+            assert_eq!(removed.borrow().len(), 1);
             window.destroy();
         });
     }

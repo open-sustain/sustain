@@ -327,6 +327,14 @@ impl Titlebar {
         self.play_pause.set_sensitive(sensitive);
     }
 
+    /// Move the volume one keyboard step, as dragging the slider there
+    /// would: the change plays, and is saved, through the slider's own
+    /// handler.
+    pub(crate) fn step_volume(&self, step: VolumeStep) {
+        self.volume
+            .set_value(stepped_volume_value(self.volume.value(), step));
+    }
+
     /// Cancel any pending debounced volume save and run it now. Invoked from
     /// the window-close path so an adjustment made within
     /// [`VOLUME_SAVE_DEBOUNCE`] of shutdown is still persisted.
@@ -398,6 +406,30 @@ fn volume_icon(icon_name: &str, tooltip: &str) -> gtk::Image {
     icon
 }
 
+/// Which way a keyboard volume step goes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum VolumeStep {
+    Up,
+    Down,
+}
+
+/// How far one keyboard step moves the volume, in percent.
+const VOLUME_KEY_STEP_PERCENT: f64 = 5.0;
+
+/// The slider value one keyboard step away from `value`. The magnet zone
+/// below full volume is a single stop, so a step down from inside it
+/// leaves from its lower edge rather than landing back in it.
+fn stepped_volume_value(value: f64, step: VolumeStep) -> f64 {
+    let percent = (value * 100.0).round();
+    let stepped = match step {
+        VolumeStep::Up => percent + VOLUME_KEY_STEP_PERCENT,
+        VolumeStep::Down => {
+            percent.min((VOLUME_MAGNET_THRESHOLD * 100.0).round()) - VOLUME_KEY_STEP_PERCENT
+        }
+    };
+    (stepped / 100.0).clamp(0.0, 1.0)
+}
+
 fn magnetized_volume_value(value: f64) -> f64 {
     if !value.is_finite() {
         return 0.0;
@@ -441,6 +473,18 @@ mod tests {
 
             assert_eq!(reported.borrow().as_deref(), Some(""));
         });
+    }
+
+    #[test]
+    fn a_keyboard_volume_step_crosses_the_magnet_zone_in_one_stop() {
+        let step = |value, step| magnetized_volume_value(stepped_volume_value(value, step));
+
+        assert_eq!(step(0.50, VolumeStep::Up), 0.55);
+        assert_eq!(step(0.50, VolumeStep::Down), 0.45);
+        assert_eq!(step(0.85, VolumeStep::Up), 1.0);
+        assert_eq!(step(1.0, VolumeStep::Down), 0.85);
+        assert_eq!(step(1.0, VolumeStep::Up), 1.0);
+        assert_eq!(step(0.03, VolumeStep::Down), 0.0);
     }
 
     #[test]

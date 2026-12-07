@@ -253,6 +253,17 @@ impl VisibleViewQueues {
         }
     }
 
+    /// The list Shuffle Play shuffles: the visible track list, on Artists
+    /// the selected artist (else the first), and on Albums, which lists
+    /// every album, the library as the Songs view lists it.
+    fn shuffle_request(&self) -> Option<PlaybackQueueRequest> {
+        match self.visible_view().as_deref() {
+            Some(ALBUMS_VIEW) => Some(self.songs_refresh.queue_request()),
+            Some(ARTISTS_VIEW) => self.artists_view.first_queue_request(),
+            _ => self.listed_queue_request(),
+        }
+    }
+
     /// The queue a cleared search widens to: the visible list, now
     /// unfiltered. `None` for the views a search does not narrow into a
     /// queue — album playback always queues the whole album and is never
@@ -316,6 +327,23 @@ pub(super) fn make_open_and_play(
     Rc::new(move || {
         if let Some(queue) = view_queues.list_request() {
             crate::list_playback::play_list(&command_controller, queue, false, &playback_changed);
+        }
+    })
+}
+
+/// What the Shuffle Play shortcut does: play the list the visible view
+/// shows, shuffled (see [`VisibleViewQueues::shuffle_request`]).
+pub(super) fn make_shuffle_play(
+    command_controller: &SharedCommandController,
+    view_queues: &VisibleViewQueues,
+    playback_changed: &PlaybackChangedCallback,
+) -> Rc<dyn Fn()> {
+    let command_controller = command_controller.clone();
+    let view_queues = view_queues.clone();
+    let playback_changed = playback_changed.clone();
+    Rc::new(move || {
+        if let Some(queue) = view_queues.shuffle_request() {
+            crate::list_playback::play_list(&command_controller, queue, true, &playback_changed);
         }
     })
 }
