@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 22:20+0100\n"
+"POT-Creation-Date: 2026-12-07 22:30+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Korean\n"
@@ -345,7 +345,7 @@ msgstr "오디오"
 msgid "Audio CD"
 msgstr "오디오 CD"
 
-#: crates/ui_gtk/src/missing_track.rs:163
+#: crates/ui_gtk/src/missing_track.rs:238
 #, rust-format
 msgid "Audio Files"
 msgstr "오디오 파일"
@@ -492,6 +492,7 @@ msgstr "기기 동기화 계획 계산 중…"
 
 #: crates/ui_gtk/src/confirmation.rs:25
 #: crates/ui_gtk/src/duplicate_consolidation.rs:218
+#: crates/ui_gtk/src/missing_track.rs:141
 #: crates/ui_gtk/src/smart_playlist_editor.rs:455
 #: crates/ui_gtk/src/status_bar.rs:182 crates/ui_gtk/src/status_bar.rs:186
 #: crates/ui_gtk/src/track_info/multi.rs:84 crates/ui_gtk/src/track_info.rs:143
@@ -709,12 +710,12 @@ msgstr "트랙 복사 중({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "파일을 복사하지 못했습니다: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1549
+#: crates/ui_gtk/src/main_window.rs:1550
 #, rust-format
 msgid "Could not eject the device."
 msgstr "기기를 꺼내지 못했습니다."
 
-#: crates/ui_gtk/src/main_window.rs:1509
+#: crates/ui_gtk/src/main_window.rs:1510
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "디스크를 꺼내지 못했습니다."
@@ -724,7 +725,7 @@ msgstr "디스크를 꺼내지 못했습니다."
 msgid "Could not fetch cover art."
 msgstr "커버 아트를 가져오지 못했습니다."
 
-#: crates/ui_gtk/src/main_window.rs:1533
+#: crates/ui_gtk/src/main_window.rs:1534
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "꺼낼 마운트된 기기를 찾지 못했습니다."
@@ -739,7 +740,7 @@ msgstr "Discogs를 열지 못했습니다: {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "기기 동기화 계획을 세우지 못했습니다: {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1426
+#: crates/ui_gtk/src/main_window.rs:1427
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr "MusicBrainz에 연결할 수 없어 대체 CD 메타데이터를 사용합니다."
@@ -754,7 +755,7 @@ msgstr "Android 기기를 검색하지 못했습니다: {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "파일이 있는 폴더를 표시하지 못했습니다: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1564
+#: crates/ui_gtk/src/main_window.rs:1565
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "기기를 마운트 해제하지 못했습니다."
@@ -1523,15 +1524,22 @@ msgstr "왼쪽 열의 보관함 섹션에 통계 보기를 표시합니다."
 msgid "Loading library…"
 msgstr "보관함 불러오는 중…"
 
-#: crates/ui_gtk/src/missing_track.rs:98
+#: crates/ui_gtk/src/missing_track.rs:141
+#: crates/ui_gtk/src/missing_track.rs:174
 #, rust-format
 msgid "Locate"
 msgstr "찾기"
 
-#: crates/ui_gtk/src/missing_track.rs:97
+#: crates/ui_gtk/src/missing_track.rs:173
 #, rust-format
 msgid "Locate Missing Track"
 msgstr "누락된 트랙 찾기"
+
+#: crates/ui_gtk/src/missing_track.rs:137
+#, rust-format
+msgid "Locate it too?"
+msgid_plural "Locate them too?"
+msgstr[0] "이 트랙도 찾으시겠습니까?"
 
 #: crates/ui_gtk/src/track_info/file_page.rs:100
 #, rust-format
@@ -3267,7 +3275,7 @@ msgstr "트랙을 휴지통으로 옮기지 못했습니다."
 msgid "The track metadata could not be updated."
 msgstr "트랙 메타데이터를 업데이트하지 못했습니다."
 
-#: crates/app_runtime/src/library_mutation.rs:120
+#: crates/app_runtime/src/library_mutation.rs:185
 #, rust-format
 msgid "The track was located, but empty library folders could not be removed."
 msgstr "트랙을 찾았지만 빈 보관함 폴더를 제거하지 못했습니다."
@@ -3305,7 +3313,7 @@ msgstr "해당 경로에 폴더가 없습니다. 보관함 폴더는 바뀌지 �
 msgid "This combination of field and operator is not supported."
 msgstr "이 항목과 연산자 조합은 지원되지 않습니다."
 
-#: crates/ui_gtk/src/main_window.rs:1573
+#: crates/ui_gtk/src/main_window.rs:1574
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "이 기기는 데스크톱에서 꺼낼 수 없습니다."
@@ -4264,6 +4272,12 @@ msgstr ""
 msgid "{count} other genre — {size}"
 msgid_plural "{count} other genres — {size}"
 msgstr[0] "기타 장르 {count}개 — {size}"
+
+#: crates/ui_gtk/src/missing_track.rs:130
+#, rust-format
+msgid "{count} other missing track was found in the same place"
+msgid_plural "{count} other missing tracks were found in the same place"
+msgstr[0] "같은 위치에서 누락된 다른 트랙 {count}개를 찾았습니다"
 
 #: crates/app_runtime/src/notifications.rs:412
 #, rust-format

@@ -134,6 +134,12 @@ pub enum ApplicationCommand {
         track_id: TrackId,
         replacement_path: PathBuf,
     },
+    /// Attach each missing library row to the file found for it, as
+    /// [`Self::RelocateMissingTrack`] does for one. A relocation that
+    /// fails is reported; the others go on.
+    RelocateMissingTracks {
+        relocations: Vec<(TrackId, PathBuf)>,
+    },
     /// Download the best available audio for one YouTube video through the
     /// user's installed `yt-dlp`, validate it, and replace this row's source
     /// file without changing its library identity.

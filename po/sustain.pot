@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 22:20+0100\n"
+"POT-Creation-Date: 2026-12-07 22:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -339,7 +339,7 @@ msgstr ""
 msgid "Audio CD"
 msgstr ""
 
-#: crates/ui_gtk/src/missing_track.rs:163
+#: crates/ui_gtk/src/missing_track.rs:238
 #, rust-format
 msgid "Audio Files"
 msgstr ""
@@ -481,6 +481,7 @@ msgstr ""
 
 #: crates/ui_gtk/src/confirmation.rs:25
 #: crates/ui_gtk/src/duplicate_consolidation.rs:218
+#: crates/ui_gtk/src/missing_track.rs:141
 #: crates/ui_gtk/src/smart_playlist_editor.rs:455
 #: crates/ui_gtk/src/status_bar.rs:182 crates/ui_gtk/src/status_bar.rs:186
 #: crates/ui_gtk/src/track_info/multi.rs:84 crates/ui_gtk/src/track_info.rs:143
@@ -699,12 +700,12 @@ msgstr ""
 msgid "Could not copy the files: {error}."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1549
+#: crates/ui_gtk/src/main_window.rs:1550
 #, rust-format
 msgid "Could not eject the device."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1509
+#: crates/ui_gtk/src/main_window.rs:1510
 #, rust-format
 msgid "Could not eject the disc."
 msgstr ""
@@ -714,7 +715,7 @@ msgstr ""
 msgid "Could not fetch cover art."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1533
+#: crates/ui_gtk/src/main_window.rs:1534
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr ""
@@ -729,7 +730,7 @@ msgstr ""
 msgid "Could not plan the device sync: {detail}"
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1426
+#: crates/ui_gtk/src/main_window.rs:1427
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -744,7 +745,7 @@ msgstr ""
 msgid "Could not show the file's folder: {error}."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1564
+#: crates/ui_gtk/src/main_window.rs:1565
 #, rust-format
 msgid "Could not unmount the device."
 msgstr ""
@@ -1504,15 +1505,23 @@ msgstr ""
 msgid "Loading library…"
 msgstr ""
 
-#: crates/ui_gtk/src/missing_track.rs:98
+#: crates/ui_gtk/src/missing_track.rs:141
+#: crates/ui_gtk/src/missing_track.rs:174
 #, rust-format
 msgid "Locate"
 msgstr ""
 
-#: crates/ui_gtk/src/missing_track.rs:97
+#: crates/ui_gtk/src/missing_track.rs:173
 #, rust-format
 msgid "Locate Missing Track"
 msgstr ""
+
+#: crates/ui_gtk/src/missing_track.rs:137
+#, rust-format
+msgid "Locate it too?"
+msgid_plural "Locate them too?"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/ui_gtk/src/track_info/file_page.rs:100
 #, rust-format
@@ -3173,7 +3182,7 @@ msgstr ""
 msgid "The track metadata could not be updated."
 msgstr ""
 
-#: crates/app_runtime/src/library_mutation.rs:120
+#: crates/app_runtime/src/library_mutation.rs:185
 #, rust-format
 msgid "The track was located, but empty library folders could not be removed."
 msgstr ""
@@ -3209,7 +3218,7 @@ msgstr ""
 msgid "This combination of field and operator is not supported."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1573
+#: crates/ui_gtk/src/main_window.rs:1574
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr ""
@@ -4174,6 +4183,13 @@ msgstr ""
 #, rust-format
 msgid "{count} other genre — {size}"
 msgid_plural "{count} other genres — {size}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/ui_gtk/src/missing_track.rs:130
+#, rust-format
+msgid "{count} other missing track was found in the same place"
+msgid_plural "{count} other missing tracks were found in the same place"
 msgstr[0] ""
 msgstr[1] ""
 

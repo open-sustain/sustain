@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 22:20+0100\n"
+"POT-Creation-Date: 2026-12-07 22:30+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: French\n"
@@ -355,7 +355,7 @@ msgstr "Audio"
 msgid "Audio CD"
 msgstr "CD audio"
 
-#: crates/ui_gtk/src/missing_track.rs:163
+#: crates/ui_gtk/src/missing_track.rs:238
 #, rust-format
 msgid "Audio Files"
 msgstr "Fichiers audio"
@@ -503,6 +503,7 @@ msgstr "Calcul du plan de synchronisation..."
 
 #: crates/ui_gtk/src/confirmation.rs:25
 #: crates/ui_gtk/src/duplicate_consolidation.rs:218
+#: crates/ui_gtk/src/missing_track.rs:141
 #: crates/ui_gtk/src/smart_playlist_editor.rs:455
 #: crates/ui_gtk/src/status_bar.rs:182 crates/ui_gtk/src/status_bar.rs:186
 #: crates/ui_gtk/src/track_info/multi.rs:84 crates/ui_gtk/src/track_info.rs:143
@@ -726,12 +727,12 @@ msgstr "Copie des morceaux ({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "Impossible de copier les fichiers : {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1549
+#: crates/ui_gtk/src/main_window.rs:1550
 #, rust-format
 msgid "Could not eject the device."
 msgstr "Impossible d’éjecter l’appareil."
 
-#: crates/ui_gtk/src/main_window.rs:1509
+#: crates/ui_gtk/src/main_window.rs:1510
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "Impossible d’éjecter le disque."
@@ -741,7 +742,7 @@ msgstr "Impossible d’éjecter le disque."
 msgid "Could not fetch cover art."
 msgstr "Impossible de récupérer la pochette."
 
-#: crates/ui_gtk/src/main_window.rs:1533
+#: crates/ui_gtk/src/main_window.rs:1534
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "Impossible de trouver l’appareil monté à éjecter."
@@ -756,7 +757,7 @@ msgstr "Impossible d’ouvrir Discogs : {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "Impossible de planifier la synchronisation de l’appareil : {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1426
+#: crates/ui_gtk/src/main_window.rs:1427
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -772,7 +773,7 @@ msgstr "Impossible de rechercher les appareils Android : {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "Impossible d’afficher le dossier du fichier : {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1564
+#: crates/ui_gtk/src/main_window.rs:1565
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "Impossible de démonter l’appareil."
@@ -1581,15 +1582,23 @@ msgstr ""
 msgid "Loading library…"
 msgstr "Chargement de la bibliothèque…"
 
-#: crates/ui_gtk/src/missing_track.rs:98
+#: crates/ui_gtk/src/missing_track.rs:141
+#: crates/ui_gtk/src/missing_track.rs:174
 #, rust-format
 msgid "Locate"
 msgstr "Localiser"
 
-#: crates/ui_gtk/src/missing_track.rs:97
+#: crates/ui_gtk/src/missing_track.rs:173
 #, rust-format
 msgid "Locate Missing Track"
 msgstr "Localiser le morceau manquant"
+
+#: crates/ui_gtk/src/missing_track.rs:137
+#, rust-format
+msgid "Locate it too?"
+msgid_plural "Locate them too?"
+msgstr[0] "Le localiser aussi ?"
+msgstr[1] "Les localiser aussi ?"
 
 #: crates/ui_gtk/src/track_info/file_page.rs:100
 #, rust-format
@@ -3429,7 +3438,7 @@ msgstr "Le morceau n’a pas pu être placé dans la corbeille."
 msgid "The track metadata could not be updated."
 msgstr "Les métadonnées du morceau n’ont pas pu être mises à jour."
 
-#: crates/app_runtime/src/library_mutation.rs:120
+#: crates/app_runtime/src/library_mutation.rs:185
 #, rust-format
 msgid "The track was located, but empty library folders could not be removed."
 msgstr ""
@@ -3476,7 +3485,7 @@ msgstr ""
 msgid "This combination of field and operator is not supported."
 msgstr "Cette combinaison de champ et d’opérateur n’est pas prise en charge."
 
-#: crates/ui_gtk/src/main_window.rs:1573
+#: crates/ui_gtk/src/main_window.rs:1574
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "Cet appareil ne peut pas être éjecté par le bureau."
@@ -4482,6 +4491,13 @@ msgid "{count} other genre — {size}"
 msgid_plural "{count} other genres — {size}"
 msgstr[0] "{count} autre genre — {size}"
 msgstr[1] "{count} autres genres — {size}"
+
+#: crates/ui_gtk/src/missing_track.rs:130
+#, rust-format
+msgid "{count} other missing track was found in the same place"
+msgid_plural "{count} other missing tracks were found in the same place"
+msgstr[0] "{count} autre morceau manquant a été trouvé au même endroit"
+msgstr[1] "{count} autres morceaux manquants ont été trouvés au même endroit"
 
 #: crates/app_runtime/src/notifications.rs:412
 #, rust-format

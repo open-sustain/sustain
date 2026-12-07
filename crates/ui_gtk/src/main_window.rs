@@ -54,7 +54,7 @@ use super::{
     list_playback::ListPlayer,
     local_time_zone_monitor::LocalTimeZoneMonitor,
     missing_track::{
-        LocateMissingTrackCallback, PendingLocatedPlaybacks, locate_missing_track_callback,
+        LocateMissingTrackCallback, PendingLocations, locate_missing_track_callback,
         missing_track_relocation_completed_callback, play_track_or_offer_locate,
     },
     now_playing::NowPlayingView,
@@ -356,17 +356,18 @@ pub(crate) fn build_main_window(
 
     let artwork_changed_holder: ArtworkChangedHolder = Rc::new(RefCell::new(None));
     let parent_window = window.clone().upcast::<gtk::Window>();
-    let pending_located_playbacks: PendingLocatedPlaybacks = Rc::new(RefCell::new(HashMap::new()));
+    let pending_locations: PendingLocations = Rc::new(RefCell::new(HashMap::new()));
     let missing_track_relocation_completed = missing_track_relocation_completed_callback(
+        &parent_window,
         &command_controller,
-        &pending_located_playbacks,
+        &pending_locations,
         playback_changed.clone(),
         &artwork_loader,
     );
     let locate_missing_track = locate_missing_track_callback(
         &parent_window,
         &command_controller,
-        &pending_located_playbacks,
+        &pending_locations,
         &missing_track_relocation_completed,
         &artwork_loader,
     );

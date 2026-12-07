@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 22:20+0100\n"
+"POT-Creation-Date: 2026-12-07 22:30+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: German\n"
@@ -355,7 +355,7 @@ msgstr "Audio"
 msgid "Audio CD"
 msgstr "Audio-CD"
 
-#: crates/ui_gtk/src/missing_track.rs:163
+#: crates/ui_gtk/src/missing_track.rs:238
 #, rust-format
 msgid "Audio Files"
 msgstr "Audiodateien"
@@ -503,6 +503,7 @@ msgstr "Synchronisierungsplan für das Gerät wird berechnet …"
 
 #: crates/ui_gtk/src/confirmation.rs:25
 #: crates/ui_gtk/src/duplicate_consolidation.rs:218
+#: crates/ui_gtk/src/missing_track.rs:141
 #: crates/ui_gtk/src/smart_playlist_editor.rs:455
 #: crates/ui_gtk/src/status_bar.rs:182 crates/ui_gtk/src/status_bar.rs:186
 #: crates/ui_gtk/src/track_info/multi.rs:84 crates/ui_gtk/src/track_info.rs:143
@@ -725,12 +726,12 @@ msgstr "Titel werden kopiert ({completed}/{total}) …"
 msgid "Could not copy the files: {error}."
 msgstr "Die Dateien konnten nicht kopiert werden: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1549
+#: crates/ui_gtk/src/main_window.rs:1550
 #, rust-format
 msgid "Could not eject the device."
 msgstr "Das Gerät konnte nicht ausgeworfen werden."
 
-#: crates/ui_gtk/src/main_window.rs:1509
+#: crates/ui_gtk/src/main_window.rs:1510
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "Die CD konnte nicht ausgeworfen werden."
@@ -740,7 +741,7 @@ msgstr "Die CD konnte nicht ausgeworfen werden."
 msgid "Could not fetch cover art."
 msgstr "Das Cover konnte nicht abgerufen werden."
 
-#: crates/ui_gtk/src/main_window.rs:1533
+#: crates/ui_gtk/src/main_window.rs:1534
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "Das eingehängte Gerät zum Auswerfen wurde nicht gefunden."
@@ -755,7 +756,7 @@ msgstr "Discogs konnte nicht geöffnet werden: {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "Die Gerätesynchronisierung konnte nicht geplant werden: {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1426
+#: crates/ui_gtk/src/main_window.rs:1427
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -772,7 +773,7 @@ msgstr "Suche nach Android-Geräten fehlgeschlagen: {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "Der Ordner der Datei konnte nicht angezeigt werden: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1564
+#: crates/ui_gtk/src/main_window.rs:1565
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "Das Gerät konnte nicht ausgehängt werden."
@@ -1569,15 +1570,23 @@ msgstr ""
 msgid "Loading library…"
 msgstr "Mediathek wird geladen …"
 
-#: crates/ui_gtk/src/missing_track.rs:98
+#: crates/ui_gtk/src/missing_track.rs:141
+#: crates/ui_gtk/src/missing_track.rs:174
 #, rust-format
 msgid "Locate"
 msgstr "Suchen"
 
-#: crates/ui_gtk/src/missing_track.rs:97
+#: crates/ui_gtk/src/missing_track.rs:173
 #, rust-format
 msgid "Locate Missing Track"
 msgstr "Fehlenden Titel suchen"
+
+#: crates/ui_gtk/src/missing_track.rs:137
+#, rust-format
+msgid "Locate it too?"
+msgid_plural "Locate them too?"
+msgstr[0] "Auch diesen suchen?"
+msgstr[1] "Auch diese suchen?"
 
 #: crates/ui_gtk/src/track_info/file_page.rs:100
 #, rust-format
@@ -3409,7 +3418,7 @@ msgstr "Der Titel konnte nicht in den Papierkorb verschoben werden."
 msgid "The track metadata could not be updated."
 msgstr "Die Metadaten des Titels konnten nicht aktualisiert werden."
 
-#: crates/app_runtime/src/library_mutation.rs:120
+#: crates/app_runtime/src/library_mutation.rs:185
 #, rust-format
 msgid "The track was located, but empty library folders could not be removed."
 msgstr ""
@@ -3456,7 +3465,7 @@ msgstr ""
 msgid "This combination of field and operator is not supported."
 msgstr "Diese Kombination aus Feld und Operator wird nicht unterstützt."
 
-#: crates/ui_gtk/src/main_window.rs:1573
+#: crates/ui_gtk/src/main_window.rs:1574
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "Dieses Gerät kann nicht über den Desktop ausgeworfen werden."
@@ -4468,6 +4477,13 @@ msgid "{count} other genre — {size}"
 msgid_plural "{count} other genres — {size}"
 msgstr[0] "{count} weiteres Genre — {size}"
 msgstr[1] "{count} weitere Genres — {size}"
+
+#: crates/ui_gtk/src/missing_track.rs:130
+#, rust-format
+msgid "{count} other missing track was found in the same place"
+msgid_plural "{count} other missing tracks were found in the same place"
+msgstr[0] "{count} weiterer fehlender Titel wurde am selben Ort gefunden"
+msgstr[1] "{count} weitere fehlende Titel wurden am selben Ort gefunden"
 
 #: crates/app_runtime/src/notifications.rs:412
 #, rust-format

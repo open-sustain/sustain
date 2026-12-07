@@ -459,7 +459,10 @@ impl ApplicationRuntime {
     /// the runtime cannot even form a candidate path (track id not
     /// in the library, or no library root configured), not that the
     /// file is necessarily gone.
-    fn library_track_path(&self, track_id: TrackId) -> ApplicationRuntimeResult<PathBuf> {
+    pub(crate) fn library_track_path(
+        &self,
+        track_id: TrackId,
+    ) -> ApplicationRuntimeResult<PathBuf> {
         let track = self
             .library_track(track_id)
             .ok_or(ApplicationRuntimeError::TrackUnavailable)?;
@@ -473,7 +476,7 @@ impl ApplicationRuntime {
     /// track stops appearing in next/previous navigation. No-op when
     /// the track is already flagged missing or no library store is
     /// installed.
-    fn mark_track_missing(&mut self, track_id: TrackId) -> ApplicationRuntimeResult<()> {
+    pub(crate) fn mark_track_missing(&mut self, track_id: TrackId) -> ApplicationRuntimeResult<()> {
         self.set_track_availability(track_id, TrackAvailability::Missing)
     }
 

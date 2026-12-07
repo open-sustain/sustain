@@ -4445,6 +4445,88 @@ fn reference_relocation_rejects_a_path_attached_to_another_track() {
     std::fs::remove_dir_all(root).expect("remove library root");
 }
 
+/// One track of a moved folder located: the other missing tracks that
+/// were under that folder are found at the same places under the new one,
+/// and relocated as one request.
+#[test]
+fn the_missing_tracks_of_a_moved_folder_are_found_and_relocated_together() {
+    let root = unique_test_directory();
+    for file in ["New/Album/a.flac", "New/Album/b.flac", "New/Other/c.flac"] {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().expect("a folder")).expect("create the folder");
+        std::fs::write(path, b"audio").expect("write the file");
+    }
+    let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    let missing = [
+        (40, "Old/Album/a.flac"),
+        (41, "Old/Album/b.flac"),
+        (42, "Old/Other/c.flac"),
+        (43, "Old/Other/gone.flac"),
+        (44, "Unrelated/b.flac"),
+    ];
+    for (id, path) in missing {
+        let mut track = test_track(track_id(id), path);
+        // Track 41 was not played since the move: still recorded available.
+        if id != 41 {
+            track.location = missing_track_location(path);
+        }
+        store
+            .save_track(track)
+            .expect("seed a row whose file is gone");
+    }
+    // The file at the new place of track 42 already belongs to a track.
+    store
+        .save_track(test_track(track_id(45), "New/Other/c.flac"))
+        .expect("seed the holder");
+    let mut runtime = ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
+        UserSettings::with_library_path(Some(root.clone())),
+    )))
+    .expect("load settings")
+    .with_library_services(store.clone(), Arc::new(TestMetadataService))
+    .expect("library services initialize");
+    let was_at = root.join("Old/Album/a.flac");
+    let located_at = root.join("New/Album/a.flac");
+    runtime
+        .handle_command(ApplicationCommand::RelocateMissingTrack {
+            track_id: track_id(40),
+            replacement_path: located_at.clone(),
+        })
+        .expect("the first track is located");
+
+    let moved_along = runtime.missing_tracks_moved_with(&was_at, &located_at);
+
+    assert_eq!(
+        moved_along,
+        [(track_id(41), root.join("New/Album/b.flac"))],
+        "not the track whose file is gone, nor the one whose file is held, \
+         nor the one that was not under the moved folder"
+    );
+    assert_eq!(
+        runtime.missing_tracks_moved_with(&was_at, &root.join("New/Album/renamed.flac")),
+        [],
+        "a renamed file does not say what moved"
+    );
+
+    let mut relocations = moved_along;
+    relocations.push((track_id(43), root.join("New/Other/gone.flac")));
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::RelocateMissingTracks { relocations }),
+        Ok(())
+    );
+
+    let location = |id| {
+        store
+            .track(track_id(id))
+            .expect("load")
+            .expect("row")
+            .location
+    };
+    assert_eq!(location(41), track_location("New/Album/b.flac"));
+    assert!(location(43).is_missing(), "the failed one stays missing");
+
+    std::fs::remove_dir_all(root).expect("remove library root");
+}
+
 #[test]
 fn managed_relocation_copies_external_replacement_into_owned_layout() {
     let root = unique_test_directory();

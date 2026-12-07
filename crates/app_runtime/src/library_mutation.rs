@@ -19,6 +19,7 @@ use crate::{
     ApplicationRuntime, ApplicationRuntimeError, ApplicationRuntimeResult, ArtworkFetchResult,
     ManagedMetadataRetargetResult, MissingTrackRelocationResult,
     artwork_fetcher::{ArtworkFetchRequest, query_from_metadata},
+    file_presence::{FilePresence, probe_file_presence, probe_library_file_presence},
     freedesktop_trash,
     managed_library::{
         file_ops::open_regular_file_if_present, held_by_another_track,
@@ -34,6 +35,106 @@ impl ApplicationRuntime {
         replacement_path: &Path,
     ) -> ApplicationRuntimeResult<()> {
         self.ensure_no_conflicting_library_mutation()?;
+        self.start_missing_track_relocation(track_id, replacement_path)
+    }
+
+    /// Relocate each track of `relocations` to its file. They are one
+    /// request: the relocations it starts do not stand in each other's
+    /// way as work in flight. One that fails is reported as a relocation
+    /// failing on the writer is, and the others go on.
+    pub(super) fn relocate_missing_tracks(
+        &mut self,
+        relocations: Vec<(TrackId, PathBuf)>,
+    ) -> ApplicationRuntimeResult<()> {
+        self.ensure_no_conflicting_library_mutation()?;
+        for (track_id, replacement_path) in relocations {
+            let started = self
+                .flag_missing_if_file_is_gone(track_id)
+                .and_then(|()| self.start_missing_track_relocation(track_id, &replacement_path));
+            if let Err(error) = started {
+                self.apply_missing_track_relocation_result(MissingTrackRelocationResult {
+                    track_id,
+                    outcome: Err(error),
+                    empty_directory_cleanup_failed: false,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// The other tracks that the move of one explains. A track was at
+    /// `missing_path` and is found at `located_path`: the folders the two
+    /// paths end with in common moved along, from the folder above them
+    /// in the first to the one above them in the second. A track that was
+    /// under that first folder, whose file is gone from there and present
+    /// at the same place under the second, is listed with that file. A
+    /// track not played since the move is still recorded available (the
+    /// flag is the last observation, see `play_track_with`), so the files
+    /// are looked at. A file another track holds is left out, and so is
+    /// every track when the two paths do not even share a file name:
+    /// nothing then says what moved.
+    pub fn missing_tracks_moved_with(
+        &self,
+        missing_path: &Path,
+        located_path: &Path,
+    ) -> Vec<(TrackId, PathBuf)> {
+        let Some((old_folder, new_folder)) = moved_folders(missing_path, located_path) else {
+            return Vec::new();
+        };
+        let Some(library_path) = self.library_root() else {
+            return Vec::new();
+        };
+        // A file is held by the row at its path inside the library,
+        // however the way to the library is spelled (a linked root, #430).
+        let canonical_library_path = fs::canonicalize(library_path).ok();
+        let held: HashSet<&Path> = self
+            .library_tracks
+            .iter()
+            .map(|track| track.location.path())
+            .collect();
+        let is_held = |file: &Path| {
+            canonical_library_path
+                .as_deref()
+                .zip(fs::canonicalize(file).ok())
+                .is_some_and(|(library_path, file)| {
+                    file.strip_prefix(library_path)
+                        .is_ok_and(|relative_path| held.contains(relative_path))
+                })
+        };
+        self.library_tracks
+            .iter()
+            .filter_map(|track| {
+                let was_at = track.location.absolute_path(library_path);
+                let now_at = new_folder.join(was_at.strip_prefix(old_folder).ok()?);
+                let moved = (track.location.is_missing()
+                    || probe_library_file_presence(&was_at) == FilePresence::Absent)
+                    && probe_file_presence(&now_at) == FilePresence::Present
+                    && !is_held(&now_at);
+                moved.then_some((track.id, now_at))
+            })
+            .collect()
+    }
+
+    /// Record `track_id` missing when its file is gone and no playback
+    /// attempt or scan has seen it yet.
+    fn flag_missing_if_file_is_gone(&mut self, track_id: TrackId) -> ApplicationRuntimeResult<()> {
+        let recorded_missing = self
+            .library_track(track_id)
+            .is_none_or(|track| track.location.is_missing());
+        if !recorded_missing
+            && probe_library_file_presence(&self.library_track_path(track_id)?)
+                == FilePresence::Absent
+        {
+            self.mark_track_missing(track_id)?;
+        }
+        Ok(())
+    }
+
+    fn start_missing_track_relocation(
+        &mut self,
+        track_id: TrackId,
+        replacement_path: &Path,
+    ) -> ApplicationRuntimeResult<()> {
         if !self
             .library_tracks
             .iter()
@@ -513,6 +614,25 @@ impl ApplicationRuntime {
             }
         }
     }
+}
+
+/// The folder a file left and the one it is in now, when it moved with
+/// the folders around it: `missing_path` and `located_path` without the
+/// trailing components they share. `None` when they share none, or
+/// differ in nothing.
+fn moved_folders<'a>(
+    missing_path: &'a Path,
+    located_path: &'a Path,
+) -> Option<(&'a Path, &'a Path)> {
+    let shared = missing_path
+        .components()
+        .rev()
+        .zip(located_path.components().rev())
+        .take_while(|(missing, located)| missing == located)
+        .count();
+    let old_folder = missing_path.ancestors().nth(shared)?;
+    let new_folder = located_path.ancestors().nth(shared)?;
+    (shared > 0 && old_folder != new_folder).then_some((old_folder, new_folder))
 }
 
 pub(crate) struct MissingTrackRelocationOutcome {

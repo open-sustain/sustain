@@ -181,6 +181,14 @@ including playlist membership, rating, metadata, and listening statistics.
 Reference mode accepts replacements inside the configured library folder;
 managed mode copies external replacements into its canonical owned layout.
 
+A folder that was moved or renamed takes all its tracks with it. Once one
+of them is located, Sustain looks for the other missing tracks that were
+under the old folder: those whose file sits at the same place under the new
+one, and belongs to no other row, are counted, and Sustain offers to locate
+them all at once (*Sustain-native*). Each keeps its row as if located by
+hand. A file that was also renamed is not guessed at; its track is still
+located one at a time.
+
 Track identity is keyed to a file's path inside the library, so moving or
 renaming a file outside Sustain — in a file manager, or with a tagger that
 rewrites filenames — makes the next scan treat the new path as a new track
