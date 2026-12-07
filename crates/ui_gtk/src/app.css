@@ -45,6 +45,12 @@ button.media-control:disabled {
     color: alpha(@theme_fg_color, 0.32);
 }
 
+/* Tracks dragged over Next, which queues them, light it in the accent
+   color: the control is the drop's target. */
+button.media-control:drop(active) {
+    color: @theme_selected_bg_color;
+}
+
 .now-playing-area {
     background-color: alpha(@theme_fg_color, 0.035);
     min-height: 72px;

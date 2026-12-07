@@ -18,7 +18,8 @@
 //! within the existing queue. Mutations flow through [`PlaybackCommand`] so
 //! the runtime's `PlaybackQueue` stays the single source of truth. A
 //! secondary (right) click on the Next button opens the popover; being
-//! autohide, it dismisses on click-outside or Escape.
+//! autohide, it dismisses on click-outside or Escape. Tracks dragged out
+//! of a track list are dropped on the Next button itself to queue them.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -37,6 +38,7 @@ use crate::{
     artwork_loader::{ArtworkLoader, ArtworkSource, DecodedArtwork},
     backdrop_blur::BackdropBlur,
     command_controller::SharedCommandController,
+    sidebar::parse_tracks_payload,
     util::{display_artist, display_title},
 };
 
@@ -174,6 +176,7 @@ impl QueueView {
             clear_queue,
         } = contents.clone();
         let is_open = Rc::new(Cell::new(false));
+        let command_controller_for_drop = command_controller.clone();
 
         let popover = gtk::Popover::new();
         popover.add_css_class("queue-popover");
@@ -291,6 +294,7 @@ impl QueueView {
             list_items,
         };
         install_queue_open(next_button, previous_button, &popover, &view);
+        install_tracks_drop(next_button, &view.runtime, &command_controller_for_drop);
         view
     }
 
@@ -442,6 +446,50 @@ fn install_queue_open(
         })),
     ));
     next_button.add_controller(keys);
+}
+
+/// Make the Next button, which the queue hangs from, a place to drop the
+/// tracks dragged out of a track list: they join Up Next as Add to Queue
+/// adds them, after the tracks already queued by hand. The popover cannot
+/// take that drop itself: the press that starts a drag in a list closes
+/// it. Nothing playing, no queue to add to: the drop is refused, as the
+/// menu then offers no Add to Queue.
+fn install_tracks_drop(
+    next_button: &gtk::Button,
+    runtime: &SharedRuntime,
+    command_controller: &SharedCommandController,
+) {
+    let drop_target = gtk::DropTarget::new(glib::Type::STRING, gdk::DragAction::COPY);
+    drop_target.set_preload(true);
+
+    let runtime = runtime.clone();
+    drop_target.connect_motion(move |target, _, _| {
+        let carries_tracks = target
+            .value()
+            .and_then(|value| value.get::<String>().ok())
+            .is_some_and(|text| parse_tracks_payload(&text).is_some());
+        if carries_tracks && runtime.borrow().playback_queue_current_track_id().is_some() {
+            gdk::DragAction::COPY
+        } else {
+            gdk::DragAction::empty()
+        }
+    });
+
+    let command_controller = command_controller.clone();
+    drop_target.connect_drop(move |_, value, _, _| {
+        let Some(track_ids) = value
+            .get::<String>()
+            .ok()
+            .and_then(|text| parse_tracks_payload(&text))
+        else {
+            return false;
+        };
+        command_controller.dispatch_succeeded(ApplicationCommand::Playback(
+            PlaybackCommand::EnqueueLast(track_ids),
+        ))
+    });
+
+    next_button.add_controller(drop_target);
 }
 
 /// How far to move a popover whose start edge GTK lines up with its
@@ -1258,6 +1306,83 @@ mod tests {
                 "the song no longer plays next"
             );
             assert_eq!(view.contents.store.n_items(), 0, "its row is gone");
+            window.destroy();
+            std::fs::remove_dir_all(&root).expect("the library folder is removed");
+        });
+    }
+
+    /// Tracks dragged out of a track list and dropped on Next join Up
+    /// Next, ahead of the list being played (#475).
+    #[test]
+    fn tracks_dropped_on_next_join_up_next() {
+        crate::test_support::with_gtk(|| {
+            use gtk::prelude::*;
+            use sustain_app_runtime::{
+                ApplicationCommand, PlaybackCommand, PlaybackQueueRequest, PlaybackQueueSource,
+            };
+            let id = |value| TrackId::new(value).expect("valid test track id");
+            let root = std::env::temp_dir().join(format!(
+                "sustain-ui-test-queue-tracks-drop-{}",
+                std::process::id()
+            ));
+            let runtime = crate::test_support::playable_runtime_with_tracks(
+                &root,
+                vec![
+                    crate::test_support::track(1, "One"),
+                    crate::test_support::track(2, "Two"),
+                    crate::test_support::track(3, "Three"),
+                ],
+            );
+            runtime
+                .borrow_mut()
+                .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+                    track_id: id(1),
+                    queue: PlaybackQueueRequest {
+                        source: PlaybackQueueSource::Library,
+                        ordered_track_ids: vec![id(1), id(2), id(3)],
+                    },
+                }))
+                .expect("the track plays");
+            let (window, _view) = open_queue_view(&runtime);
+            let next = window
+                .child()
+                .and_then(|controls| controls.last_child())
+                .expect("the Next button");
+            let controllers = next.observe_controllers();
+            let drop_target = (0..controllers.n_items())
+                .find_map(|index| controllers.item(index).and_downcast::<gtk::DropTarget>())
+                .expect("the Next button takes drops");
+
+            let dropped = drop_target.emit_by_name::<bool>(
+                "drop",
+                &[
+                    &glib::BoxedValue(crate::sidebar::tracks_drag_payload(&[id(3)]).to_value()),
+                    &0.0_f64,
+                    &0.0_f64,
+                ],
+            );
+
+            assert!(dropped, "the drop is taken");
+            let upcoming = runtime.borrow().playback_queue_upcoming_preview(10);
+            assert_eq!(
+                upcoming
+                    .iter()
+                    .map(|entry| entry.track_id())
+                    .collect::<Vec<_>>(),
+                [track_id(3), track_id(2)]
+            );
+            assert!(upcoming[0].is_curated(), "the dropped track is queued");
+            assert!(
+                !drop_target.emit_by_name::<bool>(
+                    "drop",
+                    &[
+                        &glib::BoxedValue("queue-track:2".to_value()),
+                        &0.0_f64,
+                        &0.0_f64,
+                    ],
+                ),
+                "a queue row is not dropped on Next"
+            );
             window.destroy();
             std::fs::remove_dir_all(&root).expect("the library folder is removed");
         });

@@ -796,6 +796,11 @@ update the live queue immediately. While tracks are queued by hand, a
 track keeps playing and the list being played continues as if nothing had
 been queued. Tracks added from elsewhere leave; tracks of that list moved up
 by hand go back to their places in it.
+Tracks dragged out of a track list are dropped on the **Next** button
+itself, which lights up in the accent color under them: they join Up Next
+as **Add to Queue** adds them, whether or not anything was queued by hand
+before. A press outside the popover closes it, so the popover is not
+where they are dropped.
 The list scrolls inside the popover once
 it runs past about a dozen tracks, and click-outside or **Escape** closes
 it. Under Smart Shuffle the list shows curated tracks and any successors
