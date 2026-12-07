@@ -349,13 +349,17 @@ impl TrackTable {
     /// the table work is bounded to one store scan. Only the cells showing an
     /// updated track are re-derived: a background analysis result updates
     /// one track at a time, and must not redraw every realized row.
-    pub(crate) fn update_rows(&self, new_rows: &HashMap<TrackId, TrackTableRow>) -> usize {
+    ///
+    /// Returns the tracks of `new_rows` the table shows.
+    pub(crate) fn update_rows(
+        &self,
+        new_rows: &HashMap<TrackId, TrackTableRow>,
+    ) -> HashSet<TrackId> {
+        let mut updated_track_ids = HashSet::new();
         if new_rows.is_empty() {
-            return 0;
+            return updated_track_ids;
         }
 
-        let mut updated = 0usize;
-        let mut updated_track_ids = HashSet::new();
         let n_items = self.store.n_items();
         for position in 0..n_items {
             let Some(row_object) = self
@@ -377,14 +381,13 @@ impl TrackTable {
             row_object
                 .borrow_mut::<TrackTableRow>()
                 .update_track_data(new_row);
-            updated += 1;
             updated_track_ids.insert(*track_id);
         }
 
-        if updated > 0 {
+        if !updated_track_ids.is_empty() {
             self.refresh_cells(RefreshScope::Tracks(&updated_track_ids));
         }
-        updated
+        updated_track_ids
     }
 
     /// Removes the rows of `track_ids`, one `items-changed` per contiguous
@@ -1837,7 +1840,10 @@ mod tests {
             replacements.insert(TrackId::new(1).expect("positive track id"), first);
             replacements.insert(TrackId::new(3).expect("positive track id"), third);
 
-            assert_eq!(table.update_rows(&replacements), 2);
+            assert_eq!(
+                table.update_rows(&replacements),
+                track_ids(&[1, 3]).into_iter().collect::<HashSet<_>>()
+            );
 
             assert_eq!(store_object_key(&table, 0), first_object);
             assert_eq!(store_object_key(&table, 2), third_object);

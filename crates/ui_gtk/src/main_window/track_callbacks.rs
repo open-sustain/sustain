@@ -150,11 +150,10 @@ pub(super) fn library_view_update_callback(
         let touched = TouchedTracks::of(&runtime.borrow(), &update.track_ids);
 
         songs_table.remove_rows(&touched.departed);
-        songs_table.update_rows(&touched.rows);
+        let shown = songs_table.update_rows(&touched.rows);
         let joined = {
             let runtime = runtime.borrow();
             let normalized = normalize_query(&current_search_text.borrow());
-            let shown = songs_table.contained_track_ids(&touched.rows.keys().copied().collect());
             // In track-id order, the order the library lists them in, which
             // an unsorted table shows.
             update
