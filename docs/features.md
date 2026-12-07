@@ -253,8 +253,9 @@ album artist is set; compilations without one share a bucket), so two
 releases with the same title and artist share a tile, which shows the
 first year any of its tracks carries. Clicking a tile opens its detail
 panel below the row, whose Play and Shuffle buttons play the album in
-isolation; a track there plays from that track. Double-clicking a tile
-opens the album and plays it; right-clicking it offers Play, Shuffle,
+isolation; a track there plays from that track. Double-clicking a tile,
+or pressing Enter on it, opens the album and plays it; right-clicking it
+offers Play, Shuffle,
 and, while a track plays, Play Next and Add to Queue for the whole
 album. The grid intentionally
 searches album-level fields only (title, artist, year), not individual

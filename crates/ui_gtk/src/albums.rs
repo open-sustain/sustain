@@ -1572,26 +1572,42 @@ impl AlbumTileSlot {
             };
             view_for_click.select_album(album_key);
         });
+        let play_album = {
+            let bound_album_key = bound_album_key.clone();
+            let view = view.clone();
+            Rc::new(move || {
+                if let Some(queue) = view.album_queue(bound_album_key.borrow().as_ref()) {
+                    view.list_player.perform(queue, ListPlaybackAction::Play);
+                }
+            })
+        };
         // A double-click plays the album: the first click has opened it.
         // Watched before the button handles the press, which it claims.
         let double_click = gtk::GestureClick::new();
         double_click.set_button(gtk::gdk::BUTTON_PRIMARY);
         double_click.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let bound_album_key_for_play = bound_album_key.clone();
-        let view_for_play = view.clone();
+        let play_on_double_click = play_album.clone();
         double_click.connect_pressed(move |_, n_press, _, _| {
-            if n_press != 2 {
-                return;
-            }
-            if let Some(queue) =
-                view_for_play.album_queue(bound_album_key_for_play.borrow().as_ref())
-            {
-                view_for_play
-                    .list_player
-                    .perform(queue, ListPlaybackAction::Play);
+            if n_press == 2 {
+                play_on_double_click();
             }
         });
         button.add_controller(double_click);
+        // Enter does what a double-click does: it plays the album, and the
+        // button, activated by the same key, opens it. Space only opens it.
+        let enter = gtk::EventControllerKey::new();
+        enter.set_propagation_phase(gtk::PropagationPhase::Capture);
+        enter.connect_key_pressed(move |_, key, _, modifiers| {
+            if matches!(
+                key,
+                gtk::gdk::Key::Return | gtk::gdk::Key::KP_Enter | gtk::gdk::Key::ISO_Enter
+            ) && (modifiers & gtk::accelerator_get_default_mod_mask()).is_empty()
+            {
+                play_album();
+            }
+            glib::Propagation::Proceed
+        });
+        button.add_controller(enter);
         let context_click = gtk::GestureClick::new();
         context_click.set_button(gtk::gdk::BUTTON_SECONDARY);
         let bound_album_key_for_menu = bound_album_key.clone();
