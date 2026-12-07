@@ -213,7 +213,10 @@ pub(super) fn install_metadata_writer_event_consumer(
                 sustain_app_runtime::MetadataWriterEvent::Mirror(result)
                     if result.kind == sustain_app_runtime::MetadataWriteKind::Artwork =>
                 {
-                    Some(result.track_id)
+                    Some((
+                        result.track_id,
+                        result.outcome == sustain_app_runtime::MetadataWriteOutcome::Succeeded,
+                    ))
                 }
                 sustain_app_runtime::MetadataWriterEvent::Mirror(_) => None,
                 sustain_app_runtime::MetadataWriterEvent::TrackAvailabilityChanged(_)
@@ -244,11 +247,24 @@ pub(super) fn install_metadata_writer_event_consumer(
             // Events that change the library reload it from SQLite, which
             // records the change for the views.
             // A completed artwork write changes no SQLite row, but the
-            // artwork the views show comes from the file it rewrote.
-            if let Some(track_id) = mirror_track_id
-                && let Some(callback) = artwork_changed_holder.borrow().as_ref()
-            {
-                callback(&[track_id]);
+            // artwork the views show comes from the file it rewrote: it
+            // is read anew, and the views told once it is (#474). A failed
+            // write is retried; the file still holds the cover it replaces.
+            if let Some((track_id, written)) = mirror_track_id {
+                let artwork_changed_holder = artwork_changed_holder.clone();
+                let announce: Box<dyn FnOnce()> = Box::new(move || {
+                    if let Some(callback) = artwork_changed_holder.borrow().as_ref() {
+                        callback(&[track_id]);
+                    }
+                });
+                let source = crate::artwork_loader::ArtworkSource::of_library_track(
+                    &runtime.borrow(),
+                    track_id,
+                );
+                match source {
+                    Some(source) if written => artwork_loader.reload(source, announce),
+                    _ => announce(),
+                }
             }
             if let Some((track_id, succeeded)) = relocation {
                 relocation_completed(track_id, succeeded);

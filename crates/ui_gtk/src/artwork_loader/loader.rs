@@ -2,7 +2,7 @@
 // Copyright (C) 2026 AnnoyingTechnology
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::HashMap,
     path::PathBuf,
     rc::Rc,
@@ -373,6 +373,45 @@ impl ArtworkLoader {
         }
     }
 
+    /// Read `source` anew, both sizes, after its file was rewritten, and
+    /// call `reloaded` once both are cached.
+    ///
+    /// Until then the cached artwork stays: a view drawing in between
+    /// keeps showing it rather than the placeholder, and a view told of
+    /// the new artwork finds it cached. Loads already in flight read the
+    /// file as it was, and are dropped. A cover the loader was primed with
+    /// is read back from the file it was written to.
+    pub(crate) fn reload(&self, source: ArtworkSource, reloaded: Box<dyn FnOnce()>) {
+        self.inner.repository.invalidate(&source);
+        let generation = self.inner.repository.source_generation(&source);
+        let reloaded = Rc::new(RefCell::new(Some(reloaded)));
+        let waiting = Rc::new(Cell::new(2_u8));
+        for variant in [ArtworkVariant::Tile, ArtworkVariant::Detail] {
+            let reloaded = reloaded.clone();
+            let waiting = waiting.clone();
+            self.inner
+                .pending
+                .borrow_mut()
+                .entry((source.clone(), variant))
+                .or_default()
+                .push(Box::new(move |_| {
+                    waiting.set(waiting.get() - 1);
+                    if waiting.get() == 0
+                        && let Some(reloaded) = reloaded.borrow_mut().take()
+                    {
+                        reloaded();
+                    }
+                }));
+            // Sent even when a load is waiting: it reads the file as it
+            // was. As in `request_variant`, a send fails only at shutdown.
+            let _ = self.inner.request_tx.send(WorkerRequest {
+                source: source.clone(),
+                generation,
+                variant,
+            });
+        }
+    }
+
     /// Replace `source`'s artwork with `artwork`, already decoded off the
     /// GTK thread.
     ///
@@ -696,6 +735,62 @@ mod tests {
                 cached.tile_texture.is_some(),
                 "the stale read must not replace the new cover"
             );
+        });
+    }
+
+    /// A cover written to a file whose missing cover was cached shows once
+    /// the file is reloaded: the views are told of it only then, and what
+    /// was cached shows until then (#474).
+    #[test]
+    fn a_reloaded_source_is_cached_anew_before_the_views_are_told() {
+        crate::test_support::with_gtk(|| {
+            let (loader, service, source) = gated_loader();
+            let answered = Rc::new(Cell::new(false));
+            let answered_for_request = answered.clone();
+            loader.request(
+                source.clone(),
+                Box::new(move |_| answered_for_request.set(true)),
+            );
+            service.release(0);
+            run_main_loop_until(|| answered.get());
+            assert!(
+                loader
+                    .cached(&source)
+                    .is_some_and(|cached| cached.tile_texture.is_none()),
+                "the missing cover is cached"
+            );
+
+            service.set_cover(Some(VALID_PNG.to_vec()));
+            let cached_when_told = Rc::new(RefCell::new(None));
+            let cached_for_reload = cached_when_told.clone();
+            let loader_for_reload = loader.clone();
+            let source_for_reload = source.clone();
+            loader.reload(
+                source.clone(),
+                Box::new(move || {
+                    *cached_for_reload.borrow_mut() = Some((
+                        loader_for_reload.cached(&source_for_reload),
+                        loader_for_reload.cached_detail(&source_for_reload),
+                    ));
+                }),
+            );
+            run_main_loop_until(|| service.started() >= 3);
+            assert!(
+                loader
+                    .cached(&source)
+                    .is_some_and(|cached| cached.tile_texture.is_none()),
+                "what was cached shows while the file is read"
+            );
+            service.release(1);
+            service.release(2);
+            run_main_loop_until(|| cached_when_told.borrow().is_some());
+
+            let (tile, detail) = cached_when_told
+                .borrow_mut()
+                .take()
+                .expect("the views are told");
+            assert!(tile.is_some_and(|tile| tile.tile_texture.is_some()));
+            assert!(detail.is_some_and(|detail| detail.detail_texture.is_some()));
         });
     }
 
