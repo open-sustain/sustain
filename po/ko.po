@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 22:30+0100\n"
+"POT-Creation-Date: 2026-12-07 22:53+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Korean\n"
@@ -130,7 +130,7 @@ msgstr "AIFF 오디오 파일"
 msgid "About"
 msgstr "정보"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:129
+#: crates/ui_gtk/src/track_info/artwork.rs:155
 #: crates/ui_gtk/src/track_info/multi_artwork.rs:50
 #, rust-format
 msgid "Add Artwork…"
@@ -323,7 +323,7 @@ msgstr "아트워크"
 msgid "Artwork fetched. Saving it to the audio file."
 msgstr "아트워크를 가져왔습니다. 오디오 파일에 저장하는 중입니다."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:161
+#: crates/ui_gtk/src/track_info/artwork.rs:225
 #, rust-format
 msgid "Artwork is embedded in the audio file."
 msgstr "아트워크가 오디오 파일에 포함되어 있습니다."
@@ -540,7 +540,7 @@ msgstr "채널"
 msgid "Choose"
 msgstr "선택"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:340
+#: crates/ui_gtk/src/track_info/artwork.rs:482
 #: crates/ui_gtk/src/track_info/multi_artwork.rs:72
 #, rust-format
 msgid "Choose Artwork"
@@ -720,7 +720,7 @@ msgstr "기기를 꺼내지 못했습니다."
 msgid "Could not eject the disc."
 msgstr "디스크를 꺼내지 못했습니다."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:584
+#: crates/ui_gtk/src/artwork_picker.rs:51
 #, rust-format
 msgid "Could not fetch cover art."
 msgstr "커버 아트를 가져오지 못했습니다."
@@ -946,6 +946,11 @@ msgstr "디스크 번호"
 msgid "Disc total"
 msgstr "총 디스크 수"
 
+#: crates/ui_gtk/src/track_info/artwork.rs:180
+#, rust-format
+msgid "Discard"
+msgstr "버리기"
+
 #: crates/ui_gtk/src/preferences/about_tab.rs:67
 #, rust-format
 msgid "Documentation"
@@ -1099,6 +1104,7 @@ msgid "Fetch missing tags"
 msgstr "누락된 태그 가져오기"
 
 #: crates/ui_gtk/src/now_playing.rs:565
+#: crates/ui_gtk/src/track_info/artwork.rs:557
 #, rust-format
 msgid "Fetching artwork…"
 msgstr "아트워크 가져오는 중…"
@@ -1214,7 +1220,7 @@ msgstr "높은 볼륨"
 msgid "History"
 msgstr "기록"
 
-#: crates/ui_gtk/src/artwork_picker.rs:18
+#: crates/ui_gtk/src/artwork_picker.rs:21
 #, rust-format
 msgid "Images"
 msgstr "이미지"
@@ -1551,6 +1557,11 @@ msgstr "위치"
 msgid "Look Up on Discogs"
 msgstr "Discogs에서 찾아보기"
 
+#: crates/ui_gtk/src/track_info/artwork.rs:162
+#, rust-format
+msgid "Look for the cover online, and show it before anything is replaced"
+msgstr "온라인에서 커버를 찾아 교체하기 전에 먼저 보여 줍니다"
+
 #: crates/ui_gtk/src/preferences/online_tab.rs:23
 #, rust-format
 msgid ""
@@ -1790,7 +1801,7 @@ msgstr "오디오 파일을 찾지 못했습니다."
 msgid "No changes."
 msgstr "변경 사항 없음."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:576
+#: crates/ui_gtk/src/artwork_picker.rs:41
 #, rust-format
 msgid "No cover art found for this track."
 msgstr "이 트랙의 커버 아트를 찾지 못했습니다."
@@ -2017,7 +2028,7 @@ msgstr[0] "기타(장르 {count}개)"
 msgid "Paranoid"
 msgstr "철저함"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:130
+#: crates/ui_gtk/src/track_info/artwork.rs:156
 #, rust-format
 msgid "Paste Artwork"
 msgstr "아트워크 붙여 넣기"
@@ -2308,7 +2319,7 @@ msgstr ""
 msgid "Remote artwork retrieval is not available in this build."
 msgstr "이 빌드에서는 원격 아트워크 가져오기를 사용할 수 없습니다."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:134
+#: crates/ui_gtk/src/track_info/artwork.rs:164
 #, rust-format
 msgid "Remove Artwork"
 msgstr "아트워크 제거"
@@ -2382,6 +2393,11 @@ msgstr "문제 보고"
 #, rust-format
 msgid "Reset"
 msgstr "초기화"
+
+#: crates/ui_gtk/src/track_info/artwork.rs:160
+#, rust-format
+msgid "Retrieve Artwork"
+msgstr "아트워크 가져오기"
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:206
 #: crates/ui_gtk/src/track_context.rs:772
@@ -2803,7 +2819,7 @@ msgstr ""
 "Sustain이 이 iPod의 일련번호를 읽지 못했습니다. iPod 보관함에 서명하려면 일련"
 "번호가 필요합니다. iPod을 분리했다가 다시 연결한 뒤 다시 시도하세요."
 
-#: crates/app_runtime/src/playback.rs:829
+#: crates/app_runtime/src/playback.rs:832
 #, rust-format
 msgid ""
 "Sustain could not save listening statistics. The pending play count is "
@@ -3035,7 +3051,7 @@ msgstr ""
 "니다. 재생 횟수와 건너뛴 횟수는 합산되고 가장 오래된 추가한 날짜가 유지됩니"
 "다. 직접 검토하려면 그룹의 선택을 해제하십시오."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:369
+#: crates/ui_gtk/src/track_info/artwork.rs:511
 #, rust-format
 msgid "The clipboard holds no image."
 msgstr "클립보드에 이미지가 없습니다."
@@ -3075,7 +3091,7 @@ msgstr "중복 트랙을 안전하게 통합하지 못했습니다."
 msgid "The fetched artwork could not be queued for saving."
 msgstr "가져온 아트워크를 저장 대기열에 넣지 못했습니다."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:580
+#: crates/ui_gtk/src/artwork_picker.rs:46
 #, rust-format
 msgid ""
 "The fetched cover art was rejected because it is unsupported, corrupt, or "
@@ -3275,7 +3291,7 @@ msgstr "트랙을 휴지통으로 옮기지 못했습니다."
 msgid "The track metadata could not be updated."
 msgstr "트랙 메타데이터를 업데이트하지 못했습니다."
 
-#: crates/app_runtime/src/library_mutation.rs:185
+#: crates/app_runtime/src/library_mutation.rs:221
 #, rust-format
 msgid "The track was located, but empty library folders could not be removed."
 msgstr "트랙을 찾았지만 빈 보관함 폴더를 제거하지 못했습니다."
@@ -3312,6 +3328,14 @@ msgstr "해당 경로에 폴더가 없습니다. 보관함 폴더는 바뀌지 �
 #, rust-format
 msgid "This combination of field and operator is not supported."
 msgstr "이 항목과 연산자 조합은 지원되지 않습니다."
+
+#: crates/ui_gtk/src/track_info/artwork.rs:236
+#, rust-format
+msgid ""
+"This cover was found online. The track keeps its artwork unless you use it."
+msgstr ""
+"이 커버는 온라인에서 찾았습니다. 사용하지 않으면 트랙의 아트워크는 그대로 유"
+"지됩니다."
 
 #: crates/ui_gtk/src/main_window.rs:1574
 #, rust-format
@@ -3369,7 +3393,7 @@ msgstr ""
 "려면 Windows용 iTunes로 복원해 Windows용으로 포맷하세요. 복원하면 iPod이 지워"
 "지므로 보관할 항목은 먼저 복사하세요."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:163
+#: crates/ui_gtk/src/track_info/artwork.rs:227
 #, rust-format
 msgid "This track has no embedded artwork."
 msgstr "이 트랙에는 포함된 아트워크가 없습니다."
@@ -3548,7 +3572,12 @@ msgstr "다음에 재생과 대기열에 추가를 지원하는 다음 곡 대�
 msgid "Use Album Artwork"
 msgstr "앨범 아트워크 사용"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:132
+#: crates/ui_gtk/src/track_info/artwork.rs:178
+#, rust-format
+msgid "Use This Cover"
+msgstr "이 커버 사용"
+
+#: crates/ui_gtk/src/track_info/artwork.rs:158
 #, rust-format
 msgid "Use the image, or the image file, on the clipboard (Ctrl+V)"
 msgstr "클립보드의 이미지 또는 이미지 파일 사용(Ctrl+V)"

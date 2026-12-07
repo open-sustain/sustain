@@ -522,7 +522,7 @@ pub(super) fn install_artwork_fetch_result_consumer(context: ArtworkFetchResultC
     glib::MainContext::default().spawn_local(async move {
         while let Ok(result) = receiver.recv().await {
             use sustain_app_runtime::ArtworkFetchOutcome;
-            let (severity, body) = match &result.outcome {
+            let notice = match &result.outcome {
                 ArtworkFetchOutcome::Fetched(bytes) => {
                     // Decode off the GTK thread first, so the cover shows
                     // the moment it is accepted, with nothing in between.
@@ -551,7 +551,7 @@ pub(super) fn install_artwork_fetch_result_consumer(context: ArtworkFetchResultC
                         // file, with the correct post-write fingerprint.
                         artwork_loader.prime(source, decoded);
                     }
-                    if queued {
+                    Some(if queued {
                         (
                             sustain_app_runtime::NotificationSeverity::Info,
                             gettext("Artwork fetched. Saving it to the audio file."),
@@ -569,31 +569,24 @@ pub(super) fn install_artwork_fetch_result_consumer(context: ArtworkFetchResultC
                             sustain_app_runtime::NotificationSeverity::Error,
                             gettext("The fetched artwork could not be queued for saving."),
                         )
-                    }
+                    })
                 }
-                ArtworkFetchOutcome::NoMatch => (
-                    sustain_app_runtime::NotificationSeverity::Info,
-                    gettext("No cover art found for this track."),
-                ),
-                ArtworkFetchOutcome::Rejected => (
-                    sustain_app_runtime::NotificationSeverity::Warning,
-                    gettext("The fetched cover art was rejected because it is unsupported, corrupt, or too large."),
-                ),
-                ArtworkFetchOutcome::Failed => (
-                    sustain_app_runtime::NotificationSeverity::Error,
-                    gettext("Could not fetch cover art."),
-                ),
+                unsuccessful => {
+                    crate::artwork_picker::unsuccessful_artwork_fetch_notice(unsuccessful)
+                }
             };
             // The corresponding "Fetching artwork…" persistent is
             // dismissed by the now-playing tile (it owns the
             // persistent id it pushed). Here we only publish the
             // outcome ephemeral.
             now_playing.notify_artwork_fetch_complete(result.track_id);
-            runtime.borrow_mut().push_ephemeral_notification(
-                sustain_app_runtime::NotificationCategory::ArtworkFetch,
-                severity,
-                body,
-            );
+            if let Some((severity, body)) = notice {
+                runtime.borrow_mut().push_ephemeral_notification(
+                    sustain_app_runtime::NotificationCategory::ArtworkFetch,
+                    severity,
+                    body,
+                );
+            }
             playback_changed();
             if let Some(callback) = artwork_changed_holder.borrow().as_ref() {
                 callback(&[result.track_id]);

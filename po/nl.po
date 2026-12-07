@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 22:30+0100\n"
+"POT-Creation-Date: 2026-12-07 22:53+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Dutch\n"
@@ -132,7 +132,7 @@ msgstr "AIFF-audiobestand"
 msgid "About"
 msgstr "Over"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:129
+#: crates/ui_gtk/src/track_info/artwork.rs:155
 #: crates/ui_gtk/src/track_info/multi_artwork.rs:50
 #, rust-format
 msgid "Add Artwork…"
@@ -330,7 +330,7 @@ msgstr "Albumhoes"
 msgid "Artwork fetched. Saving it to the audio file."
 msgstr "Albumhoes opgehaald. Wordt opgeslagen in het audiobestand."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:161
+#: crates/ui_gtk/src/track_info/artwork.rs:225
 #, rust-format
 msgid "Artwork is embedded in the audio file."
 msgstr "De albumhoes is ingesloten in het audiobestand."
@@ -549,7 +549,7 @@ msgstr "Kanalen"
 msgid "Choose"
 msgstr "Kiezen"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:340
+#: crates/ui_gtk/src/track_info/artwork.rs:482
 #: crates/ui_gtk/src/track_info/multi_artwork.rs:72
 #, rust-format
 msgid "Choose Artwork"
@@ -733,7 +733,7 @@ msgstr "Kan het apparaat niet uitwerpen."
 msgid "Could not eject the disc."
 msgstr "Kan de schijf niet uitwerpen."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:584
+#: crates/ui_gtk/src/artwork_picker.rs:51
 #, rust-format
 msgid "Could not fetch cover art."
 msgstr "Kan de albumhoes niet ophalen."
@@ -963,6 +963,11 @@ msgstr "Schijfnummer"
 msgid "Disc total"
 msgstr "Aantal schijven"
 
+#: crates/ui_gtk/src/track_info/artwork.rs:180
+#, rust-format
+msgid "Discard"
+msgstr "Verwerpen"
+
 #: crates/ui_gtk/src/preferences/about_tab.rs:67
 #, rust-format
 msgid "Documentation"
@@ -1117,6 +1122,7 @@ msgid "Fetch missing tags"
 msgstr "Ontbrekende tags ophalen"
 
 #: crates/ui_gtk/src/now_playing.rs:565
+#: crates/ui_gtk/src/track_info/artwork.rs:557
 #, rust-format
 msgid "Fetching artwork…"
 msgstr "Albumhoes ophalen…"
@@ -1235,7 +1241,7 @@ msgstr "Hoog volume"
 msgid "History"
 msgstr "Geschiedenis"
 
-#: crates/ui_gtk/src/artwork_picker.rs:18
+#: crates/ui_gtk/src/artwork_picker.rs:21
 #, rust-format
 msgid "Images"
 msgstr "Afbeeldingen"
@@ -1596,6 +1602,11 @@ msgstr "Locatie"
 msgid "Look Up on Discogs"
 msgstr "Opzoeken op Discogs"
 
+#: crates/ui_gtk/src/track_info/artwork.rs:162
+#, rust-format
+msgid "Look for the cover online, and show it before anything is replaced"
+msgstr "De albumhoes online zoeken en tonen voordat er iets wordt vervangen"
+
 #: crates/ui_gtk/src/preferences/online_tab.rs:23
 #, rust-format
 msgid ""
@@ -1838,7 +1849,7 @@ msgstr "Er zijn geen audiobestanden gevonden."
 msgid "No changes."
 msgstr "Geen wijzigingen."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:576
+#: crates/ui_gtk/src/artwork_picker.rs:41
 #, rust-format
 msgid "No cover art found for this track."
 msgstr "Geen albumhoes gevonden voor dit nummer."
@@ -2073,7 +2084,7 @@ msgstr[1] "Overig ({count} genres)"
 msgid "Paranoid"
 msgstr "Paranoïde"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:130
+#: crates/ui_gtk/src/track_info/artwork.rs:156
 #, rust-format
 msgid "Paste Artwork"
 msgstr "Albumhoes plakken"
@@ -2385,7 +2396,7 @@ msgstr ""
 msgid "Remote artwork retrieval is not available in this build."
 msgstr "Albumhoezen op afstand ophalen is niet beschikbaar in deze versie."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:134
+#: crates/ui_gtk/src/track_info/artwork.rs:164
 #, rust-format
 msgid "Remove Artwork"
 msgstr "Albumhoes verwijderen"
@@ -2463,6 +2474,11 @@ msgstr "Een probleem melden"
 #, rust-format
 msgid "Reset"
 msgstr "Herstellen"
+
+#: crates/ui_gtk/src/track_info/artwork.rs:160
+#, rust-format
+msgid "Retrieve Artwork"
+msgstr "Albumhoes ophalen"
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:206
 #: crates/ui_gtk/src/track_context.rs:772
@@ -2898,7 +2914,7 @@ msgstr ""
 "bibliotheek te ondertekenen. Koppel de iPod los, sluit hem opnieuw aan en "
 "probeer het nog eens."
 
-#: crates/app_runtime/src/playback.rs:829
+#: crates/app_runtime/src/playback.rs:832
 #, rust-format
 msgid ""
 "Sustain could not save listening statistics. The pending play count is "
@@ -3159,7 +3175,7 @@ msgstr ""
 "overgeslagen wordt opgeteld, en de oudste datum van toevoegen blijft "
 "behouden. Vink een groep uit om die zelf te beoordelen."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:369
+#: crates/ui_gtk/src/track_info/artwork.rs:511
 #, rust-format
 msgid "The clipboard holds no image."
 msgstr "Het klembord bevat geen afbeelding."
@@ -3204,7 +3220,7 @@ msgid "The fetched artwork could not be queued for saving."
 msgstr ""
 "De opgehaalde albumhoes kon niet in de wachtrij worden gezet om op te slaan."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:580
+#: crates/ui_gtk/src/artwork_picker.rs:46
 #, rust-format
 msgid ""
 "The fetched cover art was rejected because it is unsupported, corrupt, or "
@@ -3412,7 +3428,7 @@ msgstr "Het nummer kon niet naar de prullenbak worden verplaatst."
 msgid "The track metadata could not be updated."
 msgstr "De metadata van het nummer konden niet worden bijgewerkt."
 
-#: crates/app_runtime/src/library_mutation.rs:185
+#: crates/app_runtime/src/library_mutation.rs:221
 #, rust-format
 msgid "The track was located, but empty library folders could not be removed."
 msgstr ""
@@ -3456,6 +3472,14 @@ msgstr "Op dat pad staat geen map; de bibliotheekmap blijft ongewijzigd."
 #, rust-format
 msgid "This combination of field and operator is not supported."
 msgstr "Deze combinatie van veld en operator wordt niet ondersteund."
+
+#: crates/ui_gtk/src/track_info/artwork.rs:236
+#, rust-format
+msgid ""
+"This cover was found online. The track keeps its artwork unless you use it."
+msgstr ""
+"Deze albumhoes is online gevonden. Het nummer behoudt zijn eigen hoes tenzij "
+"je deze gebruikt."
 
 #: crates/ui_gtk/src/main_window.rs:1574
 #, rust-format
@@ -3515,7 +3539,7 @@ msgstr ""
 "formatteert hem voor Windows. Herstellen wist de iPod: kopieer eerst alles "
 "wat je wilt bewaren."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:163
+#: crates/ui_gtk/src/track_info/artwork.rs:227
 #, rust-format
 msgid "This track has no embedded artwork."
 msgstr "Dit nummer heeft geen ingesloten albumhoes."
@@ -3697,7 +3721,12 @@ msgstr "Wachtrij ‘Hierna’ met ‘Hierna afspelen’ en ‘Aan wachtrij toevo
 msgid "Use Album Artwork"
 msgstr "Albumhoes gebruiken"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:132
+#: crates/ui_gtk/src/track_info/artwork.rs:178
+#, rust-format
+msgid "Use This Cover"
+msgstr "Deze albumhoes gebruiken"
+
+#: crates/ui_gtk/src/track_info/artwork.rs:158
 #, rust-format
 msgid "Use the image, or the image file, on the clipboard (Ctrl+V)"
 msgstr ""

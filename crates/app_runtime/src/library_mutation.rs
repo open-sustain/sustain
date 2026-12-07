@@ -394,19 +394,10 @@ impl ApplicationRuntime {
     /// `SetArtwork` command on success to persist via the existing
     /// tag-writing path.
     pub(super) fn fetch_artwork(&self, track_id: TrackId) -> ApplicationRuntimeResult<()> {
-        self.ensure_no_background_library_task()?;
-        let track = self
-            .library_track(track_id)
-            .filter(|track| !track.location.is_missing())
-            .ok_or(ApplicationRuntimeError::TrackUnavailable)?;
-        let fetcher = self
-            .artwork_fetcher()
-            .ok_or(ApplicationRuntimeError::ArtworkFetchingUnavailable)?;
-
-        let query = query_from_metadata(&track.metadata);
         let fetched_at = self.artwork_revision(track_id);
         let sink = self.artwork_fetch_result_sink();
-        let completion: crate::artwork_fetcher::ArtworkFetchCompletionCallback =
+        self.fetch_artwork_candidate(
+            track_id,
             Box::new(move |outcome| {
                 if let Some(sink) = sink {
                     let _ = sink.try_send(ArtworkFetchResult {
@@ -415,8 +406,31 @@ impl ApplicationRuntime {
                         outcome,
                     });
                 }
-            });
-        fetcher.submit(ArtworkFetchRequest { query, completion });
+            }),
+        )
+    }
+
+    /// Look online for `track_id`'s cover without setting it. `completion`
+    /// is given what the lookup found, on the fetcher's thread: Song Info
+    /// shows that cover for the user to take or leave (#470). Unlike the
+    /// sweep, it looks whether or not the track has a cover already.
+    pub fn fetch_artwork_candidate(
+        &self,
+        track_id: TrackId,
+        completion: Box<dyn FnOnce(crate::ArtworkFetchOutcome) + Send + 'static>,
+    ) -> ApplicationRuntimeResult<()> {
+        self.ensure_no_background_library_task()?;
+        let track = self
+            .library_track(track_id)
+            .filter(|track| !track.location.is_missing())
+            .ok_or(ApplicationRuntimeError::TrackUnavailable)?;
+        let fetcher = self
+            .artwork_fetcher()
+            .ok_or(ApplicationRuntimeError::ArtworkFetchingUnavailable)?;
+        fetcher.submit(ArtworkFetchRequest {
+            query: query_from_metadata(&track.metadata),
+            completion,
+        });
         Ok(())
     }
 

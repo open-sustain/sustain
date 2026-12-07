@@ -10,7 +10,9 @@ use std::{
 
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
-use sustain_app_runtime::{ApplicationCommand, TrackId};
+use sustain_app_runtime::{
+    ApplicationCommand, ArtworkFetchOutcome, NotificationCategory, NotificationSeverity, TrackId,
+};
 use sustain_artwork::{
     ArtworkReadError, MAX_ENCODED_ARTWORK_BYTES, read_artwork_file, validate_encoded_artwork,
 };
@@ -18,15 +20,29 @@ use sustain_i18n::gettext;
 
 use super::{ARTWORK_PREVIEW_SIZE, COVER_THUMB_SIZE};
 use crate::artwork_loader::{ArtworkLoader, ArtworkSource, PrimedArtwork};
-use crate::artwork_picker::{ARTWORK_MIME_TYPES, artwork_file_dialog};
+use crate::artwork_picker::{
+    ARTWORK_MIME_TYPES, artwork_file_dialog, unsuccessful_artwork_fetch_notice,
+};
 use crate::command_controller::SharedCommandController;
 use crate::{ArtworkChangedHolder, PlaybackChangedCallback};
 
 /// Updates the preview frame, the header thumbnail, the explanatory
-/// note, and the Remove button from a (possibly absent) decoded texture
-/// plus whether the track actually carries artwork. The texture is
-/// always decoded off the GTK thread before this runs (#107).
-type ArtworkRefreshCallback = Rc<dyn Fn(Option<gdk::Texture>, bool)>;
+/// note, and the buttons from what the page shows, and whether a cover
+/// is being looked for online. A texture is always decoded off the GTK
+/// thread before this runs (#107).
+type ArtworkRefreshCallback = Rc<dyn Fn(&ArtworkView, bool)>;
+
+/// What the page shows.
+enum ArtworkView {
+    /// The track's cover, or the edit staged for it: a (possibly absent)
+    /// decoded texture, and whether the track carries artwork.
+    Cover {
+        texture: Option<gdk::Texture>,
+        has_artwork: bool,
+    },
+    /// A cover found online, for the user to take or leave.
+    Candidate { texture: gdk::Texture },
+}
 
 #[derive(Clone)]
 pub(super) struct ArtworkChangePublisher {
@@ -116,14 +132,24 @@ impl ArtworkPage {
         let frame = gtk::Frame::new(None);
         frame.add_css_class("track-info-artwork-frame");
         frame.set_size_request(ARTWORK_PREVIEW_SIZE, ARTWORK_PREVIEW_SIZE);
+        // The frame hugs the cover whatever the width of the note below.
+        frame.set_halign(gtk::Align::Center);
         page.append(&frame);
 
         let note = gtk::Label::new(None);
         note.add_css_class("dim-label");
         note.set_margin_top(4);
+        note.set_wrap(true);
+        note.set_justify(gtk::Justification::Center);
+        note.set_max_width_chars(44);
         page.append(&note);
 
-        let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        // Two rows of two: four labels in one row make the dialog much
+        // wider in the languages whose word for artwork is long.
+        let buttons = gtk::Grid::new();
+        buttons.set_row_spacing(8);
+        buttons.set_column_spacing(8);
+        buttons.set_column_homogeneous(true);
         buttons.set_halign(gtk::Align::Center);
         buttons.set_margin_top(12);
         let add_button = gtk::Button::with_label(&gettext("Add Artwork\u{2026}"));
@@ -131,12 +157,30 @@ impl ArtworkPage {
         paste_button.set_tooltip_text(Some(&gettext(
             "Use the image, or the image file, on the clipboard (Ctrl+V)",
         )));
+        let retrieve_button = gtk::Button::with_label(&gettext("Retrieve Artwork"));
+        retrieve_button.set_tooltip_text(Some(&gettext(
+            "Look for the cover online, and show it before anything is replaced",
+        )));
         let remove_button = gtk::Button::with_label(&gettext("Remove Artwork"));
         remove_button.add_css_class("destructive-action");
-        buttons.append(&add_button);
-        buttons.append(&paste_button);
-        buttons.append(&remove_button);
+        buttons.attach(&add_button, 0, 0, 1, 1);
+        buttons.attach(&paste_button, 1, 0, 1, 1);
+        buttons.attach(&retrieve_button, 0, 1, 1, 1);
+        buttons.attach(&remove_button, 1, 1, 1, 1);
         page.append(&buttons);
+
+        // Shown in place of the buttons above while a cover found online
+        // waits to be taken or left.
+        let candidate_buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        candidate_buttons.set_halign(gtk::Align::Center);
+        candidate_buttons.set_margin_top(12);
+        candidate_buttons.set_visible(false);
+        let use_button = gtk::Button::with_label(&gettext("Use This Cover"));
+        use_button.add_css_class("suggested-action");
+        let discard_button = gtk::Button::with_label(&gettext("Discard"));
+        candidate_buttons.append(&discard_button);
+        candidate_buttons.append(&use_button);
+        page.append(&candidate_buttons);
 
         // The page's buttons own the editor, which owns this refresh: it
         // reaches the widgets it updates, the Remove button among them,
@@ -145,24 +189,58 @@ impl ArtworkPage {
             let frame = frame.downgrade();
             let header_cover = header_cover.downgrade();
             let note = note.downgrade();
+            let buttons = buttons.downgrade();
+            let candidate_buttons = candidate_buttons.downgrade();
+            let retrieve_button = retrieve_button.downgrade();
             let remove_button = remove_button.downgrade();
-            Rc::new(move |texture: Option<gdk::Texture>, has_artwork: bool| {
-                let (Some(frame), Some(header_cover), Some(note), Some(remove_button)) = (
+            Rc::new(move |view: &ArtworkView, retrieving: bool| {
+                let (
+                    Some(frame),
+                    Some(header_cover),
+                    Some(note),
+                    Some(buttons),
+                    Some(candidate_buttons),
+                    Some(retrieve_button),
+                    Some(remove_button),
+                ) = (
                     frame.upgrade(),
                     header_cover.upgrade(),
                     note.upgrade(),
+                    buttons.upgrade(),
+                    candidate_buttons.upgrade(),
+                    retrieve_button.upgrade(),
                     remove_button.upgrade(),
-                ) else {
+                )
+                else {
                     return;
                 };
-                set_frame_texture(&frame, texture.as_ref(), ARTWORK_PREVIEW_SIZE);
-                set_frame_texture(&header_cover, texture.as_ref(), COVER_THUMB_SIZE);
-                note.set_text(&if has_artwork {
-                    gettext("Artwork is embedded in the audio file.")
-                } else {
-                    gettext("This track has no embedded artwork.")
-                });
-                remove_button.set_sensitive(has_artwork);
+                match view {
+                    ArtworkView::Cover {
+                        texture,
+                        has_artwork,
+                    } => {
+                        set_frame_texture(&frame, texture.as_ref(), ARTWORK_PREVIEW_SIZE);
+                        set_frame_texture(&header_cover, texture.as_ref(), COVER_THUMB_SIZE);
+                        note.set_text(&if *has_artwork {
+                            gettext("Artwork is embedded in the audio file.")
+                        } else {
+                            gettext("This track has no embedded artwork.")
+                        });
+                        remove_button.set_sensitive(*has_artwork);
+                    }
+                    // The header keeps the track's cover: this one is not
+                    // the track's until it is taken.
+                    ArtworkView::Candidate { texture } => {
+                        set_frame_texture(&frame, Some(texture), ARTWORK_PREVIEW_SIZE);
+                        note.set_text(&gettext(
+                            "This cover was found online. The track keeps its artwork unless you use it.",
+                        ));
+                    }
+                }
+                let is_candidate = matches!(view, ArtworkView::Candidate { .. });
+                buttons.set_visible(!is_candidate);
+                candidate_buttons.set_visible(is_candidate);
+                retrieve_button.set_sensitive(!retrieving);
             })
         };
 
@@ -179,6 +257,9 @@ impl ArtworkPage {
             current_artwork_source: RefCell::new(None),
             edit_generation: Cell::new(0),
             staged: RefCell::new(None),
+            shown: RefCell::new((None, false)),
+            candidate: RefCell::new(None),
+            retrieving: Cell::new(false),
         });
         {
             let editor = editor.clone();
@@ -191,6 +272,18 @@ impl ArtworkPage {
         {
             let editor = editor.clone();
             remove_button.connect_clicked(move |_| editor.remove());
+        }
+        {
+            let editor = editor.clone();
+            retrieve_button.connect_clicked(move |_| editor.retrieve());
+        }
+        {
+            let editor = editor.clone();
+            use_button.connect_clicked(move |_| editor.use_candidate());
+        }
+        {
+            let editor = editor.clone();
+            discard_button.connect_clicked(move |_| editor.discard_candidate());
         }
 
         let page = Self {
@@ -219,7 +312,7 @@ impl ArtworkPage {
         self.editor.staged.replace(None);
         let generation = self.load_generation.get().wrapping_add(1);
         self.load_generation.set(generation);
-        (self.editor.refresh)(None, has_embedded_artwork);
+        self.editor.show_cover(None, has_embedded_artwork);
         if let Some(source) = artwork_source {
             // Weak: a slow read must not keep a closed dialog's edits.
             let editor = Rc::downgrade(&self.editor);
@@ -237,7 +330,7 @@ impl ArtworkPage {
                         return;
                     }
                     let has_artwork = has_embedded_artwork || decoded.has_cover();
-                    (editor.refresh)(decoded.detail_texture, has_artwork);
+                    editor.show_cover(decoded.detail_texture, has_artwork);
                 }),
             );
         }
@@ -272,6 +365,29 @@ struct ArtworkEditor {
     /// still loading for a superseded edit is not staged when it lands.
     edit_generation: Cell<u64>,
     staged: RefCell<Option<StagedArtwork>>,
+    /// The track's cover or the staged edit, as last shown: what the page
+    /// goes back to when a candidate is discarded.
+    shown: RefCell<(Option<gdk::Texture>, bool)>,
+    /// A cover found online, shown for the user to take or leave. It is
+    /// no edit until taken: OK does not write it.
+    candidate: RefCell<Option<ArtworkCandidate>>,
+    /// Whether a cover is being looked for online.
+    retrieving: Cell<bool>,
+}
+
+/// A cover found online: the edit taking it stages, and its preview.
+struct ArtworkCandidate {
+    edit: StagedArtwork,
+    preview: gdk::Texture,
+}
+
+/// What an image being loaded is for.
+#[derive(Clone, Copy)]
+enum ArtworkRole {
+    /// An edit: chosen or pasted, it is staged as it lands.
+    Edit,
+    /// A cover found online: shown first, staged if taken.
+    Candidate,
 }
 
 /// An artwork edit not yet written: the new cover, or `None` to remove it,
@@ -299,10 +415,39 @@ struct ArtworkTarget {
 }
 
 impl ArtworkEditor {
+    /// Start an edit, or leave the track: the image still loading for
+    /// the last edit is superseded, and a candidate not taken is dropped.
     fn start_edit(&self) -> u64 {
         let generation = self.edit_generation.get().wrapping_add(1);
         self.edit_generation.set(generation);
+        // Its two buttons go with it, even if the edit comes to nothing.
+        if self.candidate.take().is_some() {
+            self.refresh_view();
+        }
         generation
+    }
+
+    /// Show the track's cover, or the edit staged for it. Under a
+    /// candidate it only becomes what discarding the candidate shows.
+    fn show_cover(&self, texture: Option<gdk::Texture>, has_artwork: bool) {
+        self.shown.replace((texture, has_artwork));
+        self.refresh_view();
+    }
+
+    fn refresh_view(&self) {
+        let view = match self.candidate.borrow().as_ref() {
+            Some(candidate) => ArtworkView::Candidate {
+                texture: candidate.preview.clone(),
+            },
+            None => {
+                let (texture, has_artwork) = self.shown.borrow().clone();
+                ArtworkView::Cover {
+                    texture,
+                    has_artwork,
+                }
+            }
+        };
+        (self.refresh)(&view, self.retrieving.get());
     }
 
     /// Start an edit of the shown track.
@@ -351,7 +496,7 @@ impl ArtworkEditor {
                 let Some(path) = file.path() else {
                     return;
                 };
-                editor.load(target, ArtworkInput::File(path));
+                editor.load(target, ArtworkInput::File(path), ArtworkRole::Edit);
             },
         );
     }
@@ -363,7 +508,7 @@ impl ArtworkEditor {
         let editor = self.clone();
         glib::MainContext::default().spawn_local(async move {
             match read_clipboard_artwork(&clipboard).await {
-                Ok(Some(input)) => editor.load(target, input),
+                Ok(Some(input)) => editor.load(target, input, ArtworkRole::Edit),
                 Ok(None) => editor
                     .command_controller
                     .report_command_warning(gettext("The clipboard holds no image.")),
@@ -381,14 +526,87 @@ impl ArtworkEditor {
             artwork: None,
             decoded: PrimedArtwork::decode(None),
         }));
-        (self.refresh)(None, false);
+        self.show_cover(None, false);
+    }
+
+    /// Look for the shown track's cover online, whether or not it has
+    /// one, and show what is found as a candidate (#470). Nothing found,
+    /// or a failure, is told through the notifications and leaves the
+    /// page as it is.
+    fn retrieve(self: &Rc<Self>) {
+        if self.retrieving.get() {
+            return;
+        }
+        let target = self.target();
+        let runtime = self.command_controller.runtime();
+        let (sender, receiver) = async_channel::bounded::<ArtworkFetchOutcome>(1);
+        let requested = runtime.borrow().fetch_artwork_candidate(
+            target.track_id,
+            // The receiver lives on the main loop until it gets this
+            // outcome; a send failure just means it closed first.
+            Box::new(move |outcome| {
+                let _ = sender.send_blocking(outcome);
+            }),
+        );
+        if let Err(error) = requested {
+            self.command_controller.report_command_error(&error);
+            return;
+        }
+        self.retrieving.set(true);
+        self.refresh_view();
+        let notification_id = runtime.borrow_mut().push_persistent_notification(
+            NotificationCategory::ArtworkFetch,
+            NotificationSeverity::Info,
+            gettext("Fetching artwork…"),
+            false,
+        );
+        // Weak: the lookup must not keep a closed dialog's edits; its
+        // notification is dismissed either way.
+        let editor = Rc::downgrade(self);
+        glib::MainContext::default().spawn_local(async move {
+            let outcome = receiver.recv().await;
+            runtime.borrow_mut().dismiss_notification(notification_id);
+            if let Ok(outcome) = &outcome
+                && let Some((severity, body)) = unsuccessful_artwork_fetch_notice(outcome)
+            {
+                runtime.borrow_mut().push_ephemeral_notification(
+                    NotificationCategory::ArtworkFetch,
+                    severity,
+                    body,
+                );
+            }
+            let Some(editor) = editor.upgrade() else {
+                return;
+            };
+            editor.retrieving.set(false);
+            editor.refresh_view();
+            if let Ok(ArtworkFetchOutcome::Fetched(bytes)) = outcome {
+                editor.load(target, ArtworkInput::Bytes(bytes), ArtworkRole::Candidate);
+            }
+        });
+    }
+
+    /// Take the candidate: it becomes the staged edit, written on OK like
+    /// a chosen or pasted image.
+    fn use_candidate(&self) {
+        let Some(ArtworkCandidate { edit, preview }) = self.candidate.take() else {
+            return;
+        };
+        self.staged.replace(Some(edit));
+        self.show_cover(Some(preview), true);
+    }
+
+    /// Leave the candidate: the page shows what it showed before it.
+    fn discard_candidate(&self) {
+        self.candidate.replace(None);
+        self.refresh_view();
     }
 
     /// Read and decode `input` off the GTK thread, then apply it to
     /// `target` on the main loop. A large image or a slow mount can make
     /// both steps take a while; running them inline would freeze the
     /// dialog (#107).
-    fn load(self: &Rc<Self>, target: ArtworkTarget, input: ArtworkInput) {
+    fn load(self: &Rc<Self>, target: ArtworkTarget, input: ArtworkInput, role: ArtworkRole) {
         let (sender, receiver) = async_channel::bounded::<LoadedArtwork>(1);
         std::thread::Builder::new()
             .name("sustain-artwork-load".to_owned())
@@ -422,11 +640,11 @@ impl ArtworkEditor {
             let Ok(outcome) = receiver.recv().await else {
                 return;
             };
-            editor.apply(target, outcome);
+            editor.apply(target, outcome, role);
         });
     }
 
-    fn apply(&self, target: ArtworkTarget, outcome: LoadedArtwork) {
+    fn apply(&self, target: ArtworkTarget, outcome: LoadedArtwork, role: ArtworkRole) {
         // A later edit, or another track, took over while this loaded.
         if target.edit_generation != self.edit_generation.get() {
             return;
@@ -437,12 +655,29 @@ impl ArtworkEditor {
                 decoded,
                 preview,
             } => {
-                self.staged.replace(Some(StagedArtwork {
+                let edit = StagedArtwork {
                     target,
                     artwork: Some(bytes),
                     decoded,
-                }));
-                (self.refresh)(preview, true);
+                };
+                match role {
+                    ArtworkRole::Edit => {
+                        self.staged.replace(Some(edit));
+                        self.show_cover(preview, true);
+                    }
+                    ArtworkRole::Candidate => match preview {
+                        Some(preview) => {
+                            self.candidate
+                                .replace(Some(ArtworkCandidate { edit, preview }));
+                            self.refresh_view();
+                        }
+                        // A cover that cannot be shown is none to judge:
+                        // the track keeps its own.
+                        None => self
+                            .command_controller
+                            .report_command_warning(gettext("Could not fetch cover art.")),
+                    },
+                }
             }
             LoadedArtwork::Failed(error) => {
                 eprintln!("sustain: failed to read new artwork: {error}");
@@ -551,7 +786,8 @@ mod tests {
     use std::{cell::Cell, cell::RefCell, rc::Rc};
 
     use super::{
-        ArtworkPage, LoadedArtwork, MAX_ENCODED_ARTWORK_BYTES, read_capped, set_frame_texture,
+        ArtworkPage, ArtworkRole, LoadedArtwork, MAX_ENCODED_ARTWORK_BYTES, read_capped,
+        set_frame_texture,
     };
     use crate::artwork_loader::PrimedArtwork;
     use crate::test_support::with_gtk;
@@ -703,11 +939,138 @@ mod tests {
                     decoded: PrimedArtwork::decode(Some(crate::test_support::VALID_PNG)),
                     preview: None,
                 },
+                ArtworkRole::Edit,
             );
 
             let staged = page.editor.staged.borrow();
             let staged = staged.as_ref().expect("the removal stays staged");
             assert!(staged.artwork.is_none(), "not the late image");
+        });
+    }
+
+    /// The page's button labelled `label`.
+    fn button(page: &ArtworkPage, label: &str) -> gtk::Button {
+        crate::test_support::descendants(page.widget.upcast_ref())
+            .into_iter()
+            .filter_map(|widget| widget.downcast::<gtk::Button>().ok())
+            .find(|button| button.label().as_deref() == Some(label))
+            .unwrap_or_else(|| unreachable!("the page has a {label} button"))
+    }
+
+    /// A cover found online lands on `page`.
+    fn find_a_cover_online(page: &ArtworkPage) {
+        let retrieved = page.editor.target();
+        let (decoded, preview) =
+            PrimedArtwork::decode_with_preview(crate::test_support::VALID_PNG, 96);
+        assert!(preview.is_some(), "the cover found decodes");
+        page.editor.apply(
+            retrieved,
+            LoadedArtwork::Ready {
+                bytes: crate::test_support::VALID_PNG.to_vec(),
+                decoded,
+                preview,
+            },
+            ArtworkRole::Candidate,
+        );
+    }
+
+    /// A cover found online is shown with its own two buttons, and is no
+    /// edit: OK writes nothing while it is neither taken nor left.
+    #[test]
+    fn a_cover_found_online_is_not_written_until_it_is_used() {
+        with_gtk(|| {
+            let (page, published, _header_cover) =
+                artwork_page_over(&crate::test_support::artwork_loader());
+            find_a_cover_online(&page);
+            let use_button = button(&page, "Use This Cover");
+            let edit_buttons = button(&page, "Add Artwork\u{2026}")
+                .parent()
+                .expect("the row of edit buttons");
+            assert!(use_button.parent().is_some_and(|row| row.get_visible()));
+            assert!(!edit_buttons.get_visible(), "the edits wait for the answer");
+
+            assert!(page.commit());
+            assert_eq!(published.get(), 0, "OK did not write the candidate");
+
+            use_button.emit_clicked();
+
+            assert!(edit_buttons.get_visible(), "the edit buttons are back");
+            assert!(page.commit(), "OK writes the cover that was taken");
+            assert_eq!(published.get(), 1);
+        });
+    }
+
+    /// Discarding the cover found online brings back what the page
+    /// showed, and leaves the edit staged before it as it was.
+    #[test]
+    fn a_discarded_cover_found_online_leaves_the_staged_edit() {
+        with_gtk(|| {
+            let (page, published, _header_cover) =
+                artwork_page_over(&crate::test_support::artwork_loader());
+            page.editor.remove();
+            find_a_cover_online(&page);
+
+            button(&page, "Discard").emit_clicked();
+
+            assert!(page.editor.candidate.borrow().is_none());
+            assert!(
+                !remove_button(&page).is_sensitive(),
+                "the page shows the removal again"
+            );
+            assert!(
+                page.editor
+                    .staged
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|staged| staged.artwork.is_none()),
+                "the removal stays staged"
+            );
+            assert!(page.commit());
+            assert_eq!(published.get(), 1, "OK writes the removal");
+        });
+    }
+
+    /// Leaving the track drops a cover found online that was not taken.
+    #[test]
+    fn a_cover_found_online_does_not_follow_to_another_track() {
+        with_gtk(|| {
+            let (page, _published, _header_cover) =
+                artwork_page_over(&crate::test_support::artwork_loader());
+            find_a_cover_online(&page);
+
+            page.reload(
+                sustain_app_runtime::TrackId::new(1).expect("valid id"),
+                None,
+                false,
+            );
+
+            assert!(page.editor.candidate.borrow().is_none());
+            assert!(
+                button(&page, "Add Artwork\u{2026}")
+                    .parent()
+                    .is_some_and(|row| row.get_visible())
+            );
+        });
+    }
+
+    /// An edit started over a cover found online takes its two buttons
+    /// away at once, even an edit that comes to nothing (a paste with no
+    /// image on the clipboard).
+    #[test]
+    fn an_edit_started_over_a_cover_found_online_brings_the_edit_buttons_back() {
+        with_gtk(|| {
+            let (page, _published, _header_cover) =
+                artwork_page_over(&crate::test_support::artwork_loader());
+            find_a_cover_online(&page);
+
+            let _edit = page.editor.target();
+
+            assert!(page.editor.candidate.borrow().is_none());
+            assert!(
+                button(&page, "Add Artwork\u{2026}")
+                    .parent()
+                    .is_some_and(|row| row.get_visible())
+            );
         });
     }
 

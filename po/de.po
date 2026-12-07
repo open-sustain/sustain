@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 22:30+0100\n"
+"POT-Creation-Date: 2026-12-07 22:53+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: German\n"
@@ -134,7 +134,7 @@ msgstr "AIFF-Audiodatei"
 msgid "About"
 msgstr "Info"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:129
+#: crates/ui_gtk/src/track_info/artwork.rs:155
 #: crates/ui_gtk/src/track_info/multi_artwork.rs:50
 #, rust-format
 msgid "Add Artwork…"
@@ -333,7 +333,7 @@ msgstr "Cover"
 msgid "Artwork fetched. Saving it to the audio file."
 msgstr "Cover abgerufen. Es wird in der Audiodatei gespeichert."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:161
+#: crates/ui_gtk/src/track_info/artwork.rs:225
 #, rust-format
 msgid "Artwork is embedded in the audio file."
 msgstr "Das Cover ist in die Audiodatei eingebettet."
@@ -552,7 +552,7 @@ msgstr "Kanäle"
 msgid "Choose"
 msgstr "Auswählen"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:340
+#: crates/ui_gtk/src/track_info/artwork.rs:482
 #: crates/ui_gtk/src/track_info/multi_artwork.rs:72
 #, rust-format
 msgid "Choose Artwork"
@@ -736,7 +736,7 @@ msgstr "Das Gerät konnte nicht ausgeworfen werden."
 msgid "Could not eject the disc."
 msgstr "Die CD konnte nicht ausgeworfen werden."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:584
+#: crates/ui_gtk/src/artwork_picker.rs:51
 #, rust-format
 msgid "Could not fetch cover art."
 msgstr "Das Cover konnte nicht abgerufen werden."
@@ -967,6 +967,11 @@ msgstr "CD-Nummer"
 msgid "Disc total"
 msgstr "CDs gesamt"
 
+#: crates/ui_gtk/src/track_info/artwork.rs:180
+#, rust-format
+msgid "Discard"
+msgstr "Verwerfen"
+
 #: crates/ui_gtk/src/preferences/about_tab.rs:67
 #, rust-format
 msgid "Documentation"
@@ -1121,6 +1126,7 @@ msgid "Fetch missing tags"
 msgstr "Fehlende Tags abrufen"
 
 #: crates/ui_gtk/src/now_playing.rs:565
+#: crates/ui_gtk/src/track_info/artwork.rs:557
 #, rust-format
 msgid "Fetching artwork…"
 msgstr "Cover wird abgerufen …"
@@ -1238,7 +1244,7 @@ msgstr "Hohe Lautstärke"
 msgid "History"
 msgstr "Verlauf"
 
-#: crates/ui_gtk/src/artwork_picker.rs:18
+#: crates/ui_gtk/src/artwork_picker.rs:21
 #, rust-format
 msgid "Images"
 msgstr "Bilder"
@@ -1598,6 +1604,11 @@ msgstr "Speicherort"
 msgid "Look Up on Discogs"
 msgstr "Auf Discogs nachschlagen"
 
+#: crates/ui_gtk/src/track_info/artwork.rs:162
+#, rust-format
+msgid "Look for the cover online, and show it before anything is replaced"
+msgstr "Das Cover online suchen und anzeigen, bevor etwas ersetzt wird"
+
 #: crates/ui_gtk/src/preferences/online_tab.rs:23
 #, rust-format
 msgid ""
@@ -1839,7 +1850,7 @@ msgstr "Es wurden keine Audiodateien gefunden."
 msgid "No changes."
 msgstr "Keine Änderungen."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:576
+#: crates/ui_gtk/src/artwork_picker.rs:41
 #, rust-format
 msgid "No cover art found for this track."
 msgstr "Für diesen Titel wurde kein Cover gefunden."
@@ -2076,7 +2087,7 @@ msgstr[1] "Sonstige ({count} Genres)"
 msgid "Paranoid"
 msgstr "Paranoid"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:130
+#: crates/ui_gtk/src/track_info/artwork.rs:156
 #, rust-format
 msgid "Paste Artwork"
 msgstr "Cover einfügen"
@@ -2390,7 +2401,7 @@ msgstr ""
 msgid "Remote artwork retrieval is not available in this build."
 msgstr "Der Cover-Abruf ist in dieser Version nicht verfügbar."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:134
+#: crates/ui_gtk/src/track_info/artwork.rs:164
 #, rust-format
 msgid "Remove Artwork"
 msgstr "Cover entfernen"
@@ -2468,6 +2479,11 @@ msgstr "Problem melden"
 #, rust-format
 msgid "Reset"
 msgstr "Zurücksetzen"
+
+#: crates/ui_gtk/src/track_info/artwork.rs:160
+#, rust-format
+msgid "Retrieve Artwork"
+msgstr "Cover abrufen"
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:206
 #: crates/ui_gtk/src/track_context.rs:772
@@ -2904,7 +2920,7 @@ msgstr ""
 "seiner Mediathek nötig ist. Trennen Sie den iPod, schließen Sie ihn erneut "
 "an und versuchen Sie es noch einmal."
 
-#: crates/app_runtime/src/playback.rs:829
+#: crates/app_runtime/src/playback.rs:832
 #, rust-format
 msgid ""
 "Sustain could not save listening statistics. The pending play count is "
@@ -3159,7 +3175,7 @@ msgstr ""
 "addiert, und das früheste Hinzufügedatum bleibt erhalten. Entfernen Sie den "
 "Haken bei einer Gruppe, um sie selbst zu prüfen."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:369
+#: crates/ui_gtk/src/track_info/artwork.rs:511
 #, rust-format
 msgid "The clipboard holds no image."
 msgstr "Die Zwischenablage enthält kein Bild."
@@ -3205,7 +3221,7 @@ msgstr "Die doppelten Titel konnten nicht sicher zusammengeführt werden."
 msgid "The fetched artwork could not be queued for saving."
 msgstr "Das abgerufene Cover konnte nicht zum Speichern vorgemerkt werden."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:580
+#: crates/ui_gtk/src/artwork_picker.rs:46
 #, rust-format
 msgid ""
 "The fetched cover art was rejected because it is unsupported, corrupt, or "
@@ -3418,7 +3434,7 @@ msgstr "Der Titel konnte nicht in den Papierkorb verschoben werden."
 msgid "The track metadata could not be updated."
 msgstr "Die Metadaten des Titels konnten nicht aktualisiert werden."
 
-#: crates/app_runtime/src/library_mutation.rs:185
+#: crates/app_runtime/src/library_mutation.rs:221
 #, rust-format
 msgid "The track was located, but empty library folders could not be removed."
 msgstr ""
@@ -3464,6 +3480,14 @@ msgstr ""
 #, rust-format
 msgid "This combination of field and operator is not supported."
 msgstr "Diese Kombination aus Feld und Operator wird nicht unterstützt."
+
+#: crates/ui_gtk/src/track_info/artwork.rs:236
+#, rust-format
+msgid ""
+"This cover was found online. The track keeps its artwork unless you use it."
+msgstr ""
+"Dieses Cover wurde online gefunden. Der Titel behält sein eigenes, solange "
+"Sie es nicht verwenden."
 
 #: crates/ui_gtk/src/main_window.rs:1574
 #, rust-format
@@ -3525,7 +3549,7 @@ msgstr ""
 "wieder her, das ihn für Windows formatiert. Die Wiederherstellung löscht den "
 "iPod: Kopieren Sie zuerst alles, was Sie behalten möchten."
 
-#: crates/ui_gtk/src/track_info/artwork.rs:163
+#: crates/ui_gtk/src/track_info/artwork.rs:227
 #, rust-format
 msgid "This track has no embedded artwork."
 msgstr "Dieser Titel hat kein eingebettetes Cover."
@@ -3709,7 +3733,12 @@ msgstr ""
 msgid "Use Album Artwork"
 msgstr "Albumcover verwenden"
 
-#: crates/ui_gtk/src/track_info/artwork.rs:132
+#: crates/ui_gtk/src/track_info/artwork.rs:178
+#, rust-format
+msgid "Use This Cover"
+msgstr "Dieses Cover verwenden"
+
+#: crates/ui_gtk/src/track_info/artwork.rs:158
 #, rust-format
 msgid "Use the image, or the image file, on the clipboard (Ctrl+V)"
 msgstr "Das Bild oder die Bilddatei aus der Zwischenablage verwenden (Strg+V)"

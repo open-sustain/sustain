@@ -1049,7 +1049,12 @@ sample rate, channels, modification date, and location.
 The Artwork tab shows the embedded cover (or a missing-art placeholder)
 with add, paste, and remove actions. Paste (also `Ctrl+V` on that tab)
 takes an image copied from another application, or an image file copied
-in a file manager. The Lyrics tab edits the plain lyrics text: changing
+in a file manager. `Retrieve Artwork` looks the cover up online, whether
+or not the track already has one, and shows what it finds in place of the
+cover before anything is replaced: `Use This Cover` takes it as the new
+cover, written on OK like a chosen or pasted image, and `Discard` brings
+back what the tab showed. A cover neither taken nor discarded is not
+written. The Lyrics tab edits the plain lyrics text: changing
 or clearing it saves like any other field and is mirrored to the file's
 lyrics tag. (Now Playing's lyrics face only displays them.)
 
