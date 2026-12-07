@@ -692,7 +692,8 @@ impl AlbumsView {
 
     /// Sync the grid's layout whenever its geometry can have changed: a
     /// scroll, a resize — the viewport reconfigures both adjustments on
-    /// every allocation that changes them — or the page being shown.
+    /// every allocation that changes them — or the page being shown, once
+    /// it is allocated.
     ///
     /// The sync is event-driven so an idle grid costs nothing: syncing on
     /// every frame kept the frame clock running and relaid out the grid
@@ -725,6 +726,12 @@ impl AlbumsView {
         }
         let view = self.clone();
         self.scroller.add_tick_callback(move |scroller, _clock| {
+            // A page shown again is mapped a frame before it is allocated,
+            // and may get back the size it had, which leaves the
+            // adjustments unchanged: nothing else would sync it (#473).
+            if scroller.is_mapped() && scroller.width() <= 0 {
+                return glib::ControlFlow::Continue;
+            }
             view.layout_sync_queued.set(false);
             view.sync_layout(scroller.width());
             glib::ControlFlow::Break
@@ -2555,6 +2562,78 @@ mod tests {
             assert!(
                 grid_spans_its_width(),
                 "the regrouped grid lays out in as many columns as before",
+            );
+
+            window.destroy();
+        });
+    }
+
+    /// Albums shown again after a change made while it was hidden
+    /// rebuilds its rows before the page has its allocation back, and the
+    /// page gets back the size it had: the rows in view must still be
+    /// realized, without a scroll (#473).
+    #[test]
+    fn the_grid_shown_again_after_a_hidden_regroup_is_not_blank() {
+        crate::test_support::with_gtk(|| {
+            let tracks = (1..=24)
+                .map(|id| {
+                    let mut track = crate::test_support::track(id, &format!("Song {id}"));
+                    track.metadata.album = Some(format!("Album {id}"));
+                    track
+                })
+                .collect();
+            let runtime = crate::test_support::runtime_with_tracks(tracks);
+            let window = gtk::Window::new();
+            window.set_default_size(1200, 600);
+            let view = super::AlbumsView::new(
+                runtime.clone(),
+                Rc::new(crate::command_controller::UiCommandController::new(runtime)),
+                Rc::new(|| {}),
+                crate::track_context::TrackRowContextMenu::new(
+                    crate::track_context::TrackContextActionSet::new(Vec::new()),
+                    window.clone(),
+                    crate::track_context::TrackContextInvocationState::default(),
+                ),
+                Rc::new(|_, _| {}),
+                crate::test_support::artwork_loader(),
+            );
+            let stack =
+                crate::content_stack::ContentStack::new(crate::content_stack::ContentPages {
+                    albums: view.widget().upcast(),
+                    ..crate::content_stack::ContentPages::empty_but_songs(&gtk::Label::new(None))
+                });
+            window.set_child(Some(stack.widget()));
+            window.present();
+            let show = |shown: bool| {
+                stack.set_visible_child_name(if shown {
+                    crate::ALBUMS_VIEW
+                } else {
+                    crate::SONGS_VIEW
+                });
+                view.set_shown(shown);
+            };
+            let rows_are_realized = || !view.realized_rows.borrow().is_empty();
+            let settles = |done: &dyn Fn() -> bool| {
+                for _ in 0..500 {
+                    pump_gtk();
+                    if done() {
+                        return true;
+                    }
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+                false
+            };
+
+            show(true);
+            assert!(settles(&rows_are_realized), "the grid shows its rows");
+
+            show(false);
+            view.replace_tracks();
+            settles(&|| false);
+            show(true);
+            assert!(
+                settles(&rows_are_realized),
+                "the regrouped grid shows its rows"
             );
 
             window.destroy();
