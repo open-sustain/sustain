@@ -705,6 +705,28 @@ the single-song glyph; repeat state is session-only and not persisted.
 Repeat One replays a track that ends by itself, while Next and Previous
 still step through the list.
 
+### Playback options of a track — *iso-iTunes*
+The Options tab of Song Info holds three settings that follow a track
+wherever it plays from:
+
+- **Volume adjustment**: a slider from −100% to +100%, resting on None.
+  The track plays that much quieter or louder than recorded, whatever the
+  volume slider is set to: −100% is silent and +100% doubles the signal,
+  which can clip a track mastered loud. A change to the track that is
+  playing is heard as soon as the dialog confirms it.
+- **Start** and **Stop**: the track plays from the start time to the stop
+  time, written as `1:30`, `1:30.5` or `1:02:03`. An empty field plays
+  from the beginning, or to the end. The seek bar still reaches the whole
+  track, and a seek past the stop time plays on to the end. A play is
+  counted against the part that plays. Times changed while the track is
+  playing apply from its next play.
+- **Skip when shuffling**: Shuffle and Smart Shuffle pass over the track.
+  It still plays in order with shuffle off, when started by hand, and from
+  Up Next.
+
+They are kept in the library only and never written to the file's tags. A
+FLAC or MP3 version made of a track takes its options.
+
 ### Smart Shuffle — *Sustain-native*
 A "Smart" third state on the transport's shuffle button chooses each
 next track as a *continuation* of the one playing now, rather than
@@ -1034,7 +1056,7 @@ notification lane.
 ## Track metadata
 
 ### Song Info dialog — *iso-iTunes*
-iTunes's Get Info, under a name that says what it shows. A multi-tab editor (Details, Artwork, Lyrics, File). The Details tab
+iTunes's Get Info, under a name that says what it shows. A multi-tab editor (Details, Artwork, Lyrics, Options, Sorting, File). The Details tab
 edits title, artist, album, album artist, composer, grouping, genre,
 year, track number/total, disc number/total, compilation flag, BPM,
 key, and comments, plus the 5-star rating and a play-count reset button.
@@ -1056,7 +1078,8 @@ cover, written on OK like a chosen or pasted image, and `Discard` brings
 back what the tab showed. A cover neither taken nor discarded is not
 written. The Lyrics tab edits the plain lyrics text: changing
 or clearing it saves like any other field and is mirrored to the file's
-lyrics tag. (Now Playing's lyrics face only displays them.) The Sorting
+lyrics tag. (Now Playing's lyrics face only displays them.) The Options
+tab holds how the track plays (see *Playback options of a track*). The Sorting
 tab holds the names the track is sorted by in place of its title, artist,
 album, album artist and composer. A field holds an override only: left
 empty, it shows in grey the name the track sorts by otherwise (the name
@@ -1076,8 +1099,11 @@ clears that field across the selection. Its Genre field offers the
 library's genres the same way. An image chosen with `Add Artwork…` becomes
 the cover of every selected track on OK — the editor says how many files it
 rewrites — and nothing is asked about artwork when the editor opens; each
-track keeps its own cover otherwise. Lyrics, ratings, and listening
-statistics remain outside the batch editor.
+track keeps its own cover otherwise. Two playback options are offered the
+same opt-in way: Volume adjustment, typed as a percentage from -100 to 100,
+and Skip when shuffling. Lyrics, ratings,
+start and stop times, and listening statistics remain outside the batch
+editor.
 
 ### Inline rating — *iso-iTunes*
 The Rating column in the table accepts clicks directly: click a star to

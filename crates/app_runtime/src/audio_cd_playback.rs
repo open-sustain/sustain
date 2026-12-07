@@ -193,13 +193,13 @@ impl ApplicationRuntime {
             .ok_or(ApplicationRuntimeError::TrackUnavailable)?;
         self.settle_current_playing_session();
         self.playback_service()?
-            .play_track(PlaybackSource {
-                track_id: PlayableId::AudioCdTrack { number },
-                location: PlaybackLocation::AudioCd {
+            .play_track(PlaybackSource::new(
+                PlayableId::AudioCdTrack { number },
+                PlaybackLocation::AudioCd {
                     device,
                     track_number: number,
                 },
-            })
+            ))
             .map_err(|_| ApplicationRuntimeError::PlaybackFailed)?;
         self.playback_session = None;
         Ok(())

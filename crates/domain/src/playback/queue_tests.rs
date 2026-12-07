@@ -1297,6 +1297,141 @@ fn move_within_queue_refuses_current_or_non_upcoming_tracks() {
     );
 }
 
+const PURE_SHUFFLE: PlaybackOptions = PlaybackOptions {
+    shuffle_mode: ShuffleMode::Pure,
+    repeat_mode: RepeatMode::Off,
+};
+
+/// The library's tracks 1 to 6, playing track 1.
+fn six_track_queue(options: PlaybackOptions) -> PlaybackQueue {
+    PlaybackQueue::new(
+        PlaybackQueueSource::Library,
+        (1..=6).map(track_id).collect(),
+        track_id(1),
+        options,
+        10,
+    )
+}
+
+fn sorted(mut track_ids: Vec<PlayableId>) -> Vec<PlayableId> {
+    track_ids.sort_by_key(|track_id| track_id.library_track_id().map(TrackId::get));
+    track_ids
+}
+
+#[test]
+fn a_shuffle_passes_over_the_tracks_it_is_told_to_skip() {
+    let mut queue = six_track_queue(PURE_SHUFFLE);
+
+    queue.set_tracks_skipped_when_shuffling(HashSet::from([track_id(3), track_id(5)]));
+
+    assert_eq!(queue.play_order_track_ids().first(), Some(&track_id(1)));
+    assert_eq!(
+        sorted(queue.play_order_track_ids()),
+        [1, 2, 4, 6].map(track_id)
+    );
+    assert_eq!(queue.ordered_track_ids().len(), 6, "the source keeps them");
+}
+
+#[test]
+fn clearing_up_next_does_not_hand_a_skipped_track_back_to_the_shuffle() {
+    let mut queue = six_track_queue(PURE_SHUFFLE);
+    queue.set_tracks_skipped_when_shuffling(HashSet::from([track_id(3)]));
+    assert!(queue.enqueue_after_current(&[track_id(3), track_id(4)]));
+    assert_eq!(queue.upcoming_track_ids()[..2], [track_id(3), track_id(4)]);
+
+    assert!(queue.clear_curated());
+
+    assert_eq!(
+        sorted(queue.upcoming_track_ids()),
+        [2, 4, 5, 6].map(track_id),
+        "track 4 goes back to the shuffle, track 3 does not"
+    );
+}
+
+#[test]
+fn an_unshuffled_queue_plays_the_tracks_a_shuffle_skips_until_it_is_shuffled() {
+    let mut queue = six_track_queue(PlaybackOptions::default());
+    queue.set_tracks_skipped_when_shuffling(HashSet::from([track_id(3), track_id(5)]));
+    assert_eq!(
+        queue.play_order_track_ids(),
+        (1..=6).map(track_id).collect::<Vec<_>>()
+    );
+
+    queue.set_shuffle_mode(ShuffleMode::Pure, 10);
+    assert_eq!(
+        sorted(queue.play_order_track_ids()),
+        [1, 2, 4, 6].map(track_id)
+    );
+
+    queue.set_shuffle_mode(ShuffleMode::Off, 10);
+    assert_eq!(
+        queue.play_order_track_ids(),
+        (1..=6).map(track_id).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn a_shuffle_still_plays_a_skipped_track_that_is_current_or_queued_by_hand() {
+    let mut queue = six_track_queue(PURE_SHUFFLE);
+    assert!(queue.enqueue_after_current(&[track_id(3)]));
+
+    queue.set_tracks_skipped_when_shuffling(HashSet::from([track_id(1), track_id(3)]));
+
+    assert_eq!(
+        queue.play_order_track_ids()[..2],
+        [track_id(1), track_id(3)]
+    );
+    assert_eq!(
+        sorted(queue.play_order_track_ids()),
+        (1..=6).map(track_id).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn a_rolled_shuffle_keeps_its_order_when_the_skipped_tracks_change() {
+    let mut queue = six_track_queue(PURE_SHUFFLE);
+    let rolled = queue.play_order_track_ids();
+
+    queue.set_tracks_skipped_when_shuffling(HashSet::from([track_id(4)]));
+    let without_four: Vec<PlayableId> = rolled
+        .iter()
+        .copied()
+        .filter(|track_id| *track_id != self::track_id(4))
+        .collect();
+    assert_eq!(queue.play_order_track_ids(), without_four);
+
+    // No longer skipped, track 4 plays after what was rolled.
+    queue.set_tracks_skipped_when_shuffling(HashSet::new());
+    let with_four_last: Vec<PlayableId> = without_four.into_iter().chain([track_id(4)]).collect();
+    assert_eq!(queue.play_order_track_ids(), with_four_last);
+}
+
+#[test]
+fn a_track_joining_a_shuffled_source_is_left_out_when_a_shuffle_skips_it() {
+    let mut queue = six_track_queue(PURE_SHUFFLE);
+    queue.set_tracks_skipped_when_shuffling(HashSet::from([track_id(8)]));
+
+    queue.append_to_source(&[track_id(7), track_id(8)]);
+
+    assert_eq!(queue.play_order_track_ids().last(), Some(&track_id(7)));
+    assert!(!queue.play_order_track_ids().contains(&track_id(8)));
+}
+
+#[test]
+fn smart_shuffle_is_told_which_tracks_not_to_pick() {
+    let mut queue = six_track_queue(PlaybackOptions {
+        shuffle_mode: ShuffleMode::Smart,
+        repeat_mode: RepeatMode::Off,
+    });
+    let skipped = HashSet::from([track_id(2)]);
+
+    queue.set_tracks_skipped_when_shuffling(skipped.clone());
+
+    let context = queue.lazy_pick_context().expect("a lazy queue");
+    assert_eq!(context.skipped_when_shuffling, &skipped);
+    assert_eq!(context.candidate_pool.len(), 6);
+}
+
 fn queue_with_options(current_track_id: PlayableId, options: PlaybackOptions) -> PlaybackQueue {
     PlaybackQueue::new(
         PlaybackQueueSource::Library,

@@ -3,13 +3,18 @@
 
 #![forbid(unsafe_code)]
 
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    time::Duration,
+};
 
 use gst::glib;
 use gst::prelude::*;
 use gstreamer as gst;
 pub use sustain_domain::{
-    PlaybackCommand, PlaybackLocation, PlaybackSource, PlaybackState, VolumePercent,
+    PlaybackCommand, PlaybackLocation, PlaybackRange, PlaybackSource, PlaybackState,
+    VolumeAdjustment, VolumePercent,
 };
 
 pub type PlaybackResult<T> = Result<T, PlaybackError>;
@@ -17,6 +22,7 @@ pub type PlaybackResult<T> = Result<T, PlaybackError>;
 const APPLICATION_ID: &str = "io.github.open_sustain.sustain";
 const APPLICATION_NAME: &str = "Sustain";
 const PULSE_SINK_FACTORY: &str = "pulsesink";
+const TRACK_GAIN_FACTORY: &str = "volume";
 const PULSE_STREAM_PROPERTIES_NAME: &str = "props";
 
 /// A fatal asynchronous backend failure reported after a play request was
@@ -68,6 +74,10 @@ pub trait PlaybackService {
     fn seek(&self, position: Duration) -> PlaybackResult<()>;
     fn set_volume(&self, volume: VolumePercent) -> PlaybackResult<()>;
     fn volume(&self) -> VolumePercent;
+    /// Change the volume adjustment of the track being played; the next
+    /// track brings its own.
+    fn set_volume_adjustment(&self, adjustment: VolumeAdjustment);
+    fn volume_adjustment(&self) -> VolumeAdjustment;
     fn state(&self) -> PlaybackState;
     fn set_on_event(&self, callback: PlaybackEventCallback);
 }
@@ -76,6 +86,7 @@ pub trait PlaybackService {
 pub struct NullPlaybackService {
     state: RefCell<PlaybackState>,
     volume: RefCell<VolumePercent>,
+    volume_adjustment: Cell<VolumeAdjustment>,
     on_event: RefCell<Option<PlaybackEventCallback>>,
 }
 
@@ -89,9 +100,10 @@ impl PlaybackService for NullPlaybackService {
     fn play_track(&self, source: PlaybackSource) -> PlaybackResult<()> {
         source_uri(&source.location)?;
 
+        self.volume_adjustment.set(source.volume_adjustment);
         self.state.replace(PlaybackState::Playing {
             track_id: source.track_id,
-            position: Duration::ZERO,
+            position: source.range.start().unwrap_or(Duration::ZERO),
         });
         Ok(())
     }
@@ -140,6 +152,14 @@ impl PlaybackService for NullPlaybackService {
         *self.volume.borrow()
     }
 
+    fn set_volume_adjustment(&self, adjustment: VolumeAdjustment) {
+        self.volume_adjustment.set(adjustment);
+    }
+
+    fn volume_adjustment(&self) -> VolumeAdjustment {
+        self.volume_adjustment.get()
+    }
+
     fn state(&self) -> PlaybackState {
         self.state.borrow().clone()
     }
@@ -151,8 +171,17 @@ impl PlaybackService for NullPlaybackService {
 
 pub struct GStreamerPlaybackService {
     playbin: gst::Element,
+    /// Scales the track being played by its volume adjustment, ahead of
+    /// the volume of the stream.
+    track_gain: gst::Element,
     state: Rc<RefCell<PlaybackState>>,
     volume: RefCell<VolumePercent>,
+    volume_adjustment: Cell<VolumeAdjustment>,
+    /// The part of the current track that plays. A seek keeps its stop.
+    range: Cell<PlaybackRange>,
+    /// The range the track being loaded is still to be confined to: a
+    /// stream takes a seek only once it is open.
+    pending_range: Rc<Cell<Option<PlaybackRange>>>,
     on_event: Rc<RefCell<Option<SharedPlaybackEventCallback>>>,
     // Bus watch is removed when the guard drops; keep it alive for the
     // lifetime of the service so EOS messages keep reaching us.
@@ -165,8 +194,13 @@ impl GStreamerPlaybackService {
         let playbin = gst::ElementFactory::make("playbin")
             .build()
             .map_err(|_| PlaybackError::BackendUnavailable)?;
+        let track_gain = gst::ElementFactory::make(TRACK_GAIN_FACTORY)
+            .build()
+            .map_err(|_| PlaybackError::BackendUnavailable)?;
+        playbin.set_property("audio-filter", &track_gain);
 
         let state = Rc::new(RefCell::new(PlaybackState::Stopped));
+        let pending_range = Rc::new(Cell::new(None));
         let on_event: Rc<RefCell<Option<SharedPlaybackEventCallback>>> =
             Rc::new(RefCell::new(None));
 
@@ -174,6 +208,7 @@ impl GStreamerPlaybackService {
         let bus_on_event = on_event.clone();
         let bus_state = state.clone();
         let bus_playbin = playbin.clone();
+        let bus_pending_range = pending_range.clone();
         let bus_watch = bus
             .add_watch_local(move |_bus, message| {
                 match message.view() {
@@ -200,6 +235,7 @@ impl GStreamerPlaybackService {
                             started,
                         };
                         let _ = bus_playbin.set_state(gst::State::Null);
+                        bus_pending_range.set(None);
                         bus_state.replace(PlaybackState::Stopped);
 
                         let callback = bus_on_event.borrow().clone();
@@ -222,6 +258,11 @@ impl GStreamerPlaybackService {
                             });
                         }
                     }
+                    gst::MessageView::AsyncDone(_)
+                        if message_source_is_playbin(message, &bus_playbin) =>
+                    {
+                        start_in_pending_range(&bus_playbin, &bus_pending_range);
+                    }
                     gst::MessageView::RequestState(_) if is_pause_request(message) => {
                         let callback = bus_on_event.borrow().clone();
                         if let Some(callback) = callback {
@@ -242,8 +283,12 @@ impl GStreamerPlaybackService {
 
         Ok(Self {
             playbin,
+            track_gain,
             state,
             volume: RefCell::new(VolumePercent::default()),
+            volume_adjustment: Cell::new(VolumeAdjustment::default()),
+            range: Cell::new(PlaybackRange::default()),
+            pending_range,
             on_event,
             _bus_watch: bus_watch,
         })
@@ -259,14 +304,27 @@ impl PlaybackService for GStreamerPlaybackService {
             .map_err(|_| PlaybackError::PlaybackFailed)?;
         install_stream_audio_sink(&self.playbin);
         self.playbin.set_property("uri", uri.as_str());
+        self.set_volume_adjustment(source.volume_adjustment);
+        self.range.set(source.range);
         self.state.replace(PlaybackState::Loading {
             track_id: source.track_id,
         });
+        // A track that plays whole starts as soon as it is open. One
+        // confined to a range is opened paused, and started from the
+        // range's start once the stream can take the seek.
+        let confined = source.range != PlaybackRange::default();
+        self.pending_range.set(confined.then_some(source.range));
+        let opened_as = if confined {
+            gst::State::Paused
+        } else {
+            gst::State::Playing
+        };
         let state_change = self
             .playbin
-            .set_state(gst::State::Playing)
+            .set_state(opened_as)
             .map_err(|_| PlaybackError::PlaybackFailed)?;
         if !matches!(state_change, gst::StateChangeSuccess::Async) {
+            start_in_pending_range(&self.playbin, &self.pending_range);
             self.state.replace(PlaybackState::Playing {
                 track_id: source.track_id,
                 position: Duration::ZERO,
@@ -308,6 +366,7 @@ impl PlaybackService for GStreamerPlaybackService {
         self.playbin
             .set_state(gst::State::Null)
             .map_err(|_| PlaybackError::PlaybackFailed)?;
+        self.pending_range.set(None);
         self.state.replace(PlaybackState::Stopped);
 
         Ok(())
@@ -324,11 +383,10 @@ impl PlaybackService for GStreamerPlaybackService {
                 return Ok(());
             }
         };
-        self.playbin
-            .seek_simple(
-                gst::SeekFlags::FLUSH | gst::SeekFlags::KEY_UNIT,
-                clock_time_from_duration(position),
-            )
+        // The track still ends at its stop time, unless the seek goes
+        // past it: then it plays to its end.
+        let stop = self.range.get().stop().filter(|stop| position < *stop);
+        seek_within(&self.playbin, position, stop, gst::SeekFlags::KEY_UNIT)
             .map_err(|_| PlaybackError::PlaybackFailed)?;
 
         self.state.replace(next);
@@ -344,6 +402,15 @@ impl PlaybackService for GStreamerPlaybackService {
 
     fn volume(&self) -> VolumePercent {
         *self.volume.borrow()
+    }
+
+    fn set_volume_adjustment(&self, adjustment: VolumeAdjustment) {
+        self.track_gain.set_property("volume", adjustment.gain());
+        self.volume_adjustment.set(adjustment);
+    }
+
+    fn volume_adjustment(&self) -> VolumeAdjustment {
+        self.volume_adjustment.get()
     }
 
     fn state(&self) -> PlaybackState {
@@ -377,6 +444,39 @@ impl Drop for GStreamerPlaybackService {
     fn drop(&mut self) {
         let _ = self.playbin.set_state(gst::State::Null);
     }
+}
+
+/// Start the track `playbin` has just opened paused from the start of the
+/// range it is confined to, to end at the range's stop. Does nothing when
+/// no range is pending. A stream that refuses the seek plays whole.
+fn start_in_pending_range(playbin: &gst::Element, pending_range: &Cell<Option<PlaybackRange>>) {
+    let Some(range) = pending_range.take() else {
+        return;
+    };
+    let start = range.start().unwrap_or(Duration::ZERO);
+    if seek_within(playbin, start, range.stop(), gst::SeekFlags::ACCURATE).is_err() {
+        eprintln!("Sustain: the track does not seek to its start and stop times; playing it whole");
+    }
+    // A failure to start is reported on the bus, as for any track.
+    let _ = playbin.set_state(gst::State::Playing);
+}
+
+/// Seek `playbin` to `position`, to play from there to `stop`, the end of
+/// the stream when there is none.
+fn seek_within(
+    playbin: &gst::Element,
+    position: Duration,
+    stop: Option<Duration>,
+    precision: gst::SeekFlags,
+) -> Result<(), glib::BoolError> {
+    playbin.seek(
+        1.0,
+        gst::SeekFlags::FLUSH | precision,
+        gst::SeekType::Set,
+        clock_time_from_duration(position),
+        gst::SeekType::Set,
+        stop.map(clock_time_from_duration),
+    )
 }
 
 fn clock_time_from_duration(duration: Duration) -> gst::ClockTime {

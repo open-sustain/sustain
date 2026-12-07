@@ -10,6 +10,7 @@ mod playable;
 mod queue;
 mod shuffle;
 mod source;
+mod track_options;
 mod volume;
 
 pub use options::{PlaybackOptions, RepeatMode, ShuffleMode};
@@ -19,6 +20,9 @@ pub use queue::{
     PlaybackQueueRequest, PlaybackQueueSource,
 };
 pub use source::{PlaybackLocation, PlaybackSource};
+pub use track_options::{
+    PlaybackRange, TrackPlaybackOptions, TrackPlaybackOptionsChange, VolumeAdjustment,
+};
 pub use volume::VolumePercent;
 
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -111,6 +111,10 @@ pub struct PlaybackQueue {
     layout: PlaybackQueueLayout,
     current_track_id: Option<PlayableId>,
     options: PlaybackOptions,
+    /// The tracks a shuffle passes over. They play in order, when played
+    /// by name and when queued by hand; a shuffled playthrough leaves
+    /// them out.
+    skipped_when_shuffling: HashSet<PlayableId>,
 }
 
 /// Why a realised queue entry will play. Curated entries were explicitly
@@ -169,6 +173,8 @@ impl PlaybackQueueEntry {
 pub struct LazyPickContext<'a> {
     pub seed_track_id: PlayableId,
     pub candidate_pool: &'a [PlayableId],
+    /// The tracks of the pool a shuffle passes over: not to be picked.
+    pub skipped_when_shuffling: &'a HashSet<PlayableId>,
     pub played_history: Vec<PlayableId>,
 }
 
@@ -184,10 +190,12 @@ impl PlaybackQueue {
         let current_track_id = ordered_track_ids
             .contains(&current_track_id)
             .then_some(current_track_id);
+        let skipped_when_shuffling = HashSet::new();
         let layout = build_layout(
             &ordered_track_ids,
             current_track_id,
             &[],
+            &skipped_when_shuffling,
             effective_shuffle_mode(options.shuffle_mode, &source),
             shuffle_seed,
         );
@@ -198,6 +206,7 @@ impl PlaybackQueue {
             layout,
             current_track_id,
             options,
+            skipped_when_shuffling,
         }
     }
 
@@ -210,6 +219,40 @@ impl PlaybackQueue {
             },
             current_track_id: None,
             options,
+            skipped_when_shuffling: HashSet::new(),
+        }
+    }
+
+    /// Name the tracks a shuffle passes over. A Pure shuffle already
+    /// rolled drops the ones among its upcoming tracks, keeping the
+    /// current track and what was queued by hand, and reaches a track no
+    /// longer passed over after the tracks it has rolled. Smart Shuffle
+    /// picks on demand, so it simply stops picking them.
+    pub fn set_tracks_skipped_when_shuffling(&mut self, track_ids: HashSet<PlayableId>) {
+        let previous = std::mem::replace(&mut self.skipped_when_shuffling, track_ids);
+        if effective_shuffle_mode(self.options.shuffle_mode, &self.source) != ShuffleMode::Pure {
+            return;
+        }
+        let skipped = &self.skipped_when_shuffling;
+        let returning: Vec<PlayableId> = self
+            .ordered_track_ids
+            .iter()
+            .copied()
+            .filter(|track_id| previous.contains(track_id) && !skipped.contains(track_id))
+            .collect();
+        let newly_skipped: HashSet<PlayableId> = skipped.difference(&previous).copied().collect();
+        self.remove_upcoming(|entry| {
+            !entry.is_curated() && newly_skipped.contains(&entry.track_id)
+        });
+        if let PlaybackQueueLayout::Eager { play_order } = &mut self.layout {
+            let queued: HashSet<PlayableId> =
+                play_order.iter().map(|entry| entry.track_id).collect();
+            play_order.extend(
+                returning
+                    .into_iter()
+                    .filter(|track_id| !queued.contains(track_id))
+                    .map(PlaybackQueueEntry::continuation),
+            );
         }
     }
 
@@ -347,6 +390,7 @@ impl PlaybackQueue {
         Some(LazyPickContext {
             seed_track_id,
             candidate_pool: &self.ordered_track_ids,
+            skipped_when_shuffling: &self.skipped_when_shuffling,
             played_history: played_history.iter().map(|entry| entry.track_id).collect(),
         })
     }
@@ -442,6 +486,7 @@ impl PlaybackQueue {
             &self.ordered_track_ids,
             self.current_track_id,
             &curated,
+            &self.skipped_when_shuffling,
             effective_shuffle_mode(self.options.shuffle_mode, &self.source),
             shuffle_seed,
         );
@@ -507,10 +552,13 @@ impl PlaybackQueue {
     /// library, a playlist entry whose file came back — after the rest
     /// of the source playthrough, leaving everything already queued in
     /// place. A shuffled play order reaches them after the tracks it has
-    /// already rolled; a track already queued — curated into Up Next — is
-    /// not queued twice.
+    /// already rolled, but for the ones a shuffle passes over; a track
+    /// already queued — curated into Up Next — is not queued twice.
     pub fn append_to_source(&mut self, track_ids: &[PlayableId]) {
         self.ordered_track_ids.extend_from_slice(track_ids);
+        let shuffled =
+            effective_shuffle_mode(self.options.shuffle_mode, &self.source) != ShuffleMode::Off;
+        let skipped = &self.skipped_when_shuffling;
         match &mut self.layout {
             PlaybackQueueLayout::Eager { play_order } => {
                 let queued: HashSet<PlayableId> =
@@ -520,6 +568,7 @@ impl PlaybackQueue {
                         .iter()
                         .copied()
                         .filter(|track_id| !queued.contains(track_id))
+                        .filter(|track_id| !(shuffled && skipped.contains(track_id)))
                         .map(PlaybackQueueEntry::continuation),
                 );
             }
@@ -778,12 +827,21 @@ impl PlaybackQueue {
             effective_shuffle_mode(self.options.shuffle_mode, &self.source) != ShuffleMode::Off;
         match &mut self.layout {
             PlaybackQueueLayout::Eager { play_order } if shuffled => {
-                let source: HashSet<PlayableId> = self.ordered_track_ids.iter().copied().collect();
+                // A queued track goes back to the shuffle it was taken
+                // from, unless that shuffle passes over it.
+                let shuffled_source: HashSet<PlayableId> = self
+                    .ordered_track_ids
+                    .iter()
+                    .filter(|track_id| !self.skipped_when_shuffling.contains(track_id))
+                    .copied()
+                    .collect();
                 let upcoming = play_order.split_off(start);
                 play_order.extend(
                     upcoming
                         .into_iter()
-                        .filter(|entry| !entry.is_curated() || source.contains(&entry.track_id))
+                        .filter(|entry| {
+                            !entry.is_curated() || shuffled_source.contains(&entry.track_id)
+                        })
                         .map(|entry| PlaybackQueueEntry::continuation(entry.track_id)),
                 );
             }
@@ -897,6 +955,7 @@ impl PlaybackQueue {
             &self.ordered_track_ids,
             self.current_track_id,
             &self.upcoming_curated_track_ids(),
+            &self.skipped_when_shuffling,
             effective_shuffle_mode(self.options.shuffle_mode, &self.source),
             shuffle_seed,
         );
@@ -991,6 +1050,7 @@ fn build_layout(
     ordered_track_ids: &[PlayableId],
     current_track_id: Option<PlayableId>,
     curated_track_ids: &[PlayableId],
+    skipped_when_shuffling: &HashSet<PlayableId>,
     effective_mode: ShuffleMode,
     shuffle_seed: u64,
 ) -> PlaybackQueueLayout {
@@ -1004,7 +1064,12 @@ fn build_layout(
         },
         ShuffleMode::Pure => PlaybackQueueLayout::Eager {
             play_order: eager_play_order(
-                build_pure_play_order(ordered_track_ids, current_track_id, shuffle_seed),
+                build_pure_play_order(
+                    ordered_track_ids,
+                    current_track_id,
+                    skipped_when_shuffling,
+                    shuffle_seed,
+                ),
                 current_track_id,
                 curated_track_ids,
             ),
@@ -1106,12 +1171,23 @@ fn curated_tail(order: &[PlaybackQueueEntry], start: usize) -> usize {
         + start
 }
 
+/// The source shuffled, starting at the current track. The tracks a
+/// shuffle passes over are left out, but for the current one: it was
+/// asked for.
 fn build_pure_play_order(
     ordered_track_ids: &[PlayableId],
     current_track_id: Option<PlayableId>,
+    skipped_when_shuffling: &HashSet<PlayableId>,
     shuffle_seed: u64,
 ) -> Vec<PlayableId> {
-    let mut track_ids = shuffled_track_ids(ordered_track_ids, shuffle_seed);
+    let shuffled: Vec<PlayableId> = ordered_track_ids
+        .iter()
+        .copied()
+        .filter(|track_id| {
+            Some(*track_id) == current_track_id || !skipped_when_shuffling.contains(track_id)
+        })
+        .collect();
+    let mut track_ids = shuffled_track_ids(&shuffled, shuffle_seed);
     if let Some(current_track_id) = current_track_id
         && let Some(current_index) = track_ids
             .iter()

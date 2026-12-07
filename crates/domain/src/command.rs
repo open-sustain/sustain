@@ -6,7 +6,8 @@ use std::path::PathBuf;
 use crate::{
     DeviceLayout, DuplicateConsolidationRequest, FilesPerFolderCap, MetadataChange,
     PlaybackCommand, PlaylistFolderId, PlaylistId, PlaylistItem, Rating, SmartPlaylistId,
-    SmartPlaylistRuleSet, SyncDeviceId, TrackId, UserSettings, VerifiedDuplicateMerge,
+    SmartPlaylistRuleSet, SyncDeviceId, TrackId, TrackPlaybackOptionsChange, UserSettings,
+    VerifiedDuplicateMerge,
 };
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -92,6 +93,13 @@ pub enum ApplicationCommand {
     },
     ResetPlayCount {
         track_id: TrackId,
+    },
+    /// Change how `track_ids` play: their volume adjustment, the part of
+    /// them that plays, whether a shuffle passes over them. All of them
+    /// change or none does.
+    ChangeTrackPlaybackOptions {
+        track_ids: Vec<TrackId>,
+        change: TrackPlaybackOptionsChange,
     },
     /// Hide every entry of the listening history from the History view;
     /// the year retrospectives still count them.

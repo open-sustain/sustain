@@ -453,6 +453,19 @@ impl LibraryStore for FaultyStore {
         self.inner.purge_listening_history()
     }
 
+    fn track_playback_options(
+        &self,
+    ) -> StoreResult<std::collections::HashMap<TrackId, sustain_domain::TrackPlaybackOptions>> {
+        self.inner.track_playback_options()
+    }
+
+    fn save_track_playback_options(
+        &self,
+        options: &[(TrackId, sustain_domain::TrackPlaybackOptions)],
+    ) -> StoreResult<()> {
+        self.inner.save_track_playback_options(options)
+    }
+
     fn apply_track_metadata_change(
         &self,
         track_id: TrackId,

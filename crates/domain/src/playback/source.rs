@@ -3,14 +3,16 @@
 
 use std::path::PathBuf;
 
-use super::PlayableId;
+use super::{PlayableId, PlaybackRange, TrackPlaybackOptions, VolumeAdjustment};
 
-/// What the playback backend is asked to play: the playable, and where
-/// its audio is read from.
+/// What the playback backend is asked to play: the playable, where its
+/// audio is read from, and how it plays.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PlaybackSource {
     pub track_id: PlayableId,
     pub location: PlaybackLocation,
+    pub volume_adjustment: VolumeAdjustment,
+    pub range: PlaybackRange,
 }
 
 /// Where a playable's audio is read from.
@@ -23,11 +25,25 @@ pub enum PlaybackLocation {
 }
 
 impl PlaybackSource {
-    /// A library file.
-    pub fn file(track_id: PlayableId, path: impl Into<PathBuf>) -> Self {
+    /// The whole of `location`, at its recorded level.
+    pub fn new(track_id: PlayableId, location: PlaybackLocation) -> Self {
         Self {
             track_id,
-            location: PlaybackLocation::File(path.into()),
+            location,
+            volume_adjustment: VolumeAdjustment::default(),
+            range: PlaybackRange::default(),
         }
+    }
+
+    /// A library file.
+    pub fn file(track_id: PlayableId, path: impl Into<PathBuf>) -> Self {
+        Self::new(track_id, PlaybackLocation::File(path.into()))
+    }
+
+    /// The source, played as `options` ask.
+    pub fn with_options(mut self, options: &TrackPlaybackOptions) -> Self {
+        self.volume_adjustment = options.volume_adjustment;
+        self.range = options.range;
+        self
     }
 }

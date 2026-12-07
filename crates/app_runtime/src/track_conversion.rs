@@ -177,8 +177,12 @@ impl ApplicationRuntime {
         let converted = result.tracks.len();
         let profile = self.conversion_profile();
         self.insert_library_tracks(result.tracks);
-        // The new tracks took the originals' places in the playlists.
-        if let Err(error) = self.reload_playlist_state() {
+        // The new tracks took the originals' places in the playlists, and
+        // play as the originals do.
+        if let Err(error) = self
+            .reload_playlist_state()
+            .and_then(|()| self.reload_track_playback_options())
+        {
             self.push_ephemeral_notification(
                 NotificationCategory::TrackConversion,
                 NotificationSeverity::Error,

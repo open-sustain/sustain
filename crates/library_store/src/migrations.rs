@@ -17,18 +17,18 @@ use crate::{
         ADD_SYNC_DEVICE_ENTIRE_LIBRARY_SQL, ADD_SYNC_MANIFEST_ANLZ_SQL,
         ADD_SYNC_PIONEER_EXPORT_SQL, ADD_SYNC_PLAYLIST_FILES_SQL, ADD_TRACK_BEAT_GRID_SQL,
         ADD_TRACK_BIT_DEPTH_SQL, ADD_TRACK_BPM_SET_BY_USER_SQL, ADD_TRACK_COLUMN_SORT_SQL,
-        ADD_TRACK_KEY_ORIGIN_SQL, BACKFILL_GENERATED_SORT_FIELDS_SQL,
-        INDEX_PLAYLIST_ENTRIES_BY_TRACK_SQL, MOVE_WAVEFORMS_TO_CACHE_SQL,
-        NORMALIZE_EMPTY_TRACK_METADATA_SQL, RECORD_CHECKED_LIBRARY_ROOT_SQL,
-        RECORD_TAG_MIRROR_FIELDS_SQL, RENAME_SYNC_CATALOGUE_RECORD_SQL,
-        RETRY_EMPTY_CONTAINER_ANALYSIS_ATTEMPTS_SQL, RETRY_EMPTY_FLAC_ANALYSIS_ATTEMPTS_SQL,
-        RETRY_HIGH_RATE_MP4_ANALYSIS_ATTEMPTS_SQL, SCHEMA_SQL, STORE_BPM_IN_HUNDREDTHS_SQL,
-        STORE_SMART_PLAYLIST_RULE_DATES_AS_DAYS_SQL, VERSION_ANALYSIS_PER_CAPABILITY_SQL,
-        VERSION_ONLINE_ATTEMPTS_PER_CAPABILITY_SQL,
+        ADD_TRACK_KEY_ORIGIN_SQL, ADD_TRACK_PLAYBACK_OPTIONS_SQL,
+        BACKFILL_GENERATED_SORT_FIELDS_SQL, INDEX_PLAYLIST_ENTRIES_BY_TRACK_SQL,
+        MOVE_WAVEFORMS_TO_CACHE_SQL, NORMALIZE_EMPTY_TRACK_METADATA_SQL,
+        RECORD_CHECKED_LIBRARY_ROOT_SQL, RECORD_TAG_MIRROR_FIELDS_SQL,
+        RENAME_SYNC_CATALOGUE_RECORD_SQL, RETRY_EMPTY_CONTAINER_ANALYSIS_ATTEMPTS_SQL,
+        RETRY_EMPTY_FLAC_ANALYSIS_ATTEMPTS_SQL, RETRY_HIGH_RATE_MP4_ANALYSIS_ATTEMPTS_SQL,
+        SCHEMA_SQL, STORE_BPM_IN_HUNDREDTHS_SQL, STORE_SMART_PLAYLIST_RULE_DATES_AS_DAYS_SQL,
+        VERSION_ANALYSIS_PER_CAPABILITY_SQL, VERSION_ONLINE_ATTEMPTS_PER_CAPABILITY_SQL,
     },
 };
 
-pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 30;
+pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 31;
 
 #[derive(Clone, Copy)]
 struct Migration {
@@ -199,6 +199,11 @@ const MIGRATIONS: &[Migration] = &[
         version: 30,
         description: "log every play and skip in a listening history",
         step: MigrationStep::Sql(ADD_LISTENING_HISTORY_SQL),
+    },
+    Migration {
+        version: 31,
+        description: "keep how each track plays: volume adjustment, start and stop, skipped by shuffle",
+        step: MigrationStep::Sql(ADD_TRACK_PLAYBACK_OPTIONS_SQL),
     },
 ];
 
@@ -474,6 +479,7 @@ mod tests {
         "track_column_sort_playlist_override",
         "track_column_sort_smart_playlist_override",
         "track_online_status",
+        "track_playback_options",
         "track_synced_lyrics",
         "tracks",
     ];
@@ -1786,6 +1792,55 @@ mod tests {
     }
 
     #[test]
+    fn upgrade_from_v30_keeps_every_track_and_gives_none_playback_options() {
+        let connection = Connection::open_in_memory().expect("connection");
+        apply_pending_from_registry(&connection, &MIGRATIONS[..30]).expect("schema version 30");
+        connection
+            .execute_batch(
+                "INSERT INTO tracks (id, relative_path, title, play_count)
+                 VALUES (1, CAST('a.flac' AS BLOB), 'A', 7);",
+            )
+            .expect("seed a track");
+
+        apply_pending(&connection).expect("upgrade");
+
+        let track: (String, i64) = connection
+            .query_row(
+                "SELECT title, play_count FROM tracks WHERE id = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("track");
+        assert_eq!(track, ("A".to_owned(), 7));
+        let options = |connection: &Connection| -> i64 {
+            connection
+                .query_row("SELECT count(*) FROM track_playback_options", [], |row| {
+                    row.get(0)
+                })
+                .expect("options")
+        };
+        assert_eq!(options(&connection), 0);
+        connection
+            .execute_batch(
+                "INSERT INTO track_playback_options (track_id, start_ms, stop_ms)
+                 VALUES (1, 1000, 2000);",
+            )
+            .expect("a stop after its start");
+        connection
+            .execute_batch("UPDATE track_playback_options SET stop_ms = 1000 WHERE track_id = 1;")
+            .expect_err("a stop at its start is refused");
+        connection
+            .execute_batch("DELETE FROM tracks WHERE id = 1;")
+            .expect("remove the track");
+        assert_eq!(
+            options(&connection),
+            0,
+            "the options leave with their track"
+        );
+        assert_eq!(schema_text(&connection), fresh_schema_text());
+    }
+
+    #[test]
     fn upgrade_from_v29_keeps_every_count_and_starts_an_empty_history_that_tracks_leave() {
         let connection = Connection::open_in_memory().expect("connection");
         apply_pending_from_registry(&connection, &MIGRATIONS[..29]).expect("schema version 29");
@@ -2626,6 +2681,7 @@ WHERE track_id IN (SELECT id FROM tracks WHERE musical_key IS NOT NULL);
         0xe86e07c8cd47db43,
         0x48c60bb2ccee6402,
         0xd32fb0d60f843e19,
+        0xbe414ae93a1b9808,
     ];
 
     fn migration_fingerprint(migration: &Migration) -> u64 {

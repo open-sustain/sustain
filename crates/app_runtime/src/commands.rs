@@ -251,6 +251,9 @@ impl ApplicationRuntime {
             ApplicationCommand::ResetPlayCount { track_id } => {
                 self.reset_play_count(track_id)?;
             }
+            ApplicationCommand::ChangeTrackPlaybackOptions { track_ids, change } => {
+                self.change_track_playback_options(&track_ids, &change)?;
+            }
             ApplicationCommand::ClearListeningHistory => self.clear_listening_history()?,
             ApplicationCommand::PurgeListeningHistory => self.purge_listening_history()?,
             ApplicationCommand::SetArtwork { track_id, artwork } => {

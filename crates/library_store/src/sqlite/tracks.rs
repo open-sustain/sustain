@@ -32,6 +32,17 @@ pub(super) fn save_converted_track(
             params![track.id.get(), original.get()],
         )
         .map_err(StoreError::from)?;
+    transaction
+        .execute(
+            r#"
+            INSERT INTO track_playback_options
+                (track_id, volume_adjustment_percent, start_ms, stop_ms, skip_when_shuffling)
+            SELECT ?1, volume_adjustment_percent, start_ms, stop_ms, skip_when_shuffling
+            FROM track_playback_options WHERE track_id = ?2
+            "#,
+            params![track.id.get(), original.get()],
+        )
+        .map_err(StoreError::from)?;
     transaction.commit().map_err(StoreError::from)
 }
 

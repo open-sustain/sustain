@@ -82,7 +82,8 @@ pub use musical_key::MusicalKey;
 pub use playback::{
     LazyPickContext, PlayableId, PlaybackCommand, PlaybackLocation, PlaybackOptions, PlaybackQueue,
     PlaybackQueueEntry, PlaybackQueueEntryKind, PlaybackQueueRequest, PlaybackQueueSource,
-    PlaybackSource, PlaybackState, RepeatMode, ShuffleMode, VolumePercent,
+    PlaybackRange, PlaybackSource, PlaybackState, RepeatMode, ShuffleMode, TrackPlaybackOptions,
+    TrackPlaybackOptionsChange, VolumeAdjustment, VolumePercent,
 };
 pub use playback_session::PlaybackSession;
 pub use playlist::{Playlist, PlaylistEntry};

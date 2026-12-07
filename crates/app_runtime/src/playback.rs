@@ -282,18 +282,22 @@ impl ApplicationRuntime {
         // to play_track.
         let _path = self.library_track_path(track_id)?;
         let (source, ordered_track_ids) = self.resolve_playback_queue_request(request);
-        Ok(PlaybackQueue::new(
+        let mut queue = PlaybackQueue::new(
             source,
             ordered_track_ids,
             track_id.into(),
             self.playback_queue.options(),
             playback_shuffle_seed(),
-        ))
+        );
+        queue.set_tracks_skipped_when_shuffling(self.tracks_a_shuffle_skips());
+        Ok(queue)
     }
 
     /// See [`PlaybackCommand::PlayList`]. The start track is picked from
     /// the playable tracks before anything changes, so a list with none
-    /// leaves the shuffle mode and playback as they were.
+    /// leaves the shuffle mode and playback as they were. A shuffle starts
+    /// on a track it does not pass over, and so does nothing in a list of
+    /// tracks it passes over.
     fn play_list(
         &mut self,
         queue: PlaybackQueueRequest,
@@ -306,12 +310,16 @@ impl ApplicationRuntime {
             .filter(|track_id| self.track_is_playable(*track_id))
             .collect();
         let start = if shuffle {
-            let index = playback_shuffle_seed() % playable.len().max(1) as u64;
-            playable.get(index as usize)
+            let shuffled: Vec<TrackId> = playable
+                .into_iter()
+                .filter(|track_id| !self.shuffle_skips(*track_id))
+                .collect();
+            let index = playback_shuffle_seed() % shuffled.len().max(1) as u64;
+            shuffled.get(index as usize).copied()
         } else {
-            playable.first()
+            playable.first().copied()
         };
-        let Some(&track_id) = start else {
+        let Some(track_id) = start else {
             return Ok(());
         };
         let shuffle_mode = if shuffle {
@@ -433,8 +441,9 @@ impl ApplicationRuntime {
             }
         }
         self.settle_current_playing_session();
+        let options = self.track_playback_options(track_id);
         self.playback_service()?
-            .play_track(PlaybackSource::file(track_id.into(), path))
+            .play_track(PlaybackSource::file(track_id.into(), path).with_options(&options))
             .map_err(|_| ApplicationRuntimeError::PlaybackFailed)?;
         // Every new playback starts a fresh session: any unfinished
         // listening on the previous track ends here without registering
@@ -443,11 +452,7 @@ impl ApplicationRuntime {
         // duration up front means immediate Next clicks still see a
         // session and can decide skip eligibility correctly, instead
         // of racing the 1 Hz tick that would otherwise create it.
-        let duration = self
-            .library_track(track_id)
-            .and_then(|track| track.metadata.duration)
-            .unwrap_or(Duration::ZERO);
-        self.start_playback_session(track_id, duration);
+        self.start_playback_session(track_id, self.played_duration(track_id));
         Ok(())
     }
 
@@ -620,17 +625,20 @@ impl ApplicationRuntime {
     fn pick_smart_shuffle_next(&mut self) -> Option<PlayableId> {
         let context = self.playback_queue.lazy_pick_context()?;
 
+        let skipped = context.skipped_when_shuffling;
         // The candidate pool is the whole library, so each id resolves to
         // its live `&Track` by the keyed lookup rather than a linear scan.
         // Smart Shuffle only runs over library sources, so every playable
         // here is a library track.
         let seed = self.library_track(context.seed_track_id.library_track_id()?)?;
         // Candidate pool: every library track, minus missing files so
-        // the picker never proposes something we cannot play. The
-        // picker itself drops the seed and applies the guards.
+        // the picker never proposes something we cannot play, and minus
+        // the tracks a shuffle passes over. The picker itself drops the
+        // seed and applies the guards.
         let candidate_refs: Vec<&Track> = context
             .candidate_pool
             .iter()
+            .filter(|playable| !skipped.contains(playable))
             .filter_map(|playable| playable.library_track_id())
             .filter_map(|track_id| self.library_track(track_id))
             .filter(|track| !track.location.is_missing())
@@ -749,11 +757,19 @@ impl ApplicationRuntime {
         {
             return;
         }
+        self.start_playback_session_at(track_id, self.played_duration(track_id), now);
+    }
+
+    /// How long `track_id` plays for: its duration, less what its start
+    /// and stop times leave out. A play counts against this.
+    fn played_duration(&self, track_id: TrackId) -> Duration {
         let duration = self
             .library_track(track_id)
             .and_then(|track| track.metadata.duration)
             .unwrap_or(Duration::ZERO);
-        self.start_playback_session_at(track_id, duration, now);
+        self.track_playback_options(track_id)
+            .range
+            .played_duration(duration)
     }
 
     fn start_playback_session(&mut self, track_id: TrackId, duration: Duration) {

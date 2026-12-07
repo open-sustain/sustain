@@ -5,7 +5,10 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use gtk::prelude::*;
 use gtk::{gdk, glib};
-use sustain_app_runtime::{ApplicationCommand, MetadataChange, Track, TrackId};
+use sustain_app_runtime::{
+    ApplicationCommand, MetadataChange, Track, TrackId, TrackPlaybackOptions,
+    TrackPlaybackOptionsChange,
+};
 use sustain_i18n::{gettext, pgettext, tr_format};
 
 use super::{
@@ -23,6 +26,7 @@ mod format;
 mod lyrics;
 mod multi;
 mod multi_artwork;
+mod options;
 mod sorting;
 
 use artwork::{ArtworkPage, set_frame_texture};
@@ -30,6 +34,7 @@ use details::DetailsPage;
 use file_page::FilePage;
 use lyrics::LyricsPage;
 pub(crate) use multi::open_multi_track_info_dialog;
+use options::OptionsPage;
 use sorting::SortingPage;
 
 const DIALOG_WIDTH: i32 = 540;
@@ -42,6 +47,7 @@ const PAIR_ENTRY_WIDTH_CHARS: i32 = 4;
 /// Stack name of the Artwork tab, where Ctrl+V pastes the artwork.
 const DETAILS_PAGE: &str = "details";
 const ARTWORK_PAGE: &str = "artwork";
+const OPTIONS_PAGE: &str = "options";
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn open_track_info_dialog(
@@ -64,6 +70,7 @@ pub(crate) fn open_track_info_dialog(
         ordered_track_ids,
         start_index,
         initial.track.clone(),
+        initial.playback_options,
     )));
 
     let window = gtk::Window::builder()
@@ -85,6 +92,11 @@ pub(crate) fn open_track_info_dialog(
     stack.set_transition_type(gtk::StackTransitionType::Crossfade);
     stack.set_transition_duration(120);
     stack.set_hexpand(true);
+    // Each page is as tall as it needs, and none sizes the dialog for
+    // another: a stack homogeneous in width asks the pages out of sight
+    // how wide they must be at the height of the one shown, and the
+    // wrapping notes of a taller page answer with their text on one line.
+    stack.set_hhomogeneous(false);
     stack.set_vhomogeneous(false);
     stack.set_margin_top(12);
     stack.set_margin_start(DIALOG_SIDE_MARGIN);
@@ -113,6 +125,13 @@ pub(crate) fn open_track_info_dialog(
 
     let lyrics = LyricsPage::new(&initial.track.metadata);
     stack.add_titled(&lyrics.widget, Some("lyrics"), &gettext("Lyrics"));
+
+    let options = OptionsPage::new(&initial.playback_options, initial.track.metadata.duration);
+    stack.add_titled(
+        &options.widget,
+        Some(OPTIONS_PAGE),
+        &pgettext("Song Info page", "Options"),
+    );
 
     let sorting = SortingPage::new(
         &initial.track.metadata,
@@ -187,6 +206,7 @@ pub(crate) fn open_track_info_dialog(
         details,
         artwork,
         lyrics,
+        options,
         sorting,
         file: file_page,
     });
@@ -282,31 +302,43 @@ struct DialogCursor {
     current_track: Track,
     baseline_metadata: sustain_app_runtime::TrackMetadata,
     baseline_rating: sustain_app_runtime::Rating,
+    baseline_playback_options: TrackPlaybackOptions,
 }
 
 impl DialogCursor {
-    fn new(ordered_ids: Vec<TrackId>, index: usize, track: Track) -> Self {
-        let mut cursor = Self {
+    fn new(
+        ordered_ids: Vec<TrackId>,
+        index: usize,
+        track: Track,
+        playback_options: TrackPlaybackOptions,
+    ) -> Self {
+        Self {
             ordered_ids,
             index,
-            current_track: track.clone(),
             baseline_metadata: track.metadata.clone(),
             baseline_rating: track.rating,
-        };
-        cursor.replace_current(index, track);
-        cursor
+            baseline_playback_options: playback_options,
+            current_track: track,
+        }
     }
 
-    fn replace_current(&mut self, index: usize, track: Track) {
+    fn replace_current(
+        &mut self,
+        index: usize,
+        track: Track,
+        playback_options: TrackPlaybackOptions,
+    ) {
         self.index = index;
         self.baseline_metadata = track.metadata.clone();
         self.baseline_rating = track.rating;
+        self.baseline_playback_options = playback_options;
         self.current_track = track;
     }
 }
 
 struct LoadedTrack {
     track: Track,
+    playback_options: TrackPlaybackOptions,
     absolute_path: Option<PathBuf>,
     artwork_source: Option<ArtworkSource>,
     has_embedded_artwork: bool,
@@ -318,13 +350,23 @@ struct DialogPages {
     details: DetailsPage,
     artwork: ArtworkPage,
     lyrics: LyricsPage,
+    options: OptionsPage,
     sorting: SortingPage,
     file: FilePage,
 }
 
 impl DialogPages {
-    fn show_details(&self) {
-        self.stack.set_visible_child_name(DETAILS_PAGE);
+    /// Return the user to `invalid`, a field of the tab named `page`
+    /// holding text it cannot take, and say what it takes.
+    fn refuse(
+        &self,
+        page: &str,
+        invalid: details::InvalidField,
+        command_controller: &SharedCommandController,
+    ) {
+        self.stack.set_visible_child_name(page);
+        invalid.entry.grab_focus();
+        command_controller.report_command_warning(invalid.message);
     }
 }
 
@@ -343,6 +385,7 @@ fn load_track(runtime: &SharedRuntime, track_id: TrackId) -> Option<LoadedTrack>
     });
     let has_embedded_artwork = track.has_embedded_artwork == Some(true);
     Some(LoadedTrack {
+        playback_options: runtime.track_playback_options(track_id),
         track,
         absolute_path,
         artwork_source,
@@ -359,7 +402,7 @@ fn reload_dialog(
 ) {
     cursor
         .borrow_mut()
-        .replace_current(index, loaded.track.clone());
+        .replace_current(index, loaded.track.clone(), loaded.playback_options);
     window.set_title(Some(&get_info_title(&loaded.track)));
     pages.header.reload(&loaded.track);
     pages.details.reload(
@@ -373,6 +416,9 @@ fn reload_dialog(
         loaded.has_embedded_artwork,
     );
     pages.lyrics.reload(&loaded.track.metadata);
+    pages
+        .options
+        .reload(&loaded.playback_options, loaded.track.metadata.duration);
     pages.sorting.reload(&loaded.track.metadata);
     pages
         .file
@@ -385,15 +431,24 @@ fn commit_current(
     command_controller: &SharedCommandController,
 ) -> bool {
     let cursor = cursor.borrow();
+    // Nothing is written while a field holds text it cannot take: the
+    // dialog stays on this track, back on that field.
     let mut change = match pages.details.metadata_diff(&cursor.baseline_metadata) {
         Ok(change) => change,
         Err(invalid) => {
-            // Nothing is written while a field holds text it cannot take:
-            // the dialog stays on this track, back on that field.
             drop(cursor);
-            pages.show_details();
-            invalid.entry.grab_focus();
-            command_controller.report_command_warning(invalid.message);
+            pages.refuse(DETAILS_PAGE, invalid, command_controller);
+            return false;
+        }
+    };
+    let options_change = match pages.options.change(
+        &cursor.baseline_playback_options,
+        cursor.current_track.metadata.duration,
+    ) {
+        Ok(change) => change,
+        Err(invalid) => {
+            drop(cursor);
+            pages.refuse(OPTIONS_PAGE, invalid, command_controller);
             return false;
         }
     };
@@ -407,6 +462,7 @@ fn commit_current(
         cursor.baseline_rating,
         pages.details.current_rating(),
         pages.details.play_count_reset_requested(),
+        options_change,
     );
     drop(cursor);
 
@@ -429,6 +485,7 @@ fn edit_commands(
     baseline_rating: sustain_app_runtime::Rating,
     new_rating: sustain_app_runtime::Rating,
     reset_requested: bool,
+    options_change: TrackPlaybackOptionsChange,
 ) -> Vec<ApplicationCommand> {
     let mut commands = Vec::new();
     if change != MetadataChange::default() {
@@ -445,6 +502,12 @@ fn edit_commands(
     }
     if reset_requested {
         commands.push(ApplicationCommand::ResetPlayCount { track_id });
+    }
+    if !options_change.is_empty() {
+        commands.push(ApplicationCommand::ChangeTrackPlaybackOptions {
+            track_ids: vec![track_id],
+            change: options_change,
+        });
     }
     commands
 }
@@ -606,7 +669,9 @@ mod tests {
     };
 
     use super::{DialogCursor, Direction, edit_commands, find_valid_index_by};
-    use sustain_app_runtime::{ApplicationCommand, MetadataChange};
+    use sustain_app_runtime::{
+        ApplicationCommand, MetadataChange, TrackPlaybackOptions, TrackPlaybackOptionsChange,
+    };
 
     #[test]
     fn the_closed_dialog_is_released() {
@@ -640,6 +705,66 @@ mod tests {
     }
 
     #[test]
+    fn the_dialog_keeps_its_width_on_every_page() {
+        crate::test_support::with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(vec![track(1, "One", 0, 0)]);
+            let command_controller: crate::command_controller::SharedCommandController = Rc::new(
+                crate::command_controller::UiCommandController::new(runtime.clone()),
+            );
+            let artwork_loader = crate::test_support::artwork_loader();
+            let parent = gtk::Window::new();
+            super::open_track_info_dialog(
+                &parent,
+                &runtime,
+                &command_controller,
+                &Rc::new(RefCell::new(None)),
+                Rc::new(|| {}),
+                &artwork_loader,
+                vec![TrackId::new(1).expect("track id")],
+                0,
+            );
+            let window = gtk::Window::list_toplevels()
+                .into_iter()
+                .filter_map(|widget| widget.downcast::<gtk::Window>().ok())
+                .find(|window| window.title().as_deref() == Some("Song Info - One"))
+                .expect("the dialog is open");
+            let stack = crate::test_support::descendants(window.upcast_ref())
+                .into_iter()
+                .find_map(|widget| widget.downcast::<gtk::Stack>().ok())
+                .expect("the dialog has its pages");
+            // The window is given its size a moment after a page asks
+            // for one: wait for the height to follow the page.
+            let context = gtk::glib::MainContext::default();
+            let wait_for_another_height = |height: i32| {
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+                while window.height() == height && std::time::Instant::now() < deadline {
+                    context.iteration(false);
+                }
+            };
+            wait_for_another_height(0);
+
+            let mut page = stack.first_child();
+            while let Some(shown) = page {
+                if stack.visible_child().as_ref() != Some(&shown) {
+                    let height = window.height();
+                    stack.set_visible_child(&shown);
+                    wait_for_another_height(height);
+                }
+                assert_eq!(
+                    window.width(),
+                    super::DIALOG_WIDTH,
+                    "on the {:?} page",
+                    stack.visible_child_name()
+                );
+                page = shown.next_sibling();
+            }
+
+            window.destroy();
+            parent.destroy();
+        });
+    }
+
+    #[test]
     fn a_requested_reset_is_dispatched_for_a_track_with_skips_but_no_plays() {
         let track_id = TrackId::new(1).expect("track id");
         let commands = edit_commands(
@@ -648,6 +773,7 @@ mod tests {
             Rating::unrated(),
             Rating::unrated(),
             true,
+            TrackPlaybackOptionsChange::default(),
         );
         assert!(matches!(
             commands.as_slice(),
@@ -656,17 +782,47 @@ mod tests {
     }
 
     #[test]
+    fn changed_playback_options_are_dispatched_for_the_track() {
+        let track_id = TrackId::new(1).expect("track id");
+        let change = TrackPlaybackOptionsChange {
+            skip_when_shuffling: Some(true),
+            ..TrackPlaybackOptionsChange::default()
+        };
+        let commands = edit_commands(
+            track_id,
+            MetadataChange::default(),
+            Rating::unrated(),
+            Rating::unrated(),
+            false,
+            change,
+        );
+        assert_eq!(
+            commands,
+            [ApplicationCommand::ChangeTrackPlaybackOptions {
+                track_ids: vec![track_id],
+                change,
+            }]
+        );
+    }
+
+    #[test]
     fn advancing_cursor_re_snapshots_the_new_track_baseline() {
         let first = track(1, "First", 2, 1);
         let second = track(2, "Second", 4, 3);
-        let mut cursor = DialogCursor::new(vec![first.id, second.id], 0, first);
+        let whole = TrackPlaybackOptions::default();
+        let mut cursor = DialogCursor::new(vec![first.id, second.id], 0, first, whole);
+        let skipped = TrackPlaybackOptions {
+            skip_when_shuffling: true,
+            ..whole
+        };
 
-        cursor.replace_current(1, second.clone());
+        cursor.replace_current(1, second.clone(), skipped);
 
         assert_eq!(cursor.index, 1);
         assert_eq!(cursor.current_track.id, second.id);
         assert_eq!(cursor.baseline_metadata, second.metadata);
         assert_eq!(cursor.baseline_rating, second.rating);
+        assert_eq!(cursor.baseline_playback_options, skipped);
     }
 
     #[test]
@@ -674,7 +830,12 @@ mod tests {
         let first = track(1, "First", 0, 0);
         let removed = track(2, "Removed", 0, 0);
         let third = track(3, "Third", 0, 0);
-        let cursor = DialogCursor::new(vec![first.id, removed.id, third.id], 0, first);
+        let cursor = DialogCursor::new(
+            vec![first.id, removed.id, third.id],
+            0,
+            first,
+            TrackPlaybackOptions::default(),
+        );
 
         let target = find_valid_index_by(&cursor, Direction::Next, |track_id| track_id == third.id);
 

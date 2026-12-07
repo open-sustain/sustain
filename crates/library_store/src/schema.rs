@@ -855,6 +855,23 @@ CREATE TABLE listening_history (
 CREATE INDEX listening_history_by_track ON listening_history (track_id);
 "#;
 
+// Migration 31: how a track plays, set in Song Info's Options tab: its
+// volume adjustment, the part of it that plays, and whether a shuffle
+// passes over it. One row per track whose options are not the defaults;
+// a track without a row plays whole, at its recorded level, shuffled like
+// any other. These never reach the file's tags: no tag carries them.
+pub(super) const ADD_TRACK_PLAYBACK_OPTIONS_SQL: &str = r#"
+CREATE TABLE track_playback_options (
+    track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
+    volume_adjustment_percent INTEGER NOT NULL DEFAULT 0
+        CHECK (volume_adjustment_percent BETWEEN -100 AND 100),
+    start_ms INTEGER CHECK (start_ms >= 0),
+    stop_ms INTEGER,
+    skip_when_shuffling INTEGER NOT NULL DEFAULT 0 CHECK (skip_when_shuffling IN (0, 1)),
+    CHECK (stop_ms > coalesce(start_ms, 0))
+);
+"#;
+
 // Migration 5 heals libraries that captured empty metadata strings from file
 // tags before Sustain normalized them at the read boundary. Empty tag values
 // are semantically absent and not all target containers can round-trip them.

@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use std::{
+    collections::HashMap,
     num::NonZeroU32,
     time::{Duration, SystemTime},
 };
@@ -442,8 +443,77 @@ fn sqlite_store_round_trips_repeated_playlist_entries() {
     assert_eq!(store.playlist(playlist.id), Ok(Some(playlist)));
 }
 
+fn sample_playback_options() -> sustain_domain::TrackPlaybackOptions {
+    use sustain_domain::{PlaybackRange, TrackPlaybackOptions, VolumeAdjustment};
+
+    TrackPlaybackOptions {
+        volume_adjustment: VolumeAdjustment::new(-35).expect("adjustment"),
+        range: PlaybackRange::new(
+            Some(Duration::from_millis(1_250)),
+            Some(Duration::from_secs(95)),
+        )
+        .expect("range"),
+        skip_when_shuffling: true,
+    }
+}
+
 #[test]
-fn a_converted_track_takes_the_originals_playlist_places_and_synced_lyrics() {
+fn playback_options_round_trip_and_default_ones_keep_no_row() {
+    use sustain_domain::TrackPlaybackOptions;
+
+    let store = SqliteLibraryStore::open_in_memory().expect("store");
+    store.save_track(track(1, "a.flac")).expect("save track");
+    store.save_track(track(2, "b.flac")).expect("save track");
+    assert_eq!(store.track_playback_options(), Ok(HashMap::new()));
+
+    let options = sample_playback_options();
+    let skipped = TrackPlaybackOptions {
+        skip_when_shuffling: true,
+        ..TrackPlaybackOptions::default()
+    };
+    store
+        .save_track_playback_options(&[(track_id(1), options), (track_id(2), skipped)])
+        .expect("save options");
+    assert_eq!(
+        store.track_playback_options(),
+        Ok(HashMap::from([
+            (track_id(1), options),
+            (track_id(2), skipped)
+        ]))
+    );
+
+    store
+        .save_track_playback_options(&[
+            (track_id(1), TrackPlaybackOptions::default()),
+            (track_id(2), options),
+        ])
+        .expect("change options");
+    assert_eq!(
+        store.track_playback_options(),
+        Ok(HashMap::from([(track_id(2), options)]))
+    );
+}
+
+#[test]
+fn playback_options_are_saved_for_every_track_or_none_and_leave_with_their_track() {
+    let store = SqliteLibraryStore::open_in_memory().expect("store");
+    store.save_track(track(1, "a.flac")).expect("save track");
+    let options = sample_playback_options();
+
+    store
+        .save_track_playback_options(&[(track_id(1), options), (track_id(9), options)])
+        .expect_err("track 9 is not in the library");
+    assert_eq!(store.track_playback_options(), Ok(HashMap::new()));
+
+    store
+        .save_track_playback_options(&[(track_id(1), options)])
+        .expect("save options");
+    store.delete_track(track_id(1)).expect("delete track");
+    assert_eq!(store.track_playback_options(), Ok(HashMap::new()));
+}
+
+#[test]
+fn a_converted_track_takes_the_originals_playlist_places_lyrics_and_playback_options() {
     let store = SqliteLibraryStore::open_in_memory().expect("store");
     store.save_track(track(1, "a.wav")).expect("save original");
     store.save_track(track(2, "b.flac")).expect("save other");
@@ -458,11 +528,25 @@ fn a_converted_track_takes_the_originals_playlist_places_and_synced_lyrics() {
         ))
         .expect("save playlist");
 
+    let options = sample_playback_options();
+    store
+        .save_track_playback_options(&[(track_id(1), options)])
+        .expect("save options");
+
     let mut converted = track(3, "a.flac");
     converted.rating = Rating::new(4).expect("rating");
     store
         .save_converted_track(converted.clone(), track_id(1))
         .expect("save the conversion");
+
+    assert_eq!(
+        store.track_playback_options(),
+        Ok(HashMap::from([
+            (track_id(1), options),
+            (track_id(3), options)
+        ])),
+        "the conversion plays as the original does"
+    );
 
     assert_eq!(store.track(track_id(3)), Ok(Some(converted)));
     assert!(

@@ -520,6 +520,14 @@ fn deferred_library_hydration_loads_after_start_and_gates_mutations_until_public
     let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
     let track = test_track(track_id(1), "loaded-later.flac");
     assert_eq!(store.save_track(track.clone()), Ok(()));
+    let playback_options = sustain_domain::TrackPlaybackOptions {
+        skip_when_shuffling: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        store.save_track_playback_options(&[(track.id, playback_options)]),
+        Ok(())
+    );
     let mut runtime = ApplicationRuntime::new();
     runtime
         .set_library_services_deferred_hydration(store, Arc::new(TestMetadataService))
@@ -559,6 +567,7 @@ fn deferred_library_hydration_loads_after_start_and_gates_mutations_until_public
         crate::LibraryHydrationState::Publishing
     );
     assert_eq!(runtime.library_tracks(), std::slice::from_ref(&track));
+    assert_eq!(runtime.track_playback_options(track.id), playback_options);
     assert!(runtime.search_matches(track.id, &normalize_query("loaded-later")));
     assert_eq!(
         runtime.handle_command(ApplicationCommand::CreatePlaylist {
@@ -5497,6 +5506,348 @@ fn play_queue_track_starts_upcoming_entry_without_rebuilding_the_queue() {
             position: std::time::Duration::ZERO,
         }
     );
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+fn change_playback_options(
+    runtime: &mut ApplicationRuntime,
+    track_ids: &[i64],
+    change: sustain_domain::TrackPlaybackOptionsChange,
+) {
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::ChangeTrackPlaybackOptions {
+            track_ids: track_ids.iter().copied().map(track_id).collect(),
+            change,
+        }),
+        Ok(())
+    );
+}
+
+fn skipped_when_shuffling(skip: bool) -> sustain_domain::TrackPlaybackOptionsChange {
+    sustain_domain::TrackPlaybackOptionsChange {
+        skip_when_shuffling: Some(skip),
+        ..Default::default()
+    }
+}
+
+fn volume_adjusted_by(percent: i64) -> sustain_domain::TrackPlaybackOptionsChange {
+    sustain_domain::TrackPlaybackOptionsChange {
+        volume_adjustment: sustain_domain::VolumeAdjustment::new(percent),
+        ..Default::default()
+    }
+}
+
+fn upcoming_tracks(runtime: &ApplicationRuntime) -> Vec<sustain_domain::PlayableId> {
+    runtime
+        .playback_queue_upcoming_preview(10)
+        .iter()
+        .map(|entry| entry.track_id())
+        .collect()
+}
+
+#[test]
+fn a_track_plays_at_its_volume_adjustment_from_its_start_time() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    let start = std::time::Duration::from_secs(5);
+    change_playback_options(
+        &mut runtime,
+        &[1],
+        sustain_domain::TrackPlaybackOptionsChange {
+            volume_adjustment: sustain_domain::VolumeAdjustment::new(40),
+            range: sustain_domain::PlaybackRange::new(Some(start), None),
+            ..Default::default()
+        },
+    );
+
+    let play = |runtime: &mut ApplicationRuntime, id: i64| {
+        let queue = library_queue(runtime);
+        runtime
+            .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+                track_id: track_id(id),
+                queue,
+            }))
+            .expect("play track");
+    };
+    let adjustment = |runtime: &ApplicationRuntime| {
+        let service = runtime.playback_service().expect("playback service");
+        service.volume_adjustment().percent()
+    };
+
+    play(&mut runtime, 1);
+    assert_eq!(adjustment(&runtime), 40);
+    assert_eq!(
+        runtime.playback_state(),
+        PlaybackState::Playing {
+            track_id: playable(1),
+            position: start,
+        }
+    );
+
+    // The track being played takes a new adjustment at once.
+    change_playback_options(&mut runtime, &[1, 2], volume_adjusted_by(-25));
+    assert_eq!(adjustment(&runtime), -25);
+    change_playback_options(&mut runtime, &[2], volume_adjusted_by(60));
+    assert_eq!(adjustment(&runtime), -25, "track 2 is not the one playing");
+
+    play(&mut runtime, 3);
+    assert_eq!(adjustment(&runtime), 0);
+    assert_eq!(
+        runtime.playback_state(),
+        PlaybackState::Playing {
+            track_id: playable(3),
+            position: std::time::Duration::ZERO,
+        }
+    );
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn playback_options_are_kept_in_the_library_and_default_ones_forgotten() {
+    let root = unique_test_directory();
+    std::fs::create_dir_all(&root).expect("create test library");
+    let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    for (id, name) in [(1, "a.flac"), (2, "b.flac")] {
+        assert_eq!(store.save_track(test_track(track_id(id), name)), Ok(()));
+    }
+    let runtime_over = |store: Arc<SqliteLibraryStore>| {
+        ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
+            UserSettings::with_library_path(Some(root.clone())),
+        )))
+        .expect("load settings")
+        .with_library_services(store, Arc::new(TestMetadataService))
+        .expect("library services initialize")
+    };
+    let mut runtime = runtime_over(store.clone());
+
+    change_playback_options(&mut runtime, &[1, 2, 9], skipped_when_shuffling(true));
+    change_playback_options(&mut runtime, &[2], volume_adjusted_by(-30));
+    change_playback_options(&mut runtime, &[1], skipped_when_shuffling(false));
+
+    let expected = sustain_domain::TrackPlaybackOptions {
+        volume_adjustment: sustain_domain::VolumeAdjustment::new(-30).expect("adjustment"),
+        skip_when_shuffling: true,
+        ..Default::default()
+    };
+    assert_eq!(runtime.track_playback_options(track_id(2)), expected);
+    assert_eq!(
+        store.track_playback_options(),
+        Ok(std::collections::HashMap::from([(track_id(2), expected)])),
+        "track 1 is back to the defaults and track 9 is not in the library"
+    );
+
+    let reopened = runtime_over(store);
+    assert_eq!(reopened.track_playback_options(track_id(2)), expected);
+    assert_eq!(
+        reopened.track_playback_options(track_id(1)),
+        sustain_domain::TrackPlaybackOptions::default()
+    );
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn a_track_removed_from_the_library_leaves_no_playback_options_behind() {
+    let root = unique_test_directory();
+    std::fs::create_dir_all(&root).expect("create test library");
+    let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    for (id, name) in [(1, "a.flac"), (2, "b.flac")] {
+        assert_eq!(store.save_track(test_track(track_id(id), name)), Ok(()));
+    }
+    let mut runtime = ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
+        UserSettings::with_library_path(Some(root.clone())),
+    )))
+    .expect("load settings")
+    .with_library_services(store, Arc::new(TestMetadataService))
+    .expect("library services initialize");
+    change_playback_options(&mut runtime, &[2], volume_adjusted_by(-30));
+
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::RemoveTracksFromLibrary {
+            track_ids: vec![track_id(2)],
+        }),
+        Ok(())
+    );
+
+    // The next track imported can be given the id 2.
+    assert_eq!(
+        runtime.track_playback_options(track_id(2)),
+        sustain_domain::TrackPlaybackOptions::default()
+    );
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn a_shuffle_passes_over_the_tracks_marked_to_skip() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    change_playback_options(&mut runtime, &[2], skipped_when_shuffling(true));
+
+    // In order, the track plays like any other.
+    let queue = library_queue(&runtime);
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+            track_id: track_id(1),
+            queue,
+        }))
+        .expect("play track");
+    assert_eq!(upcoming_tracks(&runtime), &[playable(2), playable(3)]);
+
+    runtime
+        .handle_command(ApplicationCommand::Playback(
+            PlaybackCommand::SetShuffleMode(ShuffleMode::Pure),
+        ))
+        .expect("shuffle");
+    assert_eq!(upcoming_tracks(&runtime), &[playable(3)]);
+
+    // A queue started while shuffling leaves it out too, and a track
+    // marked while it waits in a shuffle leaves the shuffle.
+    let queue = library_queue(&runtime);
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+            track_id: track_id(1),
+            queue,
+        }))
+        .expect("play track");
+    assert_eq!(upcoming_tracks(&runtime), &[playable(3)]);
+    change_playback_options(&mut runtime, &[3], skipped_when_shuffling(true));
+    assert_eq!(upcoming_tracks(&runtime), &[]);
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn smart_shuffle_does_not_pick_a_track_marked_to_skip() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    change_playback_options(&mut runtime, &[2, 3], skipped_when_shuffling(true));
+    runtime
+        .handle_command(ApplicationCommand::Playback(
+            PlaybackCommand::SetShuffleMode(ShuffleMode::Smart),
+        ))
+        .expect("smart shuffle");
+    let queue = library_queue(&runtime);
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+            track_id: track_id(1),
+            queue,
+        }))
+        .expect("play track");
+    assert!(runtime.playback_queue_uses_lazy_continuation());
+
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack))
+        .expect("next");
+    assert_eq!(
+        runtime.playback_state(),
+        PlaybackState::Stopped,
+        "nothing is left to pick"
+    );
+
+    change_playback_options(&mut runtime, &[3], skipped_when_shuffling(false));
+    let queue = library_queue(&runtime);
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+            track_id: track_id(1),
+            queue,
+        }))
+        .expect("play track");
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack))
+        .expect("next");
+    assert_eq!(runtime.playback_state().playable(), Some(playable(3)));
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn shuffling_a_list_starts_on_a_track_the_shuffle_does_not_skip() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    change_playback_options(&mut runtime, &[1, 2], skipped_when_shuffling(true));
+    let shuffle_the_library = |runtime: &mut ApplicationRuntime| {
+        let queue = library_queue(runtime);
+        runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayList {
+            queue,
+            shuffle: true,
+        }))
+    };
+
+    assert_eq!(shuffle_the_library(&mut runtime), Ok(()));
+    assert_eq!(runtime.playback_state().playable(), Some(playable(3)));
+    assert_eq!(upcoming_tracks(&runtime), &[]);
+
+    // A list of nothing but skipped tracks leaves playback as it was.
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::Stop))
+        .expect("stop");
+    change_playback_options(&mut runtime, &[3], skipped_when_shuffling(true));
+    assert_eq!(shuffle_the_library(&mut runtime), Ok(()));
+    assert_eq!(runtime.playback_state(), PlaybackState::Stopped);
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn a_play_counts_against_the_part_of_the_track_that_plays() {
+    let root = unique_test_directory();
+    std::fs::create_dir_all(&root).expect("create test library");
+    std::fs::write(root.join("song.flac"), b"not real audio").expect("write fake track");
+    let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    let id = track_id(1);
+    let mut track = test_track(id, "song.flac");
+    track.metadata.duration = Some(std::time::Duration::from_secs(600));
+    assert_eq!(store.save_track(track), Ok(()));
+    let monotonic_clock = Arc::new(FakeMonotonicClock::default());
+    let mut runtime = ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
+        UserSettings::with_library_path(Some(root.clone())),
+    )))
+    .expect("load settings")
+    .with_library_services(store, Arc::new(TestMetadataService))
+    .expect("library services initialize")
+    .with_monotonic_clock(monotonic_clock.clone())
+    .with_playback_service(Box::new(NullPlaybackService::new()));
+    // Twenty seconds of the ten minutes play: half of them make a play.
+    change_playback_options(
+        &mut runtime,
+        &[1],
+        sustain_domain::TrackPlaybackOptionsChange {
+            range: sustain_domain::PlaybackRange::new(
+                Some(std::time::Duration::from_secs(100)),
+                Some(std::time::Duration::from_secs(120)),
+            ),
+            ..Default::default()
+        },
+    );
+    let queue = library_queue(&runtime);
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+            track_id: id,
+            queue,
+        }))
+        .expect("play track");
+    let play_count =
+        |runtime: &ApplicationRuntime| runtime.library_tracks()[0].statistics.play_count;
+
+    for _ in 0..9 {
+        advance_playback_tick(
+            &mut runtime,
+            monotonic_clock.as_ref(),
+            std::time::Duration::from_secs(1),
+        )
+        .expect("tick");
+    }
+    assert_eq!(play_count(&runtime), 0);
+    advance_playback_tick(
+        &mut runtime,
+        monotonic_clock.as_ref(),
+        std::time::Duration::from_secs(1),
+    )
+    .expect("tick");
+    assert_eq!(play_count(&runtime), 1);
 
     std::fs::remove_dir_all(root).expect("remove test library");
 }
@@ -10863,6 +11214,19 @@ impl LibraryStore for CallCountingLibraryStore {
 
     fn purge_listening_history(&self) -> StoreResult<()> {
         self.inner.purge_listening_history()
+    }
+
+    fn track_playback_options(
+        &self,
+    ) -> StoreResult<std::collections::HashMap<TrackId, sustain_domain::TrackPlaybackOptions>> {
+        self.inner.track_playback_options()
+    }
+
+    fn save_track_playback_options(
+        &self,
+        options: &[(TrackId, sustain_domain::TrackPlaybackOptions)],
+    ) -> StoreResult<()> {
+        self.inner.save_track_playback_options(options)
     }
 
     fn apply_track_metadata_change(

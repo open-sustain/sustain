@@ -17,8 +17,8 @@ pub use sustain_domain::{
     PlaylistFolder, PlaylistFolderId, PlaylistId, PlaylistItem, Rating, SmartPlaylist,
     SmartPlaylistId, SyncDevice, SyncDeviceId, SyncManifestEntry, SyncedLyrics, Track,
     TrackAnalysis, TrackAudioProperties, TrackColumnEntry, TrackColumnLayout,
-    TrackColumnLayoutScope, TrackColumnSort, TrackId, TrackLocation, TrackRelativePath,
-    WaveformSegments,
+    TrackColumnLayoutScope, TrackColumnSort, TrackId, TrackLocation, TrackPlaybackOptions,
+    TrackRelativePath, WaveformSegments,
 };
 use sustain_domain::{BeatGrid, CatalogueRecord, DeviceRelativePath, SmartPlaylistRuleSet};
 pub use sustain_domain::{SourceFileStat, SourceFingerprint};
@@ -411,6 +411,14 @@ pub trait LibraryStore: Send + Sync {
     fn clear_listening_history(&self) -> StoreResult<()>;
     /// Delete the whole listening history.
     fn purge_listening_history(&self) -> StoreResult<()>;
+    /// How each track plays, for the tracks whose options are not the
+    /// defaults.
+    fn track_playback_options(&self) -> StoreResult<HashMap<TrackId, TrackPlaybackOptions>>;
+    /// Give each track its playback options, all of them or none.
+    fn save_track_playback_options(
+        &self,
+        options: &[(TrackId, TrackPlaybackOptions)],
+    ) -> StoreResult<()>;
     /// Apply only explicitly edited metadata fields. A change that
     /// clears the BPM also forgets the track's BPM analysis attempt, so
     /// a measured tempo can take the user's place, and a change to the

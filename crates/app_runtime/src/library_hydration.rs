@@ -2,6 +2,7 @@
 // Copyright (C) 2026 AnnoyingTechnology
 
 use std::{
+    collections::HashMap,
     path::{Path, PathBuf},
     sync::Arc,
     thread,
@@ -12,6 +13,7 @@ use sustain_library_store::LibraryStore;
 use crate::{
     ApplicationRuntimeError, ApplicationRuntimeResult, Playlist, PlaylistFolder,
     SMART_SHUFFLE_INDEX_SCHEMA_VERSION, SearchIndex, SmartPlaylist, SmartShuffleIndex, Track,
+    TrackId, TrackPlaybackOptions,
     library_root_check::{AvailabilityAtOpen, settle_availability_at_open},
 };
 
@@ -24,6 +26,7 @@ use crate::{
 /// the library root when a check of it is still due.
 pub struct LibraryHydrationSnapshot {
     pub(crate) tracks: Vec<Track>,
+    pub(crate) track_playback_options: HashMap<TrackId, TrackPlaybackOptions>,
     pub(crate) search_index: SearchIndex,
     pub(crate) playlists: Vec<Playlist>,
     pub(crate) playlist_folders: Vec<PlaylistFolder>,
@@ -117,8 +120,12 @@ pub(crate) fn load_snapshot(
         .smart_playlists()
         .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
     let smart_shuffle_index = load_smart_shuffle_index(store)?;
+    let track_playback_options = store
+        .track_playback_options()
+        .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
     Ok(LibraryHydrationSnapshot {
         tracks,
+        track_playback_options,
         search_index,
         playlists,
         playlist_folders,

@@ -5,6 +5,7 @@ use gtk::prelude::*;
 use gtk::{gdk, glib};
 use sustain_app_runtime::{
     ApplicationCommand, Bpm, FieldChange, MetadataChange, MusicalKey, Track, TrackId,
+    TrackPlaybackOptions, TrackPlaybackOptionsChange, VolumeAdjustment,
 };
 use sustain_i18n::{gettext, ngettext, pgettext, plural_count, tr_format};
 
@@ -72,6 +73,10 @@ pub(crate) fn open_multi_track_info_dialog(
 
     let genre_suggestions = command_controller.runtime().borrow().distinct_genres();
     let details = BatchDetailsPage::new(&initial_values, genre_suggestions);
+    let playback_options = BatchPlaybackOptions::new(
+        &details.widget,
+        &selected_playback_options(command_controller, &track_ids),
+    );
     let scroll = gtk::ScrolledWindow::new();
     scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
     scroll.set_propagate_natural_height(true);
@@ -118,8 +123,12 @@ pub(crate) fn open_multi_track_info_dialog(
                 window.close();
             }
         };
-        let change = match details.metadata_change() {
-            Ok(change) => change,
+        // Nothing is written while a field holds text it cannot take.
+        let changes = details
+            .metadata_change()
+            .and_then(|change| Ok((change, playback_options.change()?)));
+        let (change, options_change) = match changes {
+            Ok(changes) => changes,
             Err(message) => {
                 command_controller.report_command_warning(message);
                 return;
@@ -130,8 +139,15 @@ pub(crate) fn open_multi_track_info_dialog(
         } else {
             dispatch_batch_metadata_change(&command_controller, &track_ids, &change)
         };
+        let options_changed = options_change.is_empty()
+            || command_controller.dispatch_succeeded(
+                ApplicationCommand::ChangeTrackPlaybackOptions {
+                    track_ids: track_ids.clone(),
+                    change: options_change,
+                },
+            );
         let artwork_failures = artwork.apply(&command_controller, &artwork_publisher, &track_ids);
-        if metadata_failures == 0 && artwork_failures == 0 {
+        if metadata_failures == 0 && options_changed && artwork_failures == 0 {
             close();
         }
     });
@@ -148,6 +164,18 @@ fn selected_tracks(
     track_ids
         .iter()
         .map(|track_id| runtime.library_track(*track_id).cloned())
+        .collect()
+}
+
+fn selected_playback_options(
+    command_controller: &SharedCommandController,
+    track_ids: &[TrackId],
+) -> Vec<TrackPlaybackOptions> {
+    let runtime = command_controller.runtime();
+    let runtime = runtime.borrow();
+    track_ids
+        .iter()
+        .map(|track_id| runtime.track_playback_options(*track_id))
         .collect()
 }
 
@@ -569,6 +597,137 @@ impl OptionalBool {
     }
 }
 
+/// The playback options every selected track can be given at once (#461,
+/// #462), at the foot of the fields. Start and stop times belong to one
+/// song and are not here.
+struct BatchPlaybackOptions {
+    volume_adjustment: OptionalVolumeAdjustment,
+    skip_when_shuffling: OptionalBool,
+}
+
+impl BatchPlaybackOptions {
+    /// Adds to `fields` the options of tracks playing with `options`.
+    fn new(fields: &gtk::Grid, options: &[TrackPlaybackOptions]) -> Self {
+        let volume_adjustments: Vec<_> = options
+            .iter()
+            .map(|options| Some(options.volume_adjustment))
+            .collect();
+        let shuffle_skips: Vec<_> = options
+            .iter()
+            .map(|options| Some(options.skip_when_shuffling))
+            .collect();
+        let mut row = 0;
+        while fields.child_at(0, row).is_some() {
+            row += 1;
+        }
+
+        let volume_adjustment = OptionalVolumeAdjustment::new(
+            fields,
+            row,
+            &gettext("Volume adjustment"),
+            CommonValue::from_values(volume_adjustments.iter()),
+        );
+        let skip_when_shuffling = OptionalBool::new(
+            fields,
+            row + 1,
+            &pgettext("playback option", "Shuffle"),
+            &gettext("Skip when shuffling"),
+            CommonValue::from_values(shuffle_skips.iter()),
+        );
+        Self {
+            volume_adjustment,
+            skip_when_shuffling,
+        }
+    }
+
+    /// What the checked fields give every selected track.
+    fn change(&self) -> Result<TrackPlaybackOptionsChange, String> {
+        Ok(TrackPlaybackOptionsChange {
+            volume_adjustment: self.volume_adjustment.selected_value()?,
+            range: None,
+            skip_when_shuffling: match self.skip_when_shuffling.selected_value() {
+                FieldChange::Set(skip) => Some(skip),
+                FieldChange::Unchanged | FieldChange::Clear => None,
+            },
+        })
+    }
+}
+
+/// A volume adjustment typed as a percentage. Song Info draws a slider
+/// for it; among scrolled fields a slider would turn with the wheel that
+/// scrolls them.
+struct OptionalVolumeAdjustment {
+    enabled: gtk::CheckButton,
+    entry: gtk::Entry,
+    initial: CommonValue<VolumeAdjustment>,
+}
+
+impl OptionalVolumeAdjustment {
+    fn new(
+        grid: &gtk::Grid,
+        row: i32,
+        label: &str,
+        initial: CommonValue<VolumeAdjustment>,
+    ) -> Self {
+        let enabled = gtk::CheckButton::with_label(label);
+        enabled.set_valign(gtk::Align::Center);
+        let entry = gtk::Entry::new();
+        entry.set_width_chars(NUMBER_ENTRY_WIDTH_CHARS);
+        entry.set_max_width_chars(NUMBER_ENTRY_WIDTH_CHARS);
+        entry.set_activates_default(true);
+        if let Some(adjustment) = initial.shared_value() {
+            entry.set_text(&volume_adjustment_text(*adjustment));
+        }
+        let enabled_for_change = enabled.clone();
+        entry.connect_changed(move |_| enabled_for_change.set_active(true));
+        let unit = gtk::Label::new(Some("%"));
+        unit.add_css_class("dim-label");
+        let field = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        field.append(&entry);
+        field.append(&unit);
+        grid.attach(&enabled, 0, row, 1, 1);
+        grid.attach(&field, 1, row, 1, 1);
+        Self {
+            enabled,
+            entry,
+            initial,
+        }
+    }
+
+    /// The adjustment to give every track: `None` while the field is
+    /// unchecked, or when every track already plays at it. A checked
+    /// blank removes the adjustment.
+    fn selected_value(&self) -> Result<Option<VolumeAdjustment>, String> {
+        if !self.enabled.is_active() {
+            return Ok(None);
+        }
+        let text = self.entry.text();
+        let adjustment = if text.trim().is_empty() {
+            VolumeAdjustment::default()
+        } else {
+            parse_volume_adjustment(&text).ok_or_else(|| {
+                gettext("The volume adjustment must be a whole number from -100 to 100.")
+            })?
+        };
+        Ok((!self.initial.matches(&Some(adjustment))).then_some(adjustment))
+    }
+}
+
+/// `adjustment` as its field shows it: `+25`, `-30`, `0`.
+fn volume_adjustment_text(adjustment: VolumeAdjustment) -> String {
+    match adjustment.percent() {
+        0 => "0".to_owned(),
+        percent => format!("{percent:+}"),
+    }
+}
+
+/// The adjustment `text` writes, signed or not, with or without its `%`.
+fn parse_volume_adjustment(text: &str) -> Option<VolumeAdjustment> {
+    let text = text.trim();
+    let percent = text.strip_suffix('%').unwrap_or(text).trim_end();
+    percent.parse().ok().and_then(VolumeAdjustment::new)
+}
+
 struct OptionalTextView {
     enabled: gtk::CheckButton,
     view: gtk::TextView,
@@ -702,9 +861,11 @@ mod tests {
     use gtk::prelude::*;
     use sustain_app_runtime::FieldChange;
 
+    use sustain_app_runtime::VolumeAdjustment;
+
     use super::{
-        CommonValue, OptionalBool, OptionalEntry, OptionalTextView, number_change, prose_change,
-        text_change,
+        CommonValue, OptionalBool, OptionalEntry, OptionalTextView, OptionalVolumeAdjustment,
+        number_change, prose_change, text_change,
     };
 
     #[test]
@@ -874,6 +1035,57 @@ mod tests {
             field.view.buffer().set_text("Changed");
 
             assert!(field.enabled.is_active());
+        });
+    }
+
+    #[test]
+    fn typing_a_volume_adjustment_enables_its_batch_field() {
+        crate::test_support::with_gtk(|| {
+            let grid = gtk::Grid::new();
+            let shared = VolumeAdjustment::new(-30).expect("adjustment");
+            let field = OptionalVolumeAdjustment::new(
+                &grid,
+                0,
+                "Volume adjustment",
+                CommonValue::Shared(Some(shared)),
+            );
+
+            // The adjustment the tracks share is shown without asking
+            // for a change.
+            assert_eq!(field.entry.text(), "-30");
+            assert!(!field.enabled.is_active());
+            assert_eq!(field.selected_value(), Ok(None));
+
+            field.entry.set_text("+25 %");
+
+            assert!(field.enabled.is_active());
+            assert_eq!(field.selected_value(), Ok(VolumeAdjustment::new(25)));
+
+            // Back on what every track already has, nothing is written.
+            field.entry.set_text("-30");
+            assert_eq!(field.selected_value(), Ok(None));
+
+            for refused in ["loud", "150", "2.5"] {
+                field.entry.set_text(refused);
+                assert!(field.selected_value().is_err(), "{refused:?}");
+            }
+        });
+    }
+
+    #[test]
+    fn a_checked_blank_volume_adjustment_levels_tracks_that_differ() {
+        crate::test_support::with_gtk(|| {
+            let grid = gtk::Grid::new();
+            let field =
+                OptionalVolumeAdjustment::new(&grid, 0, "Volume adjustment", CommonValue::Mixed);
+
+            assert_eq!(field.entry.text(), "");
+            field.enabled.set_active(true);
+
+            assert_eq!(
+                field.selected_value(),
+                Ok(Some(VolumeAdjustment::default()))
+            );
         });
     }
 

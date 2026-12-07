@@ -20,6 +20,7 @@ mod devices;
 mod duplicate_consolidation;
 mod listening_history;
 mod online;
+mod playback_options;
 mod playlists;
 mod smart_playlists;
 mod smart_shuffle;
@@ -194,6 +195,19 @@ impl LibraryStore for SqliteLibraryStore {
     fn purge_listening_history(&self) -> StoreResult<()> {
         let connection = self.connection_guard()?;
         listening_history::purge_listening_history(&connection)
+    }
+
+    fn track_playback_options(&self) -> StoreResult<HashMap<TrackId, TrackPlaybackOptions>> {
+        let connection = self.connection_guard()?;
+        playback_options::track_playback_options(&connection)
+    }
+
+    fn save_track_playback_options(
+        &self,
+        options: &[(TrackId, TrackPlaybackOptions)],
+    ) -> StoreResult<()> {
+        let mut connection = self.connection_guard()?;
+        playback_options::save_track_playback_options(&mut connection, options)
     }
 
     fn apply_track_metadata_change(

@@ -26,20 +26,21 @@ pub use sustain_domain::{
     ListeningEvent, ListeningEventKind, ListeningHistoryScope, MetadataChange, MonotonicClock,
     MusicalKey, OtherGenres, PlayStatistics, PlayableId, PlaybackCommand, PlaybackLocation,
     PlaybackOptions, PlaybackQueue, PlaybackQueueEntry, PlaybackQueueEntryKind,
-    PlaybackQueueRequest, PlaybackQueueSource, PlaybackSession, PlaybackSettings, PlaybackSource,
-    PlaybackState, Playlist, PlaylistEntry, PlaylistFolder, PlaylistFolderId, PlaylistId,
-    PlaylistItem, PlaylistTree, PlaylistTreeNode, QualityBucket, QualityDistribution, QualityRange,
-    RETROSPECTIVE_RANKED, RankedAlbum, RankedName, RankedSong, Rating, RepeatMode, ShuffleMode,
-    SmartPlaylist, SmartPlaylistBoolField, SmartPlaylistBoolRule, SmartPlaylistDateField,
-    SmartPlaylistId, SmartPlaylistLimit, SmartPlaylistLimitSelection, SmartPlaylistMatchKind,
-    SmartPlaylistMatcher, SmartPlaylistNumberField, SmartPlaylistNumberOperator, SmartPlaylistRule,
-    SmartPlaylistRuleSet, SmartPlaylistTextField, SmartPlaylistTextOperator, SmartShuffleEntropy,
-    Spellings, SyncDevice, SyncDeviceId, SyncedLyrics, SystemMonotonicClock, Track,
-    TrackAvailability, TrackColumnEntry, TrackColumnLayout, TrackColumnLayoutScope,
-    TrackColumnSort, TrackContentHash, TrackFields, TrackId, TrackLocation, TrackMetadata,
+    PlaybackQueueRequest, PlaybackQueueSource, PlaybackRange, PlaybackSession, PlaybackSettings,
+    PlaybackSource, PlaybackState, Playlist, PlaylistEntry, PlaylistFolder, PlaylistFolderId,
+    PlaylistId, PlaylistItem, PlaylistTree, PlaylistTreeNode, QualityBucket, QualityDistribution,
+    QualityRange, RETROSPECTIVE_RANKED, RankedAlbum, RankedName, RankedSong, Rating, RepeatMode,
+    ShuffleMode, SmartPlaylist, SmartPlaylistBoolField, SmartPlaylistBoolRule,
+    SmartPlaylistDateField, SmartPlaylistId, SmartPlaylistLimit, SmartPlaylistLimitSelection,
+    SmartPlaylistMatchKind, SmartPlaylistMatcher, SmartPlaylistNumberField,
+    SmartPlaylistNumberOperator, SmartPlaylistRule, SmartPlaylistRuleSet, SmartPlaylistTextField,
+    SmartPlaylistTextOperator, SmartShuffleEntropy, Spellings, SyncDevice, SyncDeviceId,
+    SyncedLyrics, SystemMonotonicClock, Track, TrackAvailability, TrackColumnEntry,
+    TrackColumnLayout, TrackColumnLayoutScope, TrackColumnSort, TrackContentHash, TrackFields,
+    TrackId, TrackLocation, TrackMetadata, TrackPlaybackOptions, TrackPlaybackOptionsChange,
     TrackRelativePath, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
-    VerifiedDuplicateMerge, VolumePercent, WaveformSegment, WaveformSegments, YearCount,
-    YearRetrospective, compare_optional_text, compute_library_statistics,
+    VerifiedDuplicateMerge, VolumeAdjustment, VolumePercent, WaveformSegment, WaveformSegments,
+    YearCount, YearRetrospective, compare_optional_text, compute_library_statistics,
     default_duplicate_merge_choices, default_sort_name, duplicate_audio_quality,
     effective_sort_key, highest_quality_duplicate_artwork, listening_years, matching_tracks,
     sort_name_override, sort_name_reset,
@@ -136,6 +137,7 @@ mod test_store;
 #[cfg(test)]
 mod test_waveforms;
 mod track_conversion;
+mod track_playback_options;
 mod track_reconciliation;
 mod youtube_audio_downloader;
 mod youtube_audio_journal;
@@ -503,6 +505,9 @@ pub struct ApplicationRuntime {
     metadata_service: Option<Arc<dyn MetadataService>>,
     playback_service: Option<Box<dyn PlaybackService>>,
     playback_queue: PlaybackQueue,
+    /// How each track plays, for the tracks whose options are not the
+    /// defaults.
+    track_playback_options: HashMap<TrackId, TrackPlaybackOptions>,
     // Tracks how much of the currently playing track the listener has
     // actually heard, so we can decide whether to register a play or a
     // skip when the track changes. A paused track retains its session;
@@ -824,6 +829,7 @@ impl ApplicationRuntime {
             metadata_service: None,
             playback_service: None,
             playback_queue,
+            track_playback_options: HashMap::new(),
             playback_session: None,
             consecutive_failed_starts: 0,
             next_playback_session_id: 1,
@@ -991,7 +997,7 @@ impl ApplicationRuntime {
         // index fields at `None` and the next Smart-enable triggers a
         // background rebuild.
         self.load_smart_shuffle_index_from_store()?;
-        Ok(())
+        self.reload_track_playback_options()
     }
 
     /// Install durable library services without decoding track-sized state.
@@ -1024,6 +1030,7 @@ impl ApplicationRuntime {
             self.report_youtube_replacement_recovery(outcome);
         }
         self.library_tracks.clear();
+        self.adopt_track_playback_options(HashMap::new());
         self.search_index = SearchIndex::new();
         self.checked_library_root = None;
         self.playlists.clear();
@@ -1080,6 +1087,7 @@ impl ApplicationRuntime {
         match result {
             Ok(snapshot) => {
                 self.library_tracks = snapshot.tracks;
+                self.adopt_track_playback_options(snapshot.track_playback_options);
                 self.search_index = snapshot.search_index;
                 self.checked_library_root = snapshot.checked_library_root;
                 self.report_availability_at_open(snapshot.availability_at_open);
@@ -2030,6 +2038,7 @@ impl ApplicationRuntime {
                 .retain(|entry| !removed.contains(&entry.track_id));
         }
         self.adopt_playlists(playlists);
+        self.forget_playback_options_of_removed_tracks();
     }
 
     /// Adopt `tracks`, sorted by id, as the whole library: rebuild the
@@ -2047,6 +2056,7 @@ impl ApplicationRuntime {
         for (track_id, change) in changes {
             self.record_track_change(track_id, change);
         }
+        self.forget_playback_options_of_removed_tracks();
     }
 
     /// Adopt `playlists` as the regular playlists, recording each whose
