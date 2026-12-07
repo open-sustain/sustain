@@ -6083,6 +6083,45 @@ fn a_fetched_cover_is_not_applied_over_artwork_set_since_the_fetch_began() {
 }
 
 #[test]
+fn setting_or_clearing_artwork_updates_the_held_track() {
+    let root = unique_test_directory();
+    std::fs::create_dir_all(&root).expect("create test library");
+    std::fs::write(root.join("track.flac"), b"not real audio").expect("write fake track");
+    let track_id = track_id(1);
+    let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    assert_eq!(store.save_track(test_track(track_id, "track.flac")), Ok(()));
+    let mut runtime = ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
+        UserSettings::with_library_path(Some(root.clone())),
+    )))
+    .expect("load settings")
+    .with_library_services(store, Arc::new(RecordingMetadataService::new(false)))
+    .expect("library services initialize");
+    let has_embedded_artwork =
+        |runtime: &ApplicationRuntime| runtime.library_tracks()[0].has_embedded_artwork;
+
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::SetArtwork {
+            track_id,
+            artwork: Some(crate::test_artwork::valid_artwork()),
+        }),
+        Ok(())
+    );
+    assert_eq!(has_embedded_artwork(&runtime), Some(true));
+
+    // Song Info reopened after Remove Artwork reads this (#472).
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::SetArtwork {
+            track_id,
+            artwork: None,
+        }),
+        Ok(())
+    );
+    assert_eq!(has_embedded_artwork(&runtime), Some(false));
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
 fn runtime_rejects_invalid_artwork_before_submitting_tag_write() {
     let root = unique_test_directory();
     std::fs::create_dir_all(&root).expect("create test library");

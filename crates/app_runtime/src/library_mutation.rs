@@ -236,8 +236,9 @@ impl ApplicationRuntime {
             validate_encoded_artwork(bytes)
                 .map_err(|_| ApplicationRuntimeError::ArtworkRejected)?;
         }
-        self.library_track(track_id)
-            .filter(|track| !track.location.is_missing())
+        let track_index = self
+            .library_track_index(track_id)
+            .filter(|&index| !self.library_tracks[index].location.is_missing())
             .ok_or(ApplicationRuntimeError::TrackUnavailable)?;
         let library_store = self
             .library_store
@@ -246,6 +247,12 @@ impl ApplicationRuntime {
         library_store
             .enqueue_tag_mirror_artwork(track_id, artwork.as_deref())
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
+        // The store records the new embedded-artwork state with the
+        // mirror intent; hold the same, so Song Info reopened before the
+        // file is rescanned knows whether there is a cover to remove (#472).
+        let mut track = self.library_tracks[track_index].clone();
+        track.has_embedded_artwork = Some(artwork.is_some());
+        self.store_library_track(track_index, track);
         let revision = self.artwork_revision(track_id).next();
         self.artwork_revisions.insert(track_id, revision);
         self.nudge_metadata_writer();
