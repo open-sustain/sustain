@@ -4779,6 +4779,7 @@ fn playback_backend_errors_keep_status_text_concise() {
                 "No decoder available. {}",
                 "debug/plugin-search-detail ".repeat(64)
             ),
+            started: false,
         })
         .expect("handle backend error");
 
@@ -4854,12 +4855,122 @@ fn a_track_that_fails_to_start_is_not_offered_again() {
         .handle_playback_backend_error(PlaybackBackendError {
             track_id: Some(playable(2)),
             message: "No decoder available.".to_owned(),
+            started: false,
         })
         .expect("handle backend error");
 
     assert!(matches!(
         runtime.playback_state(),
         PlaybackState::Playing { track_id, .. } if track_id == playable(3)
+    ));
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+/// #431: a dead audio output fails every start. Under Repeat All the
+/// recovery would cycle the queue for ever; five failures in a row stop.
+#[test]
+fn playback_stops_after_five_starts_fail_in_a_row() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    runtime
+        .handle_command(ApplicationCommand::Playback(
+            PlaybackCommand::CycleRepeatMode,
+        ))
+        .expect("repeat all");
+    assert_eq!(runtime.playback_options().repeat_mode, RepeatMode::All);
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+            track_id: track_id(1),
+            queue: library_queue(&runtime),
+        }))
+        .expect("play track 1");
+    let fail_current = |runtime: &mut ApplicationRuntime| {
+        let PlaybackState::Playing { track_id, .. } = runtime.playback_state() else {
+            panic!("a track is playing");
+        };
+        runtime
+            .handle_playback_backend_error(PlaybackBackendError {
+                track_id: Some(track_id),
+                message: "Could not open the audio device.".to_owned(),
+                started: false,
+            })
+            .expect("handle backend error");
+    };
+
+    for _ in 0..4 {
+        fail_current(&mut runtime);
+    }
+    assert!(matches!(
+        runtime.playback_state(),
+        PlaybackState::Playing { .. }
+    ));
+    fail_current(&mut runtime);
+
+    assert_eq!(runtime.playback_state(), PlaybackState::Stopped);
+    assert_eq!(
+        runtime
+            .notifications()
+            .ephemeral_queue()
+            .back()
+            .map(|notification| notification.body.as_str()),
+        Some("Playback stopped: several tracks in a row failed to play.")
+    );
+    // Stopping ends the run, so a start that bypasses playback commands
+    // (an audio CD's Play) counts afresh.
+    assert_eq!(runtime.consecutive_failed_starts, 0);
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+/// #431: only failed starts in a row count. A track that plays to its
+/// end, or starts and fails mid-track, starts the count again.
+#[test]
+fn a_track_that_plays_resets_the_failed_start_count() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    runtime
+        .handle_command(ApplicationCommand::Playback(
+            PlaybackCommand::CycleRepeatMode,
+        ))
+        .expect("repeat all");
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+            track_id: track_id(1),
+            queue: library_queue(&runtime),
+        }))
+        .expect("play track 1");
+    let fail_current = |runtime: &mut ApplicationRuntime, started: bool| {
+        let PlaybackState::Playing { track_id, .. } = runtime.playback_state() else {
+            panic!("a track is playing");
+        };
+        runtime
+            .handle_playback_backend_error(PlaybackBackendError {
+                track_id: Some(track_id),
+                message: "No decoder available.".to_owned(),
+                started,
+            })
+            .expect("handle backend error");
+    };
+
+    for _ in 0..4 {
+        fail_current(&mut runtime, false);
+    }
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack))
+        .expect("the playing track ends");
+    for _ in 0..4 {
+        fail_current(&mut runtime, false);
+    }
+    // A track that started, then failed mid-track, is not a failed start.
+    fail_current(&mut runtime, true);
+    for _ in 0..4 {
+        fail_current(&mut runtime, false);
+    }
+
+    assert!(matches!(
+        runtime.playback_state(),
+        PlaybackState::Playing { .. }
     ));
 
     std::fs::remove_dir_all(root).expect("remove test library");
@@ -5153,6 +5264,7 @@ fn repeat_one_replays_a_finished_track_but_lets_the_user_skip() {
         runtime.handle_playback_backend_error(PlaybackBackendError {
             track_id: Some(playable(2)),
             message: "No decoder available.".to_owned(),
+            started: false,
         }),
         Ok(())
     );

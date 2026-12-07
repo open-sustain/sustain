@@ -493,6 +493,9 @@ pub struct ApplicationRuntime {
     // skip when the track changes. A paused track retains its session;
     // `None` means no track session remains.
     pub(crate) playback_session: Option<PlaybackSession>,
+    /// Starts that failed one after another since the last playback
+    /// command, each recovered by moving on to the next track.
+    consecutive_failed_starts: u32,
     next_playback_session_id: u64,
     pending_play_registrations: VecDeque<playback::PendingPlayRegistration>,
     playback_statistics_notification_id: Option<NotificationId>,
@@ -806,6 +809,7 @@ impl ApplicationRuntime {
             playback_service: None,
             playback_queue,
             playback_session: None,
+            consecutive_failed_starts: 0,
             next_playback_session_id: 1,
             pending_play_registrations: VecDeque::new(),
             playback_statistics_notification_id: None,

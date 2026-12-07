@@ -25,6 +25,9 @@ const PULSE_STREAM_PROPERTIES_NAME: &str = "props";
 pub struct PlaybackBackendError {
     pub track_id: Option<sustain_domain::PlayableId>,
     pub message: String,
+    /// Whether the track had started playing: a failure mid-track rather
+    /// than a start that failed.
+    pub started: bool,
 }
 
 /// An asynchronous notification from the playback backend, delivered to the
@@ -181,10 +184,20 @@ impl GStreamerPlaybackService {
                         }
                     }
                     gst::MessageView::Error(error) => {
-                        let track_id = bus_state.borrow().playable();
+                        let (track_id, started) = {
+                            let state = bus_state.borrow();
+                            (
+                                state.playable(),
+                                matches!(
+                                    *state,
+                                    PlaybackState::Playing { .. } | PlaybackState::Paused { .. }
+                                ),
+                            )
+                        };
                         let backend_error = PlaybackBackendError {
                             track_id,
                             message: gst_error_message(error),
+                            started,
                         };
                         let _ = bus_playbin.set_state(gst::State::Null);
                         bus_state.replace(PlaybackState::Stopped);

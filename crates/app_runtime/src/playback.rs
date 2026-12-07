@@ -20,6 +20,11 @@ use crate::{
     file_presence::{FilePresence, probe_file_presence},
 };
 
+/// Failed starts in a row after which recovery stops playback instead of
+/// moving on. A dead audio output fails every start: without a limit,
+/// Repeat All would cycle the queue for ever.
+const MAX_CONSECUTIVE_FAILED_STARTS: u32 = 5;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct PendingPlayRegistration {
     session_id: u64,
@@ -32,6 +37,9 @@ impl ApplicationRuntime {
         &mut self,
         command: PlaybackCommand,
     ) -> ApplicationRuntimeResult<()> {
+        // A playback command, a track that played to its end or the user
+        // acting on playback, ends a run of failed starts.
+        self.consecutive_failed_starts = 0;
         match command {
             PlaybackCommand::CycleShuffleMode => {
                 self.playback_queue
@@ -123,10 +131,22 @@ impl ApplicationRuntime {
     ) -> ApplicationRuntimeResult<()> {
         self.freeze_current_playback_session();
         self.log_playback_backend_error(&error);
+        // A track that had started ends a run of failed starts.
+        self.consecutive_failed_starts = if error.started {
+            0
+        } else {
+            self.consecutive_failed_starts + 1
+        };
+        let stops = self.consecutive_failed_starts >= MAX_CONSECUTIVE_FAILED_STARTS;
+        let text = if stops {
+            gettext("Playback stopped: several tracks in a row failed to play.")
+        } else {
+            self.playback_backend_error_text(&error)
+        };
         self.push_ephemeral_notification(
             NotificationCategory::Playback,
             NotificationSeverity::Error,
-            self.playback_backend_error_text(&error),
+            text,
         );
         // A start that failed left the cursor on the track before it:
         // advance from the failed track, or Next would offer it again,
@@ -134,6 +154,11 @@ impl ApplicationRuntime {
         // under Repeat One would fail again, forever.
         if let Some(failed) = error.track_id {
             let _moved = self.playback_queue.move_to_track(failed);
+        }
+        if stops {
+            // Stopping ends the run: whatever plays next counts afresh.
+            self.consecutive_failed_starts = 0;
+            return self.stop_playback();
         }
         self.play_track_after_current()
     }
