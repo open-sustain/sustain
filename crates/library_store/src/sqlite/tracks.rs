@@ -385,7 +385,7 @@ pub(super) fn fill_missing_track_metadata(
     update_track_metadata(connection, track_id, &track.metadata)
 }
 
-fn update_track_metadata(
+pub(super) fn update_track_metadata(
     connection: &Connection,
     track_id: TrackId,
     metadata: &TrackMetadata,

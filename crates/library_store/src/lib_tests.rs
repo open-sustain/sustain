@@ -3185,6 +3185,11 @@ fn duplicate_consolidation_commits_survivor_playlist_and_cache_changes() {
     }
 
     survivor.metadata.title = Some("Chosen".to_owned());
+    survivor.metadata.title_sort = Some("Chosen, The".to_owned());
+    survivor.metadata.artist_sort = Some("Davies, Ray".to_owned());
+    survivor.metadata.album_sort = Some("Album Sort".to_owned());
+    survivor.metadata.album_artist_sort = Some("Kinks, The".to_owned());
+    survivor.metadata.composer_sort = Some("Davies, Ray".to_owned());
     survivor.rating = Rating::new(5).expect("rating");
     survivor.statistics.play_count = 12;
     survivor.file_size_bytes = Some(42);
