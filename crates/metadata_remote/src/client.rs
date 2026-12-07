@@ -36,7 +36,7 @@ use std::{
 };
 
 use serde::de::DeserializeOwned;
-use ureq::{Agent, http};
+use ureq::{Agent, Body, http};
 
 use crate::error::{RemoteError, RemoteResult};
 
@@ -130,9 +130,12 @@ impl HttpClient {
         // http_status_as_error(false) so non-2xx responses come back
         // as Ok(response) with their headers intact — we need to read
         // `Retry-After` on 429/503 before the response body is dropped.
+        // HTTPS only, redirects included: a provider's JSON names the cover
+        // URL, and nothing fetched in the clear can be trusted.
         let agent: Agent = Agent::config_builder()
             .timeout_global(Some(REQUEST_TIMEOUT))
             .http_status_as_error(false)
+            .https_only(true)
             .build()
             .into();
 
@@ -206,21 +209,7 @@ impl HttpClient {
         if !response.status().is_success() {
             return Err(RemoteError::BadStatus(status));
         }
-
-        let read_limit = MAX_JSON_RESPONSE_BYTES
-            .checked_add(1)
-            .and_then(|limit| u64::try_from(limit).ok())
-            .ok_or(RemoteError::PayloadTooLarge)?;
-        let bytes = response
-            .into_body()
-            .into_with_config()
-            .limit(read_limit)
-            .read_to_vec()
-            .map_err(map_json_payload_read_error)?;
-        if bytes.len() > MAX_JSON_RESPONSE_BYTES {
-            return Err(RemoteError::PayloadTooLarge);
-        }
-        serde_json::from_slice(&bytes).map_err(|_| RemoteError::InvalidResponse)
+        read_json_body(response.into_body())
     }
 
     /// Issues a GET that returns a raw byte payload, following
@@ -392,6 +381,23 @@ fn map_binary_payload_read_error(error: ureq::Error) -> RemoteError {
     }
 }
 
+/// The JSON value `body` carries, read within the acquisition cap.
+fn read_json_body<T: DeserializeOwned>(body: Body) -> RemoteResult<T> {
+    let read_limit = MAX_JSON_RESPONSE_BYTES
+        .checked_add(1)
+        .and_then(|limit| u64::try_from(limit).ok())
+        .ok_or(RemoteError::PayloadTooLarge)?;
+    let bytes = body
+        .into_with_config()
+        .limit(read_limit)
+        .read_to_vec()
+        .map_err(map_json_payload_read_error)?;
+    if bytes.len() > MAX_JSON_RESPONSE_BYTES {
+        return Err(RemoteError::PayloadTooLarge);
+    }
+    serde_json::from_slice(&bytes).map_err(|_| RemoteError::InvalidResponse)
+}
+
 fn map_json_payload_read_error(error: ureq::Error) -> RemoteError {
     match error {
         ureq::Error::BodyExceedsLimit(_) => RemoteError::PayloadTooLarge,
@@ -473,6 +479,7 @@ fn transport_failure_kind(error: &ureq::Error) -> String {
         ureq::Error::TooManyRedirects | ureq::Error::RedirectFailed => "redirect failed".to_owned(),
         ureq::Error::Protocol(_) => "HTTP protocol error".to_owned(),
         ureq::Error::BadUri(_) | ureq::Error::Http(_) => "invalid request".to_owned(),
+        ureq::Error::RequireHttpsOnly(_) => "plain HTTP refused".to_owned(),
         _ => "transport failure".to_owned(),
     }
 }
@@ -507,12 +514,6 @@ fn recover_poisoned<T>(poisoned: std::sync::PoisonError<MutexGuard<'_, T>>) -> M
 
 #[cfg(test)]
 mod tests {
-    use std::{
-        io::{Read, Write},
-        net::TcpListener,
-        thread,
-    };
-
     use serde::Deserialize;
 
     use super::*;
@@ -572,13 +573,8 @@ mod tests {
 
     #[test]
     fn json_payload_is_deserialized_within_the_acquisition_cap() {
-        let url = serve_once(br#"{"value":"ok"}"#.to_vec());
-        let client = HttpClient::new(HttpClientConfig {
-            user_agent: "Sustain-test/0".to_owned(),
-        });
-
         assert_eq!(
-            client.get_json::<TestPayload>(&url),
+            read_json_body::<TestPayload>(Body::builder().data(br#"{"value":"ok"}"#.to_vec())),
             Ok(TestPayload {
                 value: "ok".to_owned()
             })
@@ -587,33 +583,24 @@ mod tests {
 
     #[test]
     fn oversized_json_payload_maps_to_typed_error() {
-        let url = serve_once(vec![b' '; MAX_JSON_RESPONSE_BYTES + 1]);
-        let client = HttpClient::new(HttpClientConfig {
-            user_agent: "Sustain-test/0".to_owned(),
-        });
-
         assert_eq!(
-            client.get_json::<TestPayload>(&url),
+            read_json_body::<TestPayload>(
+                Body::builder().data(vec![b' '; MAX_JSON_RESPONSE_BYTES + 1])
+            ),
             Err(RemoteError::PayloadTooLarge)
         );
     }
 
-    fn serve_once(body: Vec<u8>) -> String {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind HTTP fixture");
-        let address = listener.local_addr().expect("fixture address");
-        thread::spawn(move || {
-            let (mut stream, _) = listener.accept().expect("accept HTTP request");
-            let mut request = [0; 1024];
-            let _ = stream.read(&mut request);
-            write!(
-                stream,
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                body.len()
-            )
-            .expect("write HTTP fixture headers");
-            stream.write_all(&body).expect("write HTTP fixture body");
+    #[test]
+    fn a_plain_http_url_is_refused_without_a_request() {
+        let client = HttpClient::new(HttpClientConfig {
+            user_agent: "Sustain-test/0".to_owned(),
         });
-        format!("http://{address}/payload")
+
+        assert!(matches!(
+            client.agent.get("http://127.0.0.1:9/cover.jpg").call(),
+            Err(ureq::Error::RequireHttpsOnly(_))
+        ));
     }
 
     fn headers_with_retry_after(value: &str) -> http::HeaderMap {
