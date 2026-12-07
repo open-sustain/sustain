@@ -189,7 +189,7 @@ impl PlaylistsHeader {
 
     /// Show `cover`. A picture already shown is not decoded again; an
     /// album cover is asked of the loader each time, which answers at once
-    /// from its cache, so a cover changed in Get Info shows here too.
+    /// from its cache, so a cover changed in Song Info shows here too.
     fn set_cover(&self, cover: PlaylistCover) {
         self.cover_button.set_menu_model(Some(&cover_menu(matches!(
             cover,

@@ -613,7 +613,7 @@ impl TrackTable {
     /// table's current sort order. Empty when the table is empty or no
     /// rows are selected.
     ///
-    /// Used by global keyboard shortcuts (Get Info, Show in Folder) that
+    /// Used by global keyboard shortcuts (Song Info, Show in Folder) that
     /// must operate on whichever view the user is looking at; the caller
     /// picks the right table based on the visible content stack.
     pub(crate) fn selected_track_ids(&self) -> Vec<TrackId> {

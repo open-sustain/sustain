@@ -361,7 +361,7 @@ impl NowPlayingView {
                 return;
             };
             // The source path did not change, but the cache entry may have:
-            // remote fetches and Get Info edits prime the shared loader under
+            // remote fetches and Song Info edits prime the shared loader under
             // the same key. Re-apply resident artwork, and if a current-track
             // entry was evicted or invalidated, re-request it without treating
             // the track itself as changed.
@@ -536,7 +536,7 @@ impl NowPlayingView {
             return false;
         }
         // The tile may show a state the artwork has since left, such as a
-        // cover given meanwhile in Get Info: ask the loader.
+        // cover given meanwhile in Song Info: ask the loader.
         let source = self
             .runtime
             .borrow()

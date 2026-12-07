@@ -26,7 +26,7 @@
     <ul>
       <li>Songs, Albums, and Playlists views with a keyboard-friendly table</li>
       <li>Playlists, smart playlists, and playlist folders</li>
-      <li>Get Info metadata editor with tag mirroring to ID3, Vorbis, and MP4</li>
+      <li>Song Info metadata editor with tag mirroring to ID3, Vorbis, and MP4</li>
       <li>5-star ratings, play count, skip count, last played, last skipped</li>
       <li>Up Next queue with Play Next and Add to Queue</li>
       <li>Real-time search with sortable and customizable columns</li>

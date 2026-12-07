@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-//! The artwork row of the multi-track Get Info dialog: one image chosen
+//! The artwork row of the multi-track Song Info dialog: one image chosen
 //! for every selected track, written on OK with the rest of the dialog's
 //! edits through the same tag writer as a single track's artwork.
 

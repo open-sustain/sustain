@@ -53,7 +53,7 @@ pub(crate) type ParsedChange<T> = Result<FieldChange<T>, String>;
 /// A whole number for the field `label` names, such as "Year".
 pub(crate) fn parse_whole_number<T: FromStr>(label: &str, text: &str) -> Result<T, String> {
     text.parse().map_err(|_| {
-        // Translators: {label} is a Get Info field, such as "Year".
+        // Translators: {label} is a Song Info field, such as "Year".
         tr_format!(gettext("{label} must be a whole number."), label = label)
     })
 }

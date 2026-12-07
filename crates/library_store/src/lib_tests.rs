@@ -1605,7 +1605,7 @@ fn a_bpm_edit_survives_analysis_until_the_user_clears_it() {
     assert_eq!(after_edit.bpm, Bpm::from_whole(128));
     assert!(after_edit.bpm_set_by_user);
 
-    // Clearing goes through the Get Info path, which mirrors tags too.
+    // Clearing goes through the Song Info path, which mirrors tags too.
     store
         .apply_track_metadata_change_and_enqueue_mirror(tagged.id, &bpm_change(FieldChange::Clear))
         .expect("clear");
@@ -1667,7 +1667,7 @@ fn a_key_edit_survives_analysis_until_the_user_clears_it() {
     assert_eq!(after_edit.key, Some(MusicalKey::GMajor));
     assert_eq!(after_edit.key_origin, KeyOrigin::Typed);
 
-    // Clearing goes through the Get Info path, which mirrors tags too.
+    // Clearing goes through the Song Info path, which mirrors tags too.
     store
         .apply_track_metadata_change_and_enqueue_mirror(song.id, &key_change(FieldChange::Clear))
         .expect("clear");

@@ -13,7 +13,7 @@
 //! focus-handoff fragility that keeps the inline table editor on a knife's
 //! edge; here the entry stays the sole focus owner throughout.
 //!
-//! Used by every genre editor (Get Info, the multi-track Get Info and the
+//! Used by every genre editor (Song Info, the multi-track Song Info and the
 //! inline table editor) so the user reuses an existing genre spelling
 //! instead of coining a near-duplicate (#160, #301).
 //!
@@ -109,7 +109,7 @@ pub(crate) fn attach_suggestions(entry: &gtk::Entry, candidates: Vec<String>) {
 
     // Re-filter and show/hide as the text changes. Gate the *show* on the
     // entry actually having focus so a programmatic `set_text` (navigating
-    // between tracks in Get Info) never pops the list open unbidden. The
+    // between tracks in Song Info) never pops the list open unbidden. The
     // focus sits on the entry's inner text widget, never on the entry
     // itself, so `has_focus()` would always be false here: ask whether the
     // focus is within it.

@@ -116,7 +116,7 @@ pub(crate) fn open_track_info_dialog(
     stack.add_titled(
         &file_page.widget,
         Some("file"),
-        &pgettext("Get Info page", "File"),
+        &pgettext("Song Info page", "File"),
     );
 
     let switcher = gtk::StackSwitcher::new();
@@ -490,10 +490,10 @@ fn track_display_name(track: &Track) -> String {
         .unwrap_or_else(|| gettext("Untitled"))
 }
 
-/// The dialog's title for one track: "Get Info - <track name>".
+/// The dialog's title for one track: "Song Info - <track name>".
 fn get_info_title(track: &Track) -> String {
     tr_format!(
-        gettext("Get Info - {track}"),
+        gettext("Song Info - {track}"),
         track = track_display_name(track)
     )
 }
@@ -610,7 +610,7 @@ mod tests {
                 ],
                 0,
             );
-            crate::test_support::assert_closes_and_disposes("Get Info - One");
+            crate::test_support::assert_closes_and_disposes("Song Info - One");
             parent.destroy();
         });
     }

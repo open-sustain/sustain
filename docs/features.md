@@ -851,7 +851,7 @@ figure mistaken for the beat (house reported at two thirds of its tempo),
 then measures it to the hundredth over the whole track (see *Beat grid*
 below). The measured tempo becomes the track's BPM, replacing
 one imported from a file tag or measured before — so the BPM always
-matches the beat grid. A BPM the user typed in Get Info or the BPM cell
+matches the beat grid. A BPM the user typed in Song Info or the BPM cell
 is theirs: analysis never replaces it, until they clear it. The
 measured BPM stays in the library and is not written to the file. The BPM
 column ships visible by default and feeds the `BPM` smart-playlist field
@@ -859,7 +859,7 @@ for tempo-aware rules.
 
 Tempos are kept to the hundredth of a beat (`118.86`), the precision
 Pioneer players beat-match with, and display without needless digits
-(`128`, `124.5`). Tags, the Get Info dialog, and the BPM cell accept a
+(`128`, `124.5`). Tags, the Song Info dialog, and the BPM cell accept a
 whole or decimal tempo up to 655 BPM; a zero or out-of-range tag value is
 ignored at import, leaving the field for analysis. Edits mirror to the
 file as precisely as its format allows: Vorbis comments (FLAC, Ogg) keep
@@ -907,7 +907,7 @@ Estimates the song's tonal centre via chroma analysis over the whole
 track (the centered two minutes of a track over 15 minutes), and stores
 one of the 24 major/minor labels as the track's key when it has none. Sustain remembers where each key came
 from: a key it measured is measured again when the detector improves,
-while a key imported from the file's tags or typed in Get Info or a Key
+while a key imported from the file's tags or typed in Song Info or a Key
 cell is kept, until the user clears it. Unlike the BPM, a tagged key is
 not replaced: a person or a dedicated tool set it, and may know better.
 The measured key stays in the library and is not written to the file; a
@@ -915,7 +915,7 @@ key the user typed is mirrored to it. The Music Key column ships hidden
 by default; surface it through the column selector. The same field is
 exposed to smart-playlist rules for harmony-aware sets.
 
-Keys read from file tags or typed into the Get Info dialog or a Key cell
+Keys read from file tags or typed into the Song Info dialog or a Key cell
 are accepted in any common notation — `Am`, `Amin`, `A minor`, `G#m`,
 `A♭m`, Camelot (`8A`) or Open Key (`1m`) — and stored as one canonical
 spelling (`Am`, `F#m`, `Eb`, …), so the same key is never split across
@@ -997,8 +997,8 @@ notification lane.
 
 ## Track metadata
 
-### Get Info dialog — *iso-iTunes*
-A multi-tab editor (Details, Artwork, Lyrics, File). The Details tab
+### Song Info dialog — *iso-iTunes*
+iTunes's Get Info, under a name that says what it shows. A multi-tab editor (Details, Artwork, Lyrics, File). The Details tab
 edits title, artist, album, album artist, composer, grouping, genre,
 year, track number/total, disc number/total, compilation flag, BPM,
 key, and comments, plus the 5-star rating and a play-count reset button.
@@ -1017,7 +1017,7 @@ in a file manager. The Lyrics tab edits the plain lyrics text: changing
 or clearing it saves like any other field and is mirrored to the file's
 lyrics tag. (Now Playing's lyrics face only displays them.)
 
-Opening Get Info on a track is `Ctrl+I` or the row context menu.
+Opening Song Info on a track is `Ctrl+I` or the row context menu.
 Previous/Next buttons walk the displayed track order without closing the
 dialog, committing edits before navigation. `Ctrl+[` and `Ctrl+]` trigger
 the same actions.
@@ -1050,9 +1050,9 @@ and **Tab** / **Shift+Tab** commit and move to the next / previous
 editable cell in the row; clicking away commits. Committing with Enter
 or cancelling with Escape leaves keyboard focus on the row, so the arrow
 keys carry on through the table. The Genre editor offers the library's
-genres as you type, as in Get Info: Down/Up highlight one, and Enter
+genres as you type, as in Song Info: Down/Up highlight one, and Enter
 accepts it, then a second Enter commits. Edits travel the same
-`UpdateMetadata` write path as the Get Info dialog, so SQLite stays
+`UpdateMetadata` write path as the Song Info dialog, so SQLite stays
 authoritative and the file tag is mirrored. When an edit in a smart
 playlist changes whether the track still matches the playlist's rules,
 the view reflows to add or drop it; the drag-to-reorder handle on a
@@ -1183,7 +1183,7 @@ and never overwrites an existing value.
 ### Artwork cache — *Sustain-native*
 Embedded artwork is cached in SQLite, one image per display size and
 source fingerprint, each generated the first time a surface asks for that
-size. Now Playing, the Albums grid, and Get Info all draw from the same
+size. Now Playing, the Albums grid, and Song Info all draw from the same
 cache; editing or clearing artwork invalidates it so every surface
 refreshes.
 
@@ -1195,8 +1195,8 @@ All four counters below survive restarts, never depend on file tags
 existing, and feed both the table and the smart-playlist rule engine.
 
 ### 5-star rating — *iso-iTunes*
-Editable inline in the table and in Get Info. Persists to SQLite *and*
-to the file's native rating frame. In Get Info the stars also take the
+Editable inline in the table and in Song Info. Persists to SQLite *and*
+to the file's native rating frame. In Song Info the stars also take the
 keyboard: Left/Right, Up/Down or `+`/`-` step the rating, `0`–`5` set
 it, End gives five stars, and Home, Backspace or Delete clear it. Screen
 readers present the stars as a slider valued from unrated to five stars.
@@ -1205,7 +1205,7 @@ readers present the stars as a slider valued from unrated to five stars.
 Incremented once per playback when the track has actually been heard
 for half its duration, or for 10 minutes on a track longer than 20
 minutes (paused time does not count; this threshold is Sustain's own).
-Reset button exists in Get Info. SQLite-only.
+Reset button exists in Song Info. SQLite-only.
 
 ### Skip count — *iTunes-adjacent*
 Incremented when the user presses Next before the track has reached
@@ -1345,7 +1345,7 @@ retrieval*):
   labelled with its folder path (`Folder / Playlist`)
 - **Play Next** — insert at head of the Up Next queue
 - **Add to Queue** — append to the tail of the Up Next queue
-- **Get Info** — open the multi-tab editor (`Ctrl+I`)
+- **Song Info** — open the multi-tab editor (`Ctrl+I`)
 - **Show Album** — switch to Albums view, reveal the album
 - **Look Up on Discogs** — *Sustain-native*; for a single track, open
   a Discogs search for its artist and album (its title when it has no
@@ -1455,7 +1455,7 @@ yield while a text entry has focus.
 | `Ctrl+Alt+N`     | New smart playlist (opens editor)     |
 | `Ctrl+F`         | Focus the search bar (select-all)     |
 | `Ctrl+A`         | Select all tracks in the visible list |
-| `Ctrl+I`         | Get Info on the current selection     |
+| `Ctrl+I`         | Song Info on the current selection     |
 | `Ctrl+R`         | Reveal the selected track in Files    |
 | `Ctrl+,`         | Preferences                           |
 | `F1`             | Help (opens the documentation)        |
@@ -1463,7 +1463,7 @@ yield while a text entry has focus.
 | `Ctrl+W`         | Close window                          |
 | `Ctrl+Q`         | Quit Sustain                          |
 
-Inside Get Info, `Ctrl+[` and `Ctrl+]` navigate to the previous / next
+Inside Song Info, `Ctrl+[` and `Ctrl+]` navigate to the previous / next
 track in the active list while committing pending edits.
 
 System media keys (Play, Pause, Next, Previous) are routed through

@@ -1143,7 +1143,7 @@ rating-stars {
     min-height: 28px;
 }
 
-/* A keyboard-operable rating (Get Info) shows where the keyboard is. */
+/* A keyboard-operable rating (Song Info) shows where the keyboard is. */
 rating-stars:focus-visible {
     outline: 2px solid alpha(@theme_selected_bg_color, 0.6);
     outline-offset: 1px;
@@ -1177,7 +1177,7 @@ columnview.track-table listview row:selected .track-table-status-missing {
     box-shadow: none;
 }
 
-/* Get Info genre autocomplete (#160): a compact suggestion list anchored
+/* Song Info genre autocomplete (#160): a compact suggestion list anchored
    under the genre entry. Sized to a sensible minimum so short genre names
    don't render a sliver-width popover; rows follow the theme's selection
    colour for the keyboard-highlighted entry. */

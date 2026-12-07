@@ -1922,7 +1922,7 @@ impl ApplicationRuntime {
     }
 
     /// Every distinct, non-empty genre currently in the library, in sort
-    /// order. Feeds the Get Info genre field's autocomplete so the user
+    /// order. Feeds the Song Info genre field's autocomplete so the user
     /// reuses an existing spelling instead of coining a near-duplicate
     /// ("Hip-Hop" vs "Hip Hop") that would split listening stats and
     /// smart-playlist membership (#160). A genre the library spells

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 AnnoyingTechnology
 
 //! The image file picker shared by every place a picture is chosen: a
-//! track's artwork in Get Info, a playlist's picture in its header.
+//! track's artwork in Song Info, a playlist's picture in its header.
 
 use gtk::{FileDialog, FileFilter, gio};
 

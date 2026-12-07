@@ -55,7 +55,7 @@ native music app uses; the English is the source of truth for meaning.
 | Up Next | The play queue. Use the local equivalent of "queue / coming up". |
 | Play Next | Queue an item to play immediately after the current track. |
 | Add to Queue | Append an item to the end of Up Next. |
-| Get Info | Open the metadata editor for the selection (the iTunes-style command). |
+| Song Info | Open the metadata editor for the selection (iTunes called it Get Info). |
 | Rating | The five-star rating. |
 | Play count | How many times a track has been played. |
 | Skip count | How many times a track has been skipped. |

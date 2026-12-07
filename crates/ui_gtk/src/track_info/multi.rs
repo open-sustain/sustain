@@ -38,8 +38,8 @@ pub(crate) fn open_multi_track_info_dialog(
     let window = gtk::Window::builder()
         .title(tr_format!(
             ngettext(
-                "Get Info - {count} Track",
-                "Get Info - {count} Tracks",
+                "Song Info - {count} Song",
+                "Song Info - {count} Songs",
                 plural_count(track_ids.len())
             ),
             count = track_ids.len()
@@ -731,7 +731,7 @@ mod tests {
                     sustain_app_runtime::TrackId::new(2).expect("track id"),
                 ],
             );
-            crate::test_support::assert_closes_and_disposes("Get Info - 2 Tracks");
+            crate::test_support::assert_closes_and_disposes("Song Info - 2 Songs");
             parent.destroy();
         });
     }

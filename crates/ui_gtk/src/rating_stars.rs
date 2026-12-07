@@ -14,7 +14,7 @@
 //!
 //! The widget is a slider to assistive technology, valued from 0 (unrated)
 //! to five stars, which assistive technology can also set. An owner that
-//! edits one rating, such as Get Info, builds it
+//! edits one rating, such as Song Info, builds it
 //! [keyboard operable](RatingStars::keyboard_operable); the track table's
 //! hundreds of ratings carry no key controller.
 

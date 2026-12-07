@@ -184,7 +184,7 @@ impl TrackContextActionId {
 pub(crate) enum TrackContextActionSection {
     /// Playback queue manipulation: Play Next, Add to Queue.
     Queue,
-    /// Track inspection: Get Info.
+    /// Track inspection: Song Info.
     Info,
     /// Navigation, in the library or out to the web: Show Album, Look Up
     /// on Discogs.
@@ -301,7 +301,7 @@ impl TrackContextAction {
     pub(crate) fn get_info(callback: TrackActionCallback) -> Self {
         Self {
             id: TrackContextActionId::GetInfo,
-            label: TrackActionLabel::Fixed(gettext("Get Info")),
+            label: TrackActionLabel::Fixed(gettext("Song Info")),
             section: TrackContextActionSection::Info,
             selection: TrackSelectionRequirement::AtLeastOne,
             confirmation: TrackActionConfirmation::None,
@@ -1073,7 +1073,7 @@ mod tests {
         assert_eq!(actions[1].id, TrackContextActionId::AddToQueue);
         assert_eq!(actions[1].label.text(), "Add to Queue");
         assert_eq!(actions[2].id, TrackContextActionId::GetInfo);
-        assert_eq!(actions[2].label.text(), "Get Info");
+        assert_eq!(actions[2].label.text(), "Song Info");
         assert_eq!(actions[3].id, TrackContextActionId::CopyFiles);
         assert_eq!(actions[3].label.text(), "Copy");
         assert_eq!(actions[4].id, TrackContextActionId::ShowInFolder);

@@ -119,7 +119,7 @@ const NEW_SMART_PLAYLIST: ShortcutDescription =
     });
 const FOCUS_SEARCH: ShortcutDescription =
     shortcut("focus-search", "<Primary>f", || gettext("Focus search bar"));
-const GET_INFO: ShortcutDescription = shortcut("get-info", "<Primary>i", || gettext("Get Info"));
+const GET_INFO: ShortcutDescription = shortcut("get-info", "<Primary>i", || gettext("Song Info"));
 const SHOW_IN_FOLDER: ShortcutDescription = shortcut("show-in-folder", "<Primary>r", || {
     gettext("Reveal selected track in Files")
 });
@@ -641,7 +641,7 @@ fn select_all_in_current_view(
 
 /// Returns the selection from whichever track table is visible right now.
 /// The Albums grid is intentionally excluded — it does not expose a
-/// per-track selection model, so Get Info / Show in Folder are no-ops
+/// per-track selection model, so Song Info / Show in Folder are no-ops
 /// in that mode. Callers must tolerate an empty vector for any non-track
 /// view.
 fn current_view_selection(

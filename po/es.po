@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 18:59+0100\n"
+"POT-Creation-Date: 2026-12-07 19:43+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Spanish\n"
@@ -97,7 +97,7 @@ msgstr "Ya hay una sincronización de dispositivo en curso."
 msgid "A folder cannot be moved inside itself."
 msgstr "Una carpeta no se puede mover dentro de sí misma."
 
-#: crates/app_runtime/src/lib.rs:1273
+#: crates/app_runtime/src/lib.rs:1288
 #, rust-format
 msgid ""
 "A managed-library metadata edit could not finish safely. Sustain retained "
@@ -338,7 +338,7 @@ msgstr "Portada obtenida. Guardándola en el archivo de audio."
 msgid "Artwork is embedded in the audio file."
 msgstr "La portada está incrustada en el archivo de audio."
 
-#: crates/app_runtime/src/lib.rs:1196
+#: crates/app_runtime/src/lib.rs:1211
 #, rust-format
 msgid "Artwork updated."
 msgstr "Portada actualizada."
@@ -409,7 +409,7 @@ msgstr "El BPM debe ser un número mayor que 0 y como máximo {max}."
 msgid "BPM range"
 msgstr "Rango de BPM"
 
-#: crates/app_runtime/src/lib.rs:3314
+#: crates/app_runtime/src/lib.rs:3335
 #, rust-format
 msgid ""
 "Background BPM analysis is enabled. These tracks are already queued by the "
@@ -418,7 +418,7 @@ msgstr ""
 "El análisis de BPM en segundo plano está activado. Estas pistas ya están en "
 "cola en el recorrido global."
 
-#: crates/app_runtime/src/lib.rs:3320
+#: crates/app_runtime/src/lib.rs:3341
 #, rust-format
 msgid ""
 "Background audio analysis is enabled. These tracks are already queued by the "
@@ -427,7 +427,7 @@ msgstr ""
 "El análisis de audio en segundo plano está activado. Estas pistas ya están "
 "en cola en el recorrido global."
 
-#: crates/app_runtime/src/lib.rs:3317
+#: crates/app_runtime/src/lib.rs:3338
 #, rust-format
 msgid ""
 "Background key detection is enabled. These tracks are already queued by the "
@@ -491,7 +491,7 @@ msgstr "Precisión de lectura del CD"
 msgid "CD ripping is not available in this build."
 msgstr "La extracción de CD no está disponible en esta compilación."
 
-#: crates/app_runtime/src/playback.rs:191
+#: crates/app_runtime/src/playback.rs:198
 #, rust-format
 msgid "CD track {number}"
 msgstr "Pista de CD {number}"
@@ -608,13 +608,13 @@ msgstr "Cerrar ventana"
 msgid "Collapse sidebar"
 msgstr "Contraer barra lateral"
 
-#: crates/app_runtime/src/lib.rs:2817
+#: crates/app_runtime/src/lib.rs:2831
 #, rust-format
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr ""
 "No se pudieron guardar los cambios de columnas y se perderán al reiniciar."
 
-#: crates/ui_gtk/src/track_table.rs:1455
+#: crates/ui_gtk/src/track_table.rs:1458
 #, rust-format
 msgid "Columns"
 msgstr "Columnas"
@@ -665,7 +665,7 @@ msgstr "Consolidar pistas duplicadas"
 msgid "Consolidate to single track"
 msgstr "Consolidar en una sola pista"
 
-#: crates/app_runtime/src/duplicate_consolidation.rs:176
+#: crates/app_runtime/src/duplicate_consolidation.rs:175
 #, rust-format
 msgid "Consolidating duplicate tracks..."
 msgstr "Consolidando pistas duplicadas…"
@@ -1040,7 +1040,7 @@ msgstr "Formato de codificación"
 msgid "Error correction used when ripping audio CDs."
 msgstr "Corrección de errores al extraer CD de audio."
 
-#: crates/ui_gtk/src/history.rs:304
+#: crates/ui_gtk/src/history.rs:302
 #, rust-format
 msgid ""
 "Every logged play and skip is deleted, cleared ones included. No year's "
@@ -1109,7 +1109,7 @@ msgstr "Obteniendo portada…"
 
 #: crates/ui_gtk/src/track_info.rs:119
 #, rust-format
-msgctxt "Get Info page"
+msgctxt "Song Info page"
 msgid "File"
 msgstr "Archivo"
 
@@ -1193,27 +1193,6 @@ msgstr "Género"
 msgctxt "statistics section"
 msgid "Genre"
 msgstr "Género"
-
-#: crates/ui_gtk/src/shortcuts.rs:122 crates/ui_gtk/src/track_context.rs:304
-#, rust-format
-msgid "Get Info"
-msgstr "Información"
-
-#: crates/ui_gtk/src/track_info/multi.rs:41
-#, rust-format
-msgid "Get Info - {count} Track"
-msgid_plural "Get Info - {count} Tracks"
-msgstr[0] "Información: {count} pista"
-msgstr[1] "Información: {count} pistas"
-
-#: crates/ui_gtk/src/track_info.rs:496
-#, rust-format
-msgid "Get Info - {track}"
-msgstr "Información: {track}"
-
-#: data/io.github.open_sustain.sustain.metainfo.xml:29
-msgid "Get Info metadata editor with tag mirroring to ID3, Vorbis, and MP4"
-msgstr "Editor de metadatos con reflejo de etiquetas en ID3, Vorbis y MP4"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:802
 #: crates/ui_gtk/src/track_info/details.rs:88
@@ -1575,7 +1554,7 @@ msgstr ""
 "Muestra la vista Estadísticas en la sección Biblioteca de la columna "
 "izquierda."
 
-#: crates/app_runtime/src/lib.rs:1048
+#: crates/app_runtime/src/lib.rs:1063
 #, rust-format
 msgid "Loading library…"
 msgstr "Cargando la biblioteca…"
@@ -1818,7 +1797,7 @@ msgstr "Siguiente; clic derecho para ver la cola"
 msgid "No"
 msgstr "No"
 
-#: crates/ui_gtk/src/albums.rs:1977
+#: crates/ui_gtk/src/albums.rs:1992
 #, rust-format
 msgid "No albums"
 msgstr "No hay álbumes"
@@ -2094,7 +2073,7 @@ msgstr ""
 "acepta si su duración coincide y su tasa de bits no es basura ni peor que la "
 "del archivo actual."
 
-#: crates/app_runtime/src/playback.rs:174
+#: crates/app_runtime/src/playback.rs:181
 #, rust-format
 msgid ""
 "Paused: the audio output was disconnected or taken by another application."
@@ -2162,12 +2141,12 @@ msgctxt "shortcuts group"
 msgid "Playback"
 msgstr "Reproducción"
 
-#: crates/app_runtime/src/playback.rs:195
+#: crates/app_runtime/src/playback.rs:202
 #, rust-format
 msgid "Playback failed for {track_name}. Skipping to the next track."
 msgstr "Error al reproducir {track_name}. Saltando a la pista siguiente."
 
-#: crates/app_runtime/src/playback.rs:181
+#: crates/app_runtime/src/playback.rs:188
 #, rust-format
 msgid "Playback failed. Skipping to the next track."
 msgstr "Error de reproducción. Saltando a la pista siguiente."
@@ -2177,10 +2156,11 @@ msgstr "Error de reproducción. Saltando a la pista siguiente."
 msgid "Playback is not available."
 msgstr "La reproducción no está disponible."
 
-#: crates/app_runtime/src/playback.rs:137
+#: crates/app_runtime/src/playback.rs:142
 #, rust-format
 msgid "Playback stopped: several tracks in a row failed to play."
-msgstr "Reproducción detenida: varias pistas seguidas no se han podido reproducir."
+msgstr ""
+"Reproducción detenida: varias pistas seguidas no se han podido reproducir."
 
 #: crates/app_runtime/src/device_sync.rs:1166
 #, rust-format
@@ -2257,12 +2237,12 @@ msgstr "Pista anterior"
 msgid "Previous track (Ctrl+[)"
 msgstr "Pista anterior (Ctrl+[)"
 
-#: crates/ui_gtk/src/history.rs:306
+#: crates/ui_gtk/src/history.rs:304
 #, rust-format
 msgid "Purge"
 msgstr "Purgar"
 
-#: crates/ui_gtk/src/history.rs:302
+#: crates/ui_gtk/src/history.rs:300
 #, rust-format
 msgid "Purge the listening history?"
 msgstr "¿Purgar el historial de escucha?"
@@ -2277,56 +2257,56 @@ msgstr "Purgar…"
 msgid "Quality"
 msgstr "Calidad"
 
-#: crates/app_runtime/src/lib.rs:3377
+#: crates/app_runtime/src/lib.rs:3398
 #, rust-format
 msgid "Queued {count} track for BPM analysis."
 msgid_plural "Queued {count} tracks for BPM analysis."
 msgstr[0] "{count} pista en cola para análisis de BPM."
 msgstr[1] "{count} pistas en cola para análisis de BPM."
 
-#: crates/app_runtime/src/lib.rs:3392
+#: crates/app_runtime/src/lib.rs:3413
 #, rust-format
 msgid "Queued {count} track for analysis."
 msgid_plural "Queued {count} tracks for analysis."
 msgstr[0] "{count} pista en cola para análisis."
 msgstr[1] "{count} pistas en cola para análisis."
 
-#: crates/app_runtime/src/lib.rs:3474
+#: crates/app_runtime/src/lib.rs:3495
 #, rust-format
 msgid "Queued {count} track for artwork retrieval."
 msgid_plural "Queued {count} tracks for artwork retrieval."
 msgstr[0] "{count} pista en cola para obtener portada."
 msgstr[1] "{count} pistas en cola para obtener portada."
 
-#: crates/app_runtime/src/lib.rs:3387
+#: crates/app_runtime/src/lib.rs:3408
 #, rust-format
 msgid "Queued {count} track for audio analysis."
 msgid_plural "Queued {count} tracks for audio analysis."
 msgstr[0] "{count} pista en cola para análisis de audio."
 msgstr[1] "{count} pistas en cola para análisis de audio."
 
-#: crates/app_runtime/src/lib.rs:3382
+#: crates/app_runtime/src/lib.rs:3403
 #, rust-format
 msgid "Queued {count} track for key detection."
 msgid_plural "Queued {count} tracks for key detection."
 msgstr[0] "{count} pista en cola para detección de tonalidad."
 msgstr[1] "{count} pistas en cola para detección de tonalidad."
 
-#: crates/app_runtime/src/lib.rs:3469
+#: crates/app_runtime/src/lib.rs:3490
 #, rust-format
 msgid "Queued {count} track for lyrics retrieval."
 msgid_plural "Queued {count} tracks for lyrics retrieval."
 msgstr[0] "{count} pista en cola para obtener letra."
 msgstr[1] "{count} pistas en cola para obtener letra."
 
-#: crates/app_runtime/src/lib.rs:3484
+#: crates/app_runtime/src/lib.rs:3505
 #, rust-format
 msgid "Queued {count} track for online retrieval."
 msgid_plural "Queued {count} tracks for online retrieval."
 msgstr[0] "{count} pista en cola para obtención en línea."
 msgstr[1] "{count} pistas en cola para obtención en línea."
 
-#: crates/app_runtime/src/lib.rs:3479
+#: crates/app_runtime/src/lib.rs:3500
 #, rust-format
 msgid "Queued {count} track for tag enrichment."
 msgid_plural "Queued {count} tracks for tag enrichment."
@@ -2506,7 +2486,7 @@ msgstr "Frecuencia de muestreo"
 msgid "Save library path and scan now"
 msgstr "Guardar la ruta de la biblioteca y analizar ahora"
 
-#: crates/app_runtime/src/lib.rs:2790
+#: crates/app_runtime/src/lib.rs:2804
 #, rust-format
 msgid "Saved columns could not be read; default columns are shown."
 msgstr ""
@@ -2749,12 +2729,12 @@ msgstr ""
 msgid "Smart Shuffle will choose the next track."
 msgstr "Smart Shuffle elegirá la pista siguiente."
 
-#: crates/app_runtime/src/lib.rs:2718
+#: crates/app_runtime/src/lib.rs:2732
 #, rust-format
 msgid "Smart Shuffle: failed to persist the rebuilt index."
 msgstr "Smart Shuffle: no se pudo guardar el índice reconstruido."
 
-#: crates/app_runtime/src/lib.rs:2704
+#: crates/app_runtime/src/lib.rs:2718
 #, rust-format
 msgid "Smart Shuffle: failed to serialise the rebuilt index."
 msgstr "Smart Shuffle: no se pudo serializar el índice reconstruido."
@@ -2803,6 +2783,27 @@ msgstr ""
 "Algunos cambios de pistas no se pudieron leer de la base de datos de la "
 "biblioteca. Sustain lo volverá a intentar."
 
+#: crates/ui_gtk/src/shortcuts.rs:122 crates/ui_gtk/src/track_context.rs:304
+#, rust-format
+msgid "Song Info"
+msgstr "Información de la canción"
+
+#: crates/ui_gtk/src/track_info/multi.rs:41
+#, rust-format
+msgid "Song Info - {count} Song"
+msgid_plural "Song Info - {count} Songs"
+msgstr[0] "Información de canciones: {count} canción"
+msgstr[1] "Información de canciones: {count} canciones"
+
+#: crates/ui_gtk/src/track_info.rs:496
+#, rust-format
+msgid "Song Info - {track}"
+msgstr "Información de la canción: {track}"
+
+#: data/io.github.open_sustain.sustain.metainfo.xml:29
+msgid "Song Info metadata editor with tag mirroring to ID3, Vorbis, and MP4"
+msgstr "Editor de metadatos con reflejo de etiquetas en ID3, Vorbis y MP4"
+
 #: data/io.github.open_sustain.sustain.metainfo.xml:27
 msgid "Songs, Albums, and Playlists views with a keyboard-friendly table"
 msgstr ""
@@ -2846,7 +2847,7 @@ msgstr ""
 "firmar su biblioteca. Desconecta el iPod, vuelve a conectarlo e inténtalo de "
 "nuevo."
 
-#: crates/app_runtime/src/playback.rs:796
+#: crates/app_runtime/src/playback.rs:803
 #, rust-format
 msgid ""
 "Sustain could not save listening statistics. The pending play count is "
@@ -2992,7 +2993,7 @@ msgstr "Ese archivo ya está asociado a otra pista de la biblioteca."
 msgid "That folder could not be opened; the library folder is unchanged."
 msgstr "No se pudo abrir esa carpeta; la carpeta de la biblioteca no cambia."
 
-#: crates/app_runtime/src/lib.rs:3406
+#: crates/app_runtime/src/lib.rs:3427
 #, rust-format
 msgid "That track already has BPM analysis — nothing to queue."
 msgid_plural "All {count} tracks already have BPM analysis — nothing to queue."
@@ -3000,14 +3001,14 @@ msgstr[0] "Esa pista ya tiene análisis de BPM: nada que poner en cola."
 msgstr[1] ""
 "Las {count} pistas ya tienen análisis de BPM: nada que poner en cola."
 
-#: crates/app_runtime/src/lib.rs:3421
+#: crates/app_runtime/src/lib.rs:3442
 #, rust-format
 msgid "That track already has analysis — nothing to queue."
 msgid_plural "All {count} tracks already have analysis — nothing to queue."
 msgstr[0] "Esa pista ya está analizada: nada que poner en cola."
 msgstr[1] "Las {count} pistas ya están analizadas: nada que poner en cola."
 
-#: crates/app_runtime/src/lib.rs:3416
+#: crates/app_runtime/src/lib.rs:3437
 #, rust-format
 msgid "That track already has audio analysis — nothing to queue."
 msgid_plural ""
@@ -3016,7 +3017,7 @@ msgstr[0] "Esa pista ya tiene análisis de audio: nada que poner en cola."
 msgstr[1] ""
 "Las {count} pistas ya tienen análisis de audio: nada que poner en cola."
 
-#: crates/app_runtime/src/lib.rs:3411
+#: crates/app_runtime/src/lib.rs:3432
 #, rust-format
 msgid "That track already has key detection — nothing to queue."
 msgid_plural ""
@@ -3198,7 +3199,7 @@ msgstr "La biblioteca no pudo registrarlo, así que se eliminó su copia."
 msgid "The library database could not be updated."
 msgstr "No se pudo actualizar la base de datos de la biblioteca."
 
-#: crates/app_runtime/src/lib.rs:1087
+#: crates/app_runtime/src/lib.rs:1102
 #, rust-format
 msgid "The music library could not be loaded."
 msgstr "No se pudo cargar la biblioteca musical."
@@ -3355,7 +3356,7 @@ msgstr "No se pudo mover la pista a la papelera."
 msgid "The track metadata could not be updated."
 msgstr "No se pudieron actualizar los metadatos de la pista."
 
-#: crates/app_runtime/src/library_mutation.rs:121
+#: crates/app_runtime/src/library_mutation.rs:120
 #, rust-format
 msgid "The track was located, but empty library folders could not be removed."
 msgstr ""
@@ -4081,7 +4082,7 @@ msgstr "empieza por"
 
 #. Translators: completes "Imported 3 of 10 tracks: ..." when the user
 #. swapped discs mid-import.
-#: crates/app_runtime/src/cd_import/task.rs:379
+#: crates/app_runtime/src/cd_import/task.rs:383
 #, rust-format
 msgid "the disc in the drive changed during import"
 msgstr "el disco de la unidad cambió durante la importación"
@@ -4235,14 +4236,14 @@ msgid_plural "{count} duplicate groups"
 msgstr[0] "{count} grupo de duplicados"
 msgstr[1] "{count} grupos de duplicados"
 
-#: crates/app_runtime/src/duplicate_consolidation.rs:397
+#: crates/app_runtime/src/duplicate_consolidation.rs:395
 #, rust-format
 msgid "{count} duplicate track consolidated."
 msgid_plural "{count} duplicate tracks consolidated."
 msgstr[0] "{count} pista duplicada consolidada."
 msgstr[1] "{count} pistas duplicadas consolidadas."
 
-#: crates/app_runtime/src/duplicate_consolidation.rs:385
+#: crates/app_runtime/src/duplicate_consolidation.rs:383
 #, rust-format
 msgid ""
 "{count} duplicate track consolidated. Sustain retained recovery files "
@@ -4529,7 +4530,7 @@ msgctxt "statistics genre split"
 msgid "{genre}: {share}"
 msgstr "{genre}: {share}"
 
-#. Translators: {label} is a Get Info field, such as "Year".
+#. Translators: {label} is a Song Info field, such as "Year".
 #: crates/ui_gtk/src/metadata_diff.rs:57
 #, rust-format
 msgid "{label} must be a whole number."

@@ -87,7 +87,7 @@ const MAX_CACHED_TILE_ARTWORKS: usize = 4096;
 /// already spent on dual-4K scanout, so an unbounded detail set exhausted
 /// it and aborted the renderer with `VK_ERROR_OUT_OF_DEVICE_MEMORY` (#170).
 /// Only one detail cover is on screen at a time (the album-detail panel,
-/// Get Info, or the lyrics/artwork overlay); this small window keeps recent
+/// Song Info, or the lyrics/artwork overlay); this small window keeps recent
 /// navigation instant while bounding detail-texture memory to a low, fixed
 /// fraction of the heap (~32 × 610 KB ≈ 20 MB). An evicted detail reloads
 /// from the on-disk PNG cache on the worker pool — at most a brief
@@ -376,7 +376,7 @@ impl ArtworkLoader {
     /// Replace `source`'s artwork with `artwork`, already decoded off the
     /// GTK thread.
     ///
-    /// Used when a cover is accepted (Get Info, a remote fetch): the tag
+    /// Used when a cover is accepted (Song Info, a remote fetch): the tag
     /// write that persists it is asynchronous, so a naive "invalidate then
     /// re-request" path would race the writer and briefly display the old
     /// or missing artwork. Priming the in-memory caches directly makes the
