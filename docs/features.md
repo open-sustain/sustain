@@ -1258,7 +1258,9 @@ stored sort fields to every format's standard sort tags, including Vorbis
 
 ### Column customization — *iso-iTunes*
 Column visibility, order, and width are user-customizable via the
-column header menu and the resize handles. Layout is persisted in
+column header menu and the resize handles. Double-clicking a column's
+divider fits the column to its widest value and its heading, up to a
+limit, without sorting by it. Layout is persisted in
 SQLite. Skips, Last Skipped, Music Key, and Lyrics ship hidden by default.
 The sortable Lyrics column displays **Yes** or **No** according to whether
 the track has non-blank plain lyrics.

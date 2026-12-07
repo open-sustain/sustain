@@ -221,6 +221,19 @@ impl CellBinding for RatingBinding {
 pub(super) struct RatingBindings(BindingRegistry<RatingBinding>);
 
 impl RatingBindings {
+    /// The width a rating cell needs to show its stars whole, read from a
+    /// realized one; `None` while none is.
+    pub(super) fn natural_width(&self) -> Option<i32> {
+        let mut width = None;
+        self.0.for_each_live(|_, (_, stars)| {
+            if width.is_none() {
+                let (_, natural, _, _) = stars.measure(gtk::Orientation::Horizontal, -1);
+                width = Some(natural + stars.margin_start() + stars.margin_end());
+            }
+        });
+        width
+    }
+
     /// Re-derive the rating cells in `scope` from their row payload.
     pub(super) fn refresh(&self, scope: RefreshScope<'_>) {
         self.0.for_each_live(|_, (list_item, stars)| {

@@ -28,6 +28,7 @@ use order::{RowOrder, SortKey, apply_permutation, compare_playlist_positions};
 pub(crate) use row::TrackTableRow;
 
 mod cells;
+mod column_fit;
 mod columns;
 mod drag_drop;
 mod empty_row_painter;
@@ -1261,6 +1262,12 @@ fn build_track_table_with_columns(
     let layout_changed: Rc<RefCell<Option<LayoutChangedCallback>>> = Rc::new(RefCell::new(None));
     let pending_save: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
 
+    column_fit::install_column_fit(
+        &table,
+        managed_columns.clone(),
+        store.clone(),
+        rating_bindings.clone(),
+    );
     install_layout_change_listeners(
         &table,
         managed_columns.clone(),

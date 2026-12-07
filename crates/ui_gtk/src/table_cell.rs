@@ -351,6 +351,27 @@ fn text_alignment(xalign: f32, direction: gtk::TextDirection) -> pango::Alignmen
     }
 }
 
+/// The width a text cell needs to show the widest of `texts` whole, in
+/// the font of `widget`, whose cells they are, up to `max_width`: the
+/// texts are measured until one needs that much.
+pub(crate) fn fitting_text_width<'a>(
+    widget: &impl IsA<gtk::Widget>,
+    texts: impl IntoIterator<Item = &'a str>,
+    max_width: i32,
+) -> i32 {
+    let layout = widget.create_pango_layout(None);
+    layout.set_single_paragraph_mode(true);
+    let mut widest = 0;
+    for text in texts {
+        layout.set_text(text);
+        widest = widest.max(layout.pixel_size().0 + 2 * TEXT_MARGIN);
+        if widest >= max_width {
+            return max_width;
+        }
+    }
+    widest
+}
+
 fn pango_units_to_pixels_ceil(units: i32) -> i32 {
     (units + pango::SCALE - 1) / pango::SCALE
 }
