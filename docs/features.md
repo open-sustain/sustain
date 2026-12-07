@@ -562,9 +562,9 @@ every rule and limit the user did not change exactly as stored, even a
 value outside the range its control can show.
 
 ### Playlist header — *iTunes-adjacent*
-The playlist view draws a header strip above the track table, the
-same height as the integrated top bar. The strip shows the selected
-playlist's name in bold next to Play and Shuffle buttons that match the
+The playlist view draws a header strip above the track table, sized by
+its cover. The strip shows the selected
+playlist's name as a heading next to Play and Shuffle buttons that match the
 album-detail header's behaviour, with a muted second line summarising
 the visible set as `N songs, X hours/minutes/days`. Search filtering
 updates the summary so the count always matches what's drawn below.
@@ -572,7 +572,8 @@ An empty playlist, or one whose tracks the search filters out entirely,
 keeps its header with a zero summary. A folder gets the same header over
 the combined tracks of its nested lists.
 
-A cover leads the header. By default it is the artwork of the album most
+A large cover leads the header, as far from the strip's top and bottom as
+from its leading edge. By default it is the artwork of the album most
 of the list's tracks come from, counting every track of the list whatever
 the search shows, and only tracks that carry artwork; among albums with as
 many tracks, the one met first in the list wins. Clicking the cover offers

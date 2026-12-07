@@ -582,13 +582,21 @@ button.album-detail-icon-button:focus {
     box-shadow: none;
 }
 
-/* Playlist-view header strip: name + play/shuffle on top, dim song-count /
-   duration summary below. Sits flush against the track table; the
-   bottom border continues the same hairline used by the mode bar so the
-   strip reads as part of the chrome, not as a floating card. */
+/* Header strip of the Playlists and Artists views: name + play/shuffle
+   on top, dim song-count / duration summary below. Sits flush against
+   the content under it; the bottom border continues the same hairline
+   used by the mode bar so the strip reads as part of the chrome, not as
+   a floating card. */
 .playlists-header {
     padding: 0 14px;
     border-bottom: 1px solid alpha(@theme_fg_color, 0.08);
+}
+
+/* The playlist header leads with a large cover and is sized by it: the
+   same padding on every side keeps the cover as far from the strip's
+   top and bottom as from its leading edge. */
+.playlists-header.with-cover {
+    padding: 14px;
 }
 
 menubutton.playlists-header-cover-button > button {
@@ -607,6 +615,11 @@ menubutton.playlists-header-cover-button > button:hover {
 .playlists-header-title {
     font-size: 1.5em;
     font-weight: bold;
+}
+
+/* Beside the large cover the name is a heading. */
+.playlists-header.with-cover .playlists-header-title {
+    font-size: 2em;
 }
 
 .playlists-header-subtitle {

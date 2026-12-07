@@ -17,10 +17,13 @@ use sustain_i18n::{gettext, pgettext, phrase_list};
 use crate::albums::{apply_cover_texture, build_cover_widget};
 use crate::artwork_loader::{ArtworkLoader, ArtworkSource};
 use crate::status_bar::{duration_text, songs_text};
-use crate::{TITLEBAR_HEIGHT, track_summary::TrackSummary};
+use crate::track_summary::TrackSummary;
 
-/// The side of the header's square cover.
-const COVER_SIZE: i32 = TITLEBAR_HEIGHT - 16;
+/// The side of the header's square cover. The stylesheet pads the strip
+/// by the same amount on every side, so the cover sits as far from the
+/// strip's top and bottom as from its leading edge, and the strip is that
+/// much taller than the cover.
+const COVER_SIZE: i32 = 104;
 
 /// What the header's cover shows.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -70,9 +73,7 @@ impl PlaylistsHeader {
     pub(crate) fn new(artwork_loader: &ArtworkLoader) -> Self {
         let root = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         root.add_css_class("playlists-header");
-        // The user-facing requirement is "same height as the title bar";
-        // TITLEBAR_HEIGHT is the single source of truth for that value.
-        root.set_height_request(TITLEBAR_HEIGHT);
+        root.add_css_class("with-cover");
         root.set_hexpand(true);
         root.set_visible(false);
 
@@ -86,7 +87,7 @@ impl PlaylistsHeader {
         cover_button.set_tooltip_text(Some(&gettext("Change Picture")));
         root.append(&cover_button);
 
-        let title_block = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        let title_block = gtk::Box::new(gtk::Orientation::Vertical, 4);
         title_block.set_valign(gtk::Align::Center);
         title_block.set_hexpand(false);
 
@@ -342,6 +343,52 @@ mod tests {
                     .expect("the header offers the action");
             }
             assert_eq!(*asked.borrow(), [("choose", item), ("album", item)]);
+        });
+    }
+
+    /// The cover is as far from the strip's top and bottom as from its
+    /// leading edge (#467).
+    #[test]
+    fn the_cover_has_the_same_margin_above_and_below_as_before_it() {
+        test_support::with_gtk(|| {
+            let header = PlaylistsHeader::new(&test_support::artwork_loader());
+            let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            column.append(header.widget());
+            let window = gtk::Window::new();
+            window.set_default_size(700, 300);
+            window.set_child(Some(&column));
+            header.set_state(Some(PlaylistsHeaderState {
+                item: PlaylistItem::Playlist(PlaylistId::new(1).expect("a playlist id")),
+                title: "Road Trip".to_owned(),
+                summary: TrackSummary {
+                    track_count: 42,
+                    duration_seconds: 10_260,
+                    size_bytes: 0,
+                },
+                cover: PlaylistCover::None,
+            }));
+            window.present();
+            let context = gtk::glib::MainContext::default();
+            while context.iteration(false) {}
+
+            let strip = header
+                .widget()
+                .compute_bounds(&column)
+                .expect("the strip is laid out");
+            let cover = header
+                .cover
+                .compute_bounds(&column)
+                .expect("the cover is laid out");
+            assert_eq!(cover.width(), super::COVER_SIZE as f32);
+            assert_eq!(cover.height(), super::COVER_SIZE as f32);
+            let before = cover.x() - strip.x();
+            let above = cover.y() - strip.y();
+            // The hairline under the strip is not margin.
+            let below = strip.y() + strip.height() - (cover.y() + cover.height()) - 1.0;
+            assert!(before > 0.0, "the cover is inset");
+            assert_eq!(above, before);
+            assert_eq!(below, before);
+            window.destroy();
         });
     }
 
