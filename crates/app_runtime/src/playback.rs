@@ -66,6 +66,10 @@ impl ApplicationRuntime {
             }
             PlaybackCommand::PlayList { queue, shuffle } => self.play_list(queue, shuffle),
             PlaybackCommand::PlayQueueTrack(track_id) => self.play_queue_track(track_id),
+            PlaybackCommand::PlayEarlierQueueEntry {
+                steps_back,
+                track_id,
+            } => self.play_earlier_queue_entry(steps_back, track_id),
             PlaybackCommand::PlayPreviousTrack => self.play_previous_track(),
             PlaybackCommand::PlayNextTrack => self.play_next_track(),
             PlaybackCommand::SkipCurrentTrack => self.skip_current_track(),
@@ -527,6 +531,24 @@ impl ApplicationRuntime {
             moved,
             "an upcoming queue track must remain movable after playback"
         );
+        Ok(())
+    }
+
+    /// Go back to the entry `steps_back` behind the current track, when
+    /// the track there is still the `track_id` the list showed: a list
+    /// drawn before playback moved on names another entry, and stepping
+    /// to it would play a track the user did not pick.
+    fn play_earlier_queue_entry(
+        &mut self,
+        steps_back: usize,
+        track_id: PlayableId,
+    ) -> ApplicationRuntimeResult<()> {
+        if self.playback_queue.track_behind(steps_back) != Some(track_id) {
+            return Ok(());
+        }
+        self.play_playable(track_id)?;
+        let moved = self.playback_queue.move_back(steps_back);
+        debug_assert!(moved, "an entry behind the current track can be stepped to");
         Ok(())
     }
 

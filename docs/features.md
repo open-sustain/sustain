@@ -778,7 +778,8 @@ while playing the full library never buries it behind thousands of
 implicit successors.
 
 ### Queue popover — *Sustain-native*
-Right-clicking the transport **Next** button opens an autohiding
+Right-clicking the transport **Next** button, or pressing it for half a
+second, opens an autohiding
 popover, its arrow on Next, its start edge lined up with the start of the
 transport controls. The popover is frosted glass, like the status bar: the
 window shows through it blurred. The list shows every curated Up Next track,
@@ -811,6 +812,18 @@ already chosen on demand; when both are empty, the popover explains that
 Smart Shuffle will choose the next track. Sustain opts for this
 Next-anchored popover over a sidebar "Queue" item so the queue sits next
 to the playback it controls without growing the LIBRARY section.
+
+### Earlier tracks from Previous — *Sustain-native*
+Right-clicking the transport **Previous** button, or pressing it for half
+a second, lists the tracks before the current one, nearest first, twenty at
+most: the tracks Previous goes back to, press after press. Clicking one
+goes back to it in a single step, and the tracks after it play again from
+there. The list is the queue in memory, not the History log: a track
+skipped after a second is in it, and it works with History logging off. A
+track that played twice is listed twice, each row its own place in the
+queue. Nothing in it can be reordered or removed. It has the look of the
+queue popover, title over artist, without the covers. The **Menu** key or
+**Shift+F10** opens it, like the queue, while its button has the focus.
 
 ### Album-scoped play — *iTunes-adjacent*
 Triggering Play or Shuffle Play from an album (header button, expanded

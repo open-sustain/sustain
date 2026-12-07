@@ -2484,6 +2484,12 @@ impl ApplicationRuntime {
         self.playback_queue.upcoming_preview(continuation_limit)
     }
 
+    /// The tracks behind the current one in the queue, nearest first, at
+    /// most `limit`: what Previous steps back to, press after press.
+    pub fn playback_queue_previous_preview(&self, limit: usize) -> Vec<PlayableId> {
+        self.playback_queue.previous_preview(limit)
+    }
+
     pub fn now_playing(&self) -> NowPlaying {
         let state = self.playback_state();
         let item = state.playable().and_then(|playable| match playable {

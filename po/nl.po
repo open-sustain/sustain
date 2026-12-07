@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-07 21:58+0100\n"
+"POT-Creation-Date: 2026-12-07 22:20+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Dutch\n"
@@ -210,7 +210,7 @@ msgstr "Albumartiest"
 msgid "Album is a compilation of songs by various artists"
 msgstr "Album is een compilatie van nummers van verschillende artiesten"
 
-#: crates/ui_gtk/src/shortcuts.rs:167 crates/ui_gtk/src/sidebar.rs:224
+#: crates/ui_gtk/src/shortcuts.rs:167 crates/ui_gtk/src/sidebar.rs:226
 #, rust-format
 msgid "Albums"
 msgstr "Albums"
@@ -287,7 +287,7 @@ msgstr "Er loopt al een andere achtergrondtaak."
 msgid "Appearance"
 msgstr "Uiterlijk"
 
-#: crates/ui_gtk/src/shortcuts.rs:623
+#: crates/ui_gtk/src/shortcuts.rs:633
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Application"
@@ -308,7 +308,7 @@ msgctxt "smart playlist field"
 msgid "Artist"
 msgstr "Artiest"
 
-#: crates/ui_gtk/src/shortcuts.rs:169 crates/ui_gtk/src/sidebar.rs:230
+#: crates/ui_gtk/src/shortcuts.rs:169 crates/ui_gtk/src/sidebar.rs:232
 #, rust-format
 msgid "Artists"
 msgstr "Artiesten"
@@ -347,7 +347,7 @@ msgid "Audio"
 msgstr "Audio"
 
 #: crates/app_runtime/src/cd_import/plan.rs:57
-#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:713
+#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:727
 #, rust-format
 msgid "Audio CD"
 msgstr "Audio-cd"
@@ -406,7 +406,7 @@ msgstr "BPM moet een getal boven 0 en hoogstens {max} zijn."
 msgid "BPM range"
 msgstr "BPM-bereik"
 
-#: crates/app_runtime/src/lib.rs:3335
+#: crates/app_runtime/src/lib.rs:3341
 #, rust-format
 msgid ""
 "Background BPM analysis is enabled. These tracks are already queued by the "
@@ -415,7 +415,7 @@ msgstr ""
 "BPM-analyse op de achtergrond staat aan. Deze nummers staan al in de "
 "wachtrij van de algemene ronde."
 
-#: crates/app_runtime/src/lib.rs:3341
+#: crates/app_runtime/src/lib.rs:3347
 #, rust-format
 msgid ""
 "Background audio analysis is enabled. These tracks are already queued by the "
@@ -424,7 +424,7 @@ msgstr ""
 "Audioanalyse op de achtergrond staat aan. Deze nummers staan al in de "
 "wachtrij van de algemene ronde."
 
-#: crates/app_runtime/src/lib.rs:3338
+#: crates/app_runtime/src/lib.rs:3344
 #, rust-format
 msgid ""
 "Background key detection is enabled. These tracks are already queued by the "
@@ -488,7 +488,7 @@ msgstr "Leesnauwkeurigheid van cd's"
 msgid "CD ripping is not available in this build."
 msgstr "Cd's rippen is niet beschikbaar in deze versie."
 
-#: crates/app_runtime/src/playback.rs:202
+#: crates/app_runtime/src/playback.rs:206
 #, rust-format
 msgid "CD track {number}"
 msgstr "Cd-nummer {number}"
@@ -599,7 +599,7 @@ msgstr "Kies het importformaat voor cd's"
 msgid "Clear"
 msgstr "Wissen"
 
-#: crates/ui_gtk/src/queue_view.rs:471
+#: crates/ui_gtk/src/queue_view.rs:547
 #, rust-format
 msgid "Clear Queue"
 msgstr "Wachtrij wissen"
@@ -620,7 +620,7 @@ msgstr "Venster sluiten"
 msgid "Collapse sidebar"
 msgstr "Zijbalk inklappen"
 
-#: crates/app_runtime/src/lib.rs:2831
+#: crates/app_runtime/src/lib.rs:2837
 #, rust-format
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr ""
@@ -722,12 +722,12 @@ msgstr "Nummers kopiëren ({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "Kan de bestanden niet kopiëren: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1543
+#: crates/ui_gtk/src/main_window.rs:1549
 #, rust-format
 msgid "Could not eject the device."
 msgstr "Kan het apparaat niet uitwerpen."
 
-#: crates/ui_gtk/src/main_window.rs:1503
+#: crates/ui_gtk/src/main_window.rs:1509
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "Kan de schijf niet uitwerpen."
@@ -737,7 +737,7 @@ msgstr "Kan de schijf niet uitwerpen."
 msgid "Could not fetch cover art."
 msgstr "Kan de albumhoes niet ophalen."
 
-#: crates/ui_gtk/src/main_window.rs:1527
+#: crates/ui_gtk/src/main_window.rs:1533
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "Kan het aangekoppelde apparaat om uit te werpen niet vinden."
@@ -752,7 +752,7 @@ msgstr "Kan Discogs niet openen: {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "Kan de apparaatsynchronisatie niet plannen: {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1420
+#: crates/ui_gtk/src/main_window.rs:1426
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -768,7 +768,7 @@ msgstr "Kan niet zoeken naar Android-apparaten: {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "Kan de map van het bestand niet tonen: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1558
+#: crates/ui_gtk/src/main_window.rs:1564
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "Kan het apparaat niet ontkoppelen."
@@ -922,7 +922,7 @@ msgstr "Apparaatsynchronisatie mislukt: {detail}"
 msgid "Device sync plan unavailable"
 msgstr "Synchronisatieplan voor het apparaat niet beschikbaar"
 
-#: crates/ui_gtk/src/sidebar.rs:261
+#: crates/ui_gtk/src/sidebar.rs:263
 #, rust-format
 msgid "Devices"
 msgstr "Apparaten"
@@ -1001,7 +1001,7 @@ msgstr "Zoeken naar duplicaten mislukt."
 msgid "Duplicate scan unavailable."
 msgstr "Zoeken naar duplicaten niet beschikbaar."
 
-#: crates/ui_gtk/src/sidebar.rs:235
+#: crates/ui_gtk/src/sidebar.rs:237
 #, rust-format
 msgid "Duplicates"
 msgstr "Duplicaten"
@@ -1028,7 +1028,7 @@ msgstr "Elk nummer behoudt zijn eigen albumhoes."
 msgid "Edit…"
 msgstr "Bewerken…"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1095
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1109
 #, rust-format
 msgid "Eject"
 msgstr "Uitwerpen"
@@ -1224,12 +1224,12 @@ msgstr "Hulp"
 msgid "Hide these plays; the year retrospectives still count them"
 msgstr "Verbergt deze keren afspelen; de jaaroverzichten tellen ze nog mee"
 
-#: crates/ui_gtk/src/titlebar.rs:75
+#: crates/ui_gtk/src/titlebar.rs:78
 #, rust-format
 msgid "High volume"
 msgstr "Hoog volume"
 
-#: crates/ui_gtk/src/sidebar.rs:239
+#: crates/ui_gtk/src/sidebar.rs:241
 #, rust-format
 msgid "History"
 msgstr "Geschiedenis"
@@ -1270,7 +1270,7 @@ msgid_plural "Imported {imported} tracks from CD."
 msgstr[0] "{imported} nummer van cd geïmporteerd."
 msgstr[1] "{imported} nummers van cd geïmporteerd."
 
-#: crates/ui_gtk/src/sidebar.rs:717
+#: crates/ui_gtk/src/sidebar.rs:731
 #, rust-format
 msgid "Importing"
 msgstr "Importeren"
@@ -1409,12 +1409,12 @@ msgid "Left alone: {groups}."
 msgstr "Ongemoeid gelaten: {groups}."
 
 #: crates/ui_gtk/src/device_panel.rs:343
-#: crates/ui_gtk/src/preferences/mod.rs:337 crates/ui_gtk/src/sidebar.rs:209
+#: crates/ui_gtk/src/preferences/mod.rs:337 crates/ui_gtk/src/sidebar.rs:211
 #, rust-format
 msgid "Library"
 msgstr "Bibliotheek"
 
-#: crates/ui_gtk/src/shortcuts.rs:617
+#: crates/ui_gtk/src/shortcuts.rs:627
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Library"
@@ -1607,7 +1607,7 @@ msgstr ""
 "Zoekt gesynchroniseerde en gewone songteksten bij LRClib voor nummers die er "
 "geen hebben. Vervangt nooit een bestaande songtekst."
 
-#: crates/ui_gtk/src/titlebar.rs:74
+#: crates/ui_gtk/src/titlebar.rs:77
 #, rust-format
 msgid "Low volume"
 msgstr "Laag volume"
@@ -1724,7 +1724,7 @@ msgstr "Meest afgespeelde genres"
 msgid "Move to Trash"
 msgstr "Naar prullenbak verplaatsen"
 
-#: crates/ui_gtk/src/shortcuts.rs:165 crates/ui_gtk/src/sidebar.rs:218
+#: crates/ui_gtk/src/shortcuts.rs:165 crates/ui_gtk/src/sidebar.rs:220
 #, rust-format
 msgid "Music"
 msgstr "Muziek"
@@ -1795,7 +1795,7 @@ msgstr "Volgend nummer"
 msgid "Next track (Ctrl+])"
 msgstr "Volgend nummer (Ctrl+])"
 
-#: crates/ui_gtk/src/titlebar.rs:61
+#: crates/ui_gtk/src/titlebar.rs:64
 #, rust-format
 msgid "Next, right-click to display the queue"
 msgstr "Volgende; rechtsklik om de wachtrij te tonen"
@@ -1834,6 +1834,11 @@ msgstr "Geen wijzigingen."
 msgid "No cover art found for this track."
 msgstr "Geen albumhoes gevonden voor dit nummer."
 
+#: crates/ui_gtk/src/queue_view/earlier_tracks.rs:79
+#, rust-format
+msgid "No earlier track"
+msgstr "Geen eerder nummer"
+
 #: crates/app_runtime/src/notifications.rs:817
 #, rust-format
 msgid "No free file name was left for it in the library folder."
@@ -1844,7 +1849,7 @@ msgstr "Er was geen vrije bestandsnaam meer over in de bibliotheekmap."
 msgid "No genres tagged yet."
 msgstr "Nog geen genres getagd."
 
-#: crates/ui_gtk/src/queue_view.rs:484
+#: crates/ui_gtk/src/queue_view.rs:560
 #, rust-format
 msgid "No manually queued track"
 msgstr "Geen handmatig toegevoegd nummer in de wachtrij"
@@ -1908,7 +1913,7 @@ msgstr "Nog niets toegevoegd."
 msgid "Nothing played this year."
 msgstr "Dit jaar niets afgespeeld."
 
-#: crates/ui_gtk/src/queue_view.rs:100 crates/ui_gtk/src/queue_view.rs:488
+#: crates/ui_gtk/src/queue_view.rs:106 crates/ui_gtk/src/queue_view.rs:564
 #, rust-format
 msgid "Nothing up next"
 msgstr "Niets hierna"
@@ -2082,7 +2087,7 @@ msgstr ""
 "alleen geaccepteerd als de duur overeenkomt en de bitsnelheid niet "
 "waardeloos of slechter is dan die van het huidige bestand."
 
-#: crates/app_runtime/src/playback.rs:185
+#: crates/app_runtime/src/playback.rs:189
 #, rust-format
 msgid ""
 "Paused: the audio output was disconnected or taken by another application."
@@ -2107,7 +2112,7 @@ msgstr ""
 "bestand in je bibliotheek bewaard."
 
 #: crates/ui_gtk/src/artists.rs:884 crates/ui_gtk/src/list_playback.rs:58
-#: crates/ui_gtk/src/playlists_header.rs:104
+#: crates/ui_gtk/src/playlists_header.rs:104 crates/ui_gtk/src/sidebar.rs:1488
 #, rust-format
 msgctxt "playback control"
 msgid "Play"
@@ -2141,25 +2146,25 @@ msgstr "Album afspelen"
 msgid "Play count"
 msgstr "Aantal keer afgespeeld"
 
-#: crates/ui_gtk/src/titlebar.rs:58
+#: crates/ui_gtk/src/titlebar.rs:61
 #, rust-format
 msgid "Play/Pause"
 msgstr "Afspelen/Pauzeren"
 
-#: crates/ui_gtk/src/shortcuts.rs:612
+#: crates/ui_gtk/src/shortcuts.rs:622
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Playback"
 msgstr "Afspelen"
 
-#: crates/app_runtime/src/playback.rs:206
+#: crates/app_runtime/src/playback.rs:210
 #, rust-format
 msgid "Playback failed for {track_name}. Skipping to the next track."
 msgstr ""
 "Afspelen van {track_name} mislukt. Er wordt naar het volgende nummer "
 "gesprongen."
 
-#: crates/app_runtime/src/playback.rs:192
+#: crates/app_runtime/src/playback.rs:196
 #, rust-format
 msgid "Playback failed. Skipping to the next track."
 msgstr "Afspelen mislukt. Er wordt naar het volgende nummer gesprongen."
@@ -2169,7 +2174,7 @@ msgstr "Afspelen mislukt. Er wordt naar het volgende nummer gesprongen."
 msgid "Playback is not available."
 msgstr "Afspelen is niet beschikbaar."
 
-#: crates/app_runtime/src/playback.rs:146
+#: crates/app_runtime/src/playback.rs:150
 #, rust-format
 msgid "Playback stopped: several tracks in a row failed to play."
 msgstr ""
@@ -2181,7 +2186,7 @@ msgstr ""
 msgid "Playlist"
 msgstr "Afspeellijst"
 
-#: crates/ui_gtk/src/sidebar.rs:282
+#: crates/ui_gtk/src/sidebar.rs:284
 #, rust-format
 msgid "Playlists"
 msgstr "Afspeellijsten"
@@ -2226,11 +2231,6 @@ msgstr ""
 "Bekijk en voeg de groepen samen waarvan de audio laat zien dat het kopieën "
 "van één opname zijn"
 
-#: crates/ui_gtk/src/titlebar.rs:55
-#, rust-format
-msgid "Previous"
-msgstr "Vorige"
-
 #: crates/ui_gtk/src/shortcuts.rs:140
 #, rust-format
 msgid "Previous track"
@@ -2240,6 +2240,11 @@ msgstr "Vorig nummer"
 #, rust-format
 msgid "Previous track (Ctrl+[)"
 msgstr "Vorig nummer (Ctrl+[)"
+
+#: crates/ui_gtk/src/titlebar.rs:57
+#, rust-format
+msgid "Previous, right-click to display the earlier tracks"
+msgstr "Vorige; rechtsklik om de eerdere nummers te tonen"
 
 #: crates/ui_gtk/src/history.rs:310
 #, rust-format
@@ -2261,56 +2266,56 @@ msgstr "Verwijderen…"
 msgid "Quality"
 msgstr "Kwaliteit"
 
-#: crates/app_runtime/src/lib.rs:3398
+#: crates/app_runtime/src/lib.rs:3404
 #, rust-format
 msgid "Queued {count} track for BPM analysis."
 msgid_plural "Queued {count} tracks for BPM analysis."
 msgstr[0] "{count} nummer in de wachtrij voor BPM-analyse."
 msgstr[1] "{count} nummers in de wachtrij voor BPM-analyse."
 
-#: crates/app_runtime/src/lib.rs:3413
+#: crates/app_runtime/src/lib.rs:3419
 #, rust-format
 msgid "Queued {count} track for analysis."
 msgid_plural "Queued {count} tracks for analysis."
 msgstr[0] "{count} nummer in de wachtrij voor analyse."
 msgstr[1] "{count} nummers in de wachtrij voor analyse."
 
-#: crates/app_runtime/src/lib.rs:3495
+#: crates/app_runtime/src/lib.rs:3501
 #, rust-format
 msgid "Queued {count} track for artwork retrieval."
 msgid_plural "Queued {count} tracks for artwork retrieval."
 msgstr[0] "{count} nummer in de wachtrij voor het ophalen van albumhoezen."
 msgstr[1] "{count} nummers in de wachtrij voor het ophalen van albumhoezen."
 
-#: crates/app_runtime/src/lib.rs:3408
+#: crates/app_runtime/src/lib.rs:3414
 #, rust-format
 msgid "Queued {count} track for audio analysis."
 msgid_plural "Queued {count} tracks for audio analysis."
 msgstr[0] "{count} nummer in de wachtrij voor audioanalyse."
 msgstr[1] "{count} nummers in de wachtrij voor audioanalyse."
 
-#: crates/app_runtime/src/lib.rs:3403
+#: crates/app_runtime/src/lib.rs:3409
 #, rust-format
 msgid "Queued {count} track for key detection."
 msgid_plural "Queued {count} tracks for key detection."
 msgstr[0] "{count} nummer in de wachtrij voor toonsoortdetectie."
 msgstr[1] "{count} nummers in de wachtrij voor toonsoortdetectie."
 
-#: crates/app_runtime/src/lib.rs:3490
+#: crates/app_runtime/src/lib.rs:3496
 #, rust-format
 msgid "Queued {count} track for lyrics retrieval."
 msgid_plural "Queued {count} tracks for lyrics retrieval."
 msgstr[0] "{count} nummer in de wachtrij voor het ophalen van songteksten."
 msgstr[1] "{count} nummers in de wachtrij voor het ophalen van songteksten."
 
-#: crates/app_runtime/src/lib.rs:3505
+#: crates/app_runtime/src/lib.rs:3511
 #, rust-format
 msgid "Queued {count} track for online retrieval."
 msgid_plural "Queued {count} tracks for online retrieval."
 msgstr[0] "{count} nummer in de wachtrij voor online ophalen."
 msgstr[1] "{count} nummers in de wachtrij voor online ophalen."
 
-#: crates/app_runtime/src/lib.rs:3500
+#: crates/app_runtime/src/lib.rs:3506
 #, rust-format
 msgid "Queued {count} track for tag enrichment."
 msgid_plural "Queued {count} tracks for tag enrichment."
@@ -2388,7 +2393,7 @@ msgstr "Uit bibliotheek verwijderen"
 msgid "Remove from Playlist"
 msgstr "Uit afspeellijst verwijderen"
 
-#: crates/ui_gtk/src/queue_view.rs:571
+#: crates/ui_gtk/src/queue_view.rs:633
 #, rust-format
 msgid "Remove from queue"
 msgstr "Uit wachtrij verwijderen"
@@ -2403,7 +2408,7 @@ msgstr "Uit afspeellijst of uit bibliotheek verwijderen"
 msgid "Remove rule"
 msgstr "Regel verwijderen"
 
-#: crates/ui_gtk/src/queue_view.rs:475
+#: crates/ui_gtk/src/queue_view.rs:551
 #, rust-format
 msgid "Remove the tracks added with Play Next and Add to Queue"
 msgstr ""
@@ -2501,7 +2506,7 @@ msgstr "Samplefrequentie"
 msgid "Save library path and scan now"
 msgstr "Bibliotheekpad opslaan en nu scannen"
 
-#: crates/app_runtime/src/lib.rs:2804
+#: crates/app_runtime/src/lib.rs:2810
 #, rust-format
 msgid "Saved columns could not be read; default columns are shown."
 msgstr ""
@@ -2555,7 +2560,7 @@ msgstr "Zoeken naar dubbele nummers…"
 msgid "Scanning library..."
 msgstr "Bibliotheek scannen…"
 
-#: crates/ui_gtk/src/titlebar.rs:85
+#: crates/ui_gtk/src/titlebar.rs:88
 #, rust-format
 msgid "Search"
 msgstr "Zoeken"
@@ -2688,7 +2693,7 @@ msgstr ""
 
 #: crates/ui_gtk/src/artists.rs:889 crates/ui_gtk/src/list_playback.rs:59
 #: crates/ui_gtk/src/now_playing.rs:240
-#: crates/ui_gtk/src/playlists_header.rs:110
+#: crates/ui_gtk/src/playlists_header.rs:110 crates/ui_gtk/src/sidebar.rs:1491
 #, rust-format
 msgctxt "playback control"
 msgid "Shuffle"
@@ -2760,17 +2765,17 @@ msgstr ""
 "nummer te gebruiken om het volgende te kiezen. Met audioanalyse ingeschakeld "
 "worden de keuzes nog beter."
 
-#: crates/ui_gtk/src/queue_view.rs:485
+#: crates/ui_gtk/src/queue_view.rs:561
 #, rust-format
 msgid "Smart Shuffle will choose the next track."
 msgstr "Smart Shuffle kiest het volgende nummer."
 
-#: crates/app_runtime/src/lib.rs:2732
+#: crates/app_runtime/src/lib.rs:2738
 #, rust-format
 msgid "Smart Shuffle: failed to persist the rebuilt index."
 msgstr "Smart Shuffle: kan de herbouwde index niet opslaan."
 
-#: crates/app_runtime/src/lib.rs:2718
+#: crates/app_runtime/src/lib.rs:2724
 #, rust-format
 msgid "Smart Shuffle: failed to serialise the rebuilt index."
 msgstr "Smart Shuffle: kan de herbouwde index niet serialiseren."
@@ -2852,7 +2857,7 @@ msgstr ""
 msgid "Sort using sort-order tags"
 msgstr "Sorteren met sorteertags"
 
-#: crates/ui_gtk/src/sidebar.rs:237
+#: crates/ui_gtk/src/sidebar.rs:239
 #, rust-format
 msgid "Statistics"
 msgstr "Statistieken"
@@ -2867,7 +2872,7 @@ msgstr "Stereo"
 msgid "Strict matching"
 msgstr "Strikte vergelijking"
 
-#: crates/ui_gtk/src/main_window.rs:231
+#: crates/ui_gtk/src/main_window.rs:232
 #: data/io.github.open_sustain.sustain.desktop:3
 #: data/io.github.open_sustain.sustain.metainfo.xml:8
 #, rust-format
@@ -2884,7 +2889,7 @@ msgstr ""
 "bibliotheek te ondertekenen. Koppel de iPod los, sluit hem opnieuw aan en "
 "probeer het nog eens."
 
-#: crates/app_runtime/src/playback.rs:807
+#: crates/app_runtime/src/playback.rs:829
 #, rust-format
 msgid ""
 "Sustain could not save listening statistics. The pending play count is "
@@ -2922,7 +2927,7 @@ msgstr ""
 "Sustain heeft herstelbestanden bewaard omdat het opruimen niet veilig kon "
 "worden afgerond."
 
-#: crates/ui_gtk/src/shortcuts.rs:608
+#: crates/ui_gtk/src/shortcuts.rs:618
 #, rust-format
 msgid "Sustain shortcuts"
 msgstr "Sneltoetsen van Sustain"
@@ -2977,7 +2982,7 @@ msgstr "Synchronisatie gedeeltelijk: {changes}; {unplayable}."
 msgid "Sync stopped: {changes}."
 msgstr "Synchronisatie gestopt: {changes}."
 
-#: crates/ui_gtk/src/sidebar.rs:677
+#: crates/ui_gtk/src/sidebar.rs:691
 #, rust-format
 msgid "Syncing"
 msgstr "Synchroniseren"
@@ -3028,7 +3033,7 @@ msgstr "Dat bestand is al gekoppeld aan een ander nummer in de bibliotheek."
 msgid "That folder could not be opened; the library folder is unchanged."
 msgstr "Die map kon niet worden geopend; de bibliotheekmap blijft ongewijzigd."
 
-#: crates/app_runtime/src/lib.rs:3427
+#: crates/app_runtime/src/lib.rs:3433
 #, rust-format
 msgid "That track already has BPM analysis — nothing to queue."
 msgid_plural "All {count} tracks already have BPM analysis — nothing to queue."
@@ -3038,7 +3043,7 @@ msgstr[1] ""
 "Alle {count} nummers hebben al een BPM-analyse — niets om in de wachtrij te "
 "zetten."
 
-#: crates/app_runtime/src/lib.rs:3442
+#: crates/app_runtime/src/lib.rs:3448
 #, rust-format
 msgid "That track already has analysis — nothing to queue."
 msgid_plural "All {count} tracks already have analysis — nothing to queue."
@@ -3047,7 +3052,7 @@ msgstr[1] ""
 "Alle {count} nummers zijn al geanalyseerd — niets om in de wachtrij te "
 "zetten."
 
-#: crates/app_runtime/src/lib.rs:3437
+#: crates/app_runtime/src/lib.rs:3443
 #, rust-format
 msgid "That track already has audio analysis — nothing to queue."
 msgid_plural ""
@@ -3058,7 +3063,7 @@ msgstr[1] ""
 "Alle {count} nummers hebben al een audioanalyse — niets om in de wachtrij te "
 "zetten."
 
-#: crates/app_runtime/src/lib.rs:3432
+#: crates/app_runtime/src/lib.rs:3438
 #, rust-format
 msgid "That track already has key detection — nothing to queue."
 msgid_plural ""
@@ -3443,7 +3448,7 @@ msgstr "Op dat pad staat geen map; de bibliotheekmap blijft ongewijzigd."
 msgid "This combination of field and operator is not supported."
 msgstr "Deze combinatie van veld en operator wordt niet ondersteund."
 
-#: crates/ui_gtk/src/main_window.rs:1567
+#: crates/ui_gtk/src/main_window.rs:1573
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "Dit apparaat kan niet door de desktop worden uitgeworpen."
@@ -3706,7 +3711,7 @@ msgstr "Verschillende artiesten"
 msgid "Version {version}"
 msgstr "Versie {version}"
 
-#: crates/ui_gtk/src/shortcuts.rs:621
+#: crates/ui_gtk/src/shortcuts.rs:631
 #, rust-format
 msgctxt "shortcuts group"
 msgid "View"
@@ -3717,7 +3722,7 @@ msgstr "Weergave"
 msgid "Views"
 msgstr "Weergaven"
 
-#: crates/ui_gtk/src/titlebar.rs:72
+#: crates/ui_gtk/src/titlebar.rs:75
 #, rust-format
 msgid "Volume"
 msgstr "Volume"

@@ -49,6 +49,15 @@ pub enum PlaybackCommand {
     /// No-op when `track_id` is no longer upcoming by the time the command is
     /// handled.
     PlayQueueTrack(PlayableId),
+    /// Go back to the queue entry `steps_back` entries behind the current
+    /// one, 1 being the one Previous steps to, without rebuilding the
+    /// queue. Dispatched by picking a track in the list the Previous
+    /// button opens. No-op when that entry is no longer `track_id` by the
+    /// time the command is handled: playback moved on under the list.
+    PlayEarlierQueueEntry {
+        steps_back: usize,
+        track_id: PlayableId,
+    },
     PlayPreviousTrack,
     /// Auto-advance to the next track. Used by the GStreamer EOS callback
     /// when the current track ends naturally. NOT a user-initiated skip;

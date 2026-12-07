@@ -76,7 +76,7 @@ See the [documentation](https://open-sustain.github.io/sustain/docs/) for the fu
 - Dense, keyboard-friendly Music and playlist track tables, full-width album grid (*iso-iTunes*)
 - Playlists, smart playlists, and playlist folders (*iso-iTunes*)
 - 5-star ratings, play count, skip count, last played, last skipped (*iso-iTunes*), counted with Sustain's own play and skip thresholds (*iTunes-adjacent*)
-- Up Next queue with `Play Next` and `Add to Queue` (*iso-iTunes*), surfaced as a right-click Next-button popover with two-line artwork rows, drag-to-reorder, evict, and a bounded continuation peek (*Sustain-native*)
+- Up Next queue with `Play Next` and `Add to Queue` (*iso-iTunes*), surfaced as a right-click Next-button popover with two-line artwork rows, drag-to-reorder, evict, and a bounded continuation peek (*Sustain-native*); a right-click on Previous lists the tracks before the current one, to go back to any of them (*Sustain-native*)
 - Real-time search, sortable and customizable columns (*iso-iTunes*)
 - Library-wide Statistics screen: genre and bitrate distributions with slash-delimited genre splitting, most-played and most-liked genres, release-year and year-added histograms (*Sustain-native*)
 - Listening history of every play, with dates, that outlives removed tracks (*iTunes-adjacent*), and a year retrospective of the most played songs, artists and albums (*Sustain-native*)

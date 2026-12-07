@@ -683,6 +683,44 @@ impl PlaybackQueue {
             .collect()
     }
 
+    /// Bounded UI projection of the entries behind the current track,
+    /// nearest first: the tracks Previous steps back to, press after
+    /// press. At most `limit` of them.
+    pub fn previous_preview(&self, limit: usize) -> Vec<PlayableId> {
+        let Some(current) = self.current_index() else {
+            return Vec::new();
+        };
+        self.realised_entries()[..current]
+            .iter()
+            .rev()
+            .take(limit)
+            .map(|entry| entry.track_id)
+            .collect()
+    }
+
+    /// The track `steps` entries behind the current one, 1 being the one
+    /// Previous steps back to.
+    pub fn track_behind(&self, steps: usize) -> Option<PlayableId> {
+        let index = self.current_index()?.checked_sub(steps)?;
+        (steps > 0).then(|| self.realised_entries()[index].track_id)
+    }
+
+    /// Step back `steps` entries in the realised order, to the track
+    /// [`Self::track_behind`] names. By position rather than by track: a
+    /// Smart Shuffle history can hold a track more than once, and each
+    /// occurrence is its own place to go back to. Returns `false`, with
+    /// nothing moved, when fewer entries lie behind.
+    pub fn move_back(&mut self, steps: usize) -> bool {
+        let Some(track_id) = self.track_behind(steps) else {
+            return false;
+        };
+        self.current_track_id = Some(track_id);
+        if let PlaybackQueueLayout::Lazy { cursor, .. } = &mut self.layout {
+            *cursor -= steps;
+        }
+        true
+    }
+
     /// Remove a single upcoming track from the realised play order,
     /// preserving the rest of it and the shuffle seed. The source pool
     /// keeps the track: a continuation track taken out is skipped in this
@@ -887,9 +925,15 @@ impl PlaybackQueue {
         let Some(start) = self.upcoming_start() else {
             return &[];
         };
+        &self.realised_entries()[start..]
+    }
+
+    /// The realised play order: what was played, the current track, and
+    /// what is laid out to follow.
+    fn realised_entries(&self) -> &[PlaybackQueueEntry] {
         match &self.layout {
-            PlaybackQueueLayout::Eager { play_order } => &play_order[start..],
-            PlaybackQueueLayout::Lazy { played_history, .. } => &played_history[start..],
+            PlaybackQueueLayout::Eager { play_order } => play_order,
+            PlaybackQueueLayout::Lazy { played_history, .. } => played_history,
         }
     }
 
@@ -907,6 +951,14 @@ impl PlaybackQueue {
                 cursor,
             } => Some(cursor.saturating_add(1).min(played_history.len())),
         }
+    }
+
+    /// Where the current track sits in the realised order; `None` when
+    /// nothing plays.
+    fn current_index(&self) -> Option<usize> {
+        self.upcoming_start()?
+            .checked_sub(1)
+            .filter(|index| *index < self.realised_entries().len())
     }
 }
 

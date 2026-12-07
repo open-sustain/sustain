@@ -1094,6 +1094,56 @@ fn clear_curated_keeps_the_smart_shuffle_history() {
     assert_eq!(queue.previous_track_id(), Some(track_id(1)));
 }
 
+/// The entries behind the current track are listed nearest first, and
+/// each is stepped back to by how far behind it lies.
+#[test]
+fn the_entries_behind_the_current_track_are_stepped_back_to() {
+    let mut queue = queue_with_options(track_id(3), PlaybackOptions::default());
+
+    assert_eq!(queue.previous_preview(10), [track_id(2), track_id(1)]);
+    assert_eq!(queue.previous_preview(1), [track_id(2)]);
+    assert_eq!(queue.track_behind(0), None);
+    assert_eq!(queue.track_behind(2), Some(track_id(1)));
+    assert_eq!(queue.track_behind(3), None);
+    assert!(!queue.move_back(3));
+    assert_eq!(queue.current_track_id(), Some(track_id(3)));
+
+    assert!(queue.move_back(2));
+
+    assert_eq!(queue.current_track_id(), Some(track_id(1)));
+    assert!(queue.previous_preview(10).is_empty());
+    assert_eq!(queue.upcoming_track_ids(), [track_id(2), track_id(3)]);
+}
+
+/// A Smart Shuffle history can hold a track twice: stepping back goes to
+/// the occurrence picked, and the history ahead of it stays.
+#[test]
+fn stepping_back_reaches_each_occurrence_of_a_track_played_twice() {
+    let mut queue = queue_with_options(
+        track_id(1),
+        PlaybackOptions {
+            shuffle_mode: ShuffleMode::Smart,
+            repeat_mode: RepeatMode::Off,
+        },
+    );
+    for pick in [2, 1, 3] {
+        assert!(queue.lazy_append_pick(track_id(pick)));
+        assert!(queue.move_to_track(track_id(pick)));
+    }
+    assert_eq!(
+        queue.previous_preview(10),
+        [track_id(1), track_id(2), track_id(1)]
+    );
+
+    assert!(queue.move_back(3));
+
+    assert_eq!(queue.current_track_id(), Some(track_id(1)));
+    assert!(queue.previous_preview(10).is_empty());
+    assert_eq!(queue.next_track_id(), Some(track_id(2)));
+    assert!(queue.move_to_track(track_id(2)));
+    assert_eq!(queue.next_track_id(), Some(track_id(1)));
+}
+
 #[test]
 fn remove_from_queue_keeps_pure_shuffle_order_intact() {
     let mut queue = queue_with_options(

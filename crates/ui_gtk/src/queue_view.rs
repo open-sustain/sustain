@@ -17,7 +17,7 @@
 //! either kind starts that track
 //! within the existing queue. Mutations flow through [`PlaybackCommand`] so
 //! the runtime's `PlaybackQueue` stays the single source of truth. A
-//! secondary (right) click on the Next button opens the popover; being
+//! secondary (right) click or a long press on the Next button opens the popover; being
 //! autohide, it dismisses on click-outside or Escape. Tracks dragged out
 //! of a track list are dropped on the Next button itself to queue them.
 
@@ -41,6 +41,10 @@ use crate::{
     sidebar::parse_tracks_payload,
     util::{display_artist, display_title},
 };
+
+mod earlier_tracks;
+
+use earlier_tracks::EarlierTracks;
 
 /// Edge length of a row's artwork tile. A touch smaller than the
 /// now-playing tile ([`crate::TITLEBAR_HEIGHT`] = 72) so a row stays
@@ -148,6 +152,8 @@ pub(crate) struct QueueView {
     /// Every row the list has set up, so a changed track's row can be
     /// redrawn in place.
     list_items: QueueListItems,
+    /// The tracks before the current one, listed from Previous.
+    earlier_tracks: EarlierTracks,
 }
 
 /// The list items a queue list has set up, held weakly: GTK owns them.
@@ -177,6 +183,13 @@ impl QueueView {
         } = contents.clone();
         let is_open = Rc::new(Cell::new(false));
         let command_controller_for_drop = command_controller.clone();
+        let earlier_tracks = EarlierTracks::new(
+            runtime.clone(),
+            command_controller.clone(),
+            playback_changed.clone(),
+            previous_button,
+            window,
+        );
 
         let popover = gtk::Popover::new();
         popover.add_css_class("queue-popover");
@@ -292,6 +305,7 @@ impl QueueView {
             is_open,
             artwork_loader,
             list_items,
+            earlier_tracks,
         };
         install_queue_open(next_button, previous_button, &popover, &view);
         install_tracks_drop(next_button, &view.runtime, &command_controller_for_drop);
@@ -310,6 +324,7 @@ impl QueueView {
         if self.is_open.get() {
             self.rebuild();
         }
+        self.earlier_tracks.refresh_if_visible();
     }
 
     /// Bring the open queue up to date after a library change, in which
@@ -389,27 +404,29 @@ fn rebuild_queue_model(runtime: &SharedRuntime, contents: &QueueContents) {
     stack.set_visible_child_name(QUEUE_PAGE_LIST);
 }
 
-/// Open the queue on a secondary (right) click of the Next button, or on
-/// the Menu key or Shift+F10 while it has focus, the keyboard's context
-/// menu keys. The popover is autohide, so click-outside and Escape
-/// dismiss it; we only have to build the model and pop it up. The model
-/// is rebuilt on each open so the queue is always current.
+/// Open the queue from the Next button it hangs from. The popover is
+/// autohide, so click-outside and Escape dismiss it; we only have to build
+/// the model and pop it up. The model is rebuilt on each open so the queue
+/// is always current.
 fn install_queue_open(
     next_button: &gtk::Button,
     previous_button: &gtk::Button,
     popover: &gtk::Popover,
     view: &QueueView,
 ) {
-    let open = Rc::new({
-        let popover = popover.clone();
-        let view = view.clone();
-        let previous_button = previous_button.downgrade();
-        move |next_button: &gtk::Button| {
+    let popover = popover.clone();
+    let view = view.clone();
+    let next_button_weak = next_button.downgrade();
+    let previous_button = previous_button.downgrade();
+    install_popup_openers(
+        next_button,
+        Rc::new(move || {
             view.rebuild();
-            if let Some(previous_button) = previous_button.upgrade()
+            if let (Some(next_button), Some(previous_button)) =
+                (next_button_weak.upgrade(), previous_button.upgrade())
                 && let (Some(next), Some(previous)) = (
-                    next_button.compute_bounds(next_button),
-                    previous_button.compute_bounds(next_button),
+                    next_button.compute_bounds(&next_button),
+                    previous_button.compute_bounds(&next_button),
                 )
             {
                 popover.set_offset(
@@ -419,33 +436,44 @@ fn install_queue_open(
             }
             view.is_open.set(true);
             popover.popup();
-        }
-    });
+        }),
+    );
+}
 
-    let gesture = gtk::GestureClick::new();
-    gesture.set_button(gdk::BUTTON_SECONDARY);
+/// Run `open` on the requests that open a context menu, for the popover
+/// hanging from the transport `button`: a secondary (right) click, a long
+/// press, which is that request from a touch screen, and the Menu key or
+/// Shift+F10 while the button has focus.
+fn install_popup_openers(button: &gtk::Button, open: Rc<dyn Fn()>) {
+    let click = gtk::GestureClick::new();
+    click.set_button(gdk::BUTTON_SECONDARY);
     let open_on_click = open.clone();
-    gesture.connect_pressed(move |gesture, _n_press, _x, _y| {
+    click.connect_pressed(move |gesture, _n_press, _x, _y| {
         // Claim the press so it does not also reach the window-drag handler
         // on the titlebar handle behind the button.
         gesture.set_state(gtk::EventSequenceState::Claimed);
-        if let Some(next_button) = gesture.widget().and_downcast::<gtk::Button>() {
-            open_on_click(&next_button);
-        }
+        open_on_click();
     });
-    next_button.add_controller(gesture);
+    button.add_controller(click);
+
+    let long_press = gtk::GestureLongPress::new();
+    let open_on_long_press = open.clone();
+    long_press.connect_pressed(move |gesture, _x, _y| {
+        // Claimed, so that releasing the press does not click the button.
+        gesture.set_state(gtk::EventSequenceState::Claimed);
+        open_on_long_press();
+    });
+    button.add_controller(long_press);
 
     let keys = gtk::ShortcutController::new();
     keys.add_shortcut(gtk::Shortcut::new(
         gtk::ShortcutTrigger::parse_string("Menu|<Shift>F10"),
-        Some(gtk::CallbackAction::new(move |widget, _| {
-            if let Some(next_button) = widget.downcast_ref::<gtk::Button>() {
-                open(next_button);
-            }
+        Some(gtk::CallbackAction::new(move |_, _| {
+            open();
             glib::Propagation::Stop
         })),
     ));
-    next_button.add_controller(keys);
+    button.add_controller(keys);
 }
 
 /// Make the Next button, which the queue hangs from, a place to drop the
@@ -594,22 +622,8 @@ fn build_queue_row() -> gtk::Box {
     text.set_hexpand(true);
     text.set_valign(gtk::Align::Center);
 
-    let title = gtk::Label::new(None);
-    title.add_css_class("queue-row-title");
-    title.set_xalign(0.0);
-    title.set_hexpand(true);
-    title.set_width_chars(1);
-    title.set_ellipsize(gtk::pango::EllipsizeMode::End);
-
-    let artist = gtk::Label::new(None);
-    artist.add_css_class("queue-row-artist");
-    artist.set_xalign(0.0);
-    artist.set_hexpand(true);
-    artist.set_width_chars(1);
-    artist.set_ellipsize(gtk::pango::EllipsizeMode::End);
-
-    text.append(&title);
-    text.append(&artist);
+    text.append(&queue_row_title_label());
+    text.append(&queue_row_artist_label());
     row.append(&text);
 
     let evict = gtk::Button::from_icon_name(QUEUE_EVICT_ICON);
@@ -628,6 +642,26 @@ fn build_queue_row() -> gtk::Box {
     row.append(&evict);
 
     row
+}
+
+/// The title line of a row: it ellipsizes rather than widen the popover.
+fn queue_row_title_label() -> gtk::Label {
+    queue_row_label("queue-row-title")
+}
+
+/// The artist line of a row, under its title.
+fn queue_row_artist_label() -> gtk::Label {
+    queue_row_label("queue-row-artist")
+}
+
+fn queue_row_label(css_class: &str) -> gtk::Label {
+    let label = gtk::Label::new(None);
+    label.add_css_class(css_class);
+    label.set_xalign(0.0);
+    label.set_hexpand(true);
+    label.set_width_chars(1);
+    label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    label
 }
 
 fn install_queue_row_handlers(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &QueueRowContext) {
@@ -817,26 +851,18 @@ fn show_queue_row_track(
     // could re-enter the runtime.
     let resolved = {
         let runtime = runtime.borrow();
-        match track_id {
-            PlayableId::Library(track_id) => runtime.library_track(track_id).map(|track| {
-                let source = track_artwork_source(&runtime, track);
-                (
-                    display_title(track),
-                    display_artist(&track.metadata),
-                    source,
-                )
-            }),
-            PlayableId::AudioCdTrack { number } => runtime.audio_cd_track(number).map(|track| {
-                (
-                    track.metadata.title.clone().unwrap_or_default(),
-                    display_artist(&track.metadata),
-                    None,
-                )
-            }),
-        }
+        playable_title_and_artist(&runtime, track_id).map(|text| {
+            let source = match track_id {
+                PlayableId::Library(track_id) => runtime
+                    .library_track(track_id)
+                    .and_then(|track| track_artwork_source(&runtime, track)),
+                PlayableId::AudioCdTrack { .. } => None,
+            };
+            (text, source)
+        })
     };
 
-    let Some((title_text, artist_text, source)) = resolved else {
+    let Some(((title_text, artist_text), source)) = resolved else {
         title.set_text("");
         artist.set_text("");
         apply_queue_missing_artwork(&image);
@@ -889,6 +915,25 @@ fn show_queue_row_track(
             apply_queue_artwork(&image, &decoded);
         }),
     );
+}
+
+/// The title and artist a queue row shows for `playable`, when it is
+/// still in the library or on the disc.
+fn playable_title_and_artist(
+    runtime: &sustain_app_runtime::ApplicationRuntime,
+    playable: PlayableId,
+) -> Option<(String, String)> {
+    match playable {
+        PlayableId::Library(track_id) => runtime
+            .library_track(track_id)
+            .map(|track| (display_title(track), display_artist(&track.metadata))),
+        PlayableId::AudioCdTrack { number } => runtime.audio_cd_track(number).map(|track| {
+            (
+                track.metadata.title.clone().unwrap_or_default(),
+                display_artist(&track.metadata),
+            )
+        }),
+    }
 }
 
 /// Where the cover of `track`, a library track, is read from.

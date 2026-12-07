@@ -52,7 +52,10 @@ pub(crate) struct Titlebar {
 }
 
 pub(crate) fn build_titlebar(now_playing: gtk::Box, initial_volume: VolumePercent) -> Titlebar {
-    let previous = media_icon_button("media-skip-backward-symbolic", &gettext("Previous"));
+    let previous = media_icon_button(
+        "media-skip-backward-symbolic",
+        &gettext("Previous, right-click to display the earlier tracks"),
+    );
     let play_pause_icon = gtk::Image::from_icon_name("media-playback-start-symbolic");
     play_pause_icon.set_pixel_size(MEDIA_ICON_SIZE);
     let play_pause = media_icon_button_from_image(&play_pause_icon, &gettext("Play/Pause"));
