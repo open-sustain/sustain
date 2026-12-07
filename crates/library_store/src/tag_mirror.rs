@@ -158,8 +158,9 @@ impl TagMirrorBlobStore {
         };
         ensure_directory_all(&self.root)?;
         let destination = self.path_for(&artwork);
+        // Named by its digest and published whole: an existing blob holds
+        // these bytes. The writer verifies it again before writing a tag.
         if destination.exists() {
-            self.read(&artwork)?;
             return Ok(artwork);
         }
 
