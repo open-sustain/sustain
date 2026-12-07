@@ -128,18 +128,10 @@ impl sustain_app_runtime::MetadataService for TestFiles {
         Err(sustain_app_runtime::MetadataError::ReadFailed)
     }
 
-    fn write_metadata(
+    fn write_tags(
         &self,
         _path: &std::path::Path,
-        _change: sustain_app_runtime::MetadataChange,
-    ) -> sustain_app_runtime::MetadataResult<()> {
-        Err(sustain_app_runtime::MetadataError::WriteFailed)
-    }
-
-    fn write_rating(
-        &self,
-        _path: &std::path::Path,
-        _rating: sustain_app_runtime::Rating,
+        _write: sustain_app_runtime::TagWrite,
     ) -> sustain_app_runtime::MetadataResult<()> {
         Err(sustain_app_runtime::MetadataError::WriteFailed)
     }
@@ -149,14 +141,6 @@ impl sustain_app_runtime::MetadataService for TestFiles {
         _path: &std::path::Path,
     ) -> sustain_app_runtime::MetadataResult<Option<Vec<u8>>> {
         Ok(self.cover.map(<[u8]>::to_vec))
-    }
-
-    fn write_artwork(
-        &self,
-        _path: &std::path::Path,
-        _artwork: Option<Vec<u8>>,
-    ) -> sustain_app_runtime::MetadataResult<()> {
-        Err(sustain_app_runtime::MetadataError::WriteFailed)
     }
 }
 

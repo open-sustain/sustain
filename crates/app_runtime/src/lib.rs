@@ -47,7 +47,7 @@ use sustain_i18n::{gettext, ngettext, plural_count, tr_format};
 use sustain_library_store::{AnalysisCapabilities, LibraryStore, OnlineCapabilities, StoreError};
 pub use sustain_metadata::{
     AudioFormat, InitialTags, MalformedTagError, MetadataError, MetadataResult, MetadataService,
-    ScanFailure,
+    ScanFailure, TagWrite,
 };
 pub use sustain_metadata_remote::{
     AudioFingerprint, DiscRelease, DiscTrack, FetchedArtwork, RemoteError, RemoteMetadataService,

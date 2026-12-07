@@ -34,7 +34,7 @@ use sustain_library_store::{
     LibraryStore, PendingTagMirror, StoreError, StoreResult, StoredTagMirrorArtwork,
     TagMirrorArtwork, TrackId,
 };
-use sustain_metadata::{MetadataError, MetadataService};
+use sustain_metadata::{MetadataError, MetadataService, TagWrite};
 
 use crate::{
     ApplicationRuntimeError,
@@ -874,38 +874,31 @@ fn mirror_one(
             };
         }
     };
-    let mut replaced_file = false;
     let outcome = (|| {
-        let metadata_fields = pending.fields.intersection(TrackFields::TAG_METADATA);
-        if !metadata_fields.is_empty() {
-            metadata_service
-                .write_metadata(&path, metadata_mirror(&track.metadata, metadata_fields))
-                .map_err(metadata_error)?;
-            replaced_file = true;
-        }
-        if pending.fields.contains(TrackFields::RATING) {
-            metadata_service
-                .write_rating(&path, track.rating)
-                .map_err(metadata_error)?;
-            replaced_file = true;
-        }
-        let artwork = match &pending.artwork {
-            TagMirrorArtwork::Unchanged => None,
-            TagMirrorArtwork::Clear => Some(None),
-            TagMirrorArtwork::Set(artwork) => Some(Some(read_artwork(library_store, artwork)?)),
+        let write = TagWrite {
+            metadata: metadata_mirror(
+                &track.metadata,
+                pending.fields.intersection(TrackFields::TAG_METADATA),
+            ),
+            rating: pending
+                .fields
+                .contains(TrackFields::RATING)
+                .then_some(track.rating),
+            artwork: match &pending.artwork {
+                TagMirrorArtwork::Unchanged => FieldChange::Unchanged,
+                TagMirrorArtwork::Clear => FieldChange::Clear,
+                TagMirrorArtwork::Set(artwork) => {
+                    FieldChange::Set(read_artwork(library_store, artwork)?)
+                }
+            },
         };
-        if let Some(artwork) = artwork {
-            metadata_service
-                .write_artwork(&path, artwork)
-                .map_err(metadata_error)?;
-            replaced_file = true;
-        }
-        Ok(())
+        metadata_service
+            .write_tags(&path, write)
+            .map_err(metadata_error)
     })();
-    if replaced_file {
-        // The outbox writes replace audio-file bytes atomically. Invalidate
-        // even when a later coalesced write fails: a SHA-256 cached before the
-        // first successful replacement no longer describes the live source.
+    if outcome.is_ok() {
+        // The write may have replaced the audio file's bytes, so a SHA-256
+        // cached before it no longer describes the live source.
         if let Err(error) = library_store.invalidate_source_fingerprint(pending.track_id) {
             return MirrorAttempt::Failed {
                 error: store_error(error),
@@ -1987,8 +1980,11 @@ mod tests {
             Err(MetadataError::ReadFailed)
         }
 
-        fn write_metadata(&self, _path: &Path, change: MetadataChange) -> MetadataResult<()> {
-            self.writes.lock().expect("writes lock").push(change);
+        fn write_tags(&self, _path: &Path, write: TagWrite) -> MetadataResult<()> {
+            self.writes
+                .lock()
+                .expect("writes lock")
+                .push(write.metadata);
             if self.attempts.fetch_add(1, Ordering::SeqCst) == 0 {
                 Err(MetadataError::WriteFailed)
             } else {
@@ -1996,16 +1992,8 @@ mod tests {
             }
         }
 
-        fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
-            Ok(())
-        }
-
         fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
             Ok(None)
-        }
-
-        fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-            Ok(())
         }
     }
 
@@ -2021,32 +2009,25 @@ mod tests {
             Err(MetadataError::ReadFailed)
         }
 
-        fn write_metadata(&self, path: &Path, _change: MetadataChange) -> MetadataResult<()> {
-            self.metadata_paths
-                .lock()
-                .expect("metadata paths")
-                .push(path.to_path_buf());
-            Ok(())
-        }
-
-        fn write_rating(&self, path: &Path, _rating: Rating) -> MetadataResult<()> {
-            self.rating_paths
-                .lock()
-                .expect("rating paths")
-                .push(path.to_path_buf());
+        fn write_tags(&self, path: &Path, write: TagWrite) -> MetadataResult<()> {
+            let parts = [
+                (
+                    write.metadata != MetadataChange::default(),
+                    &self.metadata_paths,
+                ),
+                (write.rating.is_some(), &self.rating_paths),
+                (write.artwork != FieldChange::Unchanged, &self.artwork_paths),
+            ];
+            for (written, paths) in parts {
+                if written {
+                    paths.lock().expect("paths lock").push(path.to_path_buf());
+                }
+            }
             Ok(())
         }
 
         fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
             Ok(None)
-        }
-
-        fn write_artwork(&self, path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-            self.artwork_paths
-                .lock()
-                .expect("artwork paths")
-                .push(path.to_path_buf());
-            Ok(())
         }
     }
 
@@ -2061,21 +2042,13 @@ mod tests {
                 self.0.read_initial_tags(path)
             }
 
-            fn write_metadata(&self, path: &Path, change: MetadataChange) -> MetadataResult<()> {
-                self.0.write_metadata(path, change)
-            }
-
-            fn write_rating(&self, path: &Path, rating: Rating) -> MetadataResult<()> {
+            fn write_tags(&self, path: &Path, write: TagWrite) -> MetadataResult<()> {
                 assert!(!path.ends_with("poisoned.flac"), "tag library bug");
-                self.0.write_rating(path, rating)
+                self.0.write_tags(path, write)
             }
 
             fn read_artwork(&self, path: &Path) -> MetadataResult<Option<Vec<u8>>> {
                 self.0.read_artwork(path)
-            }
-
-            fn write_artwork(&self, path: &Path, artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-                self.0.write_artwork(path, artwork)
             }
         }
 

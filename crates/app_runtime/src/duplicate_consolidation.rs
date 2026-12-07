@@ -1345,7 +1345,7 @@ mod tests {
         Bpm, PlayStatistics, Rating, TrackLocation, TrackMetadata, TrackRelativePath,
     };
     use sustain_library_store::{LibraryStore, SqliteLibraryStore};
-    use sustain_metadata::{InitialTags, MetadataError, MetadataResult};
+    use sustain_metadata::{InitialTags, MetadataError, MetadataResult, TagWrite};
 
     use super::*;
     use crate::test_waveforms::{analyse, music};
@@ -1370,13 +1370,16 @@ mod tests {
             let source_key = has_file_tags.then_some(MusicalKey::CMajor);
             let service = LoftyMetadataService;
             service
-                .write_metadata(
+                .write_tags(
                     &root.join("keep.mp3"),
-                    MetadataChange {
-                        title: FieldChange::Set("Old".to_owned()),
-                        bpm: source_bpm.map_or(FieldChange::Clear, FieldChange::Set),
-                        key: source_key.map_or(FieldChange::Clear, FieldChange::Set),
-                        ..MetadataChange::default()
+                    TagWrite {
+                        metadata: MetadataChange {
+                            title: FieldChange::Set("Old".to_owned()),
+                            bpm: source_bpm.map_or(FieldChange::Clear, FieldChange::Set),
+                            key: source_key.map_or(FieldChange::Clear, FieldChange::Set),
+                            ..MetadataChange::default()
+                        },
+                        ..TagWrite::default()
                     },
                 )
                 .expect("seed original tags");
@@ -2089,24 +2092,12 @@ mod tests {
             Ok(self.persisted.clone())
         }
 
-        fn write_metadata(
-            &self,
-            _path: &Path,
-            _change: sustain_domain::MetadataChange,
-        ) -> MetadataResult<()> {
-            Ok(())
-        }
-
-        fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+        fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
             Ok(())
         }
 
         fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
             Ok(None)
-        }
-
-        fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-            Ok(())
         }
     }
 
@@ -2121,25 +2112,13 @@ mod tests {
             })
         }
 
-        fn write_metadata(
-            &self,
-            path: &Path,
-            _change: sustain_domain::MetadataChange,
-        ) -> MetadataResult<()> {
+        fn write_tags(&self, path: &Path, _write: TagWrite) -> MetadataResult<()> {
             fs::write(path, b"partially rewritten").expect("mutate staged file");
             Err(MetadataError::WriteFailed)
         }
 
-        fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
-            Ok(())
-        }
-
         fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
             Ok(None)
-        }
-
-        fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-            Ok(())
         }
     }
 

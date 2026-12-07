@@ -1522,12 +1522,11 @@ mod tests {
         SyncStage, source_file_stat,
     };
     use sustain_domain::{
-        DeviceKind, DeviceLayout, DeviceRelativePath, FilesPerFolderCap, MetadataChange,
-        PlayStatistics, Rating, SyncDevice, SyncDeviceId, Track, TrackId, TrackLocation,
-        TrackMetadata, TrackRelativePath,
+        DeviceKind, DeviceLayout, DeviceRelativePath, FilesPerFolderCap, PlayStatistics, Rating,
+        SyncDevice, SyncDeviceId, Track, TrackId, TrackLocation, TrackMetadata, TrackRelativePath,
     };
     use sustain_library_store::{LibraryStore, SqliteLibraryStore};
-    use sustain_metadata::{InitialTags, MetadataResult, MetadataService};
+    use sustain_metadata::{InitialTags, MetadataResult, MetadataService, TagWrite};
 
     use std::collections::BTreeSet;
     use sustain_device_sync::{ManifestJournal, SyncBlocker, SyncError, SyncFailure, SyncOutcome};
@@ -1594,21 +1593,13 @@ mod tests {
             })
         }
 
-        fn write_metadata(&self, _path: &Path, _change: MetadataChange) -> MetadataResult<()> {
-            Ok(())
-        }
-
-        fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+        fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
             Ok(())
         }
 
         fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
             self.artwork_reads.fetch_add(1, Ordering::AcqRel);
             Ok(None)
-        }
-
-        fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-            Ok(())
         }
     }
 

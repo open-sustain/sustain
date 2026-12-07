@@ -18,7 +18,7 @@ use sustain_cd_import::{
 };
 use sustain_domain::{CdReadMode, EncodingProfile, Track, TrackMetadata};
 use sustain_library_store::{LibraryStore, SqliteLibraryStore};
-use sustain_metadata::{InitialTags, MetadataResult, MetadataService};
+use sustain_metadata::{InitialTags, MetadataResult, MetadataService, TagWrite};
 
 use super::{
     CdImportProgress, CdImportResult, CdImportTask, CdTrackPlan, plan, run_cd_import_task,
@@ -175,24 +175,12 @@ impl MetadataService for FakeMetadata {
         })
     }
 
-    fn write_metadata(
-        &self,
-        _path: &Path,
-        _change: sustain_domain::MetadataChange,
-    ) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: sustain_domain::Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 

@@ -35,7 +35,7 @@ use crate::tests::{
     id3v2_3_text_frame, id3v2_4_frame, mp3_with_id3v2_3_frames, mp3_with_id3v2_4_frames,
     mpeg_audio_frames, synchsafe_size, tiny_png, unique_test_directory,
 };
-use crate::{LoftyMetadataService, MetadataError, MetadataService, Rating};
+use crate::{LoftyMetadataService, MetadataError, MetadataService, Rating, TagWrite};
 
 const COVER: AtomIdent<'static> = AtomIdent::Fourcc(*b"covr");
 
@@ -186,16 +186,27 @@ fn an_id3_edit_leaves_other_tools_frames_as_they_were() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                MetadataChange {
-                    title: FieldChange::Set("Title".to_owned()),
-                    comments: FieldChange::Set("New comment".to_owned()),
-                    ..MetadataChange::default()
+                TagWrite {
+                    metadata: MetadataChange {
+                        title: FieldChange::Set("Title".to_owned()),
+                        comments: FieldChange::Set("New comment".to_owned()),
+                        ..MetadataChange::default()
+                    },
+                    ..TagWrite::default()
                 },
             )
             .expect("write metadata");
-        service.write_rating(&path, rating(5)).expect("rate");
+        service
+            .write_tags(
+                &path,
+                TagWrite {
+                    rating: Some(rating(5)),
+                    ..TagWrite::default()
+                },
+            )
+            .expect("rate");
 
         let written = id3v2(&path);
         assert_eq!(text_frame(&written, "TIT2").as_deref(), Some("Title"));
@@ -220,7 +231,13 @@ fn an_id3_edit_leaves_other_tools_frames_as_they_were() {
         );
 
         service
-            .write_rating(&path, Rating::unrated())
+            .write_tags(
+                &path,
+                TagWrite {
+                    rating: Some(Rating::unrated()),
+                    ..TagWrite::default()
+                },
+            )
             .expect("clear rating");
         assert_eq!(
             popms(&id3v2(&path)),
@@ -236,11 +253,14 @@ fn an_id3_edit_leaves_other_tools_frames_as_they_were() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                MetadataChange {
-                    comments: FieldChange::Clear,
-                    ..MetadataChange::default()
+                TagWrite {
+                    metadata: MetadataChange {
+                        comments: FieldChange::Clear,
+                        ..MetadataChange::default()
+                    },
+                    ..TagWrite::default()
                 },
             )
             .expect("clear comments");
@@ -273,17 +293,37 @@ fn a_popm_frame_of_zero_is_unrated_and_rating_a_file_without_one_adds_musicbees(
         write_mp3(&bare, &Id3v2Tag::new());
         let before = fs::read(&bare).expect("read bytes");
         service
-            .write_rating(&bare, Rating::unrated())
+            .write_tags(
+                &bare,
+                TagWrite {
+                    rating: Some(Rating::unrated()),
+                    ..TagWrite::default()
+                },
+            )
             .expect("clear an unrated file");
         assert_eq!(
             fs::read(&bare).expect("read bytes"),
             before,
             "a write that changes nothing leaves the file alone"
         );
-        service.write_rating(&bare, rating(2)).expect("rate");
+        service
+            .write_tags(
+                &bare,
+                TagWrite {
+                    rating: Some(rating(2)),
+                    ..TagWrite::default()
+                },
+            )
+            .expect("rate");
         assert_eq!(popms(&id3v2(&bare)), [("MusicBee".to_owned(), 64, 0)]);
         service
-            .write_rating(&bare, Rating::unrated())
+            .write_tags(
+                &bare,
+                TagWrite {
+                    rating: Some(Rating::unrated()),
+                    ..TagWrite::default()
+                },
+            )
             .expect("clear rating");
         assert_eq!(
             popms(&id3v2(&bare)),
@@ -315,15 +355,26 @@ fn a_vorbis_edit_rewrites_only_the_comments_of_the_fields_it_changes() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                MetadataChange {
-                    lyrics: FieldChange::Set("New lyrics".to_owned()),
-                    ..MetadataChange::default()
+                TagWrite {
+                    metadata: MetadataChange {
+                        lyrics: FieldChange::Set("New lyrics".to_owned()),
+                        ..MetadataChange::default()
+                    },
+                    ..TagWrite::default()
                 },
             )
             .expect("write lyrics");
-        service.write_rating(&path, rating(2)).expect("rate");
+        service
+            .write_tags(
+                &path,
+                TagWrite {
+                    rating: Some(rating(2)),
+                    ..TagWrite::default()
+                },
+            )
+            .expect("rate");
         assert_eq!(
             vorbis_items(&path),
             items(&[
@@ -337,7 +388,13 @@ fn a_vorbis_edit_rewrites_only_the_comments_of_the_fields_it_changes() {
         );
 
         service
-            .write_rating(&path, Rating::unrated())
+            .write_tags(
+                &path,
+                TagWrite {
+                    rating: Some(Rating::unrated()),
+                    ..TagWrite::default()
+                },
+            )
             .expect("clear rating");
         assert!(
             !vorbis_items(&path).iter().any(|(key, _)| key == "RATING"),
@@ -360,13 +417,27 @@ fn a_vorbis_rating_keeps_its_owners_key_and_scale() {
             rating(3)
         );
 
-        service.write_rating(&path, rating(5)).expect("rate");
+        service
+            .write_tags(
+                &path,
+                TagWrite {
+                    rating: Some(rating(5)),
+                    ..TagWrite::default()
+                },
+            )
+            .expect("rate");
         assert_eq!(
             vorbis_items(&path),
             items(&[("RATING:user@example.org", "1.0"), ("RATING", "20")])
         );
         service
-            .write_rating(&path, Rating::unrated())
+            .write_tags(
+                &path,
+                TagWrite {
+                    rating: Some(Rating::unrated()),
+                    ..TagWrite::default()
+                },
+            )
             .expect("clear rating");
         assert_eq!(
             vorbis_items(&path),
@@ -404,7 +475,13 @@ fn a_tempo_is_carried_as_each_format_holds_it() {
                 "{path:?}"
             );
             service
-                .write_metadata(path, change.clone())
+                .write_tags(
+                    path,
+                    TagWrite {
+                        metadata: change.clone(),
+                        ..TagWrite::default()
+                    },
+                )
                 .expect("write tempo");
             assert_eq!(
                 service
@@ -462,23 +539,51 @@ fn an_m4a_cover_replaces_the_first_covr_image_and_a_clear_removes_them_all() {
         );
 
         service
-            .write_artwork(&path, Some(tiny_png()))
+            .write_tags(
+                &path,
+                TagWrite {
+                    artwork: FieldChange::Set(tiny_png()),
+                    ..TagWrite::default()
+                },
+            )
             .expect("replace cover");
         assert_eq!(covr_images(&ilst(&path)), [tiny_png(), other_png(2)]);
         assert_eq!(service.read_artwork(&path).expect("read"), Some(tiny_png()));
 
-        service.write_artwork(&path, None).expect("clear cover");
+        service
+            .write_tags(
+                &path,
+                TagWrite {
+                    artwork: FieldChange::Clear,
+                    ..TagWrite::default()
+                },
+            )
+            .expect("clear cover");
         assert_eq!(covr_images(&ilst(&path)), Vec::<Vec<u8>>::new());
         assert_eq!(service.read_artwork(&path).expect("read"), None);
 
         let bare = root.join("bare.m4a");
         write_m4a(&bare, &Ilst::new());
         service
-            .write_artwork(&bare, Some(tiny_png()))
+            .write_tags(
+                &bare,
+                TagWrite {
+                    artwork: FieldChange::Set(tiny_png()),
+                    ..TagWrite::default()
+                },
+            )
             .expect("add cover");
         assert_eq!(covr_images(&ilst(&bare)), [tiny_png()]);
         assert_eq!(service.read_artwork(&bare).expect("read"), Some(tiny_png()));
-        service.write_artwork(&bare, None).expect("clear cover");
+        service
+            .write_tags(
+                &bare,
+                TagWrite {
+                    artwork: FieldChange::Clear,
+                    ..TagWrite::default()
+                },
+            )
+            .expect("clear cover");
         assert_eq!(covr_images(&ilst(&bare)), Vec::<Vec<u8>>::new());
         assert_eq!(service.read_artwork(&bare).expect("read"), None);
     });
@@ -508,11 +613,25 @@ fn an_m4a_cover_spread_over_several_covr_atoms_is_one_list_of_images() {
         );
 
         service
-            .write_artwork(&path, Some(tiny_png()))
+            .write_tags(
+                &path,
+                TagWrite {
+                    artwork: FieldChange::Set(tiny_png()),
+                    ..TagWrite::default()
+                },
+            )
             .expect("replace cover");
         assert_eq!(covr_images(&ilst(&path)), [tiny_png(), other_png(2)]);
 
-        service.write_artwork(&cleared, None).expect("clear cover");
+        service
+            .write_tags(
+                &cleared,
+                TagWrite {
+                    artwork: FieldChange::Clear,
+                    ..TagWrite::default()
+                },
+            )
+            .expect("clear cover");
         assert_eq!(covr_images(&ilst(&cleared)), Vec::<Vec<u8>>::new());
         assert_eq!(service.read_artwork(&cleared).expect("read"), None);
     });
@@ -559,15 +678,18 @@ fn sort_fields_land_in_the_comments_other_applications_read() {
         let path = root.join("sort.flac");
         write_flac(&path, &[]);
         LoftyMetadataService
-            .write_metadata(
+            .write_tags(
                 &path,
-                MetadataChange {
-                    title_sort: FieldChange::Set("Title".to_owned()),
-                    artist_sort: FieldChange::Set("Artist".to_owned()),
-                    album_sort: FieldChange::Set("Album".to_owned()),
-                    album_artist_sort: FieldChange::Set("Album Artist".to_owned()),
-                    composer_sort: FieldChange::Set("Composer".to_owned()),
-                    ..MetadataChange::default()
+                TagWrite {
+                    metadata: MetadataChange {
+                        title_sort: FieldChange::Set("Title".to_owned()),
+                        artist_sort: FieldChange::Set("Artist".to_owned()),
+                        album_sort: FieldChange::Set("Album".to_owned()),
+                        album_artist_sort: FieldChange::Set("Album Artist".to_owned()),
+                        composer_sort: FieldChange::Set("Composer".to_owned()),
+                        ..MetadataChange::default()
+                    },
+                    ..TagWrite::default()
                 },
             )
             .expect("write sort fields");
@@ -635,7 +757,13 @@ fn id3_lyrics_with_a_description_belong_to_another_tool() {
         );
 
         service
-            .write_metadata(&path, change(|change| change.lyrics = FieldChange::Clear))
+            .write_tags(
+                &path,
+                TagWrite {
+                    metadata: change(|change| change.lyrics = FieldChange::Clear),
+                    ..TagWrite::default()
+                },
+            )
             .expect("clear lyrics");
         assert_eq!(
             lyrics_frames(&id3v2(&path)),
@@ -643,9 +771,12 @@ fn id3_lyrics_with_a_description_belong_to_another_tool() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.lyrics = FieldChange::Set("New".to_owned())),
+                TagWrite {
+                    metadata: change(|change| change.lyrics = FieldChange::Set("New".to_owned())),
+                    ..TagWrite::default()
+                },
             )
             .expect("set lyrics");
         let mut written = lyrics_frames(&id3v2(&path));
@@ -683,9 +814,14 @@ fn an_id3_album_artist_in_a_user_text_frame_is_read_and_replaced() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.album_artist = FieldChange::Set("New".to_owned())),
+                TagWrite {
+                    metadata: change(|change| {
+                        change.album_artist = FieldChange::Set("New".to_owned())
+                    }),
+                    ..TagWrite::default()
+                },
             )
             .expect("write album artist");
         let written = id3v2(&path);
@@ -718,9 +854,12 @@ fn an_id3_number_pair_reads_either_separator_and_keeps_a_lone_total() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.track_number = FieldChange::Clear),
+                TagWrite {
+                    metadata: change(|change| change.track_number = FieldChange::Clear),
+                    ..TagWrite::default()
+                },
             )
             .expect("clear track number");
         assert_eq!(text_frame(&id3v2(&path), "TRCK").as_deref(), Some("0/12"));
@@ -746,7 +885,15 @@ fn an_id3_genre_typed_as_a_number_is_carried_as_its_name() {
                 .genre,
             FieldChange::Set("Rock".to_owned())
         );
-        service.write_metadata(&path, typed).expect("write genre");
+        service
+            .write_tags(
+                &path,
+                TagWrite {
+                    metadata: typed,
+                    ..TagWrite::default()
+                },
+            )
+            .expect("write genre");
         assert_eq!(
             service
                 .read_persisted_tags(&path)
@@ -782,9 +929,12 @@ fn an_id3v1_only_mp3_keeps_its_values_through_an_edit() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.genre = FieldChange::Set("Jazz".to_owned())),
+                TagWrite {
+                    metadata: change(|change| change.genre = FieldChange::Set("Jazz".to_owned())),
+                    ..TagWrite::default()
+                },
             )
             .expect("write genre");
         let metadata = service.read_persisted_tags(&path).expect("read").metadata;
@@ -824,9 +974,12 @@ fn an_m4a_key_and_numbered_genre_are_read_as_other_tools_write_them() {
         assert_eq!(metadata.genre.as_deref(), Some(GENRES[17]));
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.genre = FieldChange::Set("Jazz".to_owned())),
+                TagWrite {
+                    metadata: change(|change| change.genre = FieldChange::Set("Jazz".to_owned())),
+                    ..TagWrite::default()
+                },
             )
             .expect("write genre");
         let written = ilst(&path);
@@ -875,9 +1028,14 @@ fn m4a_utf16_text_survives_an_unrelated_edit() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.artist = FieldChange::Set("Artist".to_owned())),
+                TagWrite {
+                    metadata: change(|change| {
+                        change.artist = FieldChange::Set("Artist".to_owned())
+                    }),
+                    ..TagWrite::default()
+                },
             )
             .expect("write artist");
         let metadata = service.read_persisted_tags(&path).expect("read").metadata;
@@ -911,9 +1069,12 @@ fn vorbis_values_are_read_in_file_order_and_untouched_repeats_survive() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.title = FieldChange::Set("Title".to_owned())),
+                TagWrite {
+                    metadata: change(|change| change.title = FieldChange::Set("Title".to_owned())),
+                    ..TagWrite::default()
+                },
             )
             .expect("write title");
         assert_eq!(
@@ -935,9 +1096,12 @@ fn an_edit_refuses_content_its_extension_does_not_name() {
         let path = root.join("flac.oga");
         write_flac(&path, &[("TITLE", "Title")]);
         assert!(matches!(
-            LoftyMetadataService.write_metadata(
+            LoftyMetadataService.write_tags(
                 &path,
-                change(|change| change.title = FieldChange::Set("New".to_owned())),
+                TagWrite {
+                    metadata: change(|change| change.title = FieldChange::Set("New".to_owned())),
+                    ..TagWrite::default()
+                }
             ),
             Err(MetadataError::ContainerFormatMismatch { .. })
         ));
@@ -963,9 +1127,12 @@ fn an_id3_edit_heals_a_language_inside_a_chapter() {
         .expect("write MP3");
         let service = LoftyMetadataService;
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.title = FieldChange::Set("Title".to_owned())),
+                TagWrite {
+                    metadata: change(|change| change.title = FieldChange::Set("Title".to_owned())),
+                    ..TagWrite::default()
+                },
             )
             .expect("an edit saves the chapter it keeps");
         let written = id3v2(&path);
@@ -1029,7 +1196,13 @@ fn a_cover_edit_changes_only_the_front_covers() {
             "a file without a front cover shows its first picture"
         );
         service
-            .write_artwork(&back, Some(other_png(1)))
+            .write_tags(
+                &back,
+                TagWrite {
+                    artwork: FieldChange::Set(other_png(1)),
+                    ..TagWrite::default()
+                },
+            )
             .expect("set the cover it shows");
         assert_eq!(
             flac_pictures(&back),
@@ -1044,7 +1217,13 @@ fn a_cover_edit_changes_only_the_front_covers() {
         add_flac_picture(&fronts, PictureType::CoverFront, other_png(1));
         add_flac_picture(&fronts, PictureType::CoverFront, other_png(2));
         service
-            .write_artwork(&fronts, Some(other_png(1)))
+            .write_tags(
+                &fronts,
+                TagWrite {
+                    artwork: FieldChange::Set(other_png(1)),
+                    ..TagWrite::default()
+                },
+            )
             .expect("set the cover it shows");
         assert_eq!(
             flac_pictures(&fronts),
@@ -1056,7 +1235,15 @@ fn a_cover_edit_changes_only_the_front_covers() {
         write_flac(&invalid, &[]);
         add_flac_picture(&invalid, PictureType::CoverFront, b"not an image".to_vec());
         add_flac_picture(&invalid, PictureType::CoverBack, other_png(2));
-        service.write_artwork(&invalid, None).expect("clear cover");
+        service
+            .write_tags(
+                &invalid,
+                TagWrite {
+                    artwork: FieldChange::Clear,
+                    ..TagWrite::default()
+                },
+            )
+            .expect("clear cover");
         assert_eq!(
             flac_pictures(&invalid),
             [(PictureType::CoverBack, other_png(2))]
@@ -1089,7 +1276,15 @@ fn an_id3_edit_keeps_a_frame_with_a_data_length_indicator_readable() {
             Some("Artist")
         );
 
-        service.write_rating(&path, rating(4)).expect("rate");
+        service
+            .write_tags(
+                &path,
+                TagWrite {
+                    rating: Some(rating(4)),
+                    ..TagWrite::default()
+                },
+            )
+            .expect("rate");
         let tags = service.read_persisted_tags(&path).expect("read");
         assert_eq!(tags.metadata.artist.as_deref(), Some("Artist"));
         assert_eq!(tags.rating, rating(4));
@@ -1105,7 +1300,13 @@ fn a_vorbis_total_edit_leaves_the_number_comments_alone() {
         let unreadable = root.join("unreadable.flac");
         write_flac(&unreadable, &[("TRACKNUMBER", "A1")]);
         service
-            .write_metadata(&unreadable, total(12))
+            .write_tags(
+                &unreadable,
+                TagWrite {
+                    metadata: total(12),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write total");
         assert_eq!(
             vorbis_items(&unreadable),
@@ -1115,7 +1316,13 @@ fn a_vorbis_total_edit_leaves_the_number_comments_alone() {
         let repeated = root.join("repeated.flac");
         write_flac(&repeated, &[("TRACKNUMBER", "1"), ("TRACKNUMBER", "2")]);
         service
-            .write_metadata(&repeated, total(12))
+            .write_tags(
+                &repeated,
+                TagWrite {
+                    metadata: total(12),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write total");
         assert_eq!(
             vorbis_items(&repeated),
@@ -1130,7 +1337,13 @@ fn a_vorbis_total_edit_leaves_the_number_comments_alone() {
         let inline = root.join("inline.flac");
         write_flac(&inline, &[("TRACKNUMBER", "3/12")]);
         service
-            .write_metadata(&inline, total(15))
+            .write_tags(
+                &inline,
+                TagWrite {
+                    metadata: total(15),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write total");
         assert_eq!(
             vorbis_items(&inline),
@@ -1139,9 +1352,12 @@ fn a_vorbis_total_edit_leaves_the_number_comments_alone() {
         let number_only = root.join("number.flac");
         write_flac(&number_only, &[("TRACKNUMBER", "3/12")]);
         service
-            .write_metadata(
+            .write_tags(
                 &number_only,
-                change(|change| change.track_number = FieldChange::Set(5)),
+                TagWrite {
+                    metadata: change(|change| change.track_number = FieldChange::Set(5)),
+                    ..TagWrite::default()
+                },
             )
             .expect("write number");
         assert_eq!(
@@ -1167,7 +1383,13 @@ fn a_vorbis_date_reads_before_a_year_and_a_year_edit_keeps_its_day() {
         );
 
         service
-            .write_metadata(&path, change(|change| change.year = FieldChange::Set(2020)))
+            .write_tags(
+                &path,
+                TagWrite {
+                    metadata: change(|change| change.year = FieldChange::Set(2020)),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write year");
         assert_eq!(vorbis_items(&path), items(&[("DATE", "2020-04-05")]));
     });
@@ -1198,10 +1420,7 @@ fn an_edit_refuses_a_container_sustain_does_not_read_behind_an_ogg_name() {
         fs::write(&path, &bytes).expect("write AAC");
         assert!(
             LoftyMetadataService
-                .write_metadata(
-                    &path,
-                    change(|change| change.title = FieldChange::Set("New".to_owned())),
-                )
+                .write_tags(&path, TagWrite { metadata: change(|change| change.title = FieldChange::Set("New".to_owned())), ..TagWrite::default() })
                 .is_err()
         );
         assert_eq!(
@@ -1230,7 +1449,13 @@ fn text_is_carried_without_the_trailing_nuls_no_format_keeps() {
                 FieldChange::Set("Title".to_owned())
             );
             service
-                .write_metadata(&path, title.clone())
+                .write_tags(
+                    &path,
+                    TagWrite {
+                        metadata: title.clone(),
+                        ..TagWrite::default()
+                    },
+                )
                 .expect("write title");
             assert_eq!(
                 service
@@ -1274,9 +1499,12 @@ fn a_flac_holding_only_an_id3_tag_reads_it_as_id3_and_keeps_it_through_an_edit()
         assert_eq!(metadata.lyrics.as_deref(), Some("Words"));
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.title = FieldChange::Set("Title".to_owned())),
+                TagWrite {
+                    metadata: change(|change| change.title = FieldChange::Set("Title".to_owned())),
+                    ..TagWrite::default()
+                },
             )
             .expect("write title");
         let metadata = read(&path);
@@ -1306,7 +1534,13 @@ fn an_id3_edit_writes_a_tag_unsynchronised_by_another_tool_as_it_reads() {
         assert_eq!(private(&path), Some(vec![0xFF, 0x00, 0x01]));
 
         LoftyMetadataService
-            .write_rating(&path, rating(4))
+            .write_tags(
+                &path,
+                TagWrite {
+                    rating: Some(rating(4)),
+                    ..TagWrite::default()
+                },
+            )
             .expect("rate");
         assert_eq!(private(&path), Some(vec![0xFF, 0x00, 0x01]));
     });
@@ -1321,7 +1555,13 @@ fn a_vorbis_total_edit_keeps_each_number_as_written() {
         let unreadable = root.join("unreadable.flac");
         write_flac(&unreadable, &[("TRACKNUMBER", "A1/12")]);
         service
-            .write_metadata(&unreadable, total(14))
+            .write_tags(
+                &unreadable,
+                TagWrite {
+                    metadata: total(14),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write total");
         assert_eq!(
             vorbis_items(&unreadable),
@@ -1331,7 +1571,13 @@ fn a_vorbis_total_edit_keeps_each_number_as_written() {
         let second = root.join("second.flac");
         write_flac(&second, &[("TRACKNUMBER", "3/12"), ("TRACKNUMBER", "B1")]);
         service
-            .write_metadata(&second, total(14))
+            .write_tags(
+                &second,
+                TagWrite {
+                    metadata: total(14),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write total");
         assert_eq!(
             vorbis_items(&second),
@@ -1348,9 +1594,12 @@ fn a_vorbis_total_edit_keeps_each_number_as_written() {
             &[("TRACKNUMBER", "3/12"), ("TOTALTRACKS", "0012")],
         );
         service
-            .write_metadata(
+            .write_tags(
                 &total_key,
-                change(|change| change.track_number = FieldChange::Set(5)),
+                TagWrite {
+                    metadata: change(|change| change.track_number = FieldChange::Set(5)),
+                    ..TagWrite::default()
+                },
             )
             .expect("write number");
         assert_eq!(
@@ -1368,12 +1617,24 @@ fn a_year_edit_moves_29_february_to_its_month_in_a_year_without_one() {
         let service = LoftyMetadataService;
         let year = |year| change(|change| change.year = FieldChange::Set(year));
         service
-            .write_metadata(&path, year(2023))
+            .write_tags(
+                &path,
+                TagWrite {
+                    metadata: year(2023),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write year");
         assert_eq!(vorbis_items(&path), items(&[("DATE", "2023-02")]));
         write_flac(&path, &[("DATE", "2024-02-29")]);
         service
-            .write_metadata(&path, year(2000))
+            .write_tags(
+                &path,
+                TagWrite {
+                    metadata: year(2000),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write year");
         assert_eq!(vorbis_items(&path), items(&[("DATE", "2000-02-29")]));
     });
@@ -1403,9 +1664,12 @@ fn an_m4a_number_pair_is_read_from_the_first_atom_that_holds_one() {
         );
 
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.track_total = FieldChange::Set(14)),
+                TagWrite {
+                    metadata: change(|change| change.track_total = FieldChange::Set(14)),
+                    ..TagWrite::default()
+                },
             )
             .expect("write total");
         let metadata = service.read_persisted_tags(&path).expect("read").metadata;
@@ -1439,9 +1703,12 @@ fn a_flac_holding_only_an_id3v2_3_tag_reads_its_year() {
             Some(1999)
         );
         service
-            .write_metadata(
+            .write_tags(
                 &path,
-                change(|change| change.title = FieldChange::Set("Title".to_owned())),
+                TagWrite {
+                    metadata: change(|change| change.title = FieldChange::Set("Title".to_owned())),
+                    ..TagWrite::default()
+                },
             )
             .expect("write title");
         assert_eq!(
@@ -1494,7 +1761,15 @@ fn a_year_no_tag_can_hold_clears_the_year_rather_than_write_another() {
                 year: FieldChange::Set(year),
                 ..MetadataChange::default()
             };
-            service.write_metadata(path, change).expect("write year");
+            service
+                .write_tags(
+                    path,
+                    TagWrite {
+                        metadata: change,
+                        ..TagWrite::default()
+                    },
+                )
+                .expect("write year");
             service
                 .read_persisted_tags(path)
                 .expect("read")

@@ -541,7 +541,7 @@ mod tests {
 
     use gtk::glib;
     use sustain_app_runtime::{
-        InitialTags, MetadataChange, MetadataError, MetadataResult, MetadataService, Rating,
+        InitialTags, MetadataError, MetadataResult, MetadataService, TagWrite,
     };
 
     use super::{ArtworkLoader, ArtworkSource, LruCache, PrimedArtwork};
@@ -608,11 +608,7 @@ mod tests {
             Err(MetadataError::ReadFailed)
         }
 
-        fn write_metadata(&self, _path: &Path, _change: MetadataChange) -> MetadataResult<()> {
-            Err(MetadataError::WriteFailed)
-        }
-
-        fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+        fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
             Err(MetadataError::WriteFailed)
         }
 
@@ -632,10 +628,6 @@ mod tests {
             };
             state.finished += 1;
             Ok(cover)
-        }
-
-        fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-            Err(MetadataError::WriteFailed)
         }
     }
 

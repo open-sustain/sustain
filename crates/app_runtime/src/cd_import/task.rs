@@ -24,7 +24,7 @@ use sustain_domain::{
     FieldChange, ManagedTrackPathInput, ManagedTrackPathPlanner, MetadataChange, PlayStatistics,
     Track, TrackLocation, TrackMetadata, TrackRelativePath,
 };
-use sustain_metadata::SUSTAIN_WORKSPACE_NAME_PREFIX;
+use sustain_metadata::{SUSTAIN_WORKSPACE_NAME_PREFIX, TagWrite};
 
 use super::{CdImportProgress, CdImportResult, CdImportSummary, CdImportTask};
 use crate::managed_library::file_ops::{
@@ -261,15 +261,19 @@ impl WorkerContext<'_> {
     ) -> ApplicationRuntimeResult<()> {
         self.task
             .metadata_service
-            .write_metadata(staging, full_set_change(metadata))
-            .map_err(|_| ApplicationRuntimeError::MetadataWriteFailed)?;
-        if let Some(cover) = self.task.cover.clone() {
-            self.task
-                .metadata_service
-                .write_artwork(staging, Some(cover))
-                .map_err(|_| ApplicationRuntimeError::MetadataWriteFailed)?;
-        }
-        Ok(())
+            .write_tags(
+                staging,
+                TagWrite {
+                    metadata: full_set_change(metadata),
+                    rating: None,
+                    artwork: self
+                        .task
+                        .cover
+                        .clone()
+                        .map_or(FieldChange::Unchanged, FieldChange::Set),
+                },
+            )
+            .map_err(|_| ApplicationRuntimeError::MetadataWriteFailed)
     }
 
     fn disc_still_present(&self) -> bool {

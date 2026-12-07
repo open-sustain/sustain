@@ -40,7 +40,7 @@ use sustain_library_store::{
 };
 use sustain_metadata::{
     InitialTagRead, InitialTags, LibraryScan, MalformedTagError, MetadataChange, MetadataError,
-    MetadataRepair, MetadataResult, ScannedTrack,
+    MetadataRepair, MetadataResult, ScannedTrack, TagWrite,
 };
 use sustain_playback::NullPlaybackService;
 use sustain_settings::{SettingsError, SettingsResult, SettingsStore};
@@ -795,17 +795,11 @@ fn rescan_with_no_on_disk_changes_reparses_nothing() {
                 has_embedded_artwork: false,
             })
         }
-        fn write_metadata(&self, _: &Path, _: MetadataChange) -> MetadataResult<()> {
-            Ok(())
-        }
-        fn write_rating(&self, _: &Path, _: Rating) -> MetadataResult<()> {
+        fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
             Ok(())
         }
         fn read_artwork(&self, _: &Path) -> MetadataResult<Option<Vec<u8>>> {
             Ok(None)
-        }
-        fn write_artwork(&self, _: &Path, _: Option<Vec<u8>>) -> MetadataResult<()> {
-            Ok(())
         }
     }
 
@@ -1389,20 +1383,12 @@ impl MetadataService for TagsTellingWhereRead {
         }))
     }
 
-    fn write_metadata(&self, _path: &Path, _change: MetadataChange) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 
@@ -1456,20 +1442,12 @@ impl MetadataService for RepairFailingAfterRewrite {
         Err(sustain_metadata::MetadataError::WriteFailed)
     }
 
-    fn write_metadata(&self, _path: &Path, _change: MetadataChange) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 
@@ -8382,20 +8360,12 @@ impl MetadataService for TestMetadataService {
         })
     }
 
-    fn write_metadata(&self, _path: &Path, _change: MetadataChange) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 
@@ -8418,20 +8388,12 @@ impl MetadataService for UnreadableTagsMetadataService {
         Ok(initial_tags_with_title(stem))
     }
 
-    fn write_metadata(&self, _path: &Path, _change: MetadataChange) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 
@@ -8485,20 +8447,12 @@ impl MetadataService for RepairingImportMetadataService {
         Ok(true)
     }
 
-    fn write_metadata(&self, _path: &Path, _change: MetadataChange) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 
@@ -8577,24 +8531,34 @@ impl MetadataService for RecordingMetadataService {
         })
     }
 
-    fn write_metadata(&self, path: &Path, change: MetadataChange) -> MetadataResult<()> {
-        self.metadata_writes
-            .lock()
-            .expect("metadata writes lock is available")
-            .push((path.to_path_buf(), change));
-        if self.fail_metadata_writes {
-            Err(MetadataError::WriteFailed)
-        } else {
-            Ok(())
+    fn write_tags(&self, path: &Path, write: TagWrite) -> MetadataResult<()> {
+        let writes_metadata = write.metadata != MetadataChange::default();
+        let fails = (self.fail_metadata_writes && writes_metadata)
+            || (self.fail_rating_writes && write.rating.is_some());
+        if writes_metadata {
+            self.metadata_writes
+                .lock()
+                .expect("metadata writes lock is available")
+                .push((path.to_path_buf(), write.metadata));
         }
-    }
-
-    fn write_rating(&self, path: &Path, rating: Rating) -> MetadataResult<()> {
-        self.rating_writes
-            .lock()
-            .expect("rating writes lock is available")
-            .push((path.to_path_buf(), rating));
-        if self.fail_rating_writes {
+        if let Some(rating) = write.rating {
+            self.rating_writes
+                .lock()
+                .expect("rating writes lock is available")
+                .push((path.to_path_buf(), rating));
+        }
+        let artwork = match write.artwork {
+            FieldChange::Unchanged => None,
+            FieldChange::Set(artwork) => Some(Some(artwork)),
+            FieldChange::Clear => Some(None),
+        };
+        if let Some(artwork) = artwork {
+            self.artwork_writes
+                .lock()
+                .expect("artwork writes lock is available")
+                .push(artwork);
+        }
+        if fails {
             Err(MetadataError::WriteFailed)
         } else {
             Ok(())
@@ -8603,14 +8567,6 @@ impl MetadataService for RecordingMetadataService {
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        self.artwork_writes
-            .lock()
-            .expect("artwork writes lock is available")
-            .push(artwork);
-        Ok(())
     }
 }
 

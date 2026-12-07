@@ -21,7 +21,7 @@ use super::walk::{StdWalkFilesystem, WalkFilesystem};
 use super::{
     AudioFormat, InitialTagRead, InitialTags, LibraryScanner, LoftyMetadataService,
     MalformedTagError, MetadataError, MetadataRepair, MetadataResult, MetadataService, Rating,
-    ScanFingerprint, SourceVersion, atomic_write_via_rename, audio_format_from_path,
+    ScanFingerprint, SourceVersion, TagWrite, atomic_write_via_rename, audio_format_from_path,
     hash_file_content,
 };
 use sustain_domain::TrackRelativePath;
@@ -129,7 +129,13 @@ fn every_editable_field_is_written_and_cleared_on_disk_in_every_container() {
     ] {
         let path = root.join(name);
         LoftyMetadataService
-            .write_metadata(&path, every_field(true))
+            .write_tags(
+                &path,
+                TagWrite {
+                    metadata: every_field(true),
+                    ..TagWrite::default()
+                },
+            )
             .unwrap_or_else(|error| unreachable!("write {name}: {error:?}"));
         let written = LoftyMetadataService
             .read_persisted_tags(&path)
@@ -142,7 +148,13 @@ fn every_editable_field_is_written_and_cleared_on_disk_in_every_container() {
         );
 
         LoftyMetadataService
-            .write_metadata(&path, every_field(false))
+            .write_tags(
+                &path,
+                TagWrite {
+                    metadata: every_field(false),
+                    ..TagWrite::default()
+                },
+            )
             .unwrap_or_else(|error| unreachable!("clear {name}: {error:?}"));
         let cleared = LoftyMetadataService
             .read_persisted_tags(&path)
@@ -261,15 +273,18 @@ fn write_metadata_writes_sort_order_fields() {
     fs::write(&path, bytes).expect("write fixture");
 
     LoftyMetadataService
-        .write_metadata(
+        .write_tags(
             &path,
-            MetadataChange {
-                title_sort: FieldChange::Set("Title Sort".to_owned()),
-                artist_sort: FieldChange::Set("Artist Sort".to_owned()),
-                album_sort: FieldChange::Set("Album Sort".to_owned()),
-                album_artist_sort: FieldChange::Set("Album Artist Sort".to_owned()),
-                composer_sort: FieldChange::Set("Composer Sort".to_owned()),
-                ..MetadataChange::default()
+            TagWrite {
+                metadata: MetadataChange {
+                    title_sort: FieldChange::Set("Title Sort".to_owned()),
+                    artist_sort: FieldChange::Set("Artist Sort".to_owned()),
+                    album_sort: FieldChange::Set("Album Sort".to_owned()),
+                    album_artist_sort: FieldChange::Set("Album Artist Sort".to_owned()),
+                    composer_sort: FieldChange::Set("Composer Sort".to_owned()),
+                    ..MetadataChange::default()
+                },
+                ..TagWrite::default()
             },
         )
         .expect("write sort fields");
@@ -305,12 +320,15 @@ fn write_metadata_blank_text_clears_existing_fields() {
     fs::write(&path, bytes).expect("write fixture");
 
     LoftyMetadataService
-        .write_metadata(
+        .write_tags(
             &path,
-            MetadataChange {
-                grouping: FieldChange::Set(String::new()),
-                comments: FieldChange::Set(" \n\t".to_owned()),
-                ..MetadataChange::default()
+            TagWrite {
+                metadata: MetadataChange {
+                    grouping: FieldChange::Set(String::new()),
+                    comments: FieldChange::Set(" \n\t".to_owned()),
+                    ..MetadataChange::default()
+                },
+                ..TagWrite::default()
             },
         )
         .expect("write blank fields");
@@ -435,20 +453,35 @@ fn aiff_edits_mirror_into_an_id3_chunk_and_leave_the_audio_and_text_chunks_alone
         fs::write(&path, &original).expect("write aiff");
 
         LoftyMetadataService
-            .write_metadata(
+            .write_tags(
                 &path,
-                MetadataChange {
-                    title: FieldChange::Set("Edited Title".to_owned()),
-                    artist: FieldChange::Set("Edited Artist".to_owned()),
-                    ..MetadataChange::default()
+                TagWrite {
+                    metadata: MetadataChange {
+                        title: FieldChange::Set("Edited Title".to_owned()),
+                        artist: FieldChange::Set("Edited Artist".to_owned()),
+                        ..MetadataChange::default()
+                    },
+                    ..TagWrite::default()
                 },
             )
             .expect("write metadata");
         LoftyMetadataService
-            .write_rating(&path, Rating::new(4).expect("valid rating"))
+            .write_tags(
+                &path,
+                TagWrite {
+                    rating: Some(Rating::new(4).expect("valid rating")),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write rating");
         LoftyMetadataService
-            .write_artwork(&path, Some(tiny_png()))
+            .write_tags(
+                &path,
+                TagWrite {
+                    artwork: FieldChange::Set(tiny_png()),
+                    ..TagWrite::default()
+                },
+            )
             .expect("write artwork");
 
         let tags = LoftyMetadataService
@@ -507,7 +540,13 @@ fn aiff_write_rating_preserves_popm_counter_when_clearing_rating() {
     .expect("write fixture");
 
     LoftyMetadataService
-        .write_rating(&path, Rating::unrated())
+        .write_tags(
+            &path,
+            TagWrite {
+                rating: Some(Rating::unrated()),
+                ..TagWrite::default()
+            },
+        )
         .expect("clear rating");
 
     let popm = raw_popm(&path).expect("POPM counter frame survives");
@@ -716,11 +755,14 @@ fn write_metadata_writes_the_key_short_code() {
     fs::write(&path, bytes).expect("write fixture");
 
     LoftyMetadataService
-        .write_metadata(
+        .write_tags(
             &path,
-            MetadataChange {
-                key: FieldChange::Set(MusicalKey::EbMinor),
-                ..MetadataChange::default()
+            TagWrite {
+                metadata: MetadataChange {
+                    key: FieldChange::Set(MusicalKey::EbMinor),
+                    ..MetadataChange::default()
+                },
+                ..TagWrite::default()
             },
         )
         .expect("write key");
@@ -740,11 +782,60 @@ fn write_rating_preserves_popm_counter_when_setting_rating() {
     fs::write(&path, mp3_with_popm("other-player@example.com", 64, 23)).expect("write fixture");
 
     LoftyMetadataService
-        .write_rating(&path, Rating::new(4).expect("valid rating"))
+        .write_tags(
+            &path,
+            TagWrite {
+                rating: Some(Rating::new(4).expect("valid rating")),
+                ..TagWrite::default()
+            },
+        )
         .expect("write rating");
 
     let popm = raw_popm(&path).expect("POPM frame survives");
     assert_eq!(popm.play_counter, 23);
+
+    fs::remove_dir_all(root).expect("remove test directory");
+}
+
+/// Metadata, rating, and cover written together all land, and the rating
+/// still keeps another player's POPM play counter.
+#[test]
+fn one_tag_write_lands_metadata_rating_and_cover_together() {
+    let root = unique_test_directory();
+    fs::create_dir_all(&root).expect("create test directory");
+    let path = root.join("combined.mp3");
+    fs::write(&path, mp3_with_popm("other-player@example.com", 64, 23)).expect("write fixture");
+    let rating = Rating::new(4).expect("valid rating");
+
+    LoftyMetadataService
+        .write_tags(
+            &path,
+            TagWrite {
+                metadata: MetadataChange {
+                    title: FieldChange::Set("Combined".to_owned()),
+                    ..MetadataChange::default()
+                },
+                rating: Some(rating),
+                artwork: FieldChange::Set(tiny_png()),
+            },
+        )
+        .expect("write tags");
+
+    let written = LoftyMetadataService
+        .read_persisted_tags(&path)
+        .expect("read back");
+    assert_eq!(written.metadata.title.as_deref(), Some("Combined"));
+    assert_eq!(written.rating, rating);
+    assert_eq!(
+        LoftyMetadataService
+            .read_artwork(&path)
+            .expect("read cover"),
+        Some(tiny_png())
+    );
+    assert_eq!(
+        raw_popm(&path).expect("POPM frame survives").play_counter,
+        23
+    );
 
     fs::remove_dir_all(root).expect("remove test directory");
 }
@@ -757,7 +848,13 @@ fn write_rating_preserves_popm_counter_when_clearing_rating() {
     fs::write(&path, mp3_with_popm("other-player@example.com", 196, 23)).expect("write fixture");
 
     LoftyMetadataService
-        .write_rating(&path, Rating::unrated())
+        .write_tags(
+            &path,
+            TagWrite {
+                rating: Some(Rating::unrated()),
+                ..TagWrite::default()
+            },
+        )
         .expect("clear rating");
 
     let popm = raw_popm(&path).expect("POPM counter frame survives");
@@ -1179,7 +1276,13 @@ fn assert_write_heals_invalid_language(
 #[test]
 fn write_rating_heals_invalid_comment_language() {
     assert_write_heals_invalid_language(|service, path| {
-        service.write_rating(path, Rating::new(4).expect("valid rating"))
+        service.write_tags(
+            path,
+            TagWrite {
+                rating: Some(Rating::new(4).expect("valid rating")),
+                ..TagWrite::default()
+            },
+        )
     });
 }
 
@@ -1188,11 +1291,14 @@ fn write_metadata_heals_invalid_comment_language() {
     // A metadata write that does not touch the comment still carries the
     // pre-existing malformed frame through, so it must heal it too.
     assert_write_heals_invalid_language(|service, path| {
-        service.write_metadata(
+        service.write_tags(
             path,
-            MetadataChange {
-                title: FieldChange::Set("Title".to_owned()),
-                ..MetadataChange::default()
+            TagWrite {
+                metadata: MetadataChange {
+                    title: FieldChange::Set("Title".to_owned()),
+                    ..MetadataChange::default()
+                },
+                ..TagWrite::default()
             },
         )
     });
@@ -1201,7 +1307,13 @@ fn write_metadata_heals_invalid_comment_language() {
 #[test]
 fn write_artwork_heals_invalid_comment_language() {
     assert_write_heals_invalid_language(|service, path| {
-        service.write_artwork(path, Some(tiny_png()))
+        service.write_tags(
+            path,
+            TagWrite {
+                artwork: FieldChange::Set(tiny_png()),
+                ..TagWrite::default()
+            },
+        )
     });
 }
 
@@ -1215,7 +1327,13 @@ fn write_preserves_a_valid_comment_language() {
     fs::write(&path, mp3_with_comment_language(*b"eng", "hello")).expect("write fixture");
 
     LoftyMetadataService
-        .write_rating(&path, Rating::new(3).expect("valid rating"))
+        .write_tags(
+            &path,
+            TagWrite {
+                rating: Some(Rating::new(3).expect("valid rating")),
+                ..TagWrite::default()
+            },
+        )
         .expect("write a valid-language file");
 
     let back = lofty::read_from_path(&path).expect("re-read written file");
@@ -1383,7 +1501,15 @@ fn write_rating_heals_an_mp3_with_stacked_id3v2_tags() {
     leading.extend_from_slice(&id3v2_3_tag(&[0x00; 1500]));
     assert_write_heals_leading_region(
         leading,
-        |service, path| service.write_rating(path, Rating::new(4).expect("valid rating")),
+        |service, path| {
+            service.write_tags(
+                path,
+                TagWrite {
+                    rating: Some(Rating::new(4).expect("valid rating")),
+                    ..TagWrite::default()
+                },
+            )
+        },
         |path| {
             let tags = LoftyMetadataService
                 .read_initial_tags(path)
@@ -1436,7 +1562,13 @@ fn write_refuses_to_heal_a_leading_region_that_holds_an_ape_tag() {
     );
 
     assert_eq!(
-        LoftyMetadataService.write_rating(&path, Rating::new(4).expect("valid rating")),
+        LoftyMetadataService.write_tags(
+            &path,
+            TagWrite {
+                rating: Some(Rating::new(4).expect("valid rating")),
+                ..TagWrite::default()
+            }
+        ),
         Err(MetadataError::WriteFailed)
     );
     assert_eq!(
@@ -1477,7 +1609,15 @@ fn write_artwork_heals_an_mp3_with_oversized_padding() {
     leading.extend_from_slice(&vec![0x00; 3000]);
     assert_write_heals_leading_region(
         leading,
-        |service, path| service.write_artwork(path, Some(tiny_png())),
+        |service, path| {
+            service.write_tags(
+                path,
+                TagWrite {
+                    artwork: FieldChange::Set(tiny_png()),
+                    ..TagWrite::default()
+                },
+            )
+        },
         |path| {
             let artwork = LoftyMetadataService
                 .read_artwork(path)
@@ -2567,20 +2707,12 @@ impl MetadataService for ChangedBeforeRepairMetadataService {
         Err(MetadataError::SourceChanged)
     }
 
-    fn write_metadata(&self, _path: &Path, _change: super::MetadataChange) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 
@@ -2622,20 +2754,12 @@ impl MetadataService for FakeMetadataService {
         })
     }
 
-    fn write_metadata(&self, _path: &Path, _change: super::MetadataChange) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 
@@ -2666,20 +2790,12 @@ impl MetadataService for IncompleteRepairMetadataService {
         Ok(true)
     }
 
-    fn write_metadata(&self, _path: &Path, _change: super::MetadataChange) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 
@@ -2721,20 +2837,12 @@ impl MetadataService for RecordingMetadataService {
         })
     }
 
-    fn write_metadata(&self, _path: &Path, _change: super::MetadataChange) -> MetadataResult<()> {
-        Ok(())
-    }
-
-    fn write_rating(&self, _path: &Path, _rating: Rating) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, _write: TagWrite) -> MetadataResult<()> {
         Ok(())
     }
 
     fn read_artwork(&self, _path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         Ok(None)
-    }
-
-    fn write_artwork(&self, _path: &Path, _artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        Ok(())
     }
 }
 
@@ -2867,11 +2975,14 @@ fn a_tag_with_an_extended_header_is_rewritten_keeping_all_that_follows_it() {
         fs::write(&path, &bytes).expect("seed file");
 
         LoftyMetadataService
-            .write_metadata(
+            .write_tags(
                 &path,
-                MetadataChange {
-                    year: FieldChange::Set(2016),
-                    ..MetadataChange::default()
+                TagWrite {
+                    metadata: MetadataChange {
+                        year: FieldChange::Set(2016),
+                        ..MetadataChange::default()
+                    },
+                    ..TagWrite::default()
                 },
             )
             .map_err(|error| format!("{name}: {error:?}"))

@@ -14,6 +14,8 @@
 //! touched, and listening statistics are never written to files. Driven by
 //! the `sustain --force-backfill` CLI command (#143).
 
+use sustain_metadata::{FieldChange, TagWrite};
+
 use crate::metadata_writer::metadata_mirror;
 use crate::{
     ApplicationRuntime, ApplicationRuntimeError, ApplicationRuntimeResult, Track, TrackFields,
@@ -95,12 +97,17 @@ impl ApplicationRuntime {
                 match crate::metadata_writer::track_file_to_write(&path)
                     .map_err(|_| sustain_metadata::MetadataError::WriteFailed)
                     .and_then(|path| {
-                        metadata_service
-                            .write_metadata(
-                                &path,
-                                metadata_mirror(&track.metadata, TrackFields::TAG_METADATA),
-                            )
-                            .and_then(|()| metadata_service.write_rating(&path, track.rating))
+                        metadata_service.write_tags(
+                            &path,
+                            TagWrite {
+                                metadata: metadata_mirror(
+                                    &track.metadata,
+                                    TrackFields::TAG_METADATA,
+                                ),
+                                rating: Some(track.rating),
+                                artwork: FieldChange::Unchanged,
+                            },
+                        )
                     }) {
                     Ok(()) => {
                         // The file bytes changed, so the cached source

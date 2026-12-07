@@ -22,7 +22,9 @@ use sustain_domain::{
     MetadataChange, OnlineSettings, Rating, SyncedLyrics, Track, TrackLocation, TrackRelativePath,
 };
 use sustain_library_store::{LibraryStore, OnlineCapabilities, SqliteLibraryStore, TrackId};
-use sustain_metadata::{InitialTags, MetadataError, MetadataResult, MetadataService};
+use sustain_metadata::{
+    FieldChange, InitialTags, MetadataError, MetadataResult, MetadataService, TagWrite,
+};
 use sustain_metadata_remote::{
     ArtworkProvider, FetchedArtwork, FetchedLyrics, RemoteError, RemoteMetadataService,
     RemoteResult, TrackMatch, TrackQuery,
@@ -274,14 +276,21 @@ impl MetadataService for StubMetadata {
             has_embedded_artwork: false,
         })
     }
-    fn write_metadata(&self, _path: &Path, change: MetadataChange) -> MetadataResult<()> {
-        self.metadata_writes.lock().expect("lock").push(change);
-        Ok(())
-    }
-    fn write_rating(&self, _path: &Path, _rating: sustain_domain::Rating) -> MetadataResult<()> {
-        Err(MetadataError::WriteFailed)
-    }
-    fn write_artwork(&self, _path: &Path, artwork: Option<Vec<u8>>) -> MetadataResult<()> {
+    fn write_tags(&self, _path: &Path, write: TagWrite) -> MetadataResult<()> {
+        if write.rating.is_some() {
+            return Err(MetadataError::WriteFailed);
+        }
+        if write.metadata != MetadataChange::default() {
+            self.metadata_writes
+                .lock()
+                .expect("lock")
+                .push(write.metadata);
+        }
+        let artwork = match write.artwork {
+            FieldChange::Unchanged => return Ok(()),
+            FieldChange::Set(artwork) => Some(artwork),
+            FieldChange::Clear => None,
+        };
         self.artwork_writes.lock().expect("lock").push(artwork);
         Ok(())
     }

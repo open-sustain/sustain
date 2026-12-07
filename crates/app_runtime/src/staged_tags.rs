@@ -12,8 +12,8 @@
 
 use std::path::Path;
 
-use sustain_domain::{Rating, TrackFields, TrackMetadata};
-use sustain_metadata::MetadataService;
+use sustain_domain::{FieldChange, Rating, TrackFields, TrackMetadata};
+use sustain_metadata::{MetadataService, TagWrite};
 
 use crate::metadata_writer::metadata_mirror;
 
@@ -49,9 +49,14 @@ pub(crate) fn mirror_onto_staged_file(
             .map_err(|_| StagedTagsFailed)?,
     );
     service
-        .write_metadata(stage, change)
-        .and_then(|()| service.write_rating(stage, rating))
-        .and_then(|()| service.write_artwork(stage, artwork.clone()))
+        .write_tags(
+            stage,
+            TagWrite {
+                metadata: change,
+                rating: Some(rating),
+                artwork: artwork.clone().map_or(FieldChange::Clear, FieldChange::Set),
+            },
+        )
         .map_err(|_| StagedTagsFailed)?;
 
     let written = service
@@ -100,7 +105,9 @@ mod tests {
     use std::path::Path;
 
     use sustain_domain::{Bpm, FieldChange, MetadataChange, Rating, TrackMetadata};
-    use sustain_metadata::{InitialTags, LoftyMetadataService, MetadataResult, MetadataService};
+    use sustain_metadata::{
+        InitialTags, LoftyMetadataService, MetadataResult, MetadataService, TagWrite,
+    };
 
     use super::mirror_onto_staged_file;
     use crate::tests::{mp3_frames, unique_test_directory};
@@ -158,12 +165,15 @@ mod tests {
             LoftyMetadataService.read_persisted_tags(path)
         }
 
-        fn write_metadata(&self, path: &Path, change: MetadataChange) -> MetadataResult<()> {
-            LoftyMetadataService.write_metadata(
+        fn write_tags(&self, path: &Path, write: TagWrite) -> MetadataResult<()> {
+            LoftyMetadataService.write_tags(
                 path,
-                MetadataChange {
-                    composer_sort: FieldChange::Unchanged,
-                    ..change
+                TagWrite {
+                    metadata: MetadataChange {
+                        composer_sort: FieldChange::Unchanged,
+                        ..write.metadata
+                    },
+                    ..write
                 },
             )
         }
@@ -176,16 +186,8 @@ mod tests {
             LoftyMetadataService.carried_change(path, change)
         }
 
-        fn write_rating(&self, path: &Path, rating: Rating) -> MetadataResult<()> {
-            LoftyMetadataService.write_rating(path, rating)
-        }
-
         fn read_artwork(&self, path: &Path) -> MetadataResult<Option<Vec<u8>>> {
             LoftyMetadataService.read_artwork(path)
-        }
-
-        fn write_artwork(&self, path: &Path, artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-            LoftyMetadataService.write_artwork(path, artwork)
         }
     }
 

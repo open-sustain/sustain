@@ -120,7 +120,10 @@ pub trait MetadataService: Send + Sync {
         self.read_initial_tags(path)
     }
 
-    fn write_metadata(&self, path: &Path, change: MetadataChange) -> MetadataResult<()>;
+    /// Writes `write` onto the file at `path` in one parse and, when the
+    /// file's tags do not already read as it, one save: a file is
+    /// rewritten at most once however many of its parts change.
+    fn write_tags(&self, path: &Path, write: TagWrite) -> MetadataResult<()>;
 
     /// `change` as the file at `path` can hold it: writing `change` there
     /// leaves the file's tags reading as they did with this change
@@ -139,9 +142,7 @@ pub trait MetadataService: Send + Sync {
         Ok(change)
     }
 
-    fn write_rating(&self, path: &Path, rating: Rating) -> MetadataResult<()>;
     fn read_artwork(&self, path: &Path) -> MetadataResult<Option<Vec<u8>>>;
-    fn write_artwork(&self, path: &Path, artwork: Option<Vec<u8>>) -> MetadataResult<()>;
     fn repair_malformed_tags(&self, _path: &Path, _repair: MetadataRepair) -> MetadataResult<bool> {
         Ok(false)
     }
@@ -338,6 +339,29 @@ pub enum LibraryScanError {
     LibraryPathUnavailable,
 }
 
+/// The tag values [`MetadataService::write_tags`] writes to one file:
+/// editable metadata, the star rating, and the cover, each left as the
+/// file holds it unless set.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct TagWrite {
+    pub metadata: MetadataChange,
+    /// `None` leaves the file's rating as it is.
+    pub rating: Option<Rating>,
+    /// The encoded image to embed as the front cover, or `Clear` to
+    /// remove the cover.
+    pub artwork: FieldChange<Vec<u8>>,
+}
+
+/// `bytes`, once the artwork policy accepts them, as the front-cover
+/// picture Sustain embeds.
+fn front_cover(bytes: Vec<u8>) -> MetadataResult<Picture> {
+    validate_encoded_artwork(&bytes).map_err(MetadataError::ArtworkRejected)?;
+    let mut picture = Picture::from_reader(&mut io::Cursor::new(bytes))
+        .map_err(|_| MetadataError::WriteFailed)?;
+    picture.set_pic_type(PictureType::CoverFront);
+    Ok(picture)
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LoftyMetadataService;
 
@@ -354,12 +378,24 @@ impl MetadataService for LoftyMetadataService {
         read::read_persisted_tags(path)
     }
 
-    fn write_metadata(&self, path: &Path, change: MetadataChange) -> MetadataResult<()> {
+    fn write_tags(&self, path: &Path, write: TagWrite) -> MetadataResult<()> {
+        let cover = match write.artwork {
+            FieldChange::Unchanged => None,
+            FieldChange::Set(bytes) => Some(Some(front_cover(bytes)?)),
+            FieldChange::Clear => Some(None),
+        };
         audio_format_from_path(path)?;
         let parsed = native::parse(path, ParseOptions::new())?;
         let read = parsed.version();
         let mut tag = parsed.into_editable_tag()?;
-        if tag.apply_change(&change) {
+        let mut changed = tag.apply_change(&write.metadata);
+        if let Some(rating) = write.rating {
+            changed |= tag.set_rating(rating);
+        }
+        if let Some(cover) = cover {
+            changed |= tag.set_cover(cover)?;
+        }
+        if changed {
             tag.save(path, read)?;
         }
         Ok(())
@@ -375,41 +411,8 @@ impl MetadataService for LoftyMetadataService {
         Ok(parsed.family().carriage().carried_change(change))
     }
 
-    fn write_rating(&self, path: &Path, rating: Rating) -> MetadataResult<()> {
-        audio_format_from_path(path)?;
-        let parsed = native::parse(path, ParseOptions::new())?;
-        let read = parsed.version();
-        let mut tag = parsed.into_editable_tag()?;
-        if tag.set_rating(rating) {
-            tag.save(path, read)?;
-        }
-        Ok(())
-    }
-
     fn read_artwork(&self, path: &Path) -> MetadataResult<Option<Vec<u8>>> {
         read::read_cover(path)
-    }
-
-    fn write_artwork(&self, path: &Path, artwork: Option<Vec<u8>>) -> MetadataResult<()> {
-        if let Some(bytes) = artwork.as_deref() {
-            validate_encoded_artwork(bytes).map_err(MetadataError::ArtworkRejected)?;
-        }
-        audio_format_from_path(path)?;
-        let cover = artwork
-            .map(|bytes| {
-                let mut picture = Picture::from_reader(&mut io::Cursor::new(bytes))
-                    .map_err(|_| MetadataError::WriteFailed)?;
-                picture.set_pic_type(PictureType::CoverFront);
-                Ok(picture)
-            })
-            .transpose()?;
-        let parsed = native::parse(path, ParseOptions::new())?;
-        let read = parsed.version();
-        let mut tag = parsed.into_editable_tag()?;
-        if tag.set_cover(cover)? {
-            tag.save(path, read)?;
-        }
-        Ok(())
     }
 
     fn repair_malformed_tags(&self, path: &Path, repair: MetadataRepair) -> MetadataResult<bool> {
