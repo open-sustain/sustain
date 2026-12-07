@@ -7,14 +7,14 @@ use std::{
 };
 
 use gtk::prelude::*;
-use gtk::{gdk, glib};
+use gtk::{gdk, gio, glib};
 
 use sustain_app_runtime::{
     AnalysisCapability, AnalysisRunRequest, ConnectedDevice, DeviceKind, DeviceTarget,
     DiscIdentity, OnlineRunRequest, PlaylistFolderId, PlaylistItem, PlaylistTreeNode,
     SmartPlaylistId, SyncDeviceId, TocSnapshot, TrackId, UiSettings,
 };
-use sustain_i18n::gettext;
+use sustain_i18n::{gettext, pgettext};
 
 use super::{
     SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, SharedRuntime,
@@ -126,6 +126,7 @@ type OnlineBusyQueryHolder = Rc<RefCell<Option<SidebarOnlineBusyQuery>>>;
 type ListPlayerHolder = Rc<RefCell<Option<ListPlayer>>>;
 /// Plays the list the view just opened shows, from its start.
 type OpenAndPlayHolder = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+type ShuffleLibraryHolder = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 
 /// Which row under the Library section is currently active. Mutually
 /// exclusive with a playlist selection in the list view.
@@ -165,6 +166,7 @@ pub(crate) struct PlaylistSidebar {
     online_busy_query: OnlineBusyQueryHolder,
     list_player: ListPlayerHolder,
     open_and_play: OpenAndPlayHolder,
+    shuffle_library: ShuffleLibraryHolder,
     pending_rename: Rc<RefCell<Option<PlaylistItem>>>,
     /// Fold state of the Playlists disclosure section.
     playlists_section_collapsed: Rc<Cell<bool>>,
@@ -298,6 +300,7 @@ impl PlaylistSidebar {
         let online_busy_query: OnlineBusyQueryHolder = Rc::new(RefCell::new(None));
         let list_player: ListPlayerHolder = Rc::new(RefCell::new(None));
         let open_and_play: OpenAndPlayHolder = Rc::new(RefCell::new(None));
+        let shuffle_library: ShuffleLibraryHolder = Rc::new(RefCell::new(None));
         let pending_rename: Rc<RefCell<Option<PlaylistItem>>> = Rc::new(RefCell::new(None));
         let list_view = gtk::ListView::new(
             Some(selection.clone()),
@@ -360,28 +363,32 @@ impl PlaylistSidebar {
             artists: artists_row,
             statistics: statistics_row,
         };
-        for (row, state, open_and_play) in [
+        let playback = LibraryRowPlayback {
+            open_and_play: open_and_play.clone(),
+            shuffle_library: shuffle_library.clone(),
+        };
+        for (row, state, playback) in [
             (
                 &library_rows.music,
                 LibraryRowState::Music,
-                Some(open_and_play.clone()),
+                Some(playback.clone()),
             ),
             (
                 &library_rows.albums,
                 LibraryRowState::Albums,
-                Some(open_and_play.clone()),
+                Some(playback.clone()),
             ),
             (
                 &library_rows.artists,
                 LibraryRowState::Artists,
-                Some(open_and_play.clone()),
+                Some(playback),
             ),
             (&library_rows.statistics, LibraryRowState::Statistics, None),
         ] {
             connect_library_row(
                 row,
                 state,
-                open_and_play,
+                playback,
                 &library_rows,
                 &library_state,
                 &selection,
@@ -456,6 +463,7 @@ impl PlaylistSidebar {
             online_busy_query,
             list_player,
             open_and_play,
+            shuffle_library,
             pending_rename,
             playlists_section_collapsed,
             set_playlists_section_collapsed,
@@ -550,6 +558,12 @@ impl PlaylistSidebar {
     /// once the row's view is open: play the list it shows.
     pub(crate) fn set_open_and_play_callback(&self, callback: Rc<dyn Fn()>) {
         self.open_and_play.replace(Some(callback));
+    }
+
+    /// What Shuffle in the menu of the Music, Albums and Artists rows does:
+    /// play the whole library shuffled.
+    pub(crate) fn set_shuffle_library_callback(&self, callback: Rc<dyn Fn()>) {
+        self.shuffle_library.replace(Some(callback));
     }
 
     pub(crate) fn set_tracks_drop_callback(&self, callback: SidebarTracksDropCallback) {
@@ -1397,13 +1411,23 @@ fn connect_transient_library_row(
     });
 }
 
-/// Wire a Library row. `open_and_play` is `Some` for a row whose view
-/// lists tracks to play.
+/// How the Library rows whose views list tracks, Music, Albums and
+/// Artists, play them.
+#[derive(Clone)]
+struct LibraryRowPlayback {
+    open_and_play: OpenAndPlayHolder,
+    shuffle_library: ShuffleLibraryHolder,
+}
+
+/// Wire a Library row. `playback` is `Some` for a row whose view lists
+/// tracks to play: a double-click or Enter plays what it lists, and a
+/// secondary click, the Menu key or Shift+F10 offers Play, which does the
+/// same, and Shuffle, which shuffles the whole library.
 #[allow(clippy::too_many_arguments)]
 fn connect_library_row(
     target_row: &gtk::Box,
     target_state: LibraryRowState,
-    open_and_play: Option<OpenAndPlayHolder>,
+    playback: Option<LibraryRowPlayback>,
     library_rows: &LibraryRows,
     library_state: &Rc<Cell<LibraryRowState>>,
     selection: &gtk::SingleSelection,
@@ -1414,7 +1438,10 @@ fn connect_library_row(
     let library_state = library_state.clone();
     let selection = selection.clone();
     let launch_selection = launch_selection.clone();
-    connect_row_activation(target_row, move |_, activation| {
+    let open_and_play = playback
+        .as_ref()
+        .map(|playback| playback.open_and_play.clone());
+    let activate: Rc<dyn Fn(RowActivation)> = Rc::new(move |activation| {
         launch_selection.set(None);
         let already_active = library_state.get() == target_state;
         if !already_active {
@@ -1436,6 +1463,75 @@ fn connect_library_row(
             }
         }
     });
+    let activate_row = activate.clone();
+    connect_row_activation(target_row, move |_, activation| activate_row(activation));
+    if let Some(playback) = playback {
+        let play: Rc<dyn Fn()> = Rc::new(move || activate(RowActivation::OpenAndPlay));
+        let shuffle: Rc<dyn Fn()> = Rc::new(move || {
+            let shuffle = playback.shuffle_library.borrow().clone();
+            if let Some(shuffle) = shuffle {
+                shuffle();
+            }
+        });
+        install_library_row_menu(target_row, play, shuffle);
+    }
+}
+
+/// Open the Play / Shuffle menu of a Library row on a secondary click, or
+/// on the Menu key or Shift+F10 while the row has focus.
+fn install_library_row_menu(row: &gtk::Box, play: Rc<dyn Fn()>, shuffle: Rc<dyn Fn()>) {
+    let popup = Rc::new(move |row: &gtk::Widget, x: f64, y: f64| {
+        const GROUP: &str = "library-row";
+        let action_group = gio::SimpleActionGroup::new();
+        let menu = gio::Menu::new();
+        for (name, label, run) in [
+            ("play", pgettext("playback control", "Play"), play.clone()),
+            (
+                "shuffle",
+                pgettext("playback control", "Shuffle"),
+                shuffle.clone(),
+            ),
+        ] {
+            let action = gio::SimpleAction::new(name, None);
+            action.connect_activate(move |_, _| run());
+            action_group.add_action(&action);
+            menu.append(Some(&label), Some(&format!("{GROUP}.{name}")));
+        }
+        row.insert_action_group(GROUP, Some(&action_group));
+        let popover = gtk::PopoverMenu::from_model(Some(&menu));
+        popover.set_has_arrow(false);
+        popover.set_parent(row);
+        popover.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+        // Unparented once the picked action has run, which follows the
+        // closing.
+        popover.connect_closed(|popover| {
+            let popover = popover.clone();
+            glib::idle_add_local_once(move || popover.unparent());
+        });
+        popover.popup();
+    });
+
+    let gesture = gtk::GestureClick::new();
+    gesture.set_button(gdk::BUTTON_SECONDARY);
+    let popup_on_click = popup.clone();
+    gesture.connect_pressed(move |gesture, _n_press, x, y| {
+        // Claimed, so the sidebar's own menu does not open under this one.
+        gesture.set_state(gtk::EventSequenceState::Claimed);
+        if let Some(row) = gesture.widget() {
+            popup_on_click(&row, x, y);
+        }
+    });
+    row.add_controller(gesture);
+
+    let keys = gtk::ShortcutController::new();
+    keys.add_shortcut(gtk::Shortcut::new(
+        gtk::ShortcutTrigger::parse_string("Menu|<Shift>F10"),
+        Some(gtk::CallbackAction::new(move |row, _| {
+            popup(row, 0.0, f64::from(row.height()));
+            glib::Propagation::Stop
+        })),
+    ));
+    row.add_controller(keys);
 }
 
 fn connect_selection_signal(
@@ -1785,6 +1881,74 @@ mod tests {
                     "play".to_owned()
                 ]
             );
+        });
+    }
+
+    /// The menu of the Music row plays what the row lists, as a
+    /// double-click does, or shuffles the whole library (#454).
+    #[test]
+    fn the_music_row_menu_plays_and_shuffles() {
+        crate::test_support::with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(Vec::new());
+            let sidebar = PlaylistSidebar::new(runtime, false);
+            let events = Rc::new(RefCell::new(Vec::new()));
+            sidebar.set_selection_changed(Rc::new({
+                let events = events.clone();
+                move |selection| events.borrow_mut().push(format!("open {selection:?}"))
+            }));
+            sidebar.set_open_and_play_callback(Rc::new({
+                let events = events.clone();
+                move || events.borrow_mut().push("play".to_owned())
+            }));
+            sidebar.set_shuffle_library_callback(Rc::new({
+                let events = events.clone();
+                move || events.borrow_mut().push("shuffle".to_owned())
+            }));
+            events.borrow_mut().clear();
+            let window = gtk::Window::new();
+            window.set_child(Some(&sidebar.root));
+            window.present();
+            let row = sidebar.library_rows.music.clone();
+
+            let controllers = row.observe_controllers();
+            let menu_key = (0..controllers.n_items())
+                .filter_map(|index| {
+                    controllers
+                        .item(index)
+                        .and_downcast::<gtk::ShortcutController>()
+                })
+                .filter_map(|keys| keys.item(0).and_downcast::<gtk::Shortcut>())
+                .find(|shortcut| {
+                    shortcut
+                        .trigger()
+                        .is_some_and(|trigger| trigger.to_str().contains("Menu"))
+                })
+                .and_then(|shortcut| shortcut.action())
+                .expect("the row opens a menu from the keyboard");
+            assert!(menu_key.activate(gtk::ShortcutActionFlags::empty(), &row, None));
+
+            for action in ["library-row.shuffle", "library-row.play"] {
+                row.activate_action(action, None)
+                    .expect("the menu offers the action");
+            }
+
+            assert_eq!(
+                *events.borrow(),
+                [
+                    "shuffle".to_owned(),
+                    format!("open {:?}", Some(SidebarSelection::Music)),
+                    "play".to_owned()
+                ]
+            );
+            assert!(
+                sidebar
+                    .library_rows
+                    .statistics
+                    .activate_action("library-row.play", None)
+                    .is_err(),
+                "a row that lists no tracks has no such menu"
+            );
+            window.destroy();
         });
     }
 

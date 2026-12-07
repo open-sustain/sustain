@@ -445,7 +445,10 @@ a playlist, smart playlist or folder offers Play and Shuffle and, while a
 track plays, Play Next and Add to Queue. They act on the whole entry in
 its own order, whatever entry is open and whatever the search filters,
 and a smart playlist's tracks are the ones its rules select at that
-moment.
+moment. Right-clicking Music, Albums or Artists offers **Play**, which
+does what the double-click does, and **Shuffle**, which shuffles the
+whole library, as Music lists it, from a random song without leaving the
+entry that is open.
 
 ### Sidebar collapse toggle — *Sustain-native*
 A floating button in the bottom-left corner of the content area

@@ -331,6 +331,26 @@ pub(super) fn make_open_and_play(
     })
 }
 
+/// What Shuffle in the menu of the Music, Albums and Artists sidebar rows
+/// does: play the library, as the Songs view lists it, shuffled.
+pub(super) fn make_shuffle_library(
+    command_controller: &SharedCommandController,
+    view_queues: &VisibleViewQueues,
+    playback_changed: &PlaybackChangedCallback,
+) -> Rc<dyn Fn()> {
+    let command_controller = command_controller.clone();
+    let songs_refresh = view_queues.songs_refresh.clone();
+    let playback_changed = playback_changed.clone();
+    Rc::new(move || {
+        crate::list_playback::play_list(
+            &command_controller,
+            songs_refresh.queue_request(),
+            true,
+            &playback_changed,
+        );
+    })
+}
+
 /// What the Shuffle Play shortcut does: play the list the visible view
 /// shows, shuffled (see [`VisibleViewQueues::shuffle_request`]).
 pub(super) fn make_shuffle_play(
