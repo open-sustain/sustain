@@ -133,5 +133,16 @@ fn a_retrospective_counts_its_years_plays_and_ranks_them_ties_to_the_first_playe
             plays: 3
         }
     );
-    assert_eq!(listening_years(&events, year_of), [2028, 2027, 2026]);
+    assert_eq!(
+        listening_years(
+            &[
+                in_year(2026, 1),
+                in_year(2028, 1),
+                in_year(2026, 2),
+                in_year(2027, 1)
+            ],
+            year_of
+        ),
+        [2028, 2027, 2026]
+    );
 }

@@ -441,6 +441,10 @@ impl LibraryStore for FaultyStore {
         self.inner.listening_history(scope)
     }
 
+    fn play_times(&self) -> StoreResult<Vec<std::time::SystemTime>> {
+        self.inner.play_times()
+    }
+
     fn clear_listening_history(&self) -> StoreResult<()> {
         self.inner.clear_listening_history()
     }

@@ -247,15 +247,13 @@ impl HistoryView {
         let table = self.ensure_table();
         let loaded = {
             let runtime = self.runtime.borrow();
-            runtime
-                .listening_history(ListeningHistoryScope::All)
-                .and_then(|all| {
-                    let shown = runtime.listening_history(ListeningHistoryScope::Shown)?;
-                    Ok((
-                        play_rows(&runtime, &shown),
-                        listening_years(&all, local_year),
-                    ))
-                })
+            runtime.play_times().and_then(|play_times| {
+                let shown = runtime.listening_history(ListeningHistoryScope::Shown)?;
+                Ok((
+                    play_rows(&runtime, &shown),
+                    listening_years(&play_times, local_year),
+                ))
+            })
         };
         let (rows, years) = match loaded {
             Ok(loaded) => loaded,

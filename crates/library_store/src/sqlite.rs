@@ -181,6 +181,11 @@ impl LibraryStore for SqliteLibraryStore {
         listening_history::listening_history(&connection, scope)
     }
 
+    fn play_times(&self) -> StoreResult<Vec<SystemTime>> {
+        let connection = self.connection_guard()?;
+        listening_history::play_times(&connection)
+    }
+
     fn clear_listening_history(&self) -> StoreResult<()> {
         let connection = self.connection_guard()?;
         listening_history::clear_listening_history(&connection)

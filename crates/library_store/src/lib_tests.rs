@@ -4258,6 +4258,13 @@ fn the_listening_history_logs_with_the_count_outlives_its_tracks_and_clears_with
         shown(ListeningHistoryScope::Shown),
         [(Some(1), "Kept".to_owned())]
     );
+    let mut play_times = store.play_times().expect("play times");
+    play_times.sort_unstable();
+    assert_eq!(
+        play_times,
+        [at(1), at(3), at(4)],
+        "every play, cleared or not; no skip"
+    );
 
     store.delete_tracks(&[removed.id]).expect("remove a track");
     store

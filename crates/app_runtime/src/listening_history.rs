@@ -4,6 +4,8 @@
 //! Reading, clearing and purging the listening history. Plays and skips
 //! are logged with their count, in [`crate::playback`].
 
+use std::time::SystemTime;
+
 use sustain_domain::{ListeningEvent, ListeningHistoryScope};
 
 use crate::{ApplicationRuntime, ApplicationRuntimeError, ApplicationRuntimeResult};
@@ -20,6 +22,17 @@ impl ApplicationRuntime {
         };
         store
             .listening_history(scope)
+            .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)
+    }
+
+    /// When each play in the whole history happened, cleared or not;
+    /// none without a library.
+    pub fn play_times(&self) -> ApplicationRuntimeResult<Vec<SystemTime>> {
+        let Some(store) = self.library_store.as_ref() else {
+            return Ok(Vec::new());
+        };
+        store
+            .play_times()
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)
     }
 

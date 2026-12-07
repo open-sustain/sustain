@@ -3,7 +3,7 @@
 
 //! The listening history table: a row per play or skip.
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use sustain_domain::{ListeningEvent, ListeningEventKind, ListeningHistoryScope};
 
@@ -50,6 +50,17 @@ pub(super) fn record_listening(
         })
         .map_err(StoreError::from)?;
     transaction.commit().map_err(StoreError::from)
+}
+
+/// When each play in the whole history happened, cleared or not.
+pub(super) fn play_times(connection: &Connection) -> StoreResult<Vec<SystemTime>> {
+    let mut statement = connection
+        .prepare("SELECT at_unix FROM listening_history WHERE kind = ?1")
+        .map_err(StoreError::from)?;
+    statement
+        .query_map(params![PLAY], |row| row.get(0).map(unix_to_system_time))
+        .and_then(Iterator::collect)
+        .map_err(StoreError::from)
 }
 
 /// The history's entries in `scope`, in the order they were logged.

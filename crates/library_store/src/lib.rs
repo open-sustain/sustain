@@ -7,6 +7,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     path::Path,
     sync::{Mutex, MutexGuard},
+    time::SystemTime,
 };
 
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter, types::Value as SqlValue};
@@ -403,6 +404,8 @@ pub trait LibraryStore: Send + Sync {
     /// The listening history's entries in `scope`, in the order they were
     /// logged.
     fn listening_history(&self, scope: ListeningHistoryScope) -> StoreResult<Vec<ListeningEvent>>;
+    /// When each play in the whole history happened, cleared or not.
+    fn play_times(&self) -> StoreResult<Vec<SystemTime>>;
     /// Hide every entry from the shown history; the retrospectives still
     /// count them.
     fn clear_listening_history(&self) -> StoreResult<()>;

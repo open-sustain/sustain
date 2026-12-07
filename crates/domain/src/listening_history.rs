@@ -122,17 +122,13 @@ pub struct RankedAlbum {
     pub plays: u64,
 }
 
-/// The years `events` hold a play in, latest first. `year_of` reads an
-/// instant's year on the local calendar.
+/// The years plays happened in, latest first, from when each play
+/// happened. `year_of` reads an instant's year on the local calendar.
 pub fn listening_years(
-    events: &[ListeningEvent],
+    play_times: &[SystemTime],
     year_of: impl Fn(SystemTime) -> Option<i32>,
 ) -> Vec<i32> {
-    let mut years: Vec<i32> = events
-        .iter()
-        .filter(|event| event.kind == ListeningEventKind::Play)
-        .filter_map(|event| year_of(event.at))
-        .collect();
+    let mut years: Vec<i32> = play_times.iter().filter_map(|at| year_of(*at)).collect();
     years.sort_unstable_by(|left, right| right.cmp(left));
     years.dedup();
     years
