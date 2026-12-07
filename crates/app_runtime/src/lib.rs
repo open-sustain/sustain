@@ -1461,20 +1461,14 @@ impl ApplicationRuntime {
                 // off one decode (the analyzer caches the samples), gated
                 // by the single `audio` capability. Decode that larger
                 // region FIRST so the BPM/key window below is sliced from
-                // its centre rather than decoded again. Long tracks skip
-                // the waveform entirely — a whole-track decode of a
-                // multi-hour file is gigabytes of working set for what, at
-                // that length, is a coarse smear; their acoustics come
-                // from a centered sample instead, and their Pioneer export
-                // carries no waveform (#291).
+                // its centre rather than decoded again. Long tracks have
+                // no waveform — a whole-track decode of a multi-hour file
+                // is gigabytes of working set for what, at that length, is
+                // a coarse smear; their acoustics come from a centered
+                // sample instead, and their Pioneer export carries no
+                // waveform (#291).
                 let (waveform, acoustics) = if capabilities.audio {
-                    let waveform = if analyzer.is_long_track() {
-                        None
-                    } else {
-                        Some(analyzer.waveform()?)
-                    };
-                    let acoustics = analyzer.acoustics()?;
-                    (waveform, acoustics)
+                    (analyzer.waveform()?, analyzer.acoustics()?)
                 } else {
                     (None, None)
                 };

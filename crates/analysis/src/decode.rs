@@ -63,13 +63,17 @@ pub(crate) struct DecodedAudio {
 pub(crate) struct DecodedRegion {
     pub(crate) audio: DecodedAudio,
     pub(crate) loudness: Loudness,
+    /// The whole-track decode ran past its `max_secs` with audio left: it
+    /// holds only the start of the track.
+    pub(crate) truncated: bool,
 }
 
 /// Which span of the track to decode.
 #[derive(Clone, Copy)]
 enum Region {
-    /// The whole track, start to finish.
-    Full,
+    /// The whole track, start to finish, keeping at most `max_secs` of
+    /// it.
+    Full { max_secs: f64 },
     /// `len_secs` of audio starting `start_secs` into the track. The
     /// decoder seeks to `start_secs`; collection stops after `len_secs`
     /// of mono samples (or at end-of-stream, whichever comes first).
@@ -79,8 +83,12 @@ enum Region {
 /// Decode the entire audio file to mono `f32`. Used by the waveform
 /// pass on normal-length tracks (and acoustics, which reuses the same
 /// decode) so the result reflects the whole track.
-pub(crate) fn decode_full(path: &Path) -> Result<DecodedRegion, AnalysisError> {
-    decode_region(path, Region::Full)
+///
+/// A track longer than `max_secs` keeps only its first `max_secs` and is
+/// reported `truncated`: a file whose container records no length can
+/// still be hours long, and the samples it holds are kept in memory.
+pub(crate) fn decode_full(path: &Path, max_secs: f64) -> Result<DecodedRegion, AnalysisError> {
+    decode_region(path, Region::Full { max_secs })
 }
 
 /// Decode `len_secs` of audio starting `start_secs` into the track,
@@ -191,9 +199,16 @@ fn decode_region(path: &Path, region: Region) -> Result<DecodedRegion, AnalysisE
     // Plan the collection bounds for this region. `skip_samples` is the
     // mono-sample lead-in to discard, the presentation's and, when we
     // could not seek, the window's; `max_samples` caps how many mono
-    // samples we keep.
-    let (skip_samples, max_samples) = match region {
-        Region::Full => (lead, presented),
+    // samples we keep; `full_limit` is the whole-track decode's limit.
+    let (skip_samples, max_samples, full_limit) = match region {
+        Region::Full { max_secs } => {
+            let limit = (max_secs * sample_rate as f64) as usize;
+            // One sample past the limit tells a track that runs past it
+            // from one that ends on it.
+            let cap = limit.saturating_add(1);
+            let max = presented.map_or(cap, |presented| presented.min(cap));
+            (lead, Some(max), Some(limit))
+        }
         Region::Window {
             start_secs,
             len_secs,
@@ -204,15 +219,15 @@ fn decode_region(path: &Path, region: Region) -> Result<DecodedRegion, AnalysisE
             let max = Some(len.max(1));
             let decoded_start_secs = start_secs + lead as f64 / sample_rate as f64;
             if start_secs <= 0.0 {
-                (lead, max)
+                (lead, max, None)
             } else if seek_to(&mut *format, &mut *decoder, track_id, decoded_start_secs) {
                 // Seek landed; decode forward from there with no lead-in
                 // to drop.
-                (0, max)
+                (0, max, None)
             } else {
                 // Seek unsupported: decode from the top and drop the
                 // lead-in as mono samples stream in.
-                (lead + start, max)
+                (lead + start, max, None)
             }
         }
     };
@@ -229,6 +244,7 @@ fn decode_region(path: &Path, region: Region) -> Result<DecodedRegion, AnalysisE
     )?;
 
     Ok(DecodedRegion {
+        truncated: full_limit.is_some_and(|limit| samples.len() > limit),
         audio: DecodedAudio {
             samples,
             sample_rate,
@@ -428,6 +444,24 @@ mod tests {
         std::fs::write(path, frame.repeat(frame_count)).expect("write mpeg fixture");
     }
 
+    /// A whole-track decode keeps at most its limit, and says when the
+    /// track ran past it; a track that ends on the limit is whole.
+    #[test]
+    fn the_whole_track_decode_stops_at_its_limit() {
+        let dir = TempDir::new().expect("tempdir");
+        let path = dir.path().join("two-seconds.wav");
+        let samples = crate::test_audio::sine(8_000, 2.0, 440.0, 0.1);
+        crate::test_audio::write_float_wav(&path, 8_000, 1, &samples);
+
+        let capped = decode_full(&path, 1.0).expect("decode the fixture");
+        assert!(capped.truncated);
+        assert!(capped.audio.samples.len() <= 8_001);
+
+        let whole = decode_full(&path, 2.0).expect("decode the fixture");
+        assert!(!whole.truncated);
+        assert_eq!(whole.audio.samples.len(), samples.len());
+    }
+
     #[test]
     fn a_sample_that_is_not_a_number_is_read_as_silence() {
         let dir = TempDir::new().expect("tempdir");
@@ -437,7 +471,8 @@ mod tests {
         samples[2_000] = f32::INFINITY;
         crate::test_audio::write_float_wav(&path, 48_000, 1, &samples);
 
-        let region = decode_full(&path).expect("decode the fixture");
+        let region =
+            decode_full(&path, crate::LONG_TRACK_THRESHOLD_SECS).expect("decode the fixture");
 
         assert!(region.audio.samples.iter().all(|sample| sample.is_finite()));
         assert_eq!(region.audio.samples[1_000], 0.0);
@@ -457,7 +492,8 @@ mod tests {
         interleaved.extend([f32::MAX, f32::MAX]);
         crate::test_audio::write_float_wav(&path, 48_000, 2, &interleaved);
 
-        let region = decode_full(&path).expect("decode the fixture");
+        let region =
+            decode_full(&path, crate::LONG_TRACK_THRESHOLD_SECS).expect("decode the fixture");
 
         assert_eq!(region.audio.samples.last(), Some(&f32::MAX));
     }
@@ -471,7 +507,8 @@ mod tests {
         let interleaved: Vec<f32> = tone.iter().flat_map(|sample| [*sample, -*sample]).collect();
         crate::test_audio::write_float_wav(&path, 48_000, 2, &interleaved);
 
-        let region = decode_full(&path).expect("decode the fixture");
+        let region =
+            decode_full(&path, crate::LONG_TRACK_THRESHOLD_SECS).expect("decode the fixture");
 
         assert!(region.audio.samples.iter().all(|sample| *sample == 0.0));
         let integrated = region
@@ -494,7 +531,7 @@ mod tests {
             let path = dir.path().join("older-layer.mp3");
             write_silent_mpeg_audio(&path, header, frame_len, 100);
 
-            let audio = decode_full(&path)
+            let audio = decode_full(&path, crate::LONG_TRACK_THRESHOLD_SECS)
                 .expect("decode an older MPEG audio layer")
                 .audio;
             assert_eq!(audio.sample_rate, 44_100);
@@ -510,7 +547,9 @@ mod tests {
         let frames = sample_rate * 4; // 4 s
         write_ramp_wav(&path, sample_rate, frames);
 
-        let audio = decode_full(&path).expect("decode full").audio;
+        let audio = decode_full(&path, crate::LONG_TRACK_THRESHOLD_SECS)
+            .expect("decode full")
+            .audio;
         assert_eq!(audio.sample_rate, sample_rate);
         assert_eq!(audio.samples.len(), frames as usize);
     }
@@ -530,7 +569,9 @@ mod tests {
         bytes[tag_start..tag_start + 3].copy_from_slice(b"TAG");
         std::fs::write(&path, bytes).expect("write wav fixture");
 
-        let audio = decode_full(&path).expect("decode full").audio;
+        let audio = decode_full(&path, crate::LONG_TRACK_THRESHOLD_SECS)
+            .expect("decode full")
+            .audio;
         assert_eq!(audio.samples.len(), frames as usize);
     }
 
@@ -574,7 +615,9 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("testdata")
             .join(name);
-        let audio = decode_full(&path).expect("decode the fixture").audio;
+        let audio = decode_full(&path, crate::LONG_TRACK_THRESHOLD_SECS)
+            .expect("decode the fixture")
+            .audio;
         assert_eq!(audio.sample_rate, sample_rate);
         let seconds = audio.samples.len() as f64 / f64::from(sample_rate);
         assert!((seconds - 1.0).abs() < 0.05, "{name}: decoded {seconds} s");
@@ -609,7 +652,7 @@ mod tests {
         std::fs::write(&path, bytes).expect("write the corrupted copy");
 
         assert!(matches!(
-            decode_full(&path),
+            decode_full(&path, crate::LONG_TRACK_THRESHOLD_SECS),
             Err(crate::AnalysisError::DecoderError { .. })
         ));
     }
@@ -650,7 +693,7 @@ mod tests {
             .join("testdata")
             .join(name);
         let audio = match region {
-            None => decode_full(&path),
+            None => decode_full(&path, crate::LONG_TRACK_THRESHOLD_SECS),
             Some((start_secs, len_secs)) => decode_window(&path, start_secs, len_secs),
         }
         .expect("decode m4a")

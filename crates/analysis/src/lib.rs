@@ -41,11 +41,18 @@
 //! * **Long** (> 15 min — classical movements, DJ mixes, podcasts):
 //!   acoustics measure a centered `ACOUSTICS_LONG_WINDOW_SECS` sample
 //!   instead of the whole track, and the **waveform is skipped
-//!   entirely** (the caller checks [`Analyzer::is_long_track`]). A
+//!   entirely** ([`Analyzer::waveform`] answers `None`). A
 //!   whole-track decode of a two-hour file is gigabytes of working set
 //!   for a feature that, at that length, is a coarse smear nobody
 //!   scrubs. A Pioneer export of such a track therefore carries no
 //!   waveform either (#291).
+//!
+//! The length comes from the library's stored duration. A track whose
+//! stored duration is missing or wrong is decoded as normal-length, but
+//! the decode keeps at most `LONG_TRACK_THRESHOLD_SECS` of it (#433): one
+//! that runs past is read as long, except that with no length to centre
+//! on it has no acoustics at all, and its tempo and key are read off the
+//! centre of the part decoded.
 //!
 //! The windows nest — the BPM/key window is always the centre of the
 //! acoustics window — so when `audio` analysis is enabled the acoustics
@@ -666,10 +673,11 @@ impl Analyzer {
         }
     }
 
-    /// Whether this track is *long* (> `LONG_TRACK_THRESHOLD_SECS`).
-    /// The production closure consults this to skip the waveform on long
-    /// tracks. With no duration hint the track is treated as normal.
-    pub fn is_long_track(&self) -> bool {
+    /// Whether the duration hint makes this track *long* (>
+    /// `LONG_TRACK_THRESHOLD_SECS`). With no duration hint the track is
+    /// treated as normal until its whole-track decode runs past the
+    /// threshold ([`Self::whole_track`]).
+    fn is_long_track(&self) -> bool {
         self.duration_hint
             .is_some_and(|d| d.as_secs_f64() > LONG_TRACK_THRESHOLD_SECS)
     }
@@ -717,14 +725,15 @@ impl Analyzer {
     /// centered window. `Ok(None)` if the audio is too short or has no
     /// measurable beat.
     pub fn tempo(&self) -> Result<Option<Tempo>, AnalysisError> {
-        Ok(self.tracked_tempo()?.map(|(onsets, bpm)| {
-            let beat_grid = if self.is_long_track() {
-                None
-            } else {
-                onsets.beat_grid(bpm)
-            };
-            Tempo { bpm, beat_grid }
-        }))
+        let Some((onsets, bpm)) = self.tracked_tempo()? else {
+            return Ok(None);
+        };
+        let beat_grid = if self.whole_track()?.is_some() {
+            onsets.beat_grid(bpm)
+        } else {
+            None
+        };
+        Ok(Some(Tempo { bpm, beat_grid }))
     }
 
     /// The beat grid [`Self::tempo`] places, and the evidence its bars
@@ -733,7 +742,7 @@ impl Analyzer {
     /// from. `Ok(None)` where [`Self::tempo`] has no grid, or the grid
     /// too few beats to read bars from.
     pub fn bar_positions(&self) -> Result<Option<(BeatGrid, BarPositionFeatures)>, AnalysisError> {
-        if self.is_long_track() {
+        if self.whole_track()?.is_none() {
             return Ok(None);
         }
         Ok(self.tracked_tempo()?.and_then(|(onsets, bpm)| {
@@ -767,10 +776,9 @@ impl Analyzer {
     /// The audio the tempo and the key are read from: the whole track on
     /// a normal-length track, the centered BPM/key window on a long one.
     fn tempo_and_key_region(&self) -> Result<Option<&DecodedAudio>, AnalysisError> {
-        if self.is_long_track() {
-            self.bpmkey_audio()
-        } else {
-            self.full().map(|region| Some(&region.audio))
+        match self.whole_track()? {
+            Some(region) => Ok(Some(&region.audio)),
+            None => self.bpmkey_audio(),
         }
     }
 
@@ -816,16 +824,15 @@ impl Analyzer {
             .and_then(|region| segmented_key_chroma(&region.samples, region.sample_rate)))
     }
 
-    /// Both waveform tiers (preview + detail) of the whole track. Any
+    /// Both waveform tiers (preview + detail) of the whole track, or
+    /// `None` on a long track, which has no waveform. Any normal-length
     /// track that decodes has them, however short or silent; a track that
     /// decodes to no samples at all answers an empty-but-valid pair (no
     /// segments), recorded as analysed rather than as a failure.
-    pub fn waveform(&self) -> Result<WaveformTiers, AnalysisError> {
-        let full = self.full()?;
-        Ok(waveform::build_tiers(
-            &full.audio.samples,
-            full.audio.sample_rate,
-        ))
+    pub fn waveform(&self) -> Result<Option<WaveformTiers>, AnalysisError> {
+        Ok(self
+            .whole_track()?
+            .map(|full| waveform::build_tiers(&full.audio.samples, full.audio.sample_rate)))
     }
 
     /// Perceptual acoustic features for Smart Shuffle — loudness
@@ -849,18 +856,28 @@ impl Analyzer {
         Ok(self.acoustics_audio()?.and_then(measure_acoustics))
     }
 
-    /// Whole-track decode. Used by the waveform and, on normal-length
-    /// tracks, by acoustics.
-    fn full(&self) -> Result<&DecodedRegion, AnalysisError> {
-        self.full_audio
-            .get_or_init(|| decode_full(&self.path))
+    /// The whole-track decode, or `None` on a long track: one the
+    /// duration hint says is long, which is not decoded whole, or one
+    /// whose decode ran past `LONG_TRACK_THRESHOLD_SECS` and so holds
+    /// only its start. Used by the waveform and, on normal-length tracks,
+    /// by acoustics, tempo and key.
+    fn whole_track(&self) -> Result<Option<&DecodedRegion>, AnalysisError> {
+        if self.is_long_track() {
+            return Ok(None);
+        }
+        let region = self
+            .full_audio
+            .get_or_init(|| decode_full(&self.path, LONG_TRACK_THRESHOLD_SECS))
             .as_ref()
-            .map_err(Clone::clone)
+            .map_err(Clone::clone)?;
+        Ok((!region.truncated).then_some(region))
     }
 
     /// The region acoustics measure: the whole track on normal-length
     /// tracks (shared with the waveform), or a centered
-    /// `ACOUSTICS_LONG_WINDOW_SECS` sample on long tracks.
+    /// `ACOUSTICS_LONG_WINDOW_SECS` sample on long tracks. A track with
+    /// no length to centre on whose decode ran past the threshold has
+    /// none.
     fn acoustics_audio(&self) -> Result<Option<&DecodedRegion>, AnalysisError> {
         if self.is_long_track() {
             self.acoustics_window
@@ -873,7 +890,7 @@ impl Analyzer {
                 .map(Option::as_ref)
                 .map_err(Clone::clone)
         } else {
-            self.full().map(Some)
+            self.whole_track()
         }
     }
 
@@ -961,7 +978,9 @@ fn center_slice(region: &DecodedAudio, len_secs: f64) -> DecodedAudio {
 /// [`Analyzer::acoustics`]). `None` if it is too short or carries no
 /// measurable loudness (effectively silent).
 fn measure_acoustics(region: &DecodedRegion) -> Option<AcousticFeatures> {
-    let DecodedRegion { audio, loudness } = region;
+    let DecodedRegion {
+        audio, loudness, ..
+    } = region;
     let (samples, sample_rate) = (&audio.samples, audio.sample_rate);
     if !long_enough(audio) {
         return None;
@@ -1436,6 +1455,28 @@ mod tests {
         // are where the actual `File::open` lives.
     }
 
+    /// A file that records no length but runs past the long-track
+    /// threshold is not analysed as a whole: it has no waveform, no
+    /// acoustics and no beat grid, since the decode holds only its start.
+    #[test]
+    fn a_track_of_unknown_length_past_the_threshold_is_not_measured_whole() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("unknown-length.wav");
+        // A click every half second at a low rate keeps the file small.
+        let rate = 1_000;
+        let mut samples = vec![0.0_f32; (16 * 60 * rate) as usize];
+        for click in samples.iter_mut().step_by((rate / 2) as usize) {
+            *click = 0.8;
+        }
+        crate::test_audio::write_float_wav(&path, rate, 1, &samples);
+        let analyzer = Analyzer::new(&path, AnalysisOptions::default(), None);
+
+        assert!(analyzer.waveform().expect("decode").is_none());
+        assert!(analyzer.acoustics().expect("decode").is_none());
+        let tempo = analyzer.tempo().expect("decode");
+        assert!(tempo.is_some_and(|tempo| tempo.beat_grid.is_none()));
+    }
+
     #[test]
     fn long_track_classification_keys_off_the_duration_hint() {
         let opts = AnalysisOptions::default();
@@ -1514,7 +1555,10 @@ mod tests {
         let analyzer = Analyzer::new(&path, AnalysisOptions::default(), None);
 
         let acoustics = analyzer.acoustics().expect("decode the clip");
-        let waveform = analyzer.waveform().expect("decode the clip");
+        let waveform = analyzer
+            .waveform()
+            .expect("decode the clip")
+            .expect("a short clip has a waveform");
 
         assert!(acoustics.is_some(), "the clip has acoustic features");
         let segments = &waveform.detail.segments;

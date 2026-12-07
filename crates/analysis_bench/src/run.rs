@@ -509,7 +509,7 @@ fn run_track(
         // it rather than silently reporting empty bands.
         let ran = match task {
             Task::Waveform => analyzer.waveform().map(|tiers| {
-                waveform = Some(WaveformSummary::of(&tiers.preview, &tiers.detail));
+                waveform = tiers.map(|tiers| WaveformSummary::of(&tiers.preview, &tiers.detail));
             }),
             Task::Acoustics => analyzer.acoustics().map(|features| {
                 acoustics = features.map(|features| Acoustics::from(&features));
