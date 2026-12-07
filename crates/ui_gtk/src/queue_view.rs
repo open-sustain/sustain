@@ -10,8 +10,8 @@
 //! cover a 10,000-track library without ever becoming a 10,000-row model.
 //!
 //! Each row is a two-line cell (title over artist) with the track's
-//! artwork on the left. Explicit Up Next rows expose an evict control that
-//! fades in on hover. Any row reorders by drag-and-drop, which makes it and
+//! artwork on the left. Every row exposes a remove control that fades in
+//! on hover. Any row reorders by drag-and-drop, which makes it and
 //! every row above where it lands part of Up Next (see
 //! [`sustain_app_runtime::PlaybackQueue::move_within_queue`]). Double-clicking
 //! either kind starts that track
@@ -531,10 +531,13 @@ fn build_queue_row() -> gtk::Box {
     evict.set_valign(gtk::Align::Center);
     evict.set_tooltip_text(Some(&gettext("Remove from queue")));
     // Shown while the row is hovered; kept allocated (opacity, not
-    // visibility) so revealing it never shifts the title's width.
-    // `apply_queue_row_kind` makes it a click target on Up Next rows.
+    // visibility) so revealing it never shifts the title's width. It
+    // takes clicks even before it is revealed: removing an entry rebinds
+    // the rows, and the next one slides under a pointer that has not
+    // moved, so no hover reveals its control; clicking the same spot
+    // again must remove that entry too, not land on the row, where two
+    // clicks start the song (#452).
     evict.set_opacity(0.0);
-    evict.set_can_target(false);
     row.append(&evict);
 
     row
@@ -556,9 +559,6 @@ fn install_queue_row_handlers(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &Q
             let Some(entry) = queue_row_entry(list_item.item()) else {
                 return;
             };
-            if !entry.is_curated() {
-                return;
-            }
             if command_controller.dispatch_succeeded(ApplicationCommand::Playback(
                 PlaybackCommand::RemoveFromQueue(entry.track_id()),
             )) {
@@ -569,15 +569,8 @@ fn install_queue_row_handlers(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &Q
 
     {
         let motion = gtk::EventControllerMotion::new();
-        let list_item = list_item.downgrade();
         let evict_enter = evict.clone();
         motion.connect_enter(move |_, _, _| {
-            let Some(list_item) = list_item.upgrade() else {
-                return;
-            };
-            if !queue_row_entry(list_item.item()).is_some_and(PlaybackQueueEntry::is_curated) {
-                return;
-            }
             evict_enter.set_opacity(1.0);
         });
         let evict_leave = evict.clone();
@@ -858,16 +851,10 @@ fn apply_queue_row_kind(row: &gtk::Box, entry: PlaybackQueueEntry) {
     let Some((_, _, _, evict)) = queue_row_widgets(row) else {
         return;
     };
-    // An Up Next row's control takes clicks even before it is revealed.
-    // Removing an entry rebinds the rows, and the next one slides under
-    // a pointer that has not moved, so no hover reveals its control;
-    // clicking the same spot again must remove that entry too, not land
-    // on the row, where two clicks start the song (#452).
-    let curated = entry.is_curated();
-    evict.set_can_target(curated);
+    // A rebound row keeps its place under the pointer, hovered or not.
     let hovered = row.state_flags().contains(gtk::StateFlags::PRELIGHT);
-    evict.set_opacity(if curated && hovered { 1.0 } else { 0.0 });
-    if curated {
+    evict.set_opacity(if hovered { 1.0 } else { 0.0 });
+    if entry.is_curated() {
         row.remove_css_class("queue-row-continuation");
     } else {
         row.add_css_class("queue-row-continuation");
@@ -1167,6 +1154,67 @@ mod tests {
             view.rebuild();
             drain_main_context();
             assert_eq!(evict_targets(), [true]);
+            window.destroy();
+            std::fs::remove_dir_all(&root).expect("the library folder is removed");
+        });
+    }
+
+    /// A song coming from the list being played has a remove control
+    /// too, the last one included: clicking it takes the song out of
+    /// what plays next (#451).
+    #[test]
+    fn a_continuation_row_is_removed_by_its_control() {
+        crate::test_support::with_gtk(|| {
+            use gtk::prelude::*;
+            use sustain_app_runtime::{
+                ApplicationCommand, PlaybackCommand, PlaybackQueueRequest, PlaybackQueueSource,
+            };
+            let id = |value| TrackId::new(value).expect("valid test track id");
+            let root = std::env::temp_dir().join(format!(
+                "sustain-ui-test-queue-continuation-{}",
+                std::process::id()
+            ));
+            let runtime = crate::test_support::playable_runtime_with_tracks(
+                &root,
+                vec![
+                    crate::test_support::track(1, "One"),
+                    crate::test_support::track(2, "Two"),
+                ],
+            );
+            runtime
+                .borrow_mut()
+                .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+                    track_id: id(1),
+                    queue: PlaybackQueueRequest {
+                        source: PlaybackQueueSource::Library,
+                        ordered_track_ids: vec![id(1), id(2)],
+                    },
+                }))
+                .expect("the track plays");
+            let (window, view) = open_queue_view(&runtime);
+            let row = view
+                .list_items
+                .borrow()
+                .iter()
+                .filter_map(glib::WeakRef::upgrade)
+                .find(|list_item| super::queue_row_track_id(list_item.item()) == Some(track_id(2)))
+                .and_then(|list_item| list_item.child())
+                .and_then(|child| child.downcast::<gtk::Box>().ok())
+                .expect("the continuation row");
+            let remove = super::queue_row_widgets(&row).expect("a queue row").3;
+            assert!(remove.can_target(), "the control takes clicks");
+
+            remove.emit_clicked();
+            drain_main_context();
+
+            assert!(
+                runtime
+                    .borrow()
+                    .playback_queue_upcoming_preview(10)
+                    .is_empty(),
+                "the song no longer plays next"
+            );
+            assert_eq!(view.store.n_items(), 0, "its row is gone");
             window.destroy();
             std::fs::remove_dir_all(&root).expect("the library folder is removed");
         });

@@ -67,9 +67,10 @@ pub enum PlaybackCommand {
     /// Append explicitly requested tracks to the tail of the curated Up
     /// Next region, before the source playthrough continuation.
     EnqueueLast(Vec<TrackId>),
-    /// Remove a single curated Up Next track without disturbing source
-    /// continuation or the shuffle seed. Dispatched by the queue popover's
-    /// per-track evict control. No-op for read-only continuation rows.
+    /// Remove a single upcoming track, queued by hand or coming from the
+    /// source, without disturbing the rest of the play order or the
+    /// shuffle seed (see [`PlaybackQueue::remove_from_queue`]). Dispatched
+    /// by the queue popover's per-track remove control.
     RemoveFromQueue(PlayableId),
     /// Move one upcoming track immediately before or after another; it and
     /// every upcoming track above it join Up Next (see

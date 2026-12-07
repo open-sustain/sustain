@@ -683,41 +683,39 @@ impl PlaybackQueue {
             .collect()
     }
 
-    /// Remove a single explicitly queued Up Next track from the realised
-    /// play order, preserving source continuation and the shuffle seed.
+    /// Remove a single upcoming track from the realised play order,
+    /// preserving the rest of it and the shuffle seed. The source pool
+    /// keeps the track: a continuation track taken out is skipped in this
+    /// play order only, and is back when the order is next laid out — a
+    /// shuffle change, the list played again.
     ///
     /// Refuses to remove the currently playing track, and only acts on a
     /// track that is actually upcoming (not already-played history, not
     /// absent), so it can never corrupt the cursor or the played prefix.
     /// Returns `true` when a track was removed.
     pub fn remove_from_queue(&mut self, track_id: PlayableId) -> bool {
-        if !self
-            .upcoming_entries()
-            .iter()
-            .any(|entry| entry.track_id == track_id && entry.is_curated())
-        {
-            return false;
-        }
+        self.remove_upcoming(|entry| entry.track_id == track_id)
+    }
 
-        match &mut self.layout {
-            PlaybackQueueLayout::Eager { play_order } => {
-                play_order.retain(|entry| entry.track_id != track_id);
-            }
-            PlaybackQueueLayout::Lazy {
-                played_history,
-                cursor,
-            } => {
-                // The track is strictly after the cursor (it was upcoming),
-                // so removing it never shifts the cursor's target; the
-                // clamp below only defends the in-range invariant.
-                remove_entries_and_reanchor_cursor(
-                    played_history,
-                    cursor,
-                    &HashSet::from([track_id]),
-                );
-            }
-        }
-        true
+    /// Remove the upcoming entries `leaves` picks from the realised play
+    /// order. Everything up to the current track stays, so the cursor and
+    /// the played prefix — what Previous steps back through — are never
+    /// touched. Returns `true` when an entry was removed.
+    fn remove_upcoming(&mut self, leaves: impl Fn(&PlaybackQueueEntry) -> bool) -> bool {
+        let Some(start) = self.upcoming_start() else {
+            return false;
+        };
+        let order = match &mut self.layout {
+            PlaybackQueueLayout::Eager { play_order } => play_order,
+            PlaybackQueueLayout::Lazy { played_history, .. } => played_history,
+        };
+        let before = order.len();
+        let kept: Vec<_> = order
+            .drain(start..)
+            .filter(|entry| !leaves(entry))
+            .collect();
+        order.extend(kept);
+        order.len() != before
     }
 
     /// Move one upcoming track so it plays immediately before

@@ -929,15 +929,67 @@ fn remove_from_queue_refuses_already_played_track() {
     );
 }
 
+/// A continuation track taken out is skipped in this play order only:
+/// the source keeps it, so laying the order out again brings it back.
 #[test]
-fn remove_from_queue_refuses_source_continuation() {
+fn remove_from_queue_skips_a_continuation_track_in_this_play_order_only() {
     let mut queue = queue_with_options(track_id(1), PlaybackOptions::default());
 
-    assert!(!queue.remove_from_queue(track_id(3)));
+    assert!(queue.remove_from_queue(track_id(2)));
+
+    assert_eq!(queue.play_order_track_ids(), &[track_id(1), track_id(3)]);
+    assert_eq!(queue.next_track_id(), Some(track_id(3)));
+    assert_eq!(
+        queue.ordered_track_ids(),
+        &[track_id(1), track_id(2), track_id(3)]
+    );
+
+    queue.set_shuffle_mode(ShuffleMode::Pure, 7);
+    queue.set_shuffle_mode(ShuffleMode::Off, 7);
     assert_eq!(
         queue.play_order_track_ids(),
         &[track_id(1), track_id(2), track_id(3)]
     );
+}
+
+/// Smart Shuffle may pick a track it already played. Removing the
+/// upcoming occurrence leaves the played one, so Previous still steps
+/// back to it.
+#[test]
+fn remove_from_queue_keeps_a_played_occurrence_of_the_track() {
+    let mut queue = PlaybackQueue::new(
+        PlaybackQueueSource::Library,
+        vec![track_id(1), track_id(2)],
+        track_id(1),
+        PlaybackOptions {
+            shuffle_mode: ShuffleMode::Smart,
+            repeat_mode: RepeatMode::Off,
+        },
+        10,
+    );
+    assert!(queue.lazy_append_pick(track_id(2)));
+    assert!(queue.move_to_track(track_id(2)));
+    assert!(queue.lazy_append_pick(track_id(1)));
+    assert_eq!(queue.upcoming_track_ids(), &[track_id(1)]);
+
+    assert!(queue.remove_from_queue(track_id(1)));
+
+    assert!(queue.upcoming_track_ids().is_empty());
+    assert_eq!(queue.current_track_id(), Some(track_id(2)));
+    assert_eq!(queue.previous_track_id(), Some(track_id(1)));
+}
+
+/// The last upcoming track can go too: playback then ends with the
+/// current track.
+#[test]
+fn remove_from_queue_takes_the_last_upcoming_track() {
+    let mut queue = queue_with_options(track_id(2), PlaybackOptions::default());
+
+    assert!(queue.remove_from_queue(track_id(3)));
+
+    assert!(queue.upcoming_track_ids().is_empty());
+    assert_eq!(queue.next_track_id(), None);
+    assert_eq!(queue.previous_track_id(), Some(track_id(1)));
 }
 
 #[test]
