@@ -1316,7 +1316,8 @@ between them: **Follow System**, the default, draws Sustain as the
 desktop's style asks and follows it when it changes; **Light** and
 **Dark** keep that appearance whatever the desktop's style. A choice
 applies at once. GTK before 4.20 does not see the desktop's style, so
-there Follow System draws light.
+there Follow System draws what the desktop's GTK configuration asks for,
+light unless it prefers GTK's dark theme.
 
 ### System accent color — *Sustain-native*
 GNOME's accent color is honored for selection highlights, buttons, and

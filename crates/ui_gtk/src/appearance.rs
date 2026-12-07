@@ -14,20 +14,34 @@ use sustain_app_runtime::Appearance;
 /// desktop.
 const INTERFACE_COLOR_SCHEME: &str = "gtk-interface-color-scheme";
 
+/// GTK's preference for its dark theme, the only light/dark setting of
+/// GTK before 4.20. A desktop asks for dark there through GTK's own
+/// configuration (`settings.ini`, XSettings), which fills it.
+const PREFER_DARK_THEME: &str = "gtk-application-prefer-dark-theme";
+
 /// Applies `appearance` to every Sustain window, now and on every later
 /// change of the desktop's style.
 ///
-/// GTK 4.18 has no interface color scheme and does not follow the
-/// desktop's style: it draws light unless the application prefers dark,
-/// so there Follow System draws light. The setting is looked up by name
-/// because Sustain builds against GTK 4.18.
+/// GTK 4.18 has no interface color scheme and does not see the desktop's
+/// style: there Light and Dark set GTK's dark-theme preference, and
+/// Follow System leaves it to the desktop's GTK configuration (#448).
+/// The color scheme is looked up by name because Sustain builds against
+/// GTK 4.18.
 pub(crate) fn apply_appearance(appearance: Appearance) {
     let Some(settings) = gtk::Settings::default() else {
         return;
     };
     match settings.find_property(INTERFACE_COLOR_SCHEME) {
         Some(color_scheme) => apply_color_scheme(&settings, &color_scheme, appearance),
-        None => settings.set_gtk_application_prefer_dark_theme(appearance == Appearance::Dark),
+        None => apply_prefer_dark_theme(&settings, appearance),
+    }
+}
+
+fn apply_prefer_dark_theme(settings: &gtk::Settings, appearance: Appearance) {
+    match appearance {
+        Appearance::FollowSystem => settings.reset_property(PREFER_DARK_THEME),
+        Appearance::Light => settings.set_gtk_application_prefer_dark_theme(false),
+        Appearance::Dark => settings.set_gtk_application_prefer_dark_theme(true),
     }
 }
 
