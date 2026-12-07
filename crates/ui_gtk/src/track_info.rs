@@ -23,12 +23,14 @@ mod format;
 mod lyrics;
 mod multi;
 mod multi_artwork;
+mod sorting;
 
 use artwork::{ArtworkPage, set_frame_texture};
 use details::DetailsPage;
 use file_page::FilePage;
 use lyrics::LyricsPage;
 pub(crate) use multi::open_multi_track_info_dialog;
+use sorting::SortingPage;
 
 const DIALOG_WIDTH: i32 = 540;
 const COVER_THUMB_SIZE: i32 = 96;
@@ -112,6 +114,17 @@ pub(crate) fn open_track_info_dialog(
     let lyrics = LyricsPage::new(&initial.track.metadata);
     stack.add_titled(&lyrics.widget, Some("lyrics"), &gettext("Lyrics"));
 
+    let sorting = SortingPage::new(
+        &initial.track.metadata,
+        &details.sorted_name_entries(),
+        runtime.borrow().settings().library.honor_sort_tags,
+    );
+    stack.add_titled(
+        &sorting.widget,
+        Some("sorting"),
+        &pgettext("Song Info page", "Sorting"),
+    );
+
     let file_page = FilePage::new(&initial.track, initial.absolute_path.as_deref());
     stack.add_titled(
         &file_page.widget,
@@ -121,6 +134,11 @@ pub(crate) fn open_track_info_dialog(
 
     let switcher = gtk::StackSwitcher::new();
     switcher.set_stack(Some(&stack));
+    switcher.add_css_class("track-info-switcher");
+    // Tabs of one width, the longest title's (see the CSS class).
+    if let Some(layout) = switcher.layout_manager().and_downcast::<gtk::BoxLayout>() {
+        layout.set_homogeneous(true);
+    }
     switcher.set_halign(gtk::Align::Center);
     switcher.set_margin_top(HEADER_GAP_BELOW);
     switcher.set_margin_start(DIALOG_SIDE_MARGIN);
@@ -169,6 +187,7 @@ pub(crate) fn open_track_info_dialog(
         details,
         artwork,
         lyrics,
+        sorting,
         file: file_page,
     });
     refresh_navigation_buttons(runtime, &cursor, &previous, &next);
@@ -299,6 +318,7 @@ struct DialogPages {
     details: DetailsPage,
     artwork: ArtworkPage,
     lyrics: LyricsPage,
+    sorting: SortingPage,
     file: FilePage,
 }
 
@@ -353,6 +373,7 @@ fn reload_dialog(
         loaded.has_embedded_artwork,
     );
     pages.lyrics.reload(&loaded.track.metadata);
+    pages.sorting.reload(&loaded.track.metadata);
     pages
         .file
         .reload(&loaded.track, loaded.absolute_path.as_deref());
@@ -377,6 +398,9 @@ fn commit_current(
         }
     };
     change.lyrics = pages.lyrics.lyrics_diff(&cursor.baseline_metadata);
+    pages
+        .sorting
+        .write_diff(&cursor.baseline_metadata, &mut change);
     let commands = edit_commands(
         cursor.current_track.id,
         change,

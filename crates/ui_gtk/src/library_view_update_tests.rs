@@ -33,6 +33,10 @@ fn an_album_grouping_field_regroups_albums() {
         TrackFields::ALBUM_ARTIST,
         TrackFields::YEAR,
         TrackFields::COMPILATION,
+        // The names an album and its artist are filed under (#463).
+        TrackFields::ARTIST_SORT,
+        TrackFields::ALBUM_SORT,
+        TrackFields::ALBUM_ARTIST_SORT,
     ] {
         assert_eq!(
             update(&[(1, changed(field))]).albums,

@@ -22,6 +22,7 @@ use crate::status_bar::grouped;
 use super::{
     NUMBER_ENTRY_WIDTH_CHARS, PAIR_ENTRY_WIDTH_CHARS,
     form::{attach_field, attach_paired_field, labelled_by, number_entry, text_entry},
+    sorting::SortedNameEntries,
 };
 
 #[derive(Clone)]
@@ -317,6 +318,17 @@ impl DetailsPage {
             lyrics: FieldChange::Unchanged,
             ..MetadataChange::default()
         })
+    }
+
+    /// The entries holding the names the Sorting tab sorts.
+    pub(super) fn sorted_name_entries(&self) -> SortedNameEntries<'_> {
+        SortedNameEntries {
+            title: &self.title,
+            artist: &self.artist,
+            album: &self.album,
+            album_artist: &self.album_artist,
+            composer: &self.composer,
+        }
     }
 
     pub(super) fn current_rating(&self) -> Rating {

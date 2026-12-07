@@ -74,7 +74,10 @@ pub use managed_library::{
     ManagedTrackPathCandidates, ManagedTrackPathError, ManagedTrackPathInput, ManagedTrackPathPlan,
     ManagedTrackPathPlanner,
 };
-pub use metadata::{FieldChange, KeyOrigin, MetadataChange, TrackAudioProperties, TrackMetadata};
+pub use metadata::{
+    FieldChange, KeyOrigin, MetadataChange, TrackAudioProperties, TrackMetadata, default_sort_name,
+    sort_name_override, sort_name_reset,
+};
 pub use musical_key::MusicalKey;
 pub use playback::{
     LazyPickContext, PlayableId, PlaybackCommand, PlaybackLocation, PlaybackOptions, PlaybackQueue,

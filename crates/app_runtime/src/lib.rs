@@ -40,8 +40,9 @@ pub use sustain_domain::{
     TrackRelativePath, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
     VerifiedDuplicateMerge, VolumePercent, WaveformSegment, WaveformSegments, YearCount,
     YearRetrospective, compare_optional_text, compute_library_statistics,
-    default_duplicate_merge_choices, duplicate_audio_quality, effective_sort_key,
-    highest_quality_duplicate_artwork, listening_years, matching_tracks,
+    default_duplicate_merge_choices, default_sort_name, duplicate_audio_quality,
+    effective_sort_key, highest_quality_duplicate_artwork, listening_years, matching_tracks,
+    sort_name_override, sort_name_reset,
 };
 use sustain_i18n::{gettext, ngettext, plural_count, tr_format};
 use sustain_library_store::{AnalysisCapabilities, LibraryStore, OnlineCapabilities, StoreError};

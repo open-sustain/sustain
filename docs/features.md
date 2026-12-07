@@ -1056,7 +1056,13 @@ cover, written on OK like a chosen or pasted image, and `Discard` brings
 back what the tab showed. A cover neither taken nor discarded is not
 written. The Lyrics tab edits the plain lyrics text: changing
 or clearing it saves like any other field and is mirrored to the file's
-lyrics tag. (Now Playing's lyrics face only displays them.)
+lyrics tag. (Now Playing's lyrics face only displays them.) The Sorting
+tab holds the names the track is sorted by in place of its title, artist,
+album, album artist and composer. A field holds an override only: left
+empty, it shows in grey the name the track sorts by otherwise (the name
+itself, or Sustain's own leading-article value), and emptying a field
+removes the override while the name it shows stays. A sort name is
+mirrored to the file's standard sort tag like any other field.
 
 Opening Song Info on a track is `Ctrl+I` or the row context menu.
 Previous/Next buttons walk the displayed track order without closing the
@@ -1293,7 +1299,8 @@ field, Sustain generates leading-English-article values such as
 `The Beatles` -> `Beatles (The)`. The Library preference for honoring sort
 tags is enabled by default; disabling it makes text columns sort by the
 display fields only, and the lists re-file the moment the switch flips. The Albums grid files each album the same way, by
-artist and then title, so `The Beatles` sits under B there too. Full metadata mirrors write the
+artist and then title, so `The Beatles` sits under B there too. Song Info's Sorting tab edits the
+five sort names. Full metadata mirrors write the
 stored sort fields to every format's standard sort tags, including Vorbis
 `COMPOSERSORT`.
 

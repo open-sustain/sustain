@@ -1213,6 +1213,14 @@ columnview.track-table listview row:selected .track-table-status-missing {
     box-shadow: none;
 }
 
+/* Song Info has more tabs than the theme's wide switcher buttons leave
+   room for: they take the width of the longest title instead. */
+.track-info-switcher > button {
+    min-width: 0;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
 /* Song Info genre autocomplete (#160): a compact suggestion list anchored
    under the genre entry. Sized to a sensible minimum so short genre names
    don't render a sliver-width popover; rows follow the theme's selection

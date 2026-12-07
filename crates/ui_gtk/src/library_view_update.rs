@@ -13,13 +13,17 @@ use std::collections::BTreeSet;
 
 use sustain_app_runtime::{LibraryChanges, PlaylistId, TrackFields, TrackId};
 
-/// The fields that decide which album a track belongs to, or its tile's
-/// subtitle. A change to one regroups the Albums view.
+/// The fields that decide which album a track belongs to, its tile's
+/// subtitle, or where the album and its artist are filed. A change to one
+/// regroups the Albums view.
 const ALBUM_GROUPING: TrackFields = TrackFields::ARTIST
     .union(TrackFields::ALBUM)
     .union(TrackFields::ALBUM_ARTIST)
     .union(TrackFields::YEAR)
-    .union(TrackFields::COMPILATION);
+    .union(TrackFields::COMPILATION)
+    .union(TrackFields::ARTIST_SORT)
+    .union(TrackFields::ALBUM_SORT)
+    .union(TrackFields::ALBUM_ARTIST_SORT);
 
 /// The fields an album shows of each of its tracks, outside the grouping.
 /// The location gives the file its artwork is read from, whether the
