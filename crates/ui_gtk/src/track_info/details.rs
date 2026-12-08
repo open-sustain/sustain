@@ -103,11 +103,16 @@ impl DetailsPage {
         // reuses a spelling instead of splintering one ("Hip-Hop" vs "Hip
         // Hop") across stats and smart playlists (#160).
         crate::suggestion_entry::attach_suggestions(&genre, genre_suggestions);
-        attach_field(&grid, row, &gettext("Genre"), &genre);
-        row += 1;
-
+        // The year closes the genre's row, which the genre fills.
         let year = number_entry(initial.year, NUMBER_ENTRY_WIDTH_CHARS);
-        attach_field(&grid, row, &gettext("Year"), &year);
+        let year_label = field_label(&gettext("Year"));
+        labelled_by(year.upcast_ref(), &[&year_label]);
+        let genre_and_year = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        genre_and_year.append(&genre);
+        genre_and_year.append(&year_label);
+        genre_and_year.append(&year);
+        let genre_label = attach_field(&grid, row, &gettext("Genre"), &genre_and_year);
+        labelled_by(genre.upcast_ref(), &[&genre_label]);
         row += 1;
 
         let track_number = number_entry(initial.track_number, PAIR_ENTRY_WIDTH_CHARS);

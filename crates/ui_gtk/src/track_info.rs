@@ -654,13 +654,13 @@ fn build_header(track: &Track) -> Header {
     info.append(&title);
 
     let artist = gtk::Label::new(Some(&display_artist(&track.metadata)));
-    artist.add_css_class("track-info-subtitle");
+    artist.add_css_class("track-info-artist");
     artist.set_xalign(0.0);
     artist.set_ellipsize(gtk::pango::EllipsizeMode::End);
     info.append(&artist);
 
     let album = gtk::Label::new(track.metadata.album.as_deref());
-    album.add_css_class("track-info-subtitle");
+    album.add_css_class("track-info-album");
     album.set_xalign(0.0);
     album.set_ellipsize(gtk::pango::EllipsizeMode::End);
     album.set_visible(track.metadata.album.is_some());

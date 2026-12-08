@@ -1224,6 +1224,22 @@ columnview.track-table listview row:selected .track-table-status-missing {
     padding: 14px;
 }
 
+/* The header names the song as a heading: the title, then the artist
+   and the album, each quieter than the line above it. */
+.track-info-title {
+    font-size: 1.5em;
+    font-weight: bold;
+}
+
+.track-info-artist {
+    font-size: 1.15em;
+    color: alpha(@theme_fg_color, 0.72);
+}
+
+.track-info-album {
+    color: alpha(@theme_fg_color, 0.55);
+}
+
 .track-info-cover {
     background: none;
     border: none;
