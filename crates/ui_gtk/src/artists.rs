@@ -348,7 +348,6 @@ impl ArtistsView {
         };
         let rows = {
             let runtime = self.inner.runtime.borrow();
-            let honor_sort_tags = runtime.settings().library.honor_sort_tags;
             let artists = self.inner.artists.borrow();
             let shown = self.inner.shown.borrow();
             shown
@@ -357,7 +356,7 @@ impl ArtistsView {
                     shown
                         .track_ids(&artists)
                         .filter_map(|track_id| runtime.library_track(track_id))
-                        .map(|track| TrackTableRow::from_track(track, honor_sort_tags))
+                        .map(|track| TrackTableRow::of_library_track(&runtime, track))
                         .collect()
                 })
                 .unwrap_or_default()

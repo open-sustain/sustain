@@ -114,14 +114,13 @@ fn publish_initial_library_rows(publication: InitialLibraryRowsPublication) {
     let normalized_search = normalize_query(&current_search_text.borrow());
     let (total_tracks, mut rows) = {
         let runtime = runtime.borrow();
-        let honor_sort_tags = runtime.settings().library.honor_sort_tags;
         let rows: Vec<_> = runtime
             .library_tracks()
             .iter()
             .filter(|track| {
                 normalized_search.is_empty() || runtime.search_matches(track.id, &normalized_search)
             })
-            .map(|track| TrackTableRow::from_track(track, honor_sort_tags))
+            .map(|track| TrackTableRow::of_library_track(&runtime, track))
             .collect();
         (runtime.library_tracks().len(), rows)
     };

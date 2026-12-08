@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use sustain_domain::{PlayableId, TrackId, TrackPlaybackOptions, TrackPlaybackOptionsChange};
 
-use crate::{ApplicationRuntime, ApplicationRuntimeError, ApplicationRuntimeResult};
+use crate::{ApplicationRuntime, ApplicationRuntimeError, ApplicationRuntimeResult, TrackChange};
 
 impl ApplicationRuntime {
     /// How `track_id` plays: the defaults, unless it was given options.
@@ -58,7 +58,8 @@ impl ApplicationRuntime {
 
     /// See [`sustain_domain::ApplicationCommand::ChangeTrackPlaybackOptions`].
     /// The track being played takes a new volume adjustment at once; new
-    /// start and stop times wait for its next play.
+    /// start and stop times wait for its next play. Each changed track is
+    /// recorded for the views, which mark the tracks a shuffle skips.
     pub(crate) fn change_track_playback_options(
         &mut self,
         track_ids: &[TrackId],
@@ -98,13 +99,14 @@ impl ApplicationRuntime {
             {
                 service.set_volume_adjustment(options.volume_adjustment);
             }
+            self.record_track_change(track_id, TrackChange::playback_options());
         }
         self.tell_queue_which_tracks_a_shuffle_skips();
         Ok(())
     }
 
     /// Whether a shuffle passes over `track_id`.
-    pub(crate) fn shuffle_skips(&self, track_id: TrackId) -> bool {
+    pub fn shuffle_skips(&self, track_id: TrackId) -> bool {
         self.track_playback_options(track_id).skip_when_shuffling
     }
 

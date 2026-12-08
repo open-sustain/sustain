@@ -126,6 +126,10 @@ modules:
           ${FLATPAK_DEST}/share/licenses/io.github.open_sustain.sustain/sustain-dsp/LICENSE-APACHE
       - install -Dm644 data/icons/hicolor/scalable/apps/io.github.open_sustain.sustain.svg
           ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/io.github.open_sustain.sustain.svg
+      # Sustain's own symbolic icons, which GTK finds in the icon theme.
+      - install -Dm644 -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/actions
+          data/icons/hicolor/scalable/actions/sustain-statistics-symbolic.svg
+          data/icons/hicolor/scalable/actions/sustain-skipped-when-shuffling-symbolic.svg
     sources:
       # The full repository checkout drives the build. This manifest
       # lives two levels deep under `packaging/flatpak/`, so the source

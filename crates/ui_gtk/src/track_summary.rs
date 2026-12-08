@@ -67,7 +67,7 @@ mod tests {
         ];
         let rows: Vec<_> = tracks
             .iter()
-            .map(|track| TrackTableRow::from_track(track, false))
+            .map(|track| TrackTableRow::from_track(track, false, false))
             .collect();
 
         let summary = TrackSummary::of_tracks(&tracks);

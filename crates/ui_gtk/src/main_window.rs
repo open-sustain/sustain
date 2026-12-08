@@ -2263,7 +2263,6 @@ fn runtime_library_table_rows(
     runtime: &ApplicationRuntime,
     search_text: &str,
 ) -> Vec<TrackTableRow> {
-    let honor_sort_tags = runtime.settings().library.honor_sort_tags;
     // Normalize the query once, then test each track against the runtime's
     // precomputed search index — no per-track metadata cloning or
     // re-lowercasing on a 10k-track keystroke.
@@ -2272,7 +2271,7 @@ fn runtime_library_table_rows(
         .library_tracks()
         .iter()
         .filter(|track| normalized.is_empty() || runtime.search_matches(track.id, &normalized))
-        .map(|track| TrackTableRow::from_track(track, honor_sort_tags))
+        .map(|track| TrackTableRow::of_library_track(runtime, track))
         .collect()
 }
 

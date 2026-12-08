@@ -5659,6 +5659,35 @@ fn a_date_added_set_by_hand_is_kept_in_the_library_and_told_to_the_views() {
 }
 
 #[test]
+fn changed_playback_options_are_recorded_for_the_views() {
+    let root = unique_test_directory();
+    std::fs::create_dir_all(&root).expect("create test library");
+    let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    for (id, name) in [(1, "a.flac"), (2, "b.flac")] {
+        assert_eq!(store.save_track(test_track(track_id(id), name)), Ok(()));
+    }
+    let mut runtime = ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
+        UserSettings::with_library_path(Some(root.clone())),
+    )))
+    .expect("load settings")
+    .with_library_services(store, Arc::new(TestMetadataService))
+    .expect("library services initialize");
+    change_playback_options(&mut runtime, &[2], skipped_when_shuffling(true));
+    let _ = runtime.take_library_changes();
+
+    change_playback_options(&mut runtime, &[1, 2], skipped_when_shuffling(true));
+
+    assert!(runtime.shuffle_skips(track_id(1)));
+    assert_eq!(
+        runtime.take_library_changes().tracks,
+        TrackChanges::from([(track_id(1), TrackChange::playback_options())]),
+        "track 2 was skipped already"
+    );
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
 fn playback_options_are_kept_in_the_library_and_default_ones_forgotten() {
     let root = unique_test_directory();
     std::fs::create_dir_all(&root).expect("create test library");

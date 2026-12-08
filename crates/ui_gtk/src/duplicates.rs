@@ -340,13 +340,12 @@ impl DuplicatesView {
             Ok(groups) => {
                 let rows = {
                     let runtime = self.runtime.borrow();
-                    let honor_sort_tags = runtime.settings().library.honor_sort_tags;
                     let mut rows = Vec::new();
                     for (group_index, group) in groups.iter().enumerate() {
                         for track_id in &group.track_ids {
                             if let Some(track) = runtime.library_track(*track_id) {
                                 rows.push(
-                                    TrackTableRow::from_track(track, honor_sort_tags)
+                                    TrackTableRow::of_library_track(&runtime, track)
                                         .with_group_band(group_index % 2 == 0),
                                 );
                             }

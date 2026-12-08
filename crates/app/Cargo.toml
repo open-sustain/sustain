@@ -106,4 +106,5 @@ assets = [
     ["../dsp/LICENSE-APACHE", "usr/share/doc/sustain/sustain-dsp/LICENSE-APACHE", "644"],
     ["../../data/icons/hicolor/scalable/apps/io.github.open_sustain.sustain.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
     ["../../data/icons/hicolor/scalable/actions/sustain-statistics-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
+    ["../../data/icons/hicolor/scalable/actions/sustain-skipped-when-shuffling-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
 ]

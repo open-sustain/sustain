@@ -764,7 +764,10 @@ wherever it plays from:
   playing apply from its next play.
 - **Skip when shuffling**: Shuffle and Enhanced Shuffle pass over the track.
   It still plays in order with shuffle off, when started by hand, and from
-  Up Next.
+  Up Next. The track tables mark such a track in their status column with
+  a faint arrow hopping over a dot, whether shuffle is on or off; the
+  missing-file warning and the playing track's speaker take that place
+  first. *Sustain-native.*
 
 They are kept in the library only and never written to the file's tags. A
 FLAC or MP3 version made of a track takes its options.

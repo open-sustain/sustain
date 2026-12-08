@@ -514,7 +514,7 @@ mod tests {
             ];
             let rows = tracks
                 .iter()
-                .map(|track| TrackTableRow::from_track(track, false))
+                .map(|track| TrackTableRow::from_track(track, false, false))
                 .collect();
             let runtime = crate::test_support::runtime_with_tracks(tracks);
             let table = build_track_table(Vec::new(), None, None, None, None, None);
@@ -575,7 +575,7 @@ mod tests {
             ];
             let rows = tracks
                 .iter()
-                .map(|track| TrackTableRow::from_track(track, false))
+                .map(|track| TrackTableRow::from_track(track, false, false))
                 .collect();
             let runtime = crate::test_support::runtime_with_tracks(tracks);
             let table = build_track_table(Vec::new(), None, None, None, None, None);
@@ -622,7 +622,7 @@ mod tests {
             ];
             let rows = tracks
                 .iter()
-                .map(|track| TrackTableRow::from_track(track, false))
+                .map(|track| TrackTableRow::from_track(track, false, false))
                 .collect();
             let runtime = crate::test_support::playable_runtime_with_tracks(&root, tracks);
             let playback_changes = Rc::new(Cell::new(0usize));

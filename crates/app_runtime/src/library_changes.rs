@@ -35,6 +35,9 @@ pub struct TrackChange {
     /// Whether the track's persisted audio analysis changed: its waveform,
     /// beat grid or acoustic features, none of which a `Track` holds.
     pub analysis: bool,
+    /// Whether the track's playback options changed, which a `Track` does
+    /// not hold either: whether a shuffle passes over it, say.
+    pub playback_options: bool,
 }
 
 impl TrackChange {
@@ -43,6 +46,7 @@ impl TrackChange {
     pub const EVERYTHING: Self = Self {
         fields: TrackFields::ALL,
         analysis: true,
+        playback_options: true,
     };
 
     /// A change to `fields` of the track.
@@ -50,6 +54,7 @@ impl TrackChange {
         Self {
             fields,
             analysis: false,
+            playback_options: false,
         }
     }
 
@@ -58,16 +63,27 @@ impl TrackChange {
         Self {
             fields: TrackFields::NONE,
             analysis: true,
+            playback_options: false,
+        }
+    }
+
+    /// A change to the track's playback options.
+    pub const fn playback_options() -> Self {
+        Self {
+            fields: TrackFields::NONE,
+            analysis: false,
+            playback_options: true,
         }
     }
 
     pub fn is_empty(self) -> bool {
-        self.fields.is_empty() && !self.analysis
+        self.fields.is_empty() && !self.analysis && !self.playback_options
     }
 
     fn merge(&mut self, other: Self) {
         self.fields |= other.fields;
         self.analysis |= other.analysis;
+        self.playback_options |= other.playback_options;
     }
 }
 

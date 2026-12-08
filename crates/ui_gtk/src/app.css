@@ -1242,6 +1242,12 @@ columnview.track-table listview row:selected .track-table-status-missing {
     color: @theme_selected_fg_color;
 }
 
+/* A track a shuffle passes over (#478): a quiet mark in the row's own
+   colour, so it reads in both themes and on a selected row alike. */
+.track-table-status-skipped {
+    opacity: 0.42;
+}
+
 .track-info-header {
     background-color: @theme_base_color;
     padding: 14px;

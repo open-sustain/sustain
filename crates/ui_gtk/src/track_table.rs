@@ -1731,6 +1731,74 @@ mod tests {
     }
 
     #[test]
+    fn the_status_slot_marks_the_tracks_a_shuffle_skips_after_missing_and_playing() {
+        crate::test_support::with_gtk(|| {
+            let skipped = |id, name| {
+                let mut row = named_row(id, name);
+                row.skipped_when_shuffling = true;
+                row
+            };
+            let mut missing = skipped(3, "C");
+            missing.is_missing = true;
+            let table = build_track_table(
+                vec![skipped(1, "A"), skipped(2, "B"), missing, named_row(4, "D")],
+                None,
+                None,
+                None,
+                None,
+                None,
+            );
+            table.set_playing_track_id(TrackId::new(2));
+            let window = gtk::Window::new();
+            window.set_default_size(700, 260);
+            window.set_child(Some(&table.widget()));
+            window.present();
+            drain_main_context();
+            let status_icons = || {
+                let mut shown: Vec<(String, Option<String>)> =
+                    crate::test_support::descendants(&table.widget())
+                        .into_iter()
+                        .filter_map(|widget| widget.downcast::<gtk::Image>().ok())
+                        .filter(|icon| icon.has_css_class("track-table-status-icon"))
+                        .filter(|icon| icon.is_mapped())
+                        .filter_map(|icon| {
+                            Some((
+                                icon.icon_name()?.to_string(),
+                                icon.tooltip_text().map(|text| text.to_string()),
+                            ))
+                        })
+                        .collect();
+                shown.sort();
+                shown
+            };
+            let skip_icon = (
+                "sustain-skipped-when-shuffling-symbolic".to_owned(),
+                Some("Skipped when shuffling".to_owned()),
+            );
+            let playing_icon = ("audio-volume-high-symbolic".to_owned(), None);
+            let missing_icon = ("dialog-warning-symbolic".to_owned(), None);
+
+            assert_eq!(
+                status_icons(),
+                vec![playing_icon.clone(), missing_icon.clone(), skip_icon],
+                "A shows the skip mark; B plays and C is missing"
+            );
+
+            table.update_rows(&HashMap::from([(
+                TrackId::new(1).expect("positive track id"),
+                named_row(1, "A"),
+            )]));
+            assert_eq!(
+                status_icons(),
+                vec![playing_icon, missing_icon],
+                "A is no longer skipped"
+            );
+
+            window.destroy();
+        });
+    }
+
+    #[test]
     fn update_rows_redraws_only_the_cells_of_updated_tracks() {
         crate::test_support::with_gtk(|| {
             let table = build_track_table(

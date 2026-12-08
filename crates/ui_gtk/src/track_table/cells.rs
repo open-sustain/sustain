@@ -6,6 +6,7 @@ use std::{cell::Cell, collections::HashSet, rc::Rc};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use sustain_app_runtime::{Rating, TrackId};
+use sustain_i18n::gettext;
 
 use super::{
     RatingChangedCallback, columns::TrackTableColumn, inline_edit::InlineEditController,
@@ -20,6 +21,7 @@ const STATUS_COLUMN_WIDTH: i32 = 26;
 const STATUS_ICON_SIZE: i32 = 14;
 const STATUS_ICON_PLAYING: &str = "audio-volume-high-symbolic";
 const STATUS_ICON_MISSING: &str = "dialog-warning-symbolic";
+const STATUS_ICON_SKIPPED: &str = "sustain-skipped-when-shuffling-symbolic";
 
 /// Pop `menu` up for the selected tracks on a secondary click on a row of
 /// `table`, first selecting the clicked row if it is not part of the
@@ -633,6 +635,8 @@ fn refresh_status_icon(
         return;
     };
 
+    // One icon at a time: a missing file matters most, and the playing
+    // track needs no word that a shuffle passes over it.
     let shown = if row.is_missing {
         Some((STATUS_ICON_MISSING, "track-table-status-missing"))
     } else if matches!(
@@ -640,6 +644,8 @@ fn refresh_status_icon(
         (Some(track_id), Some(playing_id)) if track_id == playing_id
     ) {
         Some((STATUS_ICON_PLAYING, "track-table-status-playing"))
+    } else if row.skipped_when_shuffling {
+        Some((STATUS_ICON_SKIPPED, "track-table-status-skipped"))
     } else {
         None
     };
@@ -650,7 +656,11 @@ fn refresh_status_icon(
     }
 }
 
-const STATUS_ICON_CLASSES: [&str; 2] = ["track-table-status-missing", "track-table-status-playing"];
+const STATUS_ICON_CLASSES: [&str; 3] = [
+    "track-table-status-missing",
+    "track-table-status-playing",
+    "track-table-status-skipped",
+];
 
 /// Show `icon_name` styled by `class`. Only what differs from the icon's
 /// current state is touched: setting an icon name re-resolves the icon
@@ -665,6 +675,11 @@ fn show_status_icon(icon: &gtk::Image, icon_name: &str, class: &str) {
     icon.add_css_class(class);
     if icon.icon_name().as_deref() != Some(icon_name) {
         icon.set_icon_name(Some(icon_name));
+        icon.set_tooltip_text(
+            (icon_name == STATUS_ICON_SKIPPED)
+                .then(|| gettext("Skipped when shuffling"))
+                .as_deref(),
+        );
     }
     icon.set_visible(true);
 }
@@ -675,6 +690,7 @@ fn clear_status_icon(icon: &gtk::Image) {
     }
     if icon.icon_name().is_some() {
         icon.set_icon_name(None);
+        icon.set_tooltip_text(None);
     }
     icon.set_visible(false);
 }

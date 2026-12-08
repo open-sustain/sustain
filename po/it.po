@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-08 15:22+0100\n"
+"POT-Creation-Date: 2026-12-08 16:20+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Italian\n"
@@ -174,7 +174,7 @@ msgstr "Avventuroso"
 msgid "Aggressive"
 msgstr "Aggressivo"
 
-#: crates/ui_gtk/src/carousel.rs:99
+#: crates/ui_gtk/src/carousel.rs:102
 #: crates/ui_gtk/src/duplicate_consolidation.rs:799
 #: crates/ui_gtk/src/track_info/details.rs:90
 #: crates/ui_gtk/src/track_info/multi.rs:354
@@ -313,7 +313,7 @@ msgctxt "smart playlist field"
 msgid "Artist"
 msgstr "Artista"
 
-#: crates/ui_gtk/src/shortcuts.rs:179 crates/ui_gtk/src/sidebar.rs:224
+#: crates/ui_gtk/src/shortcuts.rs:179 crates/ui_gtk/src/sidebar.rs:230
 #, rust-format
 msgid "Artists"
 msgstr "Artisti"
@@ -330,7 +330,7 @@ msgstr "Artisti da sincronizzare"
 msgid "Artwork"
 msgstr "Copertina"
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:557
+#: crates/ui_gtk/src/main_window/result_consumers.rs:556
 #, rust-format
 msgid "Artwork fetched. Saving it to the audio file."
 msgstr "Copertina recuperata. Salvataggio nel file audio in corso."
@@ -352,7 +352,7 @@ msgid "Audio"
 msgstr "Audio"
 
 #: crates/app_runtime/src/cd_import/plan.rs:57
-#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:710
+#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:721
 #, rust-format
 msgid "Audio CD"
 msgstr "CD audio"
@@ -520,7 +520,7 @@ msgstr "Annulla"
 msgid "Cancelling..."
 msgstr "Annullamento…"
 
-#: crates/ui_gtk/src/carousel.rs:88 crates/ui_gtk/src/view_as.rs:59
+#: crates/ui_gtk/src/carousel.rs:91 crates/ui_gtk/src/view_as.rs:59
 #, rust-format
 msgid "Carousel"
 msgstr "Carosello"
@@ -730,12 +730,12 @@ msgstr "Copia dei brani ({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "Impossibile copiare i file: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1659
+#: crates/ui_gtk/src/main_window.rs:1658
 #, rust-format
 msgid "Could not eject the device."
 msgstr "Impossibile espellere il dispositivo."
 
-#: crates/ui_gtk/src/main_window.rs:1619
+#: crates/ui_gtk/src/main_window.rs:1618
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "Impossibile espellere il disco."
@@ -746,7 +746,7 @@ msgstr "Impossibile espellere il disco."
 msgid "Could not fetch cover art."
 msgstr "Impossibile recuperare la copertina."
 
-#: crates/ui_gtk/src/main_window.rs:1643
+#: crates/ui_gtk/src/main_window.rs:1642
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "Impossibile trovare il dispositivo montato da espellere."
@@ -761,7 +761,7 @@ msgstr "Impossibile aprire Discogs: {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "Impossibile pianificare la sincronizzazione del dispositivo: {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1536
+#: crates/ui_gtk/src/main_window.rs:1535
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr "Impossibile raggiungere MusicBrainz; uso dei metadati CD di riserva."
@@ -776,7 +776,7 @@ msgstr "Impossibile cercare dispositivi Android: {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "Impossibile mostrare la cartella del file: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1674
+#: crates/ui_gtk/src/main_window.rs:1673
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "Impossibile smontare il dispositivo."
@@ -938,7 +938,7 @@ msgstr "Sincronizzazione del dispositivo non riuscita: {detail}"
 msgid "Device sync plan unavailable"
 msgstr "Piano di sincronizzazione del dispositivo non disponibile"
 
-#: crates/ui_gtk/src/sidebar.rs:254
+#: crates/ui_gtk/src/sidebar.rs:260
 #, rust-format
 msgid "Devices"
 msgstr "Dispositivi"
@@ -1012,7 +1012,7 @@ msgstr ""
 msgid "Duplicate scan could not be started."
 msgstr "Impossibile avviare la ricerca dei duplicati."
 
-#: crates/ui_gtk/src/duplicates.rs:375
+#: crates/ui_gtk/src/duplicates.rs:374
 #, rust-format
 msgid "Duplicate scan failed."
 msgstr "Ricerca dei duplicati non riuscita."
@@ -1022,7 +1022,7 @@ msgstr "Ricerca dei duplicati non riuscita."
 msgid "Duplicate scan unavailable."
 msgstr "Ricerca dei duplicati non disponibile."
 
-#: crates/ui_gtk/src/sidebar.rs:229
+#: crates/ui_gtk/src/sidebar.rs:235
 #, rust-format
 msgid "Duplicates"
 msgstr "Duplicati"
@@ -1049,7 +1049,7 @@ msgstr "Ogni brano mantiene la propria copertina."
 msgid "Edit…"
 msgstr "Modifica…"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1087
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1094
 #, rust-format
 msgid "Eject"
 msgstr "Espelli"
@@ -1292,7 +1292,7 @@ msgstr ""
 msgid "High volume"
 msgstr "Volume alto"
 
-#: crates/ui_gtk/src/sidebar.rs:233
+#: crates/ui_gtk/src/sidebar.rs:239
 #, rust-format
 msgid "History"
 msgstr "Cronologia"
@@ -1346,7 +1346,7 @@ msgid_plural "Imported {imported} tracks from CD."
 msgstr[0] "{imported} brano importato dal CD."
 msgstr[1] "{imported} brani importati dal CD."
 
-#: crates/ui_gtk/src/sidebar.rs:714
+#: crates/ui_gtk/src/sidebar.rs:725
 #, rust-format
 msgid "Importing"
 msgstr "Importazione"
@@ -1491,7 +1491,7 @@ msgid "Left alone: {groups}."
 msgstr "Lasciati invariati: {groups}."
 
 #: crates/ui_gtk/src/device_panel.rs:343
-#: crates/ui_gtk/src/preferences/mod.rs:304 crates/ui_gtk/src/sidebar.rs:209
+#: crates/ui_gtk/src/preferences/mod.rs:304 crates/ui_gtk/src/sidebar.rs:215
 #, rust-format
 msgid "Library"
 msgstr "Libreria"
@@ -1839,7 +1839,7 @@ msgstr "Generi più ascoltati"
 msgid "Move to Trash"
 msgstr "Sposta nel cestino"
 
-#: crates/ui_gtk/src/sidebar.rs:218
+#: crates/ui_gtk/src/sidebar.rs:224
 #, rust-format
 msgid "Music"
 msgstr "Musica"
@@ -2245,8 +2245,8 @@ msgstr ""
 "Scegli gli attributi da conservare: alla conferma, nella libreria verrà "
 "mantenuto un unico file consolidato."
 
-#: crates/ui_gtk/src/artists.rs:992 crates/ui_gtk/src/list_playback.rs:58
-#: crates/ui_gtk/src/playlists_header.rs:106 crates/ui_gtk/src/sidebar.rs:1463
+#: crates/ui_gtk/src/artists.rs:991 crates/ui_gtk/src/list_playback.rs:58
+#: crates/ui_gtk/src/playlists_header.rs:106 crates/ui_gtk/src/sidebar.rs:1470
 #, rust-format
 msgctxt "playback control"
 msgid "Play"
@@ -2318,7 +2318,7 @@ msgstr ""
 msgid "Playlist"
 msgstr "Playlist"
 
-#: crates/ui_gtk/src/sidebar.rs:275
+#: crates/ui_gtk/src/sidebar.rs:281
 #, rust-format
 msgid "Playlists"
 msgstr "Playlist"
@@ -2825,9 +2825,9 @@ msgstr ""
 "Indica quanti brani contengono Musica e ogni playlist, a destra della loro "
 "riga."
 
-#: crates/ui_gtk/src/artists.rs:997 crates/ui_gtk/src/list_playback.rs:59
+#: crates/ui_gtk/src/artists.rs:996 crates/ui_gtk/src/list_playback.rs:59
 #: crates/ui_gtk/src/now_playing.rs:240
-#: crates/ui_gtk/src/playlists_header.rs:112 crates/ui_gtk/src/sidebar.rs:1466
+#: crates/ui_gtk/src/playlists_header.rs:112 crates/ui_gtk/src/sidebar.rs:1473
 #, rust-format
 msgctxt "playback control"
 msgid "Shuffle"
@@ -2882,6 +2882,11 @@ msgstr "Salti"
 #, rust-format
 msgid "Skip when shuffling"
 msgstr "Ignora in riproduzione casuale"
+
+#: crates/ui_gtk/src/track_table/cells.rs:680
+#, rust-format
+msgid "Skipped when shuffling"
+msgstr "Ignorato in riproduzione casuale"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:395
 #: crates/ui_gtk/src/track_table/columns.rs:84
@@ -3001,7 +3006,7 @@ msgctxt "playback time"
 msgid "Start"
 msgstr "Inizio"
 
-#: crates/ui_gtk/src/sidebar.rs:231
+#: crates/ui_gtk/src/sidebar.rs:237
 #, rust-format
 msgid "Statistics"
 msgstr "Statistiche"
@@ -3132,7 +3137,7 @@ msgstr "Sincronizzazione parziale: {changes}; {unplayable}."
 msgid "Sync stopped: {changes}."
 msgstr "Sincronizzazione interrotta: {changes}."
 
-#: crates/ui_gtk/src/sidebar.rs:674
+#: crates/ui_gtk/src/sidebar.rs:685
 #, rust-format
 msgid "Syncing"
 msgstr "Sincronizzazione"
@@ -3333,7 +3338,7 @@ msgstr ""
 msgid "The duplicate tracks could not be consolidated safely."
 msgstr "Impossibile consolidare in modo sicuro i brani duplicati."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:570
+#: crates/ui_gtk/src/main_window/result_consumers.rs:569
 #, rust-format
 msgid "The fetched artwork could not be queued for saving."
 msgstr "Impossibile accodare il salvataggio della copertina recuperata."
@@ -3640,7 +3645,7 @@ msgstr ""
 "Questa copertina è stata trovata online. Il brano mantiene la sua finché non "
 "la usi."
 
-#: crates/ui_gtk/src/main_window.rs:1683
+#: crates/ui_gtk/src/main_window.rs:1682
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "Questo dispositivo non può essere espulso dal desktop."
@@ -4447,7 +4452,7 @@ msgid_plural "{count} added"
 msgstr[0] "{count} aggiunto"
 msgstr[1] "{count} aggiunti"
 
-#: crates/ui_gtk/src/artists.rs:965
+#: crates/ui_gtk/src/artists.rs:964
 #, rust-format
 msgctxt "count of albums"
 msgid "{count} album"
@@ -4515,7 +4520,7 @@ msgid_plural "{count} duplicate files skipped"
 msgstr[0] "{count} file duplicato saltato"
 msgstr[1] "{count} file duplicati saltati"
 
-#: crates/ui_gtk/src/duplicates.rs:392
+#: crates/ui_gtk/src/duplicates.rs:391
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} duplicate group"
@@ -4719,7 +4724,7 @@ msgid_plural "{count} tracks"
 msgstr[0] "{count} brano"
 msgstr[1] "{count} brani"
 
-#: crates/ui_gtk/src/duplicates.rs:401
+#: crates/ui_gtk/src/duplicates.rs:400
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} track"
@@ -4764,7 +4769,7 @@ msgid_plural "{count} updated"
 msgstr[0] "{count} aggiornato"
 msgstr[1] "{count} aggiornati"
 
-#: crates/ui_gtk/src/duplicates.rs:410
+#: crates/ui_gtk/src/duplicates.rs:409
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} verified by their audio"

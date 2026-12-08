@@ -97,6 +97,7 @@ fn changes_to_one_track_merge() {
         TrackChange {
             fields: TrackFields::BPM,
             analysis: true,
+            playback_options: false,
         },
     );
 
@@ -105,6 +106,7 @@ fn changes_to_one_track_merge() {
         Some(&TrackChange {
             fields: TrackFields::TITLE | TrackFields::BPM,
             analysis: true,
+            playback_options: false,
         })
     );
 }

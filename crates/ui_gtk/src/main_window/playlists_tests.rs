@@ -249,7 +249,7 @@ fn a_track_kept_in_place_brings_the_re_evaluation_forward() {
                 playlist_entries: BTreeSet::new(),
                 analysed: BTreeSet::new(),
             },
-            &HashMap::from([(rated.id, TrackTableRow::from_track(&unrated, false))]),
+            &HashMap::from([(rated.id, TrackTableRow::from_track(&unrated, false, false))]),
             &HashSet::new(),
         );
 

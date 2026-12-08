@@ -277,13 +277,12 @@ struct TouchedTracks {
 
 impl TouchedTracks {
     fn of(runtime: &ApplicationRuntime, track_ids: &[TrackId]) -> Self {
-        let honor_sort_tags = runtime.settings().library.honor_sort_tags;
         let mut rows = HashMap::new();
         let mut departed = HashSet::new();
         for track_id in track_ids {
             match runtime.library_track(*track_id) {
                 Some(track) => {
-                    rows.insert(*track_id, TrackTableRow::from_track(track, honor_sort_tags));
+                    rows.insert(*track_id, TrackTableRow::of_library_track(runtime, track));
                 }
                 None => {
                     departed.insert(*track_id);

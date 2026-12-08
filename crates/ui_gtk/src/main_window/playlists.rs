@@ -615,13 +615,12 @@ fn playlist_table_rows_for(
         ),
         _ => None,
     };
-    let honor_sort_tags = runtime.settings().library.honor_sort_tags;
     let normalized = normalize_query(search_text);
     let rows = candidates
         .into_iter()
         .filter(|(track, _)| normalized.is_empty() || runtime.search_matches(track.id, &normalized))
         .map(|(track, position)| {
-            TrackTableRow::from_track(&track, honor_sort_tags).with_playlist_position(position)
+            TrackTableRow::of_library_track(runtime, &track).with_playlist_position(position)
         })
         .collect();
     PlaylistTableRows {

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-08 15:22+0100\n"
+"POT-Creation-Date: 2026-12-08 16:20+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Dutch\n"
@@ -173,7 +173,7 @@ msgstr "Avontuurlijk"
 msgid "Aggressive"
 msgstr "Agressief"
 
-#: crates/ui_gtk/src/carousel.rs:99
+#: crates/ui_gtk/src/carousel.rs:102
 #: crates/ui_gtk/src/duplicate_consolidation.rs:799
 #: crates/ui_gtk/src/track_info/details.rs:90
 #: crates/ui_gtk/src/track_info/multi.rs:354
@@ -312,7 +312,7 @@ msgctxt "smart playlist field"
 msgid "Artist"
 msgstr "Artiest"
 
-#: crates/ui_gtk/src/shortcuts.rs:179 crates/ui_gtk/src/sidebar.rs:224
+#: crates/ui_gtk/src/shortcuts.rs:179 crates/ui_gtk/src/sidebar.rs:230
 #, rust-format
 msgid "Artists"
 msgstr "Artiesten"
@@ -329,7 +329,7 @@ msgstr "Te synchroniseren artiesten"
 msgid "Artwork"
 msgstr "Albumhoes"
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:557
+#: crates/ui_gtk/src/main_window/result_consumers.rs:556
 #, rust-format
 msgid "Artwork fetched. Saving it to the audio file."
 msgstr "Albumhoes opgehaald. Wordt opgeslagen in het audiobestand."
@@ -351,7 +351,7 @@ msgid "Audio"
 msgstr "Audio"
 
 #: crates/app_runtime/src/cd_import/plan.rs:57
-#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:710
+#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:721
 #, rust-format
 msgid "Audio CD"
 msgstr "Audio-cd"
@@ -519,7 +519,7 @@ msgstr "Annuleren"
 msgid "Cancelling..."
 msgstr "Annuleren…"
 
-#: crates/ui_gtk/src/carousel.rs:88 crates/ui_gtk/src/view_as.rs:59
+#: crates/ui_gtk/src/carousel.rs:91 crates/ui_gtk/src/view_as.rs:59
 #, rust-format
 msgid "Carousel"
 msgstr "Carrousel"
@@ -728,12 +728,12 @@ msgstr "Nummers kopiëren ({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "Kan de bestanden niet kopiëren: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1659
+#: crates/ui_gtk/src/main_window.rs:1658
 #, rust-format
 msgid "Could not eject the device."
 msgstr "Kan het apparaat niet uitwerpen."
 
-#: crates/ui_gtk/src/main_window.rs:1619
+#: crates/ui_gtk/src/main_window.rs:1618
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "Kan de schijf niet uitwerpen."
@@ -744,7 +744,7 @@ msgstr "Kan de schijf niet uitwerpen."
 msgid "Could not fetch cover art."
 msgstr "Kan de albumhoes niet ophalen."
 
-#: crates/ui_gtk/src/main_window.rs:1643
+#: crates/ui_gtk/src/main_window.rs:1642
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "Kan het aangekoppelde apparaat om uit te werpen niet vinden."
@@ -759,7 +759,7 @@ msgstr "Kan Discogs niet openen: {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "Kan de apparaatsynchronisatie niet plannen: {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1536
+#: crates/ui_gtk/src/main_window.rs:1535
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -775,7 +775,7 @@ msgstr "Kan niet zoeken naar Android-apparaten: {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "Kan de map van het bestand niet tonen: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1674
+#: crates/ui_gtk/src/main_window.rs:1673
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "Kan het apparaat niet ontkoppelen."
@@ -937,7 +937,7 @@ msgstr "Apparaatsynchronisatie mislukt: {detail}"
 msgid "Device sync plan unavailable"
 msgstr "Synchronisatieplan voor het apparaat niet beschikbaar"
 
-#: crates/ui_gtk/src/sidebar.rs:254
+#: crates/ui_gtk/src/sidebar.rs:260
 #, rust-format
 msgid "Devices"
 msgstr "Apparaten"
@@ -1011,7 +1011,7 @@ msgstr ""
 msgid "Duplicate scan could not be started."
 msgstr "Kan het zoeken naar duplicaten niet starten."
 
-#: crates/ui_gtk/src/duplicates.rs:375
+#: crates/ui_gtk/src/duplicates.rs:374
 #, rust-format
 msgid "Duplicate scan failed."
 msgstr "Zoeken naar duplicaten mislukt."
@@ -1021,7 +1021,7 @@ msgstr "Zoeken naar duplicaten mislukt."
 msgid "Duplicate scan unavailable."
 msgstr "Zoeken naar duplicaten niet beschikbaar."
 
-#: crates/ui_gtk/src/sidebar.rs:229
+#: crates/ui_gtk/src/sidebar.rs:235
 #, rust-format
 msgid "Duplicates"
 msgstr "Duplicaten"
@@ -1048,7 +1048,7 @@ msgstr "Elk nummer behoudt zijn eigen albumhoes."
 msgid "Edit…"
 msgstr "Bewerken…"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1087
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1094
 #, rust-format
 msgid "Eject"
 msgstr "Uitwerpen"
@@ -1288,7 +1288,7 @@ msgstr "Verbergt deze keren afspelen; de jaaroverzichten tellen ze nog mee"
 msgid "High volume"
 msgstr "Hoog volume"
 
-#: crates/ui_gtk/src/sidebar.rs:233
+#: crates/ui_gtk/src/sidebar.rs:239
 #, rust-format
 msgid "History"
 msgstr "Geschiedenis"
@@ -1342,7 +1342,7 @@ msgid_plural "Imported {imported} tracks from CD."
 msgstr[0] "{imported} nummer van cd geïmporteerd."
 msgstr[1] "{imported} nummers van cd geïmporteerd."
 
-#: crates/ui_gtk/src/sidebar.rs:714
+#: crates/ui_gtk/src/sidebar.rs:725
 #, rust-format
 msgid "Importing"
 msgstr "Importeren"
@@ -1488,7 +1488,7 @@ msgid "Left alone: {groups}."
 msgstr "Ongemoeid gelaten: {groups}."
 
 #: crates/ui_gtk/src/device_panel.rs:343
-#: crates/ui_gtk/src/preferences/mod.rs:304 crates/ui_gtk/src/sidebar.rs:209
+#: crates/ui_gtk/src/preferences/mod.rs:304 crates/ui_gtk/src/sidebar.rs:215
 #, rust-format
 msgid "Library"
 msgstr "Bibliotheek"
@@ -1837,7 +1837,7 @@ msgstr "Meest afgespeelde genres"
 msgid "Move to Trash"
 msgstr "Naar prullenbak verplaatsen"
 
-#: crates/ui_gtk/src/sidebar.rs:218
+#: crates/ui_gtk/src/sidebar.rs:224
 #, rust-format
 msgid "Music"
 msgstr "Muziek"
@@ -2246,8 +2246,8 @@ msgstr ""
 "Kies de te behouden eigenschappen; na bevestiging blijft één samengevoegd "
 "bestand in je bibliotheek bewaard."
 
-#: crates/ui_gtk/src/artists.rs:992 crates/ui_gtk/src/list_playback.rs:58
-#: crates/ui_gtk/src/playlists_header.rs:106 crates/ui_gtk/src/sidebar.rs:1463
+#: crates/ui_gtk/src/artists.rs:991 crates/ui_gtk/src/list_playback.rs:58
+#: crates/ui_gtk/src/playlists_header.rs:106 crates/ui_gtk/src/sidebar.rs:1470
 #, rust-format
 msgctxt "playback control"
 msgid "Play"
@@ -2321,7 +2321,7 @@ msgstr ""
 msgid "Playlist"
 msgstr "Afspeellijst"
 
-#: crates/ui_gtk/src/sidebar.rs:275
+#: crates/ui_gtk/src/sidebar.rs:281
 #, rust-format
 msgid "Playlists"
 msgstr "Afspeellijsten"
@@ -2831,9 +2831,9 @@ msgid ""
 msgstr ""
 "Toont rechts op de rij hoeveel nummers Muziek en elke afspeellijst bevatten."
 
-#: crates/ui_gtk/src/artists.rs:997 crates/ui_gtk/src/list_playback.rs:59
+#: crates/ui_gtk/src/artists.rs:996 crates/ui_gtk/src/list_playback.rs:59
 #: crates/ui_gtk/src/now_playing.rs:240
-#: crates/ui_gtk/src/playlists_header.rs:112 crates/ui_gtk/src/sidebar.rs:1466
+#: crates/ui_gtk/src/playlists_header.rs:112 crates/ui_gtk/src/sidebar.rs:1473
 #, rust-format
 msgctxt "playback control"
 msgid "Shuffle"
@@ -2888,6 +2888,11 @@ msgstr "Overgeslagen"
 #, rust-format
 msgid "Skip when shuffling"
 msgstr "Overslaan bij willekeurig afspelen"
+
+#: crates/ui_gtk/src/track_table/cells.rs:680
+#, rust-format
+msgid "Skipped when shuffling"
+msgstr "Overgeslagen bij willekeurig afspelen"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:395
 #: crates/ui_gtk/src/track_table/columns.rs:84
@@ -3009,7 +3014,7 @@ msgctxt "playback time"
 msgid "Start"
 msgstr "Start"
 
-#: crates/ui_gtk/src/sidebar.rs:231
+#: crates/ui_gtk/src/sidebar.rs:237
 #, rust-format
 msgid "Statistics"
 msgstr "Statistieken"
@@ -3140,7 +3145,7 @@ msgstr "Synchronisatie gedeeltelijk: {changes}; {unplayable}."
 msgid "Sync stopped: {changes}."
 msgstr "Synchronisatie gestopt: {changes}."
 
-#: crates/ui_gtk/src/sidebar.rs:674
+#: crates/ui_gtk/src/sidebar.rs:685
 #, rust-format
 msgid "Syncing"
 msgstr "Synchroniseren"
@@ -3347,7 +3352,7 @@ msgstr "De gedownloade audio kon dit nummer niet veilig vervangen."
 msgid "The duplicate tracks could not be consolidated safely."
 msgstr "De dubbele nummers konden niet veilig worden samengevoegd."
 
-#: crates/ui_gtk/src/main_window/result_consumers.rs:570
+#: crates/ui_gtk/src/main_window/result_consumers.rs:569
 #, rust-format
 msgid "The fetched artwork could not be queued for saving."
 msgstr ""
@@ -3648,7 +3653,7 @@ msgstr ""
 "Deze albumhoes is online gevonden. Het nummer behoudt zijn eigen hoes tenzij "
 "je deze gebruikt."
 
-#: crates/ui_gtk/src/main_window.rs:1683
+#: crates/ui_gtk/src/main_window.rs:1682
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "Dit apparaat kan niet door de desktop worden uitgeworpen."
@@ -4455,7 +4460,7 @@ msgid_plural "{count} added"
 msgstr[0] "{count} toegevoegd"
 msgstr[1] "{count} toegevoegd"
 
-#: crates/ui_gtk/src/artists.rs:965
+#: crates/ui_gtk/src/artists.rs:964
 #, rust-format
 msgctxt "count of albums"
 msgid "{count} album"
@@ -4523,7 +4528,7 @@ msgid_plural "{count} duplicate files skipped"
 msgstr[0] "{count} dubbel bestand overgeslagen"
 msgstr[1] "{count} dubbele bestanden overgeslagen"
 
-#: crates/ui_gtk/src/duplicates.rs:392
+#: crates/ui_gtk/src/duplicates.rs:391
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} duplicate group"
@@ -4730,7 +4735,7 @@ msgid_plural "{count} tracks"
 msgstr[0] "{count} nummer"
 msgstr[1] "{count} nummers"
 
-#: crates/ui_gtk/src/duplicates.rs:401
+#: crates/ui_gtk/src/duplicates.rs:400
 #, rust-format
 msgctxt "count of tracks"
 msgid "{count} track"
@@ -4777,7 +4782,7 @@ msgid_plural "{count} updated"
 msgstr[0] "{count} bijgewerkt"
 msgstr[1] "{count} bijgewerkt"
 
-#: crates/ui_gtk/src/duplicates.rs:410
+#: crates/ui_gtk/src/duplicates.rs:409
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} verified by their audio"

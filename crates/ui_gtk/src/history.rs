@@ -333,7 +333,6 @@ impl HistoryView {
 
 /// The rows of the plays among `events`, latest first.
 fn play_rows(runtime: &ApplicationRuntime, events: &[ListeningEvent]) -> Vec<TrackTableRow> {
-    let honor_sort_tags = runtime.settings().library.honor_sort_tags;
     // A track's row is built once, however often it played.
     let mut track_rows: HashMap<TrackId, Option<TrackTableRow>> = HashMap::new();
     events
@@ -347,7 +346,7 @@ fn play_rows(runtime: &ApplicationRuntime, events: &[ListeningEvent]) -> Vec<Tra
                     .or_insert_with(|| {
                         runtime
                             .library_track(track_id)
-                            .map(|track| TrackTableRow::from_track(track, honor_sort_tags))
+                            .map(|track| TrackTableRow::of_library_track(runtime, track))
                     })
                     .clone()
             });

@@ -3,7 +3,9 @@
 
 use std::{path::Path, time::SystemTime};
 
-use sustain_app_runtime::{Bpm, CollationKey, ListeningEvent, Track, TrackId, effective_sort_key};
+use sustain_app_runtime::{
+    ApplicationRuntime, Bpm, CollationKey, ListeningEvent, Track, TrackId, effective_sort_key,
+};
 
 use crate::util::non_empty_text;
 
@@ -86,6 +88,8 @@ pub(crate) struct TrackTableRow {
     pub(crate) track_number: Option<u32>,
     pub(crate) file_size_bytes: u64,
     pub(crate) is_missing: bool,
+    /// Whether a shuffle passes over the track (#478).
+    pub(crate) skipped_when_shuffling: bool,
     pub(crate) placement: RowPlacement,
 }
 
@@ -125,7 +129,22 @@ impl TrackTableRow {
         track.file_size_bytes.unwrap_or(0)
     }
 
-    pub(crate) fn from_track(track: &Track, honor_sort_tags: bool) -> Self {
+    /// The row of `track` as `runtime`'s library holds it: sorted by its
+    /// "sort as" tags when the preference says so, and marked when a
+    /// shuffle passes over it.
+    pub(crate) fn of_library_track(runtime: &ApplicationRuntime, track: &Track) -> Self {
+        Self::from_track(
+            track,
+            runtime.settings().library.honor_sort_tags,
+            runtime.shuffle_skips(track.id),
+        )
+    }
+
+    pub(crate) fn from_track(
+        track: &Track,
+        honor_sort_tags: bool,
+        skipped_when_shuffling: bool,
+    ) -> Self {
         let track_name = non_empty_text(&track.metadata.title)
             .or_else(|| file_stem_text(track.location.path()))
             .unwrap_or_default();
@@ -174,6 +193,7 @@ impl TrackTableRow {
             track_number: track.metadata.track_number,
             file_size_bytes: Self::file_size_bytes_of(track),
             is_missing: track.location.is_missing(),
+            skipped_when_shuffling,
             placement: RowPlacement::default(),
         }
     }
@@ -225,6 +245,7 @@ impl TrackTableRow {
             track_number: None,
             file_size_bytes: 0,
             is_missing: false,
+            skipped_when_shuffling: false,
             placement: RowPlacement::default(),
         }
         .with_played_at(event.at)
@@ -288,6 +309,7 @@ impl TrackTableRow {
             track_number: None,
             file_size_bytes: 0,
             is_missing: false,
+            skipped_when_shuffling: false,
             placement: RowPlacement::default(),
         }
     }
@@ -327,7 +349,7 @@ mod tests {
             file_modified_at: None,
         };
 
-        let honoring = TrackTableRow::from_track(&track, true);
+        let honoring = TrackTableRow::from_track(&track, true, false);
         assert_eq!(honoring.artist, "The Beatles", "the display name stays");
         assert_eq!(honoring.artist_sort_key, CollationKey::new("beatles, the"));
         assert_eq!(
@@ -346,7 +368,7 @@ mod tests {
             "a genre has no sort tag but is keyed like the others"
         );
 
-        let ignoring = TrackTableRow::from_track(&track, false);
+        let ignoring = TrackTableRow::from_track(&track, false, false);
         assert_eq!(ignoring.artist_sort_key, CollationKey::new("the beatles"));
     }
 }
