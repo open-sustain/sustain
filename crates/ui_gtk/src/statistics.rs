@@ -69,6 +69,7 @@ impl StatisticsView {
         content.set_margin_top(TITLEBAR_HEIGHT);
 
         let scroller = gtk::ScrolledWindow::new();
+        scroller.add_css_class("statistics-view");
         scroller.add_css_class(STATUS_BAR_INSET);
         scroll_under_top_bar(&scroller);
         scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);

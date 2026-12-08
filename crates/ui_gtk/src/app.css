@@ -461,10 +461,6 @@ paned.sidebar-split > separator {
     background: none;
 }
 
-.albums-view {
-    background-color: @theme_bg_color;
-}
-
 listview.albums-list,
 listview.albums-list > row,
 listview.albums-list > row:hover,
@@ -780,12 +776,14 @@ listview.artist-list > row:hover:not(:selected) {
 }
 
 /* A frosted bar blurs a copy of the content it floats over, which hides
-   that content only where the copy is opaque: the view, and the album list
-   the selected artist's header blurs, are painted as the window is, so
-   what scrolls under them is frosted over even where no cover tints an
-   album. */
+   that content only where the copy is opaque. The views that scroll under
+   the bars, and the album list the selected artist's header blurs, are
+   painted as the window is, so what scrolls under a bar is frosted over
+   even between Statistics' cards or where no cover tints an album. */
+.albums-view,
 .artists-view,
-.artist-albums-scroller {
+.artist-albums-scroller,
+.statistics-view {
     background-color: @theme_bg_color;
 }
 
