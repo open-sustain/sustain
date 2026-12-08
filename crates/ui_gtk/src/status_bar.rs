@@ -8,7 +8,9 @@
 //! the bar hidden from the main menu (`app.show-status-bar`), floats above
 //! the bottom edge as a frosted pill. While the pill shows the summary it
 //! fades out as the pointer comes close, so the row under it can be
-//! reached; a notification stays, as it can carry buttons.
+//! reached; a notification stays, as it can carry buttons. The bar's start
+//! side holds what the window puts there, View As (#464); the pill leaves
+//! it out.
 
 use std::{
     cell::{Cell, OnceCell, RefCell},
@@ -70,7 +72,10 @@ pub(crate) struct StatusBar {
 }
 
 struct StatusBarInner {
-    root: gtk::Box,
+    root: gtk::CenterBox,
+    /// The bar's start side, for [`StatusBar::set_start_widget`]; the
+    /// pill leaves it out.
+    start: gtk::Box,
     summary: gtk::Label,
     lane: NotificationLane,
     /// Where the status bar floats. Set once, by
@@ -99,22 +104,23 @@ impl StatusBar {
         let summary = gtk::Label::new(None);
         summary.set_xalign(0.5);
 
-        let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let root = gtk::CenterBox::new();
         root.add_css_class("status-bar");
+        let start = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        start.add_css_class("status-bar-start");
+        root.set_start_widget(Some(&start));
         let lane = NotificationLane::new(
             &summary,
             &root,
             on_cancel_background_task,
             on_notification_action,
         );
-        let slot = lane.widget();
-        slot.set_hexpand(true);
-        slot.set_halign(gtk::Align::Center);
-        root.append(&slot);
+        root.set_center_widget(Some(&lane.widget()));
 
         let status_bar = Self {
             inner: Rc::new(StatusBarInner {
                 root,
+                start,
                 summary,
                 lane,
                 mount: OnceCell::new(),
@@ -169,6 +175,11 @@ impl StatusBar {
         overlay.add_controller(approach);
     }
 
+    /// Shows `widget` on the bar's start side, the pill leaving it out.
+    pub(crate) fn set_start_widget(&self, widget: &impl IsA<gtk::Widget>) {
+        self.inner.start.append(widget);
+    }
+
     /// Installs `app.show-status-bar`, the main menu's Show Status Bar,
     /// and shows the bar, or the pill, as `shown_as_bar` says. Call after
     /// [`Self::float_over`].
@@ -205,6 +216,7 @@ impl StatusBar {
             return;
         };
         let shown_as_bar = self.inner.shown_as_bar.get();
+        self.inner.start.set_visible(shown_as_bar);
         if shown_as_bar {
             layer.set_halign(gtk::Align::Fill);
             layer.set_margin_bottom(0);

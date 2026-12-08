@@ -190,6 +190,13 @@ fn accent_css(palette: AccentPalette) -> String {
             background-color: alpha({background}, 0.2);
         }}
 
+        /* View As (view_as.rs): the shown choice, in the accent. */
+        .view-as-switch > button:checked {{
+            background-color: {background};
+            background-image: none;
+            color: {foreground};
+        }}
+
         /* Sidebar selection. Two row populations need the accent fill:
            standalone rows under Library/Devices carry `.playlist-sidebar-row`
            and get `.selected` toggled in code; playlist rows live inside a

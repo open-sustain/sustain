@@ -224,21 +224,16 @@ pub(crate) fn list_cover_source<'a>(
     representative_track_path_to_source(Some(&track.location.path().to_path_buf()), library_root)
 }
 
-/// How many albums the Albums view shows for `tracks`, and how many
-/// artists the Artists view lists.
-pub(crate) fn album_and_artist_counts<'a>(
-    tracks: impl IntoIterator<Item = &'a Track>,
-) -> (usize, usize) {
-    let albums: HashSet<AlbumKey> = tracks
+/// How many artists the Artists view lists for `tracks`.
+pub(crate) fn artist_count<'a>(tracks: impl IntoIterator<Item = &'a Track>) -> usize {
+    tracks
         .into_iter()
         .map(|track| AlbumKey::of(&track.metadata))
-        .collect();
-    let artists = albums
+        .collect::<HashSet<_>>()
         .iter()
         .map(AlbumKey::artist)
         .collect::<HashSet<_>>()
-        .len();
-    (albums.len(), artists)
+        .len()
 }
 
 /// Replace the rows of `new_tracks` inside whichever albums hold them, in

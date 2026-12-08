@@ -27,7 +27,7 @@ use std::{collections::HashSet, rc::Rc};
 
 use gtk::gio;
 use gtk::prelude::*;
-use sustain_app_runtime::{ApplicationCommand, PlaybackCommand, PlaylistId, PlaylistItem};
+use sustain_app_runtime::{ApplicationCommand, PlaybackCommand, PlaylistId, PlaylistItem, ViewAs};
 use sustain_i18n::{gettext, pgettext};
 
 use super::{
@@ -52,6 +52,7 @@ use super::{
     track_context::{TrackActionInvocation, TrackContextInvocationState},
     track_context_ops::{GetInfoCallbackContext, get_info_callback, show_in_folder_callback},
     track_table::TrackTable,
+    view_as::{self, ViewAsChoice},
 };
 
 pub(crate) struct GlobalShortcutContext {
@@ -60,6 +61,7 @@ pub(crate) struct GlobalShortcutContext {
     pub(crate) command_controller: SharedCommandController,
     pub(crate) runtime: SharedRuntime,
     pub(crate) sidebar: PlaylistSidebar,
+    pub(crate) view_as: ViewAsChoice,
     pub(crate) sidebar_collapse: SidebarCollapseController,
     pub(crate) titlebar: Titlebar,
     pub(crate) songs_table: TrackTable,
@@ -164,9 +166,14 @@ const SELECT_ALL: ShortcutDescription =
 const SELECT_NONE: ShortcutDescription = shortcut("select-none", "<Primary><Shift>a", || {
     gettext("Select none")
 });
-const SHOW_MUSIC: ShortcutDescription = shortcut("show-music", "<Primary>1", || gettext("Music"));
-const SHOW_ALBUMS: ShortcutDescription =
-    shortcut("show-albums", "<Primary>2", || gettext("Albums"));
+const SHOW_MUSIC_AS_LIST: ShortcutDescription =
+    shortcut("show-music-as-list", "<Primary>1", || {
+        gettext("Music as a list")
+    });
+const SHOW_MUSIC_AS_ALBUMS: ShortcutDescription =
+    shortcut("show-music-as-albums", "<Primary>2", || {
+        gettext("Music as albums")
+    });
 const SHOW_ARTISTS: ShortcutDescription =
     shortcut("show-artists", "<Primary>3", || gettext("Artists"));
 const TOGGLE_SIDEBAR: ShortcutDescription =
@@ -205,8 +212,12 @@ const LIBRARY_SHORTCUTS: &[ShortcutDescription] = &[
     GET_INFO,
     SHOW_IN_FOLDER,
 ];
-const VIEW_SHORTCUTS: &[ShortcutDescription] =
-    &[SHOW_MUSIC, SHOW_ALBUMS, SHOW_ARTISTS, TOGGLE_SIDEBAR];
+const VIEW_SHORTCUTS: &[ShortcutDescription] = &[
+    SHOW_MUSIC_AS_LIST,
+    SHOW_MUSIC_AS_ALBUMS,
+    SHOW_ARTISTS,
+    TOGGLE_SIDEBAR,
+];
 
 /// A key the track tables bind themselves (see
 /// [`crate::track_table`]), listed in the overlay with the library
@@ -546,13 +557,19 @@ fn install_select_none(
     );
 }
 
-/// Ctrl+1, 2 and 3 open the first three Library rows of the sidebar, and
-/// Ctrl+Shift+L shows or hides the sidebar itself.
+/// Ctrl+1 and 2 open Music as a list and as albums, Ctrl+3 opens
+/// Artists, and Ctrl+Shift+L shows or hides the sidebar itself.
 fn install_view_shortcuts(context: &GlobalShortcutContext) {
-    let sidebar = context.sidebar.clone();
-    install_action(&context.app, SHOW_MUSIC, move || sidebar.select_music());
-    let sidebar = context.sidebar.clone();
-    install_action(&context.app, SHOW_ALBUMS, move || sidebar.select_albums());
+    for (shortcut, shown_as) in [
+        (SHOW_MUSIC_AS_LIST, ViewAs::List),
+        (SHOW_MUSIC_AS_ALBUMS, ViewAs::Albums),
+    ] {
+        let view_as = context.view_as.clone();
+        let sidebar = context.sidebar.clone();
+        install_action(&context.app, shortcut, move || {
+            view_as.show_music(shown_as, &sidebar);
+        });
+    }
     let sidebar = context.sidebar.clone();
     install_action(&context.app, SHOW_ARTISTS, move || {
         // The Artists row is optional: with it hidden there is no Artists
@@ -711,8 +728,8 @@ pub(crate) fn register_preferences_accelerator(app: &gtk::Application) {
     );
 }
 
-/// The main menu, next to the window controls (#464): what the window
-/// shows, then Settings, the shortcuts, Help and About. The menu shows each
+/// The main menu, next to the window controls (#464): View As, what the
+/// window shows, then Settings, the shortcuts, Help and About. The menu shows each
 /// entry's accelerator from the application.
 pub(crate) fn main_menu() -> gio::Menu {
     let shown = gio::Menu::new();
@@ -734,6 +751,7 @@ pub(crate) fn main_menu() -> gio::Menu {
     }
     application.append_item(&settings_menu_item(&gettext("About Sustain"), TAB_ABOUT));
     let menu = gio::Menu::new();
+    menu.append_section(None, &view_as::menu_section());
     menu.append_section(None, &shown);
     menu.append_section(None, &application);
     menu

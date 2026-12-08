@@ -243,7 +243,7 @@ sandbox, which cannot execute host-installed tools.
 ## Views
 
 Sustain has a single navigation surface: a sidebar to the left of the
-main content. The sidebar's LIBRARY section lists **Music**, **Albums**,
+main content. The sidebar's LIBRARY section lists **Music**,
 **Artists**, **Duplicates**, **Statistics**, and **History**; the PLAYLISTS section lists every playlist, smart
 playlist, and folder. Clicking any entry swaps the right-hand content.
 There is no separate horizontal mode switcher.
@@ -254,9 +254,18 @@ session. A dense, full-width track table with multi-select, inline
 rating editing, column sorting, customizable columns, and a row
 context menu.
 
-### Albums — *iTunes-adjacent*
-The Albums entry under LIBRARY opens a full-width album-cover grid.
-Tiles group by album title and album artist (the track artist when no
+### View As — *iTunes-adjacent*
+Music shows the library as a list, the track table, or as albums, the
+album-cover grid. A switch at the start of the status bar, and **View as
+list** and **View as albums** in the main menu, choose between them;
+`Ctrl+1` and `Ctrl+2` open Music as a list and as albums. Music remembers
+its choice across launches. Views that show no such set of tracks, such
+as Artists, Duplicates, Statistics, History and devices, hide the switch
+and the menu items, as does the status bar shown as a pill, though the
+menu still offers them.
+
+### Music as albums — *iTunes-adjacent*
+Music shown as albums is a full-width album-cover grid. Tiles group by album title and album artist (the track artist when no
 album artist is set; compilations without one share a bucket), so two
 releases with the same title and artist share a tile, which shows the
 first year any of its tracks carries. Clicking a tile opens its detail
@@ -445,15 +454,16 @@ track table to the right of the sidebar, with a header strip
 summarising the playlist.
 
 ### Play from the sidebar — *iso-iTunes*
-Double-clicking Music, Albums, Artists, a playlist, a smart playlist or
+Double-clicking Music, Artists, a playlist, a smart playlist or
 a folder in the sidebar, or pressing Enter on it, opens it and plays
-what it shows from the start, in order: on Albums, the first album; on
+what it shows from the start, in order: on Music as albums, the first
+album; on
 Artists, the selected artist, or else the first one. Right-clicking
 a playlist, smart playlist or folder offers Play and Shuffle and, while a
 track plays, Play Next and Add to Queue. They act on the whole entry in
 its own order, whatever entry is open and whatever the search filters,
 and a smart playlist's tracks are the ones its rules select at that
-moment. Right-clicking Music, Albums or Artists offers **Play**, which
+moment. Right-clicking Music or Artists offers **Play**, which
 does what the double-click does, and **Shuffle**, which shuffles the
 whole library, as Music lists it, from a random song without leaving the
 entry that is open.
@@ -461,7 +471,7 @@ entry that is open.
 ### Show sidebar — *Sustain-native*
 **Show sidebar** in the main menu, or `Ctrl+Shift+L`, slides the sidebar
 in and out; the menu shows it checked while the sidebar is shown.
-Collapsed, the Music and Albums views occupy the full window width. The
+Collapsed, Music occupies the full window width. The
 collapsed state is persisted across launches. While the sidebar is collapsed there is no in-app switcher
 for the LIBRARY entries — bring the sidebar back to change view (actions
 such as **Show Album** still switch views). Dragging the divider resizes
@@ -478,12 +488,13 @@ Duplicates, Statistics and History entries.
 ### Sidebar counts — *Sustain-native*
 Music and every playlist, smart playlist and folder show how many songs
 they hold at the right of their row, as their view lists them: a folder
-counts each song of its lists once. Albums shows how many albums the
-Albums view holds, and Artists how many artists the Artists view lists. The counts follow the library as it changes.
+counts each song of its lists once. Artists shows how many artists the
+Artists view lists. The counts follow the library as it changes.
 Settings can turn them off.
 
 ### Selection persistence — *Sustain-native*
-The sidebar's active row (Music, Albums, Artists, Statistics, or a specific playlist), its
+The sidebar's active row (Music, Artists, Statistics, or a specific
+playlist), how Music is shown, its
 collapsed state, and the fold state of the PLAYLISTS section are restored
 on next launch. Transient views such as Duplicates,
 History, and connected devices are deliberately not restored.
@@ -1354,8 +1365,8 @@ the track has non-blank plain lyrics.
 
 ### Context-sensitive search scope — *iso-iTunes*
 The search bar filters whatever is currently visible: full library in
-Music, the active playlist in a playlist view, album-level fields in
-Albums.
+Music as a list, the active playlist in a playlist view, album-level
+fields in Music as albums.
 
 ---
 
@@ -1377,7 +1388,8 @@ rounded corners, which square off when the window is maximized, tiled or
 fullscreen. Sustain gives every window GNOME's 15 px corners.
 
 ### Main menu — *Sustain-native*
-A menu button beside the window controls holds **Show sidebar** and
+A menu button beside the window controls holds **View as list** and
+**View as albums** where the view offers them, **Show sidebar** and
 **Show status bar**, both checked while shown, then **Settings**,
 **Keyboard shortcuts**, **Help** and **About Sustain**, each with its
 shortcut where it has one.
@@ -1461,7 +1473,7 @@ retrieval*):
 - **Play Next** — insert at head of the Up Next queue
 - **Add to Queue** — append to the tail of the Up Next queue
 - **Song Info** — open the multi-tab editor (`Ctrl+I`)
-- **Show Album** — switch to Albums view, reveal the album
+- **Show Album** — show Music as albums, reveal the album
 - **Look Up on Discogs** — *Sustain-native*; for a single track, open
   a Discogs search for its artist and album (its title when it has no
   album) in the web browser, to find the release's artwork, label or year
@@ -1579,8 +1591,8 @@ yield while a text entry has focus.
 | `Ctrl+R`         | Reveal the selected track in Files               |
 | `Delete`         | Move the selected tracks to the Trash            |
 | `Backspace`      | Remove the selected tracks from the playlist, or from the library |
-| `Ctrl+1`         | Music                                            |
-| `Ctrl+2`         | Albums                                           |
+| `Ctrl+1`         | Music as a list                                  |
+| `Ctrl+2`         | Music as albums                                  |
 | `Ctrl+3`         | Artists                                          |
 | `Ctrl+Shift+L`   | Show or hide the sidebar                         |
 | `Ctrl+,`         | Settings                                         |

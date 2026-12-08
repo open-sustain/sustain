@@ -82,6 +82,7 @@ mod track_summary;
 mod track_table;
 mod util;
 mod verified_duplicates;
+mod view_as;
 mod wall_clock_alarm;
 mod youtube_audio_replacement;
 

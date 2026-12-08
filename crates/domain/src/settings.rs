@@ -101,9 +101,11 @@ pub struct UiSettings {
     pub search_text: String,
     /// What the sidebar currently has selected — i.e. which view the
     /// user is looking at. The sidebar is the sole navigation surface,
-    /// so a single enum captures both *which page* (Music / Albums /
+    /// so a single enum captures both *which page* (Music / Artists /
     /// Playlists) and *which playlist* in one value.
     pub sidebar_selection: UiSidebarSelection,
+    /// How Music shows the library (#464).
+    pub music_view_as: ViewAs,
     /// Whether the sidebar is slid out of view. The content beneath
     /// still occupies the full window width; the sidebar comes back
     /// from the main menu's Show Sidebar.
@@ -174,6 +176,17 @@ pub enum Appearance {
     Dark,
 }
 
+/// How a pane shows its set of tracks, the library or a playlist: the
+/// main menu's and the status bar's View As (#464).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ViewAs {
+    /// A table of the tracks.
+    #[default]
+    List,
+    /// A grid of their albums' covers.
+    Albums,
+}
+
 /// How large a list draws its rows: their text and, growing faster, the
 /// room around it. Each list has its own default.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -196,6 +209,7 @@ impl Default for UiSettings {
             appearance: Appearance::default(),
             search_text: String::new(),
             sidebar_selection: UiSidebarSelection::default(),
+            music_view_as: ViewAs::default(),
             sidebar_collapsed: false,
             sidebar_width: None,
             artist_list_width: None,
@@ -223,11 +237,10 @@ impl Default for UiSettings {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum UiSidebarSelection {
     /// Library → Music. Default for a fresh install and the natural
-    /// landing surface — a full track table of the whole library.
+    /// landing surface: the whole library, shown as
+    /// [`UiSettings::music_view_as`] says.
     #[default]
     Music,
-    /// Library → Albums. Full-width album-cover grid.
-    Albums,
     /// Library → Artists. The artist list beside the selected artist's
     /// albums.
     Artists,

@@ -39,11 +39,11 @@ pub use sustain_domain::{
     TrackColumnLayout, TrackColumnLayoutScope, TrackColumnSort, TrackContentHash, TrackFields,
     TrackId, TrackLocation, TrackMetadata, TrackPlaybackOptions, TrackPlaybackOptionsChange,
     TrackRelativePath, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
-    VerifiedDuplicateMerge, VolumeAdjustment, VolumePercent, WaveformSegment, WaveformSegments,
-    YearCount, YearRetrospective, compare_optional_text, compute_library_statistics,
-    default_duplicate_merge_choices, default_sort_name, duplicate_audio_quality,
-    effective_sort_key, highest_quality_duplicate_artwork, listening_years, matching_tracks,
-    sort_name_override, sort_name_reset,
+    VerifiedDuplicateMerge, ViewAs, VolumeAdjustment, VolumePercent, WaveformSegment,
+    WaveformSegments, YearCount, YearRetrospective, compare_optional_text,
+    compute_library_statistics, default_duplicate_merge_choices, default_sort_name,
+    duplicate_audio_quality, effective_sort_key, highest_quality_duplicate_artwork,
+    listening_years, matching_tracks, sort_name_override, sort_name_reset,
 };
 use sustain_i18n::{gettext, ngettext, plural_count, tr_format};
 use sustain_library_store::{AnalysisCapabilities, LibraryStore, OnlineCapabilities, StoreError};

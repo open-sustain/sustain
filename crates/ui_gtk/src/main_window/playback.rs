@@ -100,7 +100,7 @@ pub(super) fn playlists_queue_source(
         SidebarSelection::Item(item) => PlaybackQueueSource::of_playlist_item(item),
         // The table mirrors the Songs rows for the Music entry.
         SidebarSelection::Music => PlaybackQueueSource::Library,
-        SidebarSelection::Albums | SidebarSelection::Artists | SidebarSelection::Statistics => {
+        SidebarSelection::Artists | SidebarSelection::Statistics => {
             return None;
         }
     };
@@ -331,7 +331,7 @@ pub(super) fn make_open_and_play(
     })
 }
 
-/// What Shuffle in the menu of the Music, Albums and Artists sidebar rows
+/// What Shuffle in the menu of the Music and Artists sidebar rows
 /// does: play the library, as the Songs view lists it, shuffled.
 pub(super) fn make_shuffle_library(
     command_controller: &SharedCommandController,

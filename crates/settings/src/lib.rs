@@ -22,7 +22,7 @@ pub use sustain_domain::{
     CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings,
     LibraryManagementMode, LibrarySettings, ListSize, OnlineSettings, PlaybackSettings,
     PlaylistFolderId, PlaylistId, PlaylistItem, ShuffleMode, SmartPlaylistId, SmartShuffleEntropy,
-    UiSettings, UiSidebarSelection, UiWindowSize, UserSettings, VolumePercent,
+    UiSettings, UiSidebarSelection, UiWindowSize, UserSettings, ViewAs, VolumePercent,
 };
 
 pub type SettingsResult<T> = Result<T, SettingsError>;
@@ -418,6 +418,8 @@ struct UiSettingsDocument {
     #[serde(default)]
     sidebar_selection: UiSidebarSelectionDocument,
     #[serde(default)]
+    music_view_as: ViewAsDocument,
+    #[serde(default)]
     sidebar_collapsed: bool,
     #[serde(default)]
     sidebar_width: Option<u32>,
@@ -462,6 +464,7 @@ impl Default for UiSettingsDocument {
             appearance: AppearanceDocument::default(),
             search_text: String::new(),
             sidebar_selection: UiSidebarSelectionDocument::default(),
+            music_view_as: ViewAsDocument::default(),
             sidebar_collapsed: false,
             sidebar_width: None,
             artist_list_width: None,
@@ -507,6 +510,30 @@ impl AppearanceDocument {
             Self::FollowSystem => Appearance::FollowSystem,
             Self::Light => Appearance::Light,
             Self::Dark => Appearance::Dark,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum ViewAsDocument {
+    #[default]
+    List,
+    Albums,
+}
+
+impl ViewAsDocument {
+    fn from_domain(view_as: ViewAs) -> Self {
+        match view_as {
+            ViewAs::List => Self::List,
+            ViewAs::Albums => Self::Albums,
+        }
+    }
+
+    fn into_domain(self) -> ViewAs {
+        match self {
+            Self::List => ViewAs::List,
+            Self::Albums => ViewAs::Albums,
         }
     }
 }
@@ -714,9 +741,11 @@ enum LibraryManagementModeDocument {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", content = "id", rename_all = "snake_case")]
 enum UiSidebarSelectionDocument {
+    /// Also what a file from before Music showed the library as albums
+    /// (#464) selected for the Albums row.
     #[default]
+    #[serde(alias = "albums")]
     Music,
-    Albums,
     Artists,
     Statistics,
     Playlist(i64),
@@ -754,6 +783,7 @@ impl SettingsDocument {
                 sidebar_selection: UiSidebarSelectionDocument::from_domain(
                     settings.ui.sidebar_selection,
                 ),
+                music_view_as: ViewAsDocument::from_domain(settings.ui.music_view_as),
                 sidebar_collapsed: settings.ui.sidebar_collapsed,
                 sidebar_width: settings.ui.sidebar_width,
                 artist_list_width: settings.ui.artist_list_width,
@@ -822,6 +852,7 @@ impl SettingsDocument {
                 appearance: self.ui.appearance.into_domain(),
                 search_text: self.ui.search_text,
                 sidebar_selection: self.ui.sidebar_selection.into_domain(),
+                music_view_as: self.ui.music_view_as.into_domain(),
                 sidebar_collapsed: self.ui.sidebar_collapsed,
                 sidebar_width: self.ui.sidebar_width,
                 artist_list_width: self.ui.artist_list_width,
@@ -916,7 +947,6 @@ impl UiSidebarSelectionDocument {
     fn from_domain(selection: UiSidebarSelection) -> Self {
         match selection {
             UiSidebarSelection::Music => Self::Music,
-            UiSidebarSelection::Albums => Self::Albums,
             UiSidebarSelection::Artists => Self::Artists,
             UiSidebarSelection::Statistics => Self::Statistics,
             UiSidebarSelection::Playlist(PlaylistItem::Playlist(id)) => Self::Playlist(id.get()),
@@ -936,7 +966,6 @@ impl UiSidebarSelectionDocument {
     fn into_domain(self) -> UiSidebarSelection {
         match self {
             Self::Music => UiSidebarSelection::Music,
-            Self::Albums => UiSidebarSelection::Albums,
             Self::Artists => UiSidebarSelection::Artists,
             Self::Statistics => UiSidebarSelection::Statistics,
             Self::Playlist(id) => PlaylistId::new(id)
@@ -968,7 +997,7 @@ mod tests {
         CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings,
         InMemorySettingsStore, LibraryManagementMode, ListSize, OnlineSettings, PlaylistFolderId,
         PlaylistId, PlaylistItem, SettingsStore, ShuffleMode, SmartShuffleEntropy,
-        TomlSettingsStore, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
+        TomlSettingsStore, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings, ViewAs,
         VolumePercent, atomic_replace, create_temporary_sibling_file,
     };
 
@@ -1178,6 +1207,7 @@ mod tests {
                 sidebar_selection: UiSidebarSelection::Playlist(PlaylistItem::Playlist(
                     PlaylistId::new(7).expect("positive playlist id"),
                 )),
+                music_view_as: ViewAs::Albums,
                 sidebar_collapsed: true,
                 sidebar_width: Some(248),
                 artist_list_width: Some(320),
@@ -1226,6 +1256,27 @@ mod tests {
 
         assert_eq!(store.save_settings(settings.clone()), Ok(()));
         assert_eq!(store.load_settings(), Ok(settings));
+
+        let root = path
+            .parent()
+            .and_then(|parent| parent.parent())
+            .expect("test path has two parents");
+        fs::remove_dir_all(root).expect("remove test settings directory");
+    }
+
+    /// Music took over the Albums row (#464): a file that selected it
+    /// still loads, on Music.
+    #[test]
+    fn a_settings_file_that_selected_the_albums_row_loads_on_music() {
+        let path = unique_settings_path();
+        let store = TomlSettingsStore::new(&path);
+        fs::create_dir_all(path.parent().expect("settings path has parent"))
+            .expect("create settings dir");
+        fs::write(&path, "[ui.sidebar_selection]\nkind = \"albums\"\n").expect("write settings");
+
+        let settings = store.load_settings().expect("settings load");
+        assert_eq!(settings.ui.sidebar_selection, UiSidebarSelection::Music);
+        assert_eq!(settings.ui.music_view_as, ViewAs::List);
 
         let root = path
             .parent()

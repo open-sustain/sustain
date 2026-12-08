@@ -15,7 +15,7 @@ use sustain_app_runtime::{
     NotificationAction, PlaybackCommand, PlaybackEvent, PlaybackQueueRequest, PlaybackQueueSource,
     PlaybackState, Playlist, PlaylistEntry, PlaylistFolder, PlaylistFolderId, PlaylistItem, Rating,
     TocSnapshot, Track, TrackColumnLayout, TrackColumnLayoutScope, TrackId, TrackMetadata,
-    UiSettings, UiSidebarSelection, UiWindowSize, normalize_query,
+    UiSettings, UiSidebarSelection, UiWindowSize, ViewAs, normalize_query,
 };
 use sustain_i18n::gettext;
 
@@ -99,6 +99,7 @@ use super::{
         RowReorderCallback, RowReorderDrop, RowSetUpdate, TrackActivatedCallback, TrackActivation,
         TrackTable, TrackTableRow, build_track_table,
     },
+    view_as::ViewAsChoice,
     youtube_audio_replacement::{
         youtube_audio_replacement_callback, youtube_audio_replacement_visibility,
     },
@@ -783,18 +784,32 @@ pub(crate) fn build_main_window(
         sidebar.clone(),
         device_panel.clone(),
     );
-    // The sidebar is now the sole navigation surface: its selection
-    // chooses which content-stack page is visible (Music → SONGS_VIEW,
-    // Albums → ALBUMS_VIEW, an Item → PLAYLISTS_VIEW). The non-default
-    // selections are applied AFTER first-frame by
+    // The sidebar is now the sole navigation surface: its selection,
+    // with Music's View As, chooses which content-stack page is visible
+    // (Music → SONGS_VIEW or ALBUMS_VIEW, an Item → PLAYLISTS_VIEW). The
+    // non-default pages are shown AFTER first-frame by
     // [`DeferredStartup`] so the cold-start budget covers only the
-    // cheap Music page.
+    // cheap Music list.
+    let view_as = ViewAsChoice::new(app, initial_ui_settings.music_view_as);
+    status_bar.set_start_widget(view_as.switch());
+    {
+        let sidebar = sidebar.clone();
+        view_as.connect_changed(move || sidebar.announce_selection());
+    }
+    view_as.follow_page(content_stack.visible_child_name().as_deref());
+    {
+        let view_as = view_as.clone();
+        content_stack.connect_visible_child_name_notify(move |stack| {
+            view_as.follow_page(stack.visible_child_name().as_deref());
+        });
+    }
     sidebar.set_selection_changed(sidebar_selection_changed_callback(
         &runtime,
         &playlists_table,
         &playlists_columns_scope,
         &playlists_refresh,
         &content_stack,
+        &view_as,
         visible_summary_refresh.clone(),
         &current_search_text,
     ));
@@ -843,7 +858,10 @@ pub(crate) fn build_main_window(
     };
     let consolidation_requested = library_consolidation_requested_callback(&runtime);
     let deferred_startup = DeferredStartup::new(
-        initial_ui_settings.sidebar_selection,
+        launch_selection(
+            initial_ui_settings.sidebar_selection,
+            initial_ui_settings.music_view_as,
+        ),
         sidebar.clone(),
         initialize_queue_view,
         device_populate,
@@ -993,8 +1011,9 @@ pub(crate) fn build_main_window(
     let albums_view_for_reveal = albums_view.clone();
     let sidebar_for_show_album = sidebar.clone();
     let titlebar_for_show_album = titlebar.clone();
+    let view_as_for_show_album = view_as.clone();
     let show_album_action: ShowAlbumAction = Rc::new(move |track_id| {
-        sidebar_for_show_album.select_albums();
+        view_as_for_show_album.show_music(ViewAs::Albums, &sidebar_for_show_album);
         if albums_view_for_reveal.reveal_album_for_track(track_id)
             || !albums_view_for_reveal.groups_track(track_id)
         {
@@ -1013,6 +1032,7 @@ pub(crate) fn build_main_window(
         command_controller: command_controller_for_global_shortcuts,
         runtime: runtime.clone(),
         sidebar: sidebar.clone(),
+        view_as: view_as.clone(),
         sidebar_collapse: collapse_controller.clone(),
         titlebar: titlebar.clone(),
         songs_table: songs_table.clone(),
@@ -1064,6 +1084,7 @@ pub(crate) fn build_main_window(
     let titlebar_for_close = titlebar.clone();
     let runtime_for_close = runtime.clone();
     let sidebar_for_close = sidebar.clone();
+    let view_as_for_close = view_as.clone();
     let artists_view_for_close = artists_view.clone();
     let status_bar_for_close = status_bar.clone();
     let collapse_controller_for_close = collapse_controller.clone();
@@ -1088,6 +1109,7 @@ pub(crate) fn build_main_window(
             window,
             &titlebar_for_close,
             &sidebar_for_close,
+            &view_as_for_close,
             &artists_view_for_close,
             &status_bar_for_close,
             &collapse_controller_for_close,
@@ -1119,11 +1141,11 @@ impl BuiltMainWindow {
 
 /// Post-first-frame work scheduled to keep the cold-start budget tight.
 ///
-/// The Music view is the cheap default and is already built into the
-/// content stack by the time `present()` returns. Restoring Albums or a
-/// specific playlist as the persisted selection would otherwise drag
-/// album-grouping or playlist-table population into the startup
-/// critical path — both wait for the end of the library load instead,
+/// The Music list is the cheap default and is already built into the
+/// content stack by the time `present()` returns. Restoring Music as
+/// albums or a specific playlist as the persisted selection would
+/// otherwise drag album-grouping or playlist-table population into the
+/// startup critical path — both wait for the end of the library load instead,
 /// which also brings the playlists, unless the user navigates first.
 struct DeferredStartup {
     runtime: SharedRuntime,
@@ -1131,9 +1153,27 @@ struct DeferredStartup {
     post_hydration_startup: PostHydrationStartup,
 }
 
+/// What the sidebar selects once the library has loaded, to restore the
+/// previous session's view: nothing when that is Music as a list, which
+/// is already showing.
+fn launch_selection(
+    selection: UiSidebarSelection,
+    music_view_as: ViewAs,
+) -> Option<SidebarSelection> {
+    match selection {
+        UiSidebarSelection::Music => match music_view_as {
+            ViewAs::List => None,
+            ViewAs::Albums => Some(SidebarSelection::Music),
+        },
+        UiSidebarSelection::Artists => Some(SidebarSelection::Artists),
+        UiSidebarSelection::Statistics => Some(SidebarSelection::Statistics),
+        UiSidebarSelection::Playlist(item) => Some(SidebarSelection::Item(item)),
+    }
+}
+
 impl DeferredStartup {
     fn new(
-        selection: UiSidebarSelection,
+        launch_selection: Option<SidebarSelection>,
         sidebar: PlaylistSidebar,
         initialize_queue_view: Box<dyn FnOnce()>,
         populate_devices: Box<dyn FnOnce()>,
@@ -1141,14 +1181,6 @@ impl DeferredStartup {
         runtime: SharedRuntime,
         consolidation_requested: crate::library_consolidation::LibraryConsolidationRequestedCallback,
     ) -> Self {
-        // Music is already showing.
-        let launch_selection = match selection {
-            UiSidebarSelection::Music => None,
-            UiSidebarSelection::Albums => Some(SidebarSelection::Albums),
-            UiSidebarSelection::Artists => Some(SidebarSelection::Artists),
-            UiSidebarSelection::Statistics => Some(SidebarSelection::Statistics),
-            UiSidebarSelection::Playlist(item) => Some(SidebarSelection::Item(item)),
-        };
         if let Some(launch_selection) = launch_selection {
             sidebar.defer_launch_selection(launch_selection);
         }
@@ -1799,10 +1831,12 @@ fn install_statistics_view_activator(
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 fn ui_settings_from_widgets(
     window: &gtk::ApplicationWindow,
     titlebar: &Titlebar,
     sidebar: &PlaylistSidebar,
+    view_as: &ViewAsChoice,
     artists_view: &ArtistsView,
     status_bar: &StatusBar,
     sidebar_collapse: &SidebarCollapseController,
@@ -1819,11 +1853,11 @@ fn ui_settings_from_widgets(
         // costly.
         sidebar_selection: match sidebar.persisted_selection() {
             Some(SidebarSelection::Music) | None => UiSidebarSelection::Music,
-            Some(SidebarSelection::Albums) => UiSidebarSelection::Albums,
             Some(SidebarSelection::Artists) => UiSidebarSelection::Artists,
             Some(SidebarSelection::Statistics) => UiSidebarSelection::Statistics,
             Some(SidebarSelection::Item(item)) => UiSidebarSelection::Playlist(item),
         },
+        music_view_as: view_as.music(),
         sidebar_collapsed: sidebar_collapse.is_collapsed(),
         sidebar_width: Some(sidebar_collapse.expanded_width()),
         artist_list_width: Some(artists_view.artist_list_width()),

@@ -95,7 +95,7 @@ pub use settings::{
     AnalysisSettings, Appearance, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange,
     CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings,
     LibraryManagementMode, LibrarySettings, ListSize, OnlineSettings, PlaybackSettings,
-    SmartShuffleEntropy, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
+    SmartShuffleEntropy, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings, ViewAs,
 };
 pub use smart_playlist::{
     SmartPlaylist, SmartPlaylistBoolField, SmartPlaylistBoolRule, SmartPlaylistDateField,

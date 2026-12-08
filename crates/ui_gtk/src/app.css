@@ -385,6 +385,33 @@ button.preferences-tab-button:checked {
     box-shadow: 0 6px 20px alpha(black, 0.22);
 }
 
+/* View As (view_as.rs, #464) on the bar's start side, as far from its
+   start edge as from its top and bottom: a 24px track in the 32px bar.
+   The accent of the shown choice is in accent.rs. */
+.status-bar-start {
+    margin-left: 4px;
+}
+
+.view-as-switch {
+    padding: 2px;
+    border-radius: 7px;
+    background-color: alpha(@theme_fg_color, 0.08);
+}
+
+.view-as-switch > button {
+    min-height: 20px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 5px;
+    background: none;
+    box-shadow: none;
+    font-size: 0.9em;
+}
+
+.view-as-switch > button:hover:not(:checked) {
+    background-color: alpha(@theme_fg_color, 0.10);
+}
+
 /* The pill fades out of the pointer's way while it shows the summary. */
 .status-bar-layer {
     transition: opacity 150ms ease-out;

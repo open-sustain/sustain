@@ -325,12 +325,14 @@ fn resolve_move_target(
     Some((target_parent, position))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn sidebar_selection_changed_callback(
     runtime: &SharedRuntime,
     playlists_table: &TrackTable,
     playlists_columns_scope: &PlaylistsColumnsScope,
     playlists_refresh: &PlaylistsViewRefreshContext,
     content_stack: &ContentStack,
+    view_as: &ViewAsChoice,
     visible_summary_refresh: VisibleSummaryRefreshCallback,
     current_search_text: &Rc<RefCell<String>>,
 ) -> crate::sidebar::SidebarSelectionChangedCallback {
@@ -339,6 +341,7 @@ pub(super) fn sidebar_selection_changed_callback(
     let playlists_columns_scope = playlists_columns_scope.clone();
     let playlists_refresh = playlists_refresh.clone();
     let content_stack = content_stack.clone();
+    let view_as = view_as.clone();
     let current_search_text = current_search_text.clone();
 
     Rc::new(move |selection| {
@@ -382,14 +385,14 @@ pub(super) fn sidebar_selection_changed_callback(
             layout_profile,
             "playlist selection: column-layout load/apply phase"
         );
-        // The sidebar selection is the sole driver of the content
-        // stack: Music → SONGS_VIEW, Albums → ALBUMS_VIEW, Artists →
-        // ARTISTS_VIEW, a playlist
-        // item → PLAYLISTS_VIEW. A null selection means nothing is
-        // active and we fall back to the cheap Songs page.
+        // The sidebar selection, with Music's View As, is the sole
+        // driver of the content stack: Music → SONGS_VIEW or
+        // ALBUMS_VIEW, Artists → ARTISTS_VIEW, a playlist item →
+        // PLAYLISTS_VIEW. A null selection means nothing is active and
+        // we fall back to the cheap Songs page.
         let target = match selection {
-            Some(SidebarSelection::Music) | None => SONGS_VIEW,
-            Some(SidebarSelection::Albums) => ALBUMS_VIEW,
+            Some(SidebarSelection::Music) => view_as.music_page(),
+            None => SONGS_VIEW,
             Some(SidebarSelection::Artists) => ARTISTS_VIEW,
             Some(SidebarSelection::Statistics) => STATISTICS_VIEW,
             Some(SidebarSelection::Item(_)) => PLAYLISTS_VIEW,
@@ -428,7 +431,6 @@ pub(super) fn sidebar_selection_changed_callback(
 fn selection_profile_kind(selection: Option<SidebarSelection>) -> &'static str {
     match selection {
         Some(SidebarSelection::Music) => "music",
-        Some(SidebarSelection::Albums) => "albums",
         Some(SidebarSelection::Artists) => "artists",
         Some(SidebarSelection::Statistics) => "statistics",
         Some(SidebarSelection::Item(PlaylistItem::Playlist(_))) => "regular-playlist",
