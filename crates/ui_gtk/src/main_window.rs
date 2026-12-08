@@ -1040,8 +1040,9 @@ pub(crate) fn build_main_window(
 
     // The top bar floats over the top of the content, and the status bar
     // over its bottom, both frosted: the content scrolls under them blurred
-    // (#316, #416). Albums, Artists and Statistics scroll under the top
-    // bar; the other pages and the sidebar start below it. Each view's main
+    // (#316, #416). Albums, Statistics and the Artists view's artist list
+    // scroll under the top bar; the other pages, the selected artist's
+    // albums and the sidebar start below it. Each view's main
     // scroller carries `STATUS_BAR_INSET` so its last row can scroll clear
     // of the status bar.
     //

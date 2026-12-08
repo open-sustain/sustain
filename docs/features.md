@@ -279,8 +279,8 @@ what their albums hold, above each of their albums, oldest first: the
 cover beside its title, year, Play and Shuffle buttons, and its tracks,
 in one column, or in two when the window is wide enough for both. Each
 album is tinted in its cover's colours, as the Albums view's open album
-is. The albums scroll under the artist's frosted header and the top bar,
-and the artists under the top bar. Dragging the line between the two
+is. The albums scroll under the artist's frosted header, which sits below
+the top bar, and the artists under the top bar. Dragging the line between the two
 sides widens the artist list, whose width the next launch restores. A
 track plays from that track on through the artist's albums.
 Double-clicking an artist, or pressing Enter on it, plays their albums;

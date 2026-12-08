@@ -50,7 +50,7 @@ const ARTIST_LIST_MIN_WIDTH: i32 = 240;
 const ARTIST_THUMBNAIL_SIZE: i32 = 32;
 /// The height of the selected artist's header, which floats over the
 /// albums below the top bar: as tall as the Playlists header. `app.css`
-/// starts the albums below the two, `.artist-albums`.
+/// starts the albums below it, `.artist-albums`.
 const ARTIST_HEADER_HEIGHT: i32 = TITLEBAR_HEIGHT;
 const ARTIST_PLACEHOLDER_ICON: &str = "avatar-default-symbolic";
 const EMPTY_PAGE: &str = "empty";
@@ -204,15 +204,17 @@ impl ArtistsView {
         album_scroller.set_vexpand(true);
         album_scroller.set_hexpand(true);
         album_scroller.set_child(Some(&album_list));
-        // The albums scroll under the header, frosted as the top bar is,
-        // and on under the top bar.
+        // The albums scroll under the header, frosted as the top bar is.
+        // The page starts below the top bar, as the Playlists view does:
+        // two frosted bars stacked over the same scrolling albums would
+        // read as two panes of glass split by the top bar's hairline.
         album_scroller
             .vscrollbar()
-            .set_margin_top(TITLEBAR_HEIGHT + ARTIST_HEADER_HEIGHT);
+            .set_margin_top(ARTIST_HEADER_HEIGHT);
         let frosted_header = BackdropBlur::new(&header, &album_scroller);
         frosted_header.set_valign(gtk::Align::Start);
-        frosted_header.set_margin_top(TITLEBAR_HEIGHT);
         let artist_page = gtk::Overlay::new();
+        artist_page.set_margin_top(TITLEBAR_HEIGHT);
         artist_page.set_child(Some(&album_scroller));
         artist_page.add_overlay(&frosted_header);
 

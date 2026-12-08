@@ -751,10 +751,10 @@ listview.artist-list {
     padding-top: 78px;
 }
 
-/* The albums scroll under the selected artist's frosted header and on
-   under the top bar: both 72px (`TITLEBAR_HEIGHT`, `ARTIST_HEADER_HEIGHT`). */
+/* The albums scroll under the selected artist's frosted header, 72px
+   (`ARTIST_HEADER_HEIGHT`); their page starts below the top bar. */
 gridview.artist-albums {
-    padding-top: 144px;
+    padding-top: 72px;
 }
 
 /* The thumbnail sits as far from the row's left edge as from its top and
