@@ -52,7 +52,6 @@ type CoverActionCallback = Rc<RefCell<Option<Rc<dyn Fn(PlaylistItem)>>>>;
 #[derive(Clone)]
 pub(crate) struct PlaylistsHeader {
     root: gtk::Box,
-    cover_button: gtk::MenuButton,
     cover: gtk::Overlay,
     title: gtk::Label,
     subtitle: gtk::Label,
@@ -67,6 +66,8 @@ pub(crate) struct PlaylistsHeader {
     cover_generation: Rc<Cell<u64>>,
     choose_picture: CoverActionCallback,
     use_album_artwork: CoverActionCallback,
+    /// Enabled while the shown item has a picture of its own to drop.
+    use_album_artwork_action: gio::SimpleAction,
 }
 
 impl PlaylistsHeader {
@@ -85,6 +86,7 @@ impl PlaylistsHeader {
         cover_button.set_child(Some(&cover));
         cover_button.set_valign(gtk::Align::Center);
         cover_button.set_tooltip_text(Some(&gettext("Change Picture")));
+        cover_button.set_menu_model(Some(&cover_menu()));
         root.append(&cover_button);
 
         let title_block = gtk::Box::new(gtk::Orientation::Vertical, 4);
@@ -130,7 +132,6 @@ impl PlaylistsHeader {
 
         let header = Self {
             root,
-            cover_button,
             cover,
             title,
             subtitle,
@@ -142,6 +143,7 @@ impl PlaylistsHeader {
             cover_generation: Rc::new(Cell::new(0)),
             choose_picture: Rc::new(RefCell::new(None)),
             use_album_artwork: Rc::new(RefCell::new(None)),
+            use_album_artwork_action: gio::SimpleAction::new("use-album-artwork", None),
         };
         header.install_cover_actions();
         header
@@ -149,11 +151,11 @@ impl PlaylistsHeader {
 
     fn install_cover_actions(&self) {
         let actions = gio::SimpleActionGroup::new();
-        for (name, callback) in [
-            ("choose-picture", &self.choose_picture),
-            ("use-album-artwork", &self.use_album_artwork),
+        let choose_picture = gio::SimpleAction::new("choose-picture", None);
+        for (action, callback) in [
+            (&choose_picture, &self.choose_picture),
+            (&self.use_album_artwork_action, &self.use_album_artwork),
         ] {
-            let action = gio::SimpleAction::new(name, None);
             let item = self.item.clone();
             let callback = callback.clone();
             action.connect_activate(move |_, _| {
@@ -162,7 +164,7 @@ impl PlaylistsHeader {
                     callback(item);
                 }
             });
-            actions.add_action(&action);
+            actions.add_action(action);
         }
         self.root
             .insert_action_group("playlist-header", Some(&actions));
@@ -192,10 +194,8 @@ impl PlaylistsHeader {
     /// album cover is asked of the loader each time, which answers at once
     /// from its cache, so a cover changed in Song Info shows here too.
     fn set_cover(&self, cover: PlaylistCover) {
-        self.cover_button.set_menu_model(Some(&cover_menu(matches!(
-            cover,
-            PlaylistCover::Picture(_)
-        ))));
+        self.use_album_artwork_action
+            .set_enabled(matches!(cover, PlaylistCover::Picture(_)));
         if matches!(cover, PlaylistCover::Picture(_)) && *self.shown_cover.borrow() == cover {
             return;
         }
@@ -267,19 +267,18 @@ impl PlaylistsHeader {
     }
 }
 
-/// The cover's menu: choose a picture, or drop the one `has_picture`.
-fn cover_menu(has_picture: bool) -> gio::Menu {
+/// The cover's menu: choose a picture, or drop the one the item has. Both
+/// are always listed, the second dimmed while there is no picture to drop.
+fn cover_menu() -> gio::Menu {
     let menu = gio::Menu::new();
     menu.append(
         Some(&gettext("Choose Picture…")),
         Some("playlist-header.choose-picture"),
     );
-    if has_picture {
-        menu.append(
-            Some(&gettext("Use Album Artwork")),
-            Some("playlist-header.use-album-artwork"),
-        );
-    }
+    menu.append(
+        Some(&gettext("Use Album Artwork")),
+        Some("playlist-header.use-album-artwork"),
+    );
     menu
 }
 
@@ -329,19 +328,31 @@ mod tests {
                 );
             }
             let item = PlaylistItem::Playlist(PlaylistId::new(7).expect("valid id"));
-            header.set_state(Some(PlaylistsHeaderState {
-                item,
-                title: "Calm".to_owned(),
-                summary: TrackSummary::default(),
-                cover: PlaylistCover::None,
-            }));
+            let show = |cover| {
+                header.set_state(Some(PlaylistsHeaderState {
+                    item,
+                    title: "Calm".to_owned(),
+                    summary: TrackSummary::default(),
+                    cover,
+                }));
+            };
+            let activate_both = || {
+                for action in ["choose-picture", "use-album-artwork"] {
+                    header
+                        .widget()
+                        .activate_action(&format!("playlist-header.{action}"), None)
+                        .expect("the header offers the action");
+                }
+            };
 
-            for action in ["choose-picture", "use-album-artwork"] {
-                header
-                    .widget()
-                    .activate_action(&format!("playlist-header.{action}"), None)
-                    .expect("the header offers the action");
-            }
+            // Without a picture of its own there is none to drop.
+            show(PlaylistCover::None);
+            activate_both();
+            assert_eq!(*asked.borrow(), [("choose", item)]);
+
+            asked.borrow_mut().clear();
+            show(PlaylistCover::Picture(vec![0]));
+            activate_both();
             assert_eq!(*asked.borrow(), [("choose", item), ("album", item)]);
         });
     }
