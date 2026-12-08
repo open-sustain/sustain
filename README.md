@@ -122,6 +122,11 @@ This lifts the sandbox's session-bus filtering for Sustain only. To undo it, run
 
 A Flathub submission is not possible: Flathub does not accept applications written or documented with AI assistance.
 
+## Support
+
+Sustain is free and stays free. Donations fund the time I put into it:
+[donate via PayPal](https://www.paypal.com/donate/?hosted_button_id=SPGJ7FP7JXH88).
+
 ## Key locations
 
 - Config: `~/.config/sustain/settings.toml`
