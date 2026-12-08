@@ -203,8 +203,15 @@ button.now-playing-side-button:focus {
     min-height: 6px;
 }
 
-.volume-slider slider {
-    background-color: @theme_bg_color;
+/* The knob is the filled part's colour made opaque: the highlight's 55%
+   over the trough's 22% of the text colour comes to 65%. In the theme's
+   background colour it vanished into a light top bar. The theme restyles
+   the knob on hover and press, so those states keep it too. */
+.volume-slider slider,
+.volume-slider slider:hover,
+.volume-slider slider:active {
+    background-color: mix(@theme_bg_color, @theme_fg_color, 0.65);
+    background-image: none;
     border: none;
     box-shadow: none;
 }
