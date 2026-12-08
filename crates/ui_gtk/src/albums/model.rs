@@ -115,8 +115,8 @@ impl AlbumBucket {
     }
 }
 
-pub(crate) fn group_albums(
-    tracks: &[Track],
+pub(crate) fn group_albums<'a>(
+    tracks: impl IntoIterator<Item = &'a Track>,
     library_root: Option<&Path>,
     honor_sort_tags: bool,
 ) -> Vec<AlbumViewModel> {

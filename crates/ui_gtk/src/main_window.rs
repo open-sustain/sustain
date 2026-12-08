@@ -31,7 +31,7 @@ use super::{
     ShowAlbumAction, ShowAlbumHolder, SmartPlaylistTrackStatus, SmartShuffleRebuildResultReceiver,
     TITLEBAR_HEIGHT, TrackUpdatedReceiver, YoutubeAudioDownloadResultReceiver,
     accent::install_accent_css,
-    albums::AlbumsView,
+    albums::{AlbumsSource, AlbumsView},
     app_css::install_app_css,
     appearance::apply_appearance,
     artists::ArtistsView,
@@ -60,6 +60,7 @@ use super::{
     },
     now_playing::NowPlayingView,
     playlists_header::{PlaylistsHeader, PlaylistsHeaderState},
+    playlists_page::PlaylistsPage,
     preferences::{
         PreferencesHooks, SortTagsChangedCallback, ViewSettingsChangedCallback,
         install_preferences_action,
@@ -99,7 +100,7 @@ use super::{
         RowReorderCallback, RowReorderDrop, RowSetUpdate, TrackActivatedCallback, TrackActivation,
         TrackTable, TrackTableRow, build_track_table,
     },
-    view_as::ViewAsChoice,
+    view_as::{ViewAsChoice, ViewAsPane},
     youtube_audio_replacement::{
         youtube_audio_replacement_callback, youtube_audio_replacement_visibility,
     },
@@ -295,7 +296,8 @@ pub(crate) fn build_main_window(
     status_bar.attach_to_runtime(&runtime);
 
     let songs_table_holder: Rc<RefCell<Option<TrackTable>>> = Rc::new(RefCell::new(None));
-    let albums_view_holder: Rc<RefCell<Option<AlbumsView>>> = Rc::new(RefCell::new(None));
+    // The album grids: the library's, and the playlists'.
+    let album_grids_holder: Rc<RefCell<Vec<AlbumsView>>> = Rc::default();
     let artists_view_holder: Rc<RefCell<Option<ArtistsView>>> = Rc::new(RefCell::new(None));
     let playlists_table_holder: Rc<RefCell<Option<TrackTable>>> = Rc::new(RefCell::new(None));
     // The queue popover is built after the titlebar (it parents itself to
@@ -331,7 +333,7 @@ pub(crate) fn build_main_window(
         &now_playing,
         &titlebar,
         songs_table_holder.clone(),
-        albums_view_holder.clone(),
+        album_grids_holder.clone(),
         artists_view_holder.clone(),
         cd_import_panel_holder.clone(),
         playlists_table_holder.clone(),
@@ -468,6 +470,7 @@ pub(crate) fn build_main_window(
     );
     songs_table_holder.replace(Some(songs_table.clone()));
     let albums_view = AlbumsView::new(
+        AlbumsSource::Library,
         runtime.clone(),
         command_controller.clone(),
         playback_changed.clone(),
@@ -475,7 +478,7 @@ pub(crate) fn build_main_window(
         locate_missing_track.clone(),
         artwork_loader.clone(),
     );
-    albums_view_holder.replace(Some(albums_view.clone()));
+    album_grids_holder.borrow_mut().push(albums_view.clone());
     let artists_view = ArtistsView::new(
         runtime.clone(),
         command_controller.clone(),
@@ -506,7 +509,7 @@ pub(crate) fn build_main_window(
     let history_view = HistoryView::new(
         runtime.clone(),
         command_controller.clone(),
-        context_menu,
+        context_menu.clone(),
         track_activated_callback(
             &command_controller,
             playback_changed.clone(),
@@ -556,11 +559,24 @@ pub(crate) fn build_main_window(
     playback_changed();
     sustain_profiler::profile_mark!(window_profile, "tables/playback wired");
     let playlists_header = PlaylistsHeader::new(&artwork_loader);
-    let playlists_view = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    playlists_view.set_hexpand(true);
-    playlists_view.set_vexpand(true);
-    playlists_view.append(playlists_header.widget());
-    playlists_view.append(&playlists_table.widget());
+    let playlist_albums = AlbumsView::new(
+        AlbumsSource::List,
+        runtime.clone(),
+        command_controller.clone(),
+        playback_changed.clone(),
+        context_menu,
+        locate_missing_track.clone(),
+        artwork_loader.clone(),
+    );
+    album_grids_holder
+        .borrow_mut()
+        .push(playlist_albums.clone());
+    let playlists_page = PlaylistsPage::new(
+        &playlists_header,
+        &playlists_table,
+        playlist_albums.clone(),
+        initial_ui_settings.playlists_view_as,
+    );
     let songs_drop_indicator = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     songs_drop_indicator.add_css_class(LIBRARY_DROP_INDICATOR_CLASS);
     songs_drop_indicator.set_can_target(false);
@@ -598,7 +614,7 @@ pub(crate) fn build_main_window(
         duplicates: duplicates_view.widget().upcast(),
         statistics: statistics_view.widget().upcast(),
         history: history_view.widget().upcast(),
-        playlists: playlists_view.clone().upcast(),
+        playlists: playlists_page.widget().clone().upcast(),
         devices: device_panel.widget().clone().upcast(),
         cd_import: cd_import_panel.widget().clone().upcast(),
     });
@@ -634,8 +650,7 @@ pub(crate) fn build_main_window(
     );
     let playlists_refresh = PlaylistsViewRefreshContext::new(
         &content_stack,
-        &playlists_table,
-        &playlists_header,
+        &playlists_page,
         &status_bar,
         &playlists_dirty,
         &time_zone,
@@ -729,6 +744,7 @@ pub(crate) fn build_main_window(
         runtime: &runtime,
         songs_table: &songs_table,
         albums_view: &albums_view,
+        playlist_albums: &playlist_albums,
         artists_view: &artists_view,
         duplicates_view: &duplicates_view,
         history_view: &history_view,
@@ -790,11 +806,19 @@ pub(crate) fn build_main_window(
     // non-default pages are shown AFTER first-frame by
     // [`DeferredStartup`] so the cold-start budget covers only the
     // cheap Music list.
-    let view_as = ViewAsChoice::new(app, initial_ui_settings.music_view_as);
+    let view_as = ViewAsChoice::new(
+        app,
+        initial_ui_settings.music_view_as,
+        initial_ui_settings.playlists_view_as,
+    );
     status_bar.set_start_widget(view_as.switch());
     {
         let sidebar = sidebar.clone();
-        view_as.connect_changed(move || sidebar.announce_selection());
+        let playlists_page = playlists_page.clone();
+        view_as.connect_changed(move |pane, view_as| match pane {
+            ViewAsPane::Music => sidebar.announce_selection(),
+            ViewAsPane::Playlists => playlists_page.show_as(view_as),
+        });
     }
     view_as.follow_page(content_stack.visible_child_name().as_deref());
     {
@@ -1036,7 +1060,7 @@ pub(crate) fn build_main_window(
         sidebar_collapse: collapse_controller.clone(),
         titlebar: titlebar.clone(),
         songs_table: songs_table.clone(),
-        playlists_table: playlists_table.clone(),
+        playlists_page: playlists_page.clone(),
         duplicates_view: duplicates_view.clone(),
         history_view: history_view.clone(),
         albums_view: albums_view.clone(),
@@ -1857,7 +1881,8 @@ fn ui_settings_from_widgets(
             Some(SidebarSelection::Statistics) => UiSidebarSelection::Statistics,
             Some(SidebarSelection::Item(item)) => UiSidebarSelection::Playlist(item),
         },
-        music_view_as: view_as.music(),
+        music_view_as: view_as.choice(ViewAsPane::Music),
+        playlists_view_as: view_as.choice(ViewAsPane::Playlists),
         sidebar_collapsed: sidebar_collapse.is_collapsed(),
         sidebar_width: Some(sidebar_collapse.expanded_width()),
         artist_list_width: Some(artists_view.artist_list_width()),

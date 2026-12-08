@@ -174,6 +174,28 @@ fn artwork_loader_over(files: TestFiles) -> crate::artwork_loader::ArtworkLoader
     crate::artwork_loader::ArtworkLoader::new(std::sync::Arc::new(files), cache_dir)
 }
 
+/// An album grid over `source` of `runtime`'s library, its context menu
+/// on `window`, its callbacks doing nothing.
+pub(crate) fn albums_view(
+    source: crate::albums::AlbumsSource,
+    runtime: crate::SharedRuntime,
+    window: &gtk::Window,
+) -> crate::albums::AlbumsView {
+    crate::albums::AlbumsView::new(
+        source,
+        runtime.clone(),
+        std::rc::Rc::new(crate::command_controller::UiCommandController::new(runtime)),
+        std::rc::Rc::new(|| {}),
+        crate::track_context::TrackRowContextMenu::new(
+            crate::track_context::TrackContextActionSet::new(Vec::new()),
+            window.clone(),
+            crate::track_context::TrackContextInvocationState::default(),
+        ),
+        std::rc::Rc::new(|_, _| {}),
+        artwork_loader(),
+    )
+}
+
 /// A runtime whose library holds `tracks`, kept in an in-memory store.
 pub(crate) fn runtime_with_tracks(tracks: Vec<sustain_app_runtime::Track>) -> crate::SharedRuntime {
     runtime_with_tracks_and_clock(tracks, std::sync::Arc::new(sustain_app_runtime::LocalClock))

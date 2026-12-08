@@ -58,6 +58,7 @@ mod metadata_diff;
 mod missing_track;
 mod now_playing;
 mod playlists_header;
+mod playlists_page;
 mod preferences;
 mod queue_view;
 mod rating_stars;

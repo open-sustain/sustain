@@ -41,6 +41,7 @@ use super::{
     duplicates::DuplicatesView,
     history::HistoryView,
     main_window::{SHOW_SIDEBAR_ACTION, SidebarCollapseController},
+    playlists_page::PlaylistsPage,
     preferences::{TAB_ABOUT, TAB_LIBRARY, settings_menu_item},
     sidebar::PlaylistSidebar,
     sidebar_context::{
@@ -65,7 +66,7 @@ pub(crate) struct GlobalShortcutContext {
     pub(crate) sidebar_collapse: SidebarCollapseController,
     pub(crate) titlebar: Titlebar,
     pub(crate) songs_table: TrackTable,
-    pub(crate) playlists_table: TrackTable,
+    pub(crate) playlists_page: PlaylistsPage,
     pub(crate) duplicates_view: DuplicatesView,
     pub(crate) history_view: HistoryView,
     pub(crate) albums_view: AlbumsView,
@@ -306,7 +307,7 @@ fn install_get_info(context: &GlobalShortcutContext) {
         artwork_loader: &context.artwork_loader,
     });
     let songs_table = context.songs_table.clone();
-    let playlists_table = context.playlists_table.clone();
+    let playlists_page = context.playlists_page.clone();
     let duplicates_view = context.duplicates_view.clone();
     let history_view = context.history_view.clone();
     let content_stack = context.content_stack.clone();
@@ -317,14 +318,14 @@ fn install_get_info(context: &GlobalShortcutContext) {
                 current_view_selection(
                     &content_stack,
                     &songs_table,
-                    &playlists_table,
+                    &playlists_page,
                     &duplicates_view,
                     &history_view,
                 ),
                 current_view_order(
                     &content_stack,
                     &songs_table,
-                    &playlists_table,
+                    &playlists_page,
                     &duplicates_view,
                     &history_view,
                 ),
@@ -348,7 +349,7 @@ fn install_show_in_folder(context: &GlobalShortcutContext) {
         &context.window.clone().upcast::<gtk::Window>(),
     );
     let songs_table = context.songs_table.clone();
-    let playlists_table = context.playlists_table.clone();
+    let playlists_page = context.playlists_page.clone();
     let duplicates_view = context.duplicates_view.clone();
     let history_view = context.history_view.clone();
     let content_stack = context.content_stack.clone();
@@ -359,7 +360,7 @@ fn install_show_in_folder(context: &GlobalShortcutContext) {
                 current_view_selection(
                     &content_stack,
                     &songs_table,
-                    &playlists_table,
+                    &playlists_page,
                     &duplicates_view,
                     &history_view,
                 ),
@@ -486,7 +487,7 @@ fn install_jump_to_current_track(
 ) {
     let runtime = context.runtime.clone();
     let songs_table = context.songs_table.clone();
-    let playlists_table = context.playlists_table.clone();
+    let playlists_page = context.playlists_page.clone();
     let albums_view = context.albums_view.clone();
     let artists_view = context.artists_view.clone();
     let content_stack = context.content_stack.clone();
@@ -498,7 +499,7 @@ fn install_jump_to_current_track(
             jump_to_current_track(
                 &runtime,
                 &songs_table,
-                &playlists_table,
+                &playlists_page,
                 &albums_view,
                 &artists_view,
                 &content_stack,
@@ -514,7 +515,7 @@ fn install_select_all(
     focus_aware_actions: &mut Vec<gio::SimpleAction>,
 ) {
     let songs_table = context.songs_table.clone();
-    let playlists_table = context.playlists_table.clone();
+    let playlists_page = context.playlists_page.clone();
     let duplicates_view = context.duplicates_view.clone();
     let history_view = context.history_view.clone();
     let content_stack = context.content_stack.clone();
@@ -525,7 +526,7 @@ fn install_select_all(
             select_all_in_current_view(
                 &content_stack,
                 &songs_table,
-                &playlists_table,
+                &playlists_page,
                 &duplicates_view,
                 &history_view,
             );
@@ -539,7 +540,7 @@ fn install_select_none(
     focus_aware_actions: &mut Vec<gio::SimpleAction>,
 ) {
     let songs_table = context.songs_table.clone();
-    let playlists_table = context.playlists_table.clone();
+    let playlists_page = context.playlists_page.clone();
     let duplicates_view = context.duplicates_view.clone();
     let history_view = context.history_view.clone();
     let content_stack = context.content_stack.clone();
@@ -548,7 +549,11 @@ fn install_select_none(
         SELECT_NONE,
         move || match content_stack.visible_child_name().as_deref() {
             Some(SONGS_VIEW) => songs_table.unselect_all(),
-            Some(PLAYLISTS_VIEW) => playlists_table.unselect_all(),
+            Some(PLAYLISTS_VIEW) => {
+                if let Some(table) = playlists_page.shown_table() {
+                    table.unselect_all();
+                }
+            }
             Some(DUPLICATES_VIEW) => duplicates_view.unselect_all(),
             Some(HISTORY_VIEW) => history_view.unselect_all(),
             _ => {}
@@ -803,7 +808,7 @@ fn widget_or_ancestor_accepts_text(mut focus: gtk::Widget) -> bool {
 fn jump_to_current_track(
     runtime: &SharedRuntime,
     songs_table: &TrackTable,
-    playlists_table: &TrackTable,
+    playlists_page: &PlaylistsPage,
     albums_view: &AlbumsView,
     artists_view: &ArtistsView,
     content_stack: &ContentStack,
@@ -823,7 +828,7 @@ fn jump_to_current_track(
     let revealed_in_active = match content_stack.visible_child_name().as_deref() {
         Some(ALBUMS_VIEW) => albums_view.reveal_album_for_track(track_id),
         Some(ARTISTS_VIEW) => artists_view.reveal_track(track_id),
-        Some(PLAYLISTS_VIEW) => playlists_table.reveal_track(track_id),
+        Some(PLAYLISTS_VIEW) => playlists_page.reveal_track(track_id),
         Some(SONGS_VIEW) => songs_table.reveal_track(track_id),
         _ => false,
     };
@@ -839,13 +844,17 @@ fn jump_to_current_track(
 fn select_all_in_current_view(
     content_stack: &ContentStack,
     songs_table: &TrackTable,
-    playlists_table: &TrackTable,
+    playlists_page: &PlaylistsPage,
     duplicates_view: &DuplicatesView,
     history_view: &HistoryView,
 ) {
     match content_stack.visible_child_name().as_deref() {
         Some(SONGS_VIEW) => songs_table.select_all(),
-        Some(PLAYLISTS_VIEW) => playlists_table.select_all(),
+        Some(PLAYLISTS_VIEW) => {
+            if let Some(table) = playlists_page.shown_table() {
+                table.select_all();
+            }
+        }
         Some(DUPLICATES_VIEW) => duplicates_view.select_all(),
         Some(HISTORY_VIEW) => history_view.select_all(),
         _ => {}
@@ -860,13 +869,15 @@ fn select_all_in_current_view(
 fn current_view_selection(
     content_stack: &ContentStack,
     songs_table: &TrackTable,
-    playlists_table: &TrackTable,
+    playlists_page: &PlaylistsPage,
     duplicates_view: &DuplicatesView,
     history_view: &HistoryView,
 ) -> Vec<sustain_app_runtime::TrackId> {
     match content_stack.visible_child_name().as_deref() {
         Some(SONGS_VIEW) => songs_table.selected_track_ids(),
-        Some(PLAYLISTS_VIEW) => playlists_table.selected_track_ids(),
+        Some(PLAYLISTS_VIEW) => playlists_page
+            .shown_table()
+            .map_or_else(Vec::new, TrackTable::selected_track_ids),
         Some(DUPLICATES_VIEW) => duplicates_view.selected_track_ids(),
         Some(HISTORY_VIEW) => history_view.selected_track_ids(),
         _ => Vec::new(),
@@ -876,13 +887,15 @@ fn current_view_selection(
 fn current_view_order(
     content_stack: &ContentStack,
     songs_table: &TrackTable,
-    playlists_table: &TrackTable,
+    playlists_page: &PlaylistsPage,
     duplicates_view: &DuplicatesView,
     history_view: &HistoryView,
 ) -> Vec<sustain_app_runtime::TrackId> {
     match content_stack.visible_child_name().as_deref() {
         Some(SONGS_VIEW) => songs_table.ordered_track_ids(),
-        Some(PLAYLISTS_VIEW) => playlists_table.ordered_track_ids(),
+        Some(PLAYLISTS_VIEW) => playlists_page
+            .shown_table()
+            .map_or_else(Vec::new, TrackTable::ordered_track_ids),
         Some(DUPLICATES_VIEW) => duplicates_view.ordered_track_ids(),
         Some(HISTORY_VIEW) => history_view.ordered_track_ids(),
         _ => Vec::new(),

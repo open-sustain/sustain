@@ -14,7 +14,7 @@ pub(super) fn playback_changed_callback(
     now_playing: &NowPlayingView,
     titlebar: &Titlebar,
     songs_table_holder: Rc<RefCell<Option<TrackTable>>>,
-    albums_view_holder: Rc<RefCell<Option<AlbumsView>>>,
+    album_grids_holder: Rc<RefCell<Vec<AlbumsView>>>,
     artists_view_holder: Rc<RefCell<Option<ArtistsView>>>,
     cd_import_panel_holder: Rc<RefCell<Option<CdImportPanel>>>,
     playlists_table_holder: Rc<RefCell<Option<TrackTable>>>,
@@ -39,8 +39,8 @@ pub(super) fn playback_changed_callback(
         if let Some(songs_table) = songs_table_holder.borrow().as_ref() {
             songs_table.set_playing_track_id(playing_track_id);
         }
-        if let Some(albums_view) = albums_view_holder.borrow().as_ref() {
-            albums_view.set_playing_track_id(playing_track_id);
+        for album_grid in album_grids_holder.borrow().iter() {
+            album_grid.set_playing_track_id(playing_track_id);
         }
         if let Some(artists_view) = artists_view_holder.borrow().as_ref() {
             artists_view.set_playing_track_id(playing_track_id);

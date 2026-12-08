@@ -255,12 +255,14 @@ rating editing, column sorting, customizable columns, and a row
 context menu.
 
 ### View As — *iTunes-adjacent*
-Music shows the library as a list, the track table, or as albums, the
-album-cover grid. A switch at the start of the status bar, and **View as
-list** and **View as albums** in the main menu, choose between them;
-`Ctrl+1` and `Ctrl+2` open Music as a list and as albums. Music remembers
-its choice across launches. Views that show no such set of tracks, such
-as Artists, Duplicates, Statistics, History and devices, hide the switch
+Music shows the library, and a playlist, smart playlist or folder shows
+its tracks, as a list, the track table, or as albums, the album-cover
+grid. A switch at the start of the status bar, and **View as list** and
+**View as albums** in the main menu, choose between them; `Ctrl+1` and
+`Ctrl+2` open Music as a list and as albums. Music remembers its choice
+across launches, and the playlists one choice they all share. Views that
+show no such set of tracks, such as Artists, Duplicates, Statistics,
+History and devices, hide the switch
 and the menu items, as does the status bar shown as a pill, though the
 menu still offers them.
 
@@ -277,6 +279,14 @@ and, while a track plays, Play Next and Add to Queue for the whole
 album. The grid intentionally
 searches album-level fields only (title, artist, year), not individual
 track titles.
+
+### Playlists as albums — *iTunes-adjacent*
+A playlist, smart playlist or folder shown as albums keeps its header
+and shows, below it, the same album-cover grid, grouping only the
+tracks the list holds: an album appears with just the list's tracks
+from it. The header's Play and Shuffle still play the list in its own
+order. The search narrows the list's tracks as it does the table, by
+any track field, and the grid groups the tracks that remain.
 
 ### Artists — *iso-iTunes*
 The Artists entry under LIBRARY lists the library's artists on the left,

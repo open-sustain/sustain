@@ -3,7 +3,7 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     ops::Range,
     rc::Rc,
 };
@@ -48,8 +48,44 @@ pub(crate) use model::{
 };
 pub(crate) use track_list::AlbumTrackListView;
 
+/// The tracks an album grid groups, and where the grid sits.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum AlbumsSource {
+    /// The whole library, under the grid's own album search: Music shown
+    /// as albums. The grid is a page of its own and scrolls under the
+    /// top bar.
+    Library,
+    /// The tracks a list shows, which its owner sets
+    /// ([`AlbumsView::set_tracks`]): a playlist shown as albums. The grid
+    /// sits below the list's header, itself below the top bar.
+    List,
+}
+
+impl AlbumsSource {
+    /// The class naming the grid, which scopes its open album's colours.
+    fn grid_class(self) -> &'static str {
+        match self {
+            Self::Library => "albums-view-library",
+            Self::List => "albums-view-list",
+        }
+    }
+
+    /// How far down the grid starts its content: below the top bar it
+    /// scrolls under, or at once.
+    fn top_inset(self) -> i32 {
+        match self {
+            Self::Library => TITLEBAR_HEIGHT,
+            Self::List => 0,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct AlbumsView {
+    source: AlbumsSource,
+    /// The tracks a [`AlbumsSource::List`] grid groups, in the list's
+    /// order, each once.
+    list_tracks: Rc<RefCell<Vec<TrackId>>>,
     scroller: gtk::ScrolledWindow,
     content: gtk::Fixed,
     row_store: gio::ListStore,
@@ -221,6 +257,7 @@ const ALBUM_SPARE_ROWS: usize = 2;
 
 impl AlbumsView {
     pub(crate) fn new(
+        source: AlbumsSource,
         runtime: SharedRuntime,
         command_controller: SharedCommandController,
         playback_changed: PlaybackChangedCallback,
@@ -236,8 +273,11 @@ impl AlbumsView {
 
         let scroller = gtk::ScrolledWindow::new();
         scroller.add_css_class("albums-view");
+        scroller.add_css_class(source.grid_class());
         scroller.add_css_class(STATUS_BAR_INSET);
-        scroll_under_top_bar(&scroller);
+        if source == AlbumsSource::Library {
+            scroll_under_top_bar(&scroller);
+        }
         scroller.set_vexpand(true);
         scroller.set_hexpand(true);
         // Rows are rebuilt around the current allocation. Allowing temporary
@@ -258,6 +298,8 @@ impl AlbumsView {
         // groups straight from it, so cold-start construction does no
         // O(library-size) clone (#102).
         Self {
+            source,
+            list_tracks: Rc::new(RefCell::new(Vec::new())),
             scroller,
             content,
             row_store,
@@ -328,6 +370,28 @@ impl AlbumsView {
         self.hidden_changes
             .set(self.hidden_changes.get().max(change));
         true
+    }
+
+    /// Groups `track_ids`, the tracks the list shows in its order, into the
+    /// grid of a [`AlbumsSource::List`] grid. A track listed twice shows
+    /// once. Like a library change, the regroup waits for the grid to be
+    /// built and shown.
+    pub(crate) fn set_tracks(&self, track_ids: impl IntoIterator<Item = TrackId>) {
+        debug_assert_eq!(
+            self.source,
+            AlbumsSource::List,
+            "the library grid groups the library"
+        );
+        let mut listed = HashSet::new();
+        let track_ids: Vec<TrackId> = track_ids
+            .into_iter()
+            .filter(|track_id| listed.insert(*track_id))
+            .collect();
+        if *self.list_tracks.borrow() == track_ids {
+            return;
+        }
+        self.list_tracks.replace(track_ids);
+        self.replace_tracks();
     }
 
     /// Re-derive the album grid from the runtime's current library after a
@@ -530,11 +594,21 @@ impl AlbumsView {
         {
             let runtime = self.runtime.borrow();
             let settings = runtime.settings();
-            *self.all_albums.borrow_mut() = group_albums(
-                runtime.library_tracks(),
-                settings.library_path(),
-                settings.library.honor_sort_tags,
-            );
+            let (library_root, honor_sort_tags) =
+                (settings.library_path(), settings.library.honor_sort_tags);
+            *self.all_albums.borrow_mut() = match self.source {
+                AlbumsSource::Library => {
+                    group_albums(runtime.library_tracks(), library_root, honor_sort_tags)
+                }
+                AlbumsSource::List => group_albums(
+                    self.list_tracks
+                        .borrow()
+                        .iter()
+                        .filter_map(|track_id| runtime.library_track(*track_id)),
+                    library_root,
+                    honor_sort_tags,
+                ),
+            };
         }
         self.filter_albums();
         let selection_is_gone = self
@@ -684,6 +758,7 @@ impl AlbumsView {
         }
         adjustment.set_value(album_scroll_target(
             f64::from(row_y),
+            f64::from(self.source.top_inset()),
             content_height,
             adjustment.page_size(),
         ));
@@ -835,8 +910,8 @@ impl AlbumsView {
     }
 
     fn row_layouts(&self) -> Vec<(usize, i32, i32)> {
-        // The grid starts below the top bar, and scrolls under it.
-        let mut y = TITLEBAR_HEIGHT + ALBUM_GRID_MARGIN;
+        // The library's grid starts below the top bar, and scrolls under it.
+        let mut y = self.source.top_inset() + ALBUM_GRID_MARGIN;
         let mut layouts = Vec::with_capacity(self.row_store.n_items() as usize);
         for position in 0..self.row_store.n_items() as usize {
             let height = self.row_height(position);
@@ -1395,6 +1470,7 @@ impl AlbumsView {
         if let Some(source) = album.artwork_source.clone() {
             let content_for_callback = content.clone();
             let cover_for_callback = detail_cover.clone();
+            let grid_class = self.source.grid_class();
             let generation_cell = self.detail_generation.clone();
             self.artwork_loader.request_detail(
                 source,
@@ -1406,7 +1482,7 @@ impl AlbumsView {
                         return;
                     }
                     if let Some(palette) = decoded.palette {
-                        let provider = album_detail_palette_provider(palette);
+                        let provider = album_detail_palette_provider(grid_class, palette);
                         install_palette_provider(&content_for_callback, Some(&provider));
                     }
                     apply_cover_texture(
@@ -1875,11 +1951,11 @@ fn content_height(layouts: &[(usize, i32, i32)]) -> i32 {
 }
 
 /// Where to scroll to bring a row at `row_y` to the top of a
-/// `page_size` view of `content_height`, just below the top bar floating
-/// over it, unless the grid ends before the row can get there, in which
-/// case the grid's end.
-fn album_scroll_target(row_y: f64, content_height: f64, page_size: f64) -> f64 {
-    (row_y - f64::from(TITLEBAR_HEIGHT))
+/// `page_size` view of `content_height`, `top_inset` down, just below the
+/// top bar floating over the library's grid, unless the grid ends before
+/// the row can get there, in which case the grid's end.
+fn album_scroll_target(row_y: f64, top_inset: f64, content_height: f64, page_size: f64) -> f64 {
+    (row_y - top_inset)
         .max(0.0)
         .min((content_height - page_size).max(0.0))
 }
@@ -2116,20 +2192,22 @@ mod tests {
         shift_positions_after_insertion, shift_positions_after_removal,
         tile_list_position_for_tile_row,
     };
+    use sustain_app_runtime::TrackId;
+
     use crate::TITLEBAR_HEIGHT;
 
     #[test]
     fn a_scroll_brings_the_row_below_the_top_bar_where_the_grid_allows() {
         let bar = f64::from(TITLEBAR_HEIGHT);
         // A 1000 px grid in a 400 px view: 600 px is as far as it scrolls.
-        assert_eq!(album_scroll_target(250.0, 1000.0, 400.0), 250.0 - bar);
-        assert_eq!(album_scroll_target(600.0 + bar, 1000.0, 400.0), 600.0);
+        assert_eq!(album_scroll_target(250.0, bar, 1000.0, 400.0), 250.0 - bar);
+        assert_eq!(album_scroll_target(600.0 + bar, bar, 1000.0, 400.0), 600.0);
         // A row already within the bar's height of the top does not scroll.
-        assert_eq!(album_scroll_target(bar - 10.0, 1000.0, 400.0), 0.0);
+        assert_eq!(album_scroll_target(bar - 10.0, bar, 1000.0, 400.0), 0.0);
         // A row too near the end stops the scroll at the grid's end.
-        assert_eq!(album_scroll_target(800.0, 1000.0, 400.0), 600.0);
+        assert_eq!(album_scroll_target(800.0, bar, 1000.0, 400.0), 600.0);
         // A grid shorter than the view does not scroll.
-        assert_eq!(album_scroll_target(100.0, 300.0, 400.0), 0.0);
+        assert_eq!(album_scroll_target(100.0, bar, 300.0, 400.0), 0.0);
     }
 
     #[test]
@@ -2499,18 +2577,8 @@ mod tests {
             let runtime = crate::test_support::runtime_with_tracks(tracks);
             let window = gtk::Window::new();
             window.set_default_size(1200, 600);
-            let view = super::AlbumsView::new(
-                runtime.clone(),
-                Rc::new(crate::command_controller::UiCommandController::new(runtime)),
-                Rc::new(|| {}),
-                crate::track_context::TrackRowContextMenu::new(
-                    crate::track_context::TrackContextActionSet::new(Vec::new()),
-                    window.clone(),
-                    crate::track_context::TrackContextInvocationState::default(),
-                ),
-                Rc::new(|_, _| {}),
-                crate::test_support::artwork_loader(),
-            );
+            let view =
+                crate::test_support::albums_view(super::AlbumsSource::Library, runtime, &window);
             let stack =
                 crate::content_stack::ContentStack::new(crate::content_stack::ContentPages {
                     albums: view.widget().upcast(),
@@ -2585,18 +2653,8 @@ mod tests {
             let runtime = crate::test_support::runtime_with_tracks(tracks);
             let window = gtk::Window::new();
             window.set_default_size(1200, 600);
-            let view = super::AlbumsView::new(
-                runtime.clone(),
-                Rc::new(crate::command_controller::UiCommandController::new(runtime)),
-                Rc::new(|| {}),
-                crate::track_context::TrackRowContextMenu::new(
-                    crate::track_context::TrackContextActionSet::new(Vec::new()),
-                    window.clone(),
-                    crate::track_context::TrackContextInvocationState::default(),
-                ),
-                Rc::new(|_, _| {}),
-                crate::test_support::artwork_loader(),
-            );
+            let view =
+                crate::test_support::albums_view(super::AlbumsSource::Library, runtime, &window);
             let stack =
                 crate::content_stack::ContentStack::new(crate::content_stack::ContentPages {
                     albums: view.widget().upcast(),
@@ -2637,6 +2695,48 @@ mod tests {
             );
 
             window.destroy();
+        });
+    }
+
+    /// A grid over a list groups the list's tracks, each once however
+    /// often the list holds it, and no other track of the library.
+    #[test]
+    fn a_list_grid_groups_only_the_list_s_tracks_once_each() {
+        crate::test_support::with_gtk(|| {
+            let tracks = [(1, "A"), (2, "A"), (3, "B"), (4, "C")]
+                .into_iter()
+                .map(|(id, album)| {
+                    let mut track = crate::test_support::track(id, &format!("Song {id}"));
+                    track.metadata.album = Some(album.to_owned());
+                    track
+                })
+                .collect();
+            let runtime = crate::test_support::runtime_with_tracks(tracks);
+            let view = crate::test_support::albums_view(
+                super::AlbumsSource::List,
+                runtime,
+                &gtk::Window::new(),
+            );
+            let id = |id| TrackId::new(id).expect("valid test track id");
+            view.set_tracks([2, 1, 2, 3].map(id));
+            view.set_shown(true);
+
+            let grouped: Vec<(String, Vec<TrackId>)> = view
+                .all_albums
+                .borrow()
+                .iter()
+                .map(|album| {
+                    let ids = album.tracks.iter().map(|track| track.id).collect();
+                    (album.title.clone(), ids)
+                })
+                .collect();
+            assert_eq!(
+                grouped,
+                [
+                    ("A".to_owned(), vec![id(1), id(2)]),
+                    ("B".to_owned(), vec![id(3)]),
+                ]
+            );
         });
     }
 

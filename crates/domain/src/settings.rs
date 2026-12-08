@@ -106,6 +106,9 @@ pub struct UiSettings {
     pub sidebar_selection: UiSidebarSelection,
     /// How Music shows the library (#464).
     pub music_view_as: ViewAs,
+    /// How every playlist, smart playlist and folder shows its tracks
+    /// (#464).
+    pub playlists_view_as: ViewAs,
     /// Whether the sidebar is slid out of view. The content beneath
     /// still occupies the full window width; the sidebar comes back
     /// from the main menu's Show Sidebar.
@@ -210,6 +213,7 @@ impl Default for UiSettings {
             search_text: String::new(),
             sidebar_selection: UiSidebarSelection::default(),
             music_view_as: ViewAs::default(),
+            playlists_view_as: ViewAs::default(),
             sidebar_collapsed: false,
             sidebar_width: None,
             artist_list_width: None,

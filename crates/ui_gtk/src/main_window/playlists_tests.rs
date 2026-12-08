@@ -59,15 +59,23 @@ impl ShownSmartPlaylist {
                 },
             })
             .expect("create the smart playlist");
-        let playlists_table = build_track_table(Vec::new(), None, None, None, None, None);
+        let page = PlaylistsPage::new(
+            &PlaylistsHeader::new(&crate::test_support::artwork_loader()),
+            &build_track_table(Vec::new(), None, None, None, None, None),
+            crate::test_support::albums_view(
+                AlbumsSource::List,
+                runtime.clone(),
+                &gtk::Window::new(),
+            ),
+            ViewAs::List,
+        );
         let content_stack = ContentStack::new(ContentPages {
-            playlists: playlists_table.widget().upcast(),
+            playlists: page.widget().clone().upcast(),
             ..ContentPages::empty_but_songs(&gtk::Box::new(gtk::Orientation::Vertical, 0))
         });
         let view = PlaylistsViewRefreshContext::new(
             &content_stack,
-            &playlists_table,
-            &PlaylistsHeader::new(&crate::test_support::artwork_loader()),
+            &page,
             &StatusBar::new(Rc::new(|| {}), Rc::new(|_| {})),
             &Rc::new(Cell::new(true)),
             &LocalTimeZoneMonitor::new().expect("watch the local time zone"),

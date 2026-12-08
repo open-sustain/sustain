@@ -84,9 +84,15 @@ fn album_detail_arrow() -> gtk::DrawingArea {
     arrow
 }
 
-pub(super) fn album_detail_palette_provider(palette: ArtworkPalette) -> gtk::CssProvider {
+/// The provider tinting the open album of the grid `grid_class` names in
+/// `palette`'s colours. Scoped to that grid: the library's grid and a
+/// list's each keep an album open, each in its own colours.
+pub(super) fn album_detail_palette_provider(
+    grid_class: &str,
+    palette: ArtworkPalette,
+) -> gtk::CssProvider {
     let provider = gtk::CssProvider::new();
-    provider.load_from_string(&album_detail_palette_css(palette));
+    provider.load_from_string(&album_detail_palette_css(grid_class, palette));
     provider
 }
 
@@ -120,12 +126,15 @@ pub(super) fn install_palette_provider(
     });
 }
 
-fn album_detail_palette_css(palette: ArtworkPalette) -> String {
+fn album_detail_palette_css(grid_class: &str, palette: ArtworkPalette) -> String {
     let background = palette.background_css();
-    let panel = palette_css(".album-detail-dominant-color", palette);
+    let panel = palette_css(
+        &format!(".{grid_class} .album-detail-dominant-color"),
+        palette,
+    );
     format!(
         r#"{panel}
-        .album-detail-palette-arrow {{
+        .{grid_class} .album-detail-palette-arrow {{
             color: {background};
         }}
         "#,
@@ -234,7 +243,7 @@ mod tests {
                 &theme,
                 gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
             );
-            let provider = album_detail_palette_provider(palette);
+            let provider = album_detail_palette_provider("albums-test-grid", palette);
             gtk::style_context_add_provider_for_display(
                 &display,
                 &provider,
@@ -249,8 +258,11 @@ mod tests {
             mark.add_css_class("track-table-status-missing");
             table.append(&mark);
             panel.append(&table);
+            let grid = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            grid.add_css_class("albums-test-grid");
+            grid.append(&panel);
             let window = gtk::Window::new();
-            window.set_child(Some(&panel));
+            window.set_child(Some(&grid));
 
             let shown = mark.color();
             gtk::style_context_remove_provider_for_display(&display, &provider);

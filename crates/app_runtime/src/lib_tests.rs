@@ -4654,6 +4654,7 @@ fn runtime_saves_ui_settings_with_settings_store() {
         search_text: "jazz".to_owned(),
         sidebar_selection: UiSidebarSelection::Artists,
         music_view_as: crate::ViewAs::Albums,
+        playlists_view_as: crate::ViewAs::Albums,
         sidebar_collapsed: true,
         sidebar_width: Some(212),
         artist_list_width: Some(280),

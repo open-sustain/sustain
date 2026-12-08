@@ -420,6 +420,8 @@ struct UiSettingsDocument {
     #[serde(default)]
     music_view_as: ViewAsDocument,
     #[serde(default)]
+    playlists_view_as: ViewAsDocument,
+    #[serde(default)]
     sidebar_collapsed: bool,
     #[serde(default)]
     sidebar_width: Option<u32>,
@@ -465,6 +467,7 @@ impl Default for UiSettingsDocument {
             search_text: String::new(),
             sidebar_selection: UiSidebarSelectionDocument::default(),
             music_view_as: ViewAsDocument::default(),
+            playlists_view_as: ViewAsDocument::default(),
             sidebar_collapsed: false,
             sidebar_width: None,
             artist_list_width: None,
@@ -784,6 +787,7 @@ impl SettingsDocument {
                     settings.ui.sidebar_selection,
                 ),
                 music_view_as: ViewAsDocument::from_domain(settings.ui.music_view_as),
+                playlists_view_as: ViewAsDocument::from_domain(settings.ui.playlists_view_as),
                 sidebar_collapsed: settings.ui.sidebar_collapsed,
                 sidebar_width: settings.ui.sidebar_width,
                 artist_list_width: settings.ui.artist_list_width,
@@ -853,6 +857,7 @@ impl SettingsDocument {
                 search_text: self.ui.search_text,
                 sidebar_selection: self.ui.sidebar_selection.into_domain(),
                 music_view_as: self.ui.music_view_as.into_domain(),
+                playlists_view_as: self.ui.playlists_view_as.into_domain(),
                 sidebar_collapsed: self.ui.sidebar_collapsed,
                 sidebar_width: self.ui.sidebar_width,
                 artist_list_width: self.ui.artist_list_width,
@@ -1208,6 +1213,7 @@ mod tests {
                     PlaylistId::new(7).expect("positive playlist id"),
                 )),
                 music_view_as: ViewAs::Albums,
+                playlists_view_as: ViewAs::Albums,
                 sidebar_collapsed: true,
                 sidebar_width: Some(248),
                 artist_list_width: Some(320),

@@ -15,12 +15,14 @@ use super::*;
 use crate::{
     albums::list_cover_source, artwork_loader::ArtworkSource, artwork_picker::artwork_file_dialog,
     library_view_update::LibraryViewUpdate, local_time_zone_monitor::LocalTimeZoneMonitor,
-    playlists_header::PlaylistCover, wall_clock_alarm::WallClockAlarm,
+    playlists_header::PlaylistCover, playlists_page::PlaylistsPage,
+    wall_clock_alarm::WallClockAlarm,
 };
 
 #[derive(Clone)]
 pub(super) struct PlaylistsViewRefreshContext {
     content_stack: ContentStack,
+    page: PlaylistsPage,
     playlists_table: TrackTable,
     playlists_header: PlaylistsHeader,
     status_bar: StatusBar,
@@ -36,8 +38,7 @@ pub(super) struct PlaylistsViewRefreshContext {
 impl PlaylistsViewRefreshContext {
     pub(super) fn new(
         content_stack: &ContentStack,
-        playlists_table: &TrackTable,
-        playlists_header: &PlaylistsHeader,
+        page: &PlaylistsPage,
         status_bar: &StatusBar,
         playlists_dirty: &Rc<Cell<bool>>,
         time_zone: &LocalTimeZoneMonitor,
@@ -48,8 +49,9 @@ impl PlaylistsViewRefreshContext {
         time_zone.connect_change(move || alarm.ring_now());
         Self {
             content_stack: content_stack.clone(),
-            playlists_table: playlists_table.clone(),
-            playlists_header: playlists_header.clone(),
+            page: page.clone(),
+            playlists_table: page.table().clone(),
+            playlists_header: page.header().clone(),
             status_bar: status_bar.clone(),
             playlists_dirty: playlists_dirty.clone(),
             reevaluation_alarm,
@@ -154,21 +156,20 @@ pub(super) fn install_playlists_view_activator(
     let current_search_text = current_search_text.clone();
     let content_stack = refresh_context.content_stack.clone();
     content_stack.connect_visible_child_name_notify(move |stack| {
-        if stack.visible_child_name().as_deref() != Some(PLAYLISTS_VIEW) {
-            return;
+        let shown = stack.visible_child_name().as_deref() == Some(PLAYLISTS_VIEW);
+        if shown && refresh_context.dirty() {
+            let search_text = current_search_text.borrow().clone();
+            rebuild_playlists_view(
+                &runtime,
+                &refresh_context,
+                sidebar.current_selection(),
+                &search_text,
+                RowSetUpdate::Replace,
+            );
+            refresh_context.playlists_dirty.set(false);
         }
-        if !refresh_context.dirty() {
-            return;
-        }
-        let search_text = current_search_text.borrow().clone();
-        rebuild_playlists_view(
-            &runtime,
-            &refresh_context,
-            sidebar.current_selection(),
-            &search_text,
-            RowSetUpdate::Replace,
-        );
-        refresh_context.playlists_dirty.set(false);
+        // After the rebuild, so a grid shown groups the list it shows.
+        refresh_context.page.set_shown(shown);
     });
 }
 
@@ -341,7 +342,9 @@ pub(super) fn update_playlists_view_tracks(
     rows: &HashMap<TrackId, TrackTableRow>,
     departed: &HashSet<TrackId>,
 ) {
-    refresh_context.playlists_table.remove_rows(departed);
+    if refresh_context.playlists_table.remove_rows(departed) > 0 {
+        refresh_context.page.regroup_from_table();
+    }
     let selection = sidebar.current_selection();
     // Whether the rows change, and, when they stay, when time passing
     // next changes a verdict on a touched track.
@@ -466,6 +469,10 @@ fn rebuild_playlists_view(
     let summary = TrackSummary::of_rows(&rows);
     refresh_context.playlists_header.set_state(header_state);
     refresh_context.status_bar.update_summary(summary);
+    refresh_context
+        .page
+        .albums()
+        .set_tracks(rows.iter().filter_map(|row| row.track_id));
     let show_profile = sustain_profiler::ProfileScope::start();
     refresh_context.playlists_table.show_rows(rows, update);
     sustain_profiler::profile_mark!(
