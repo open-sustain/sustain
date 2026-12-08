@@ -479,6 +479,24 @@ pub(crate) fn build_main_window(
         artwork_loader.clone(),
     );
     album_grids_holder.borrow_mut().push(albums_view.clone());
+    // The selected artist's songs, which Artists shows as a list: played
+    // in the order the table lists them.
+    let artist_songs_table = build_track_table(
+        Vec::new(),
+        Some(track_activated_callback(
+            &command_controller,
+            playback_changed.clone(),
+            &locate_missing_track,
+            || Some(PlaybackQueueSource::Artist),
+        )),
+        Some(context_menu.clone()),
+        Some(rating_changed.clone()),
+        None,
+        Some(begin_inline_edit_callback(&runtime, &command_controller)),
+    );
+    install_queue_resort(&artist_songs_table, &command_controller, || {
+        Some(PlaybackQueueSource::Artist)
+    });
     let artists_view = ArtistsView::new(
         runtime.clone(),
         command_controller.clone(),
@@ -486,8 +504,10 @@ pub(crate) fn build_main_window(
         context_menu.clone(),
         locate_missing_track.clone(),
         artwork_loader.clone(),
+        artist_songs_table.clone(),
         initial_ui_settings.artist_list_width,
     );
+    artists_view.show_as(initial_ui_settings.artists_view_as);
     artists_view_holder.replace(Some(artists_view.clone()));
     // The search restored from the last session. The search wiring only
     // forwards changes to it, so the views would otherwise start unfiltered.
@@ -554,6 +574,7 @@ pub(crate) fn build_main_window(
         &runtime,
         &songs_table,
         &playlists_table,
+        &artist_songs_table,
         &playlists_columns_scope,
     );
     playback_changed();
@@ -643,7 +664,7 @@ pub(crate) fn build_main_window(
     let time_zone = LocalTimeZoneMonitor::new().expect("watch the local time zone");
     install_local_time_zone_redraw(
         &time_zone,
-        &[&songs_table, &playlists_table],
+        &[&songs_table, &playlists_table, &artist_songs_table],
         &duplicates_view,
         &history_view,
         &statistics_view,
@@ -809,14 +830,17 @@ pub(crate) fn build_main_window(
     let view_as = ViewAsChoice::new(
         app,
         initial_ui_settings.music_view_as,
+        initial_ui_settings.artists_view_as,
         initial_ui_settings.playlists_view_as,
     );
     status_bar.set_start_widget(view_as.switch());
     {
         let sidebar = sidebar.clone();
+        let artists_view = artists_view.clone();
         let playlists_page = playlists_page.clone();
         view_as.connect_changed(move |pane, view_as| match pane {
             ViewAsPane::Music => sidebar.announce_selection(),
+            ViewAsPane::Artists => artists_view.show_as(view_as),
             ViewAsPane::Playlists => playlists_page.show_as(view_as),
         });
     }
@@ -1110,6 +1134,7 @@ pub(crate) fn build_main_window(
     let sidebar_for_close = sidebar.clone();
     let view_as_for_close = view_as.clone();
     let artists_view_for_close = artists_view.clone();
+    let artist_songs_table_for_close = artist_songs_table.clone();
     let status_bar_for_close = status_bar.clone();
     let collapse_controller_for_close = collapse_controller.clone();
     // The window's views listen to the time zone while it is open.
@@ -1120,6 +1145,7 @@ pub(crate) fn build_main_window(
         playlists_table_for_close.flush_pending_edits();
         duplicates_view_for_close.flush_pending_edits();
         history_view_for_close.flush_pending_edits();
+        artist_songs_table_for_close.flush_pending_edits();
         songs_table_for_close.flush_pending_layout_save();
         playlists_table_for_close.flush_pending_layout_save();
         titlebar_for_close.flush_pending_volume_save();
@@ -1883,6 +1909,7 @@ fn ui_settings_from_widgets(
         },
         music_view_as: view_as.choice(ViewAsPane::Music),
         playlists_view_as: view_as.choice(ViewAsPane::Playlists),
+        artists_view_as: view_as.choice(ViewAsPane::Artists),
         sidebar_collapsed: sidebar_collapse.is_collapsed(),
         sidebar_width: Some(sidebar_collapse.expanded_width()),
         artist_list_width: Some(artists_view.artist_list_width()),
@@ -2097,7 +2124,7 @@ fn analysis_capability_enabled(
     }
 }
 
-/// Wires the persisted-layout machinery for both track tables.
+/// Wires the persisted-layout machinery for the track tables.
 ///
 /// - The Songs view always writes to the [`Default`] scope — it *is* the
 ///   "general song list view" the user asked for.
@@ -2108,10 +2135,14 @@ fn analysis_capability_enabled(
 /// - The Songs view's initial layout is applied here. The Playlists view's
 ///   initial layout is applied by the synthetic first call that
 ///   [`PlaylistSidebar::set_selection_changed`] makes on its handler.
+/// - The Artists view's songs table shows the Songs view's columns, but
+///   not its sort: an artist's songs come in their albums' order. Its own
+///   column changes are not kept, as a folder's are not.
 fn install_track_column_layout_persistence(
     runtime: &SharedRuntime,
     songs_table: &TrackTable,
     playlists_table: &TrackTable,
+    artist_songs_table: &TrackTable,
     playlists_columns_scope: &PlaylistsColumnsScope,
 ) {
     let runtime_for_songs = runtime.clone();
@@ -2142,6 +2173,10 @@ fn install_track_column_layout_persistence(
         .load_track_column_layout(TrackColumnLayoutScope::Default)
     {
         songs_table.apply_layout(&default);
+        artist_songs_table.apply_layout(&TrackColumnLayout {
+            sort: None,
+            ..default
+        });
     }
 }
 

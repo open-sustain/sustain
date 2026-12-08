@@ -170,6 +170,8 @@ pub(super) fn library_view_update_callback(
                 .collect::<Vec<_>>()
         };
         songs_table.append_rows(joined);
+        // Its rows repaint in place; a change of album refills them below.
+        artists_view.update_song_rows(&touched.rows);
 
         match &update.albums {
             AlbumsUpdate::Unaffected => {}

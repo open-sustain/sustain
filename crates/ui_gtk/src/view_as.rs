@@ -2,9 +2,9 @@
 // Copyright (C) 2026 AnnoyingTechnology
 
 //! View As (#464): how a pane shows its set of tracks, as a list or as
-//! albums. Music, the whole library, and the playlists, one pane for every
-//! playlist, smart playlist and folder, offer it; each remembers its own
-//! choice ([`ViewAsPane`]).
+//! albums. Music, the whole library; Artists, the selected artist's tracks;
+//! and the playlists, one pane for every playlist, smart playlist and
+//! folder, offer it; each remembers its own choice ([`ViewAsPane`]).
 //!
 //! One stateful action, `app.view-as`, holds the shown pane's choice. Its
 //! switch on the status bar and its items in the main menu
@@ -14,8 +14,8 @@
 //!
 //! A new choice goes to the window, which shows the pane as it says
 //! ([`ViewAsChoice::connect_changed`]): Music's choice names its page
-//! ([`ViewAsChoice::music_page`]), the playlists' what their page shows
-//! below its header.
+//! ([`ViewAsChoice::music_page`]); Artists' and the playlists' what their
+//! page shows below its header.
 
 use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
@@ -26,7 +26,7 @@ use sustain_app_runtime::ViewAs;
 use sustain_i18n::gettext;
 
 use crate::sidebar::PlaylistSidebar;
-use crate::{ALBUMS_VIEW, PLAYLISTS_VIEW, SONGS_VIEW};
+use crate::{ALBUMS_VIEW, ARTISTS_VIEW, PLAYLISTS_VIEW, SONGS_VIEW};
 
 /// The action holding the shown pane's choice, its state the choice's
 /// [`target`].
@@ -85,6 +85,8 @@ pub(crate) fn menu_section() -> gio::Menu {
 pub(crate) enum ViewAsPane {
     /// The whole library, its list and its albums each a page.
     Music,
+    /// The selected artist's tracks, on the Artists page.
+    Artists,
     /// Every playlist, smart playlist and folder, on the playlists page.
     Playlists,
 }
@@ -95,6 +97,7 @@ impl ViewAsPane {
     fn showing(page: Option<&str>) -> Option<Self> {
         match page? {
             SONGS_VIEW | ALBUMS_VIEW => Some(Self::Music),
+            ARTISTS_VIEW => Some(Self::Artists),
             PLAYLISTS_VIEW => Some(Self::Playlists),
             _ => None,
         }
@@ -112,6 +115,7 @@ pub(crate) struct ViewAsChoice {
 struct ViewAsChoiceInner {
     action: gio::SimpleAction,
     music: Cell<ViewAs>,
+    artists: Cell<ViewAs>,
     playlists: Cell<ViewAs>,
     /// The pane the page shown shows, if it offers View As.
     shown: Cell<Option<ViewAsPane>>,
@@ -123,16 +127,22 @@ impl ViewAsChoiceInner {
     fn choice(&self, pane: ViewAsPane) -> &Cell<ViewAs> {
         match pane {
             ViewAsPane::Music => &self.music,
+            ViewAsPane::Artists => &self.artists,
             ViewAsPane::Playlists => &self.playlists,
         }
     }
 }
 
 impl ViewAsChoice {
-    /// Installs `app.view-as`, with `music` as Music's choice and
-    /// `playlists` the playlists'. Nothing is offered until
+    /// Installs `app.view-as`, with `music` as Music's choice, `artists`
+    /// Artists' and `playlists` the playlists'. Nothing is offered until
     /// [`Self::follow_page`] names a page that does.
-    pub(crate) fn new(app: &gtk::Application, music: ViewAs, playlists: ViewAs) -> Self {
+    pub(crate) fn new(
+        app: &gtk::Application,
+        music: ViewAs,
+        artists: ViewAs,
+        playlists: ViewAs,
+    ) -> Self {
         let action = gio::SimpleAction::new_stateful(
             VIEW_AS_ACTION,
             Some(glib::VariantTy::STRING),
@@ -161,6 +171,7 @@ impl ViewAsChoice {
             inner: Rc::new(ViewAsChoiceInner {
                 action,
                 music: Cell::new(music),
+                artists: Cell::new(artists),
                 playlists: Cell::new(playlists),
                 shown: Cell::new(None),
                 switch,
@@ -265,7 +276,7 @@ mod tests {
     fn a_new_choice_is_the_shown_pane_s_and_announced_once() {
         crate::test_support::with_gtk(|| {
             let app = app();
-            let choice = ViewAsChoice::new(&app, ViewAs::List, ViewAs::List);
+            let choice = ViewAsChoice::new(&app, ViewAs::List, ViewAs::Albums, ViewAs::List);
             let announced = Rc::new(RefCell::new(Vec::new()));
             {
                 let announced = announced.clone();
@@ -279,6 +290,7 @@ mod tests {
             choose(&choice, ViewAs::Albums);
             assert_eq!(choice.choice(ViewAsPane::Music), ViewAs::Albums);
             assert_eq!(choice.choice(ViewAsPane::Playlists), ViewAs::List);
+            assert_eq!(choice.choice(ViewAsPane::Artists), ViewAs::Albums);
             assert_eq!(choice.music_page(), ALBUMS_VIEW);
             // Choosing what is already chosen announces nothing.
             choose(&choice, ViewAs::Albums);
@@ -291,6 +303,14 @@ mod tests {
                 announced.borrow().last(),
                 Some(&(ViewAsPane::Playlists, ViewAs::Albums))
             );
+
+            choice.follow_page(Some(ARTISTS_VIEW));
+            choose(&choice, ViewAs::List);
+            assert_eq!(choice.choice(ViewAsPane::Artists), ViewAs::List);
+            assert_eq!(
+                announced.borrow().last(),
+                Some(&(ViewAsPane::Artists, ViewAs::List))
+            );
         });
     }
 
@@ -298,7 +318,7 @@ mod tests {
     fn each_pane_shows_its_own_choice_and_others_none() {
         crate::test_support::with_gtk(|| {
             let app = app();
-            let choice = ViewAsChoice::new(&app, ViewAs::Albums, ViewAs::List);
+            let choice = ViewAsChoice::new(&app, ViewAs::Albums, ViewAs::Albums, ViewAs::List);
             let shown_choice = || {
                 choice
                     .inner
@@ -318,6 +338,9 @@ mod tests {
 
             choice.follow_page(Some(PLAYLISTS_VIEW));
             assert_eq!(shown_choice(), Some(target(ViewAs::List).to_owned()));
+
+            choice.follow_page(Some(ARTISTS_VIEW));
+            assert_eq!(shown_choice(), Some(target(ViewAs::Albums).to_owned()));
         });
     }
 }

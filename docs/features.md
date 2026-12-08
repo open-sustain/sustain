@@ -255,14 +255,14 @@ rating editing, column sorting, customizable columns, and a row
 context menu.
 
 ### View As — *iTunes-adjacent*
-Music shows the library, and a playlist, smart playlist or folder shows
-its tracks, as a list, the track table, or as albums, the album-cover
-grid. A switch at the start of the status bar, and **View as list** and
-**View as albums** in the main menu, choose between them; `Ctrl+1` and
-`Ctrl+2` open Music as a list and as albums. Music remembers its choice
-across launches, and the playlists one choice they all share. Views that
-show no such set of tracks, such as Artists, Duplicates, Statistics,
-History and devices, hide the switch
+Music shows the library, Artists the selected artist's tracks, and a
+playlist, smart playlist or folder its tracks, as a list, a track table,
+or as albums. A switch at the start of the status bar, and **View as
+list** and **View as albums** in the main menu, choose between them;
+`Ctrl+1` and `Ctrl+2` open Music as a list and as albums. Music and
+Artists each remember their choice across launches, and the playlists
+one choice they all share. Views that show no such set of tracks, such
+as Duplicates, Statistics, History and devices, hide the switch
 and the menu items, as does the status bar shown as a pill, though the
 menu still offers them.
 
@@ -306,8 +306,11 @@ Double-clicking an artist, or pressing Enter on it, plays their albums;
 right-clicking it offers Play, Shuffle and, while a track plays, Play
 Next and Add to Queue. The search filters artists the way it filters
 the Albums grid: searching an artist's name shows all their albums,
-searching an album's title or year shows only that album. Settings
-can hide the entry.
+searching an album's title or year shows only that album. Shown as a
+list, the selected artist's page holds a track table of the songs of
+those albums instead, in the albums' order, under the same header: it
+shows the Music table's columns, and a song plays from there on through
+the table's order. Settings can hide the entry.
 
 ### Duplicates — *iTunes-adjacent*
 The Duplicates entry under LIBRARY runs a deferred, off-thread scan and

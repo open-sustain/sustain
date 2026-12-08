@@ -109,6 +109,10 @@ pub struct UiSettings {
     /// How every playlist, smart playlist and folder shows its tracks
     /// (#464).
     pub playlists_view_as: ViewAs,
+    /// How Artists shows the selected artist's tracks (#464): as albums
+    /// until the user chooses otherwise, as the view did before it could
+    /// show them as a list.
+    pub artists_view_as: ViewAs,
     /// Whether the sidebar is slid out of view. The content beneath
     /// still occupies the full window width; the sidebar comes back
     /// from the main menu's Show Sidebar.
@@ -214,6 +218,7 @@ impl Default for UiSettings {
             sidebar_selection: UiSidebarSelection::default(),
             music_view_as: ViewAs::default(),
             playlists_view_as: ViewAs::default(),
+            artists_view_as: ViewAs::Albums,
             sidebar_collapsed: false,
             sidebar_width: None,
             artist_list_width: None,

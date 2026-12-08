@@ -421,6 +421,8 @@ struct UiSettingsDocument {
     music_view_as: ViewAsDocument,
     #[serde(default)]
     playlists_view_as: ViewAsDocument,
+    #[serde(default = "default_artists_view_as")]
+    artists_view_as: ViewAsDocument,
     #[serde(default)]
     sidebar_collapsed: bool,
     #[serde(default)]
@@ -468,6 +470,7 @@ impl Default for UiSettingsDocument {
             sidebar_selection: UiSidebarSelectionDocument::default(),
             music_view_as: ViewAsDocument::default(),
             playlists_view_as: ViewAsDocument::default(),
+            artists_view_as: default_artists_view_as(),
             sidebar_collapsed: false,
             sidebar_width: None,
             artist_list_width: None,
@@ -523,6 +526,11 @@ enum ViewAsDocument {
     #[default]
     List,
     Albums,
+}
+
+/// Artists showed albums before it could show a list.
+fn default_artists_view_as() -> ViewAsDocument {
+    ViewAsDocument::Albums
 }
 
 impl ViewAsDocument {
@@ -788,6 +796,7 @@ impl SettingsDocument {
                 ),
                 music_view_as: ViewAsDocument::from_domain(settings.ui.music_view_as),
                 playlists_view_as: ViewAsDocument::from_domain(settings.ui.playlists_view_as),
+                artists_view_as: ViewAsDocument::from_domain(settings.ui.artists_view_as),
                 sidebar_collapsed: settings.ui.sidebar_collapsed,
                 sidebar_width: settings.ui.sidebar_width,
                 artist_list_width: settings.ui.artist_list_width,
@@ -858,6 +867,7 @@ impl SettingsDocument {
                 sidebar_selection: self.ui.sidebar_selection.into_domain(),
                 music_view_as: self.ui.music_view_as.into_domain(),
                 playlists_view_as: self.ui.playlists_view_as.into_domain(),
+                artists_view_as: self.ui.artists_view_as.into_domain(),
                 sidebar_collapsed: self.ui.sidebar_collapsed,
                 sidebar_width: self.ui.sidebar_width,
                 artist_list_width: self.ui.artist_list_width,
@@ -1214,6 +1224,7 @@ mod tests {
                 )),
                 music_view_as: ViewAs::Albums,
                 playlists_view_as: ViewAs::Albums,
+                artists_view_as: ViewAs::List,
                 sidebar_collapsed: true,
                 sidebar_width: Some(248),
                 artist_list_width: Some(320),
@@ -1283,6 +1294,8 @@ mod tests {
         let settings = store.load_settings().expect("settings load");
         assert_eq!(settings.ui.sidebar_selection, UiSidebarSelection::Music);
         assert_eq!(settings.ui.music_view_as, ViewAs::List);
+        // Artists keeps showing albums until the user chooses a list.
+        assert_eq!(settings.ui.artists_view_as, ViewAs::Albums);
 
         let root = path
             .parent()

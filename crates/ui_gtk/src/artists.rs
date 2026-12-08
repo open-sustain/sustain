@@ -3,7 +3,9 @@
 
 //! The Artists view (#396): the library's artists listed on the left, and
 //! the albums of the one selected on the right, each beside its cover with
-//! its tracks in one column, or in two where the pane is wide enough.
+//! its tracks in one column, or in two where the pane is wide enough. Shown
+//! as a list (#464), the right side holds a table of the artist's songs
+//! instead, in the order of their albums.
 //!
 //! The view costs nothing until first shown: grouping the library and
 //! building rows wait for it. Both lists are virtualized, so an artist
@@ -20,7 +22,7 @@ use std::rc::{Rc, Weak};
 
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
-use sustain_app_runtime::{PlaybackQueueRequest, TrackId};
+use sustain_app_runtime::{PlaybackQueueRequest, PlaybackQueueSource, TrackId, ViewAs};
 use sustain_i18n::{gettext, npgettext, phrase_list, plural_count, tr_format};
 
 use crate::albums::{
@@ -36,6 +38,7 @@ use crate::playlists_header::header_icon_button;
 use crate::status_bar::{duration_text, grouped, songs_text};
 use crate::track_context::TrackRowContextMenu;
 use crate::track_summary::TrackSummary;
+use crate::track_table::{RowSetUpdate, TrackTable, TrackTableRow};
 use crate::{
     PlaybackChangedCallback, STATUS_BAR_INSET, SharedRuntime, TITLEBAR_HEIGHT, scroll_under_top_bar,
 };
@@ -55,6 +58,10 @@ const ARTIST_HEADER_HEIGHT: i32 = TITLEBAR_HEIGHT;
 const ARTIST_PLACEHOLDER_ICON: &str = "avatar-default-symbolic";
 const EMPTY_PAGE: &str = "empty";
 const ARTIST_PAGE: &str = "artist";
+/// What the artist page shows below its header: their albums, or a table
+/// of their songs.
+const ALBUMS_BODY: &str = "albums";
+const SONGS_BODY: &str = "songs";
 
 /// What an album section needs to play and offer its tracks.
 #[derive(Clone)]
@@ -93,6 +100,12 @@ struct Inner {
     album_store: gio::ListStore,
     album_list: gtk::GridView,
     album_scroller: gtk::ScrolledWindow,
+    /// The table of the selected artist's songs, which the artist page
+    /// shows when the view is shown as a list.
+    songs: TrackTable,
+    /// The album sections or the songs table.
+    body: gtk::Stack,
+    view_as: Cell<ViewAs>,
     /// The album sections built, to lay out and mark anew in place.
     sections: BindingRegistry<SectionBinding>,
     /// Every artist of the library, from the last grouping. Empty until
@@ -130,6 +143,10 @@ impl CellBinding for SectionBinding {
 }
 
 impl ArtistsView {
+    /// The view, its artist page showing the selected artist's songs in
+    /// `songs` when shown as a list, and their albums until
+    /// [`Self::show_as`] says otherwise.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         runtime: SharedRuntime,
         command_controller: SharedCommandController,
@@ -137,6 +154,7 @@ impl ArtistsView {
         context_menu: TrackRowContextMenu,
         locate_missing_track: LocateMissingTrackCallback,
         artwork_loader: ArtworkLoader,
+        songs: TrackTable,
         artist_list_width: Option<u32>,
     ) -> Self {
         let list_player = ListPlayer::new(&command_controller, &playback_changed);
@@ -211,11 +229,20 @@ impl ArtistsView {
         album_scroller
             .vscrollbar()
             .set_margin_top(ARTIST_HEADER_HEIGHT);
-        let frosted_header = BackdropBlur::new(&header, &album_scroller);
+        // The songs start below the header: the table's column titles stay
+        // at its top.
+        let songs_widget = songs.widget();
+        songs_widget.set_margin_top(ARTIST_HEADER_HEIGHT);
+        let body = gtk::Stack::new();
+        body.set_hhomogeneous(false);
+        body.set_vhomogeneous(false);
+        body.add_named(&album_scroller, Some(ALBUMS_BODY));
+        body.add_named(&songs_widget, Some(SONGS_BODY));
+        let frosted_header = BackdropBlur::new(&header, &body);
         frosted_header.set_valign(gtk::Align::Start);
         let artist_page = gtk::Overlay::new();
         artist_page.set_margin_top(TITLEBAR_HEIGHT);
-        artist_page.set_child(Some(&album_scroller));
+        artist_page.set_child(Some(&body));
         artist_page.add_overlay(&frosted_header);
 
         let empty_page = gtk::Label::new(Some(&gettext("Select an artist")));
@@ -244,6 +271,9 @@ impl ArtistsView {
                 album_store,
                 album_list,
                 album_scroller,
+                songs,
+                body,
+                view_as: Cell::new(ViewAs::Albums),
                 sections: BindingRegistry::default(),
                 artists: RefCell::new(Vec::new()),
                 shown: RefCell::new(Vec::new()),
@@ -284,6 +314,54 @@ impl ArtistsView {
 
     pub(crate) fn widget(&self) -> gtk::Paned {
         self.inner.root.clone()
+    }
+
+    /// Show the selected artist's tracks as `view_as` says: their albums,
+    /// or a table of their songs.
+    pub(crate) fn show_as(&self, view_as: ViewAs) {
+        self.inner.view_as.set(view_as);
+        self.inner.body.set_visible_child_name(match view_as {
+            ViewAs::List => SONGS_BODY,
+            ViewAs::Albums => ALBUMS_BODY,
+        });
+        self.fill_songs(RowSetUpdate::Replace);
+    }
+
+    /// The table of the selected artist's songs, while the view shows one.
+    pub(crate) fn shown_table(&self) -> Option<&TrackTable> {
+        (self.inner.view_as.get() == ViewAs::List).then_some(&self.inner.songs)
+    }
+
+    /// Bring the songs table to the selected artist's songs, as the albums
+    /// shown list them, when the view shows the table.
+    fn fill_songs(&self, update: RowSetUpdate) {
+        let Some(songs) = self.shown_table() else {
+            return;
+        };
+        let rows = {
+            let runtime = self.inner.runtime.borrow();
+            let honor_sort_tags = runtime.settings().library.honor_sort_tags;
+            let artists = self.inner.artists.borrow();
+            let shown = self.inner.shown.borrow();
+            shown
+                .get(self.inner.artist_selection.selected() as usize)
+                .map(|shown| {
+                    shown
+                        .track_ids(&artists)
+                        .filter_map(|track_id| runtime.library_track(track_id))
+                        .map(|track| TrackTableRow::from_track(track, honor_sort_tags))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        songs.show_rows(rows, update);
+    }
+
+    /// Repaint the songs table's rows of these tracks in place.
+    pub(crate) fn update_song_rows(&self, rows: &HashMap<TrackId, TrackTableRow>) {
+        if let Some(songs) = self.shown_table() {
+            songs.update_rows(rows);
+        }
     }
 
     /// The width of the artist list, to restore at the next launch.
@@ -482,6 +560,7 @@ impl ArtistsView {
                 inner.album_scroller.vadjustment().set_value(0.0);
             }
         }
+        self.fill_songs(RowSetUpdate::Replace);
     }
 
     /// Bring the albums holding `track_ids` up to date in place, after
@@ -525,6 +604,7 @@ impl ArtistsView {
         }
         if !selected_artist_updates.is_empty() {
             self.rebind_albums(&selected_artist_updates);
+            self.fill_songs(RowSetUpdate::Reconcile);
         }
     }
 
@@ -603,6 +683,7 @@ impl ArtistsView {
         self.inner
             .sections
             .for_each_live(|_, section| section.set_playing_track_id(playing_track_id));
+        self.inner.songs.set_playing_track_id(playing_track_id);
     }
 
     /// The tracks of the albums the view shows under the current search.
@@ -618,11 +699,21 @@ impl ArtistsView {
         )
     }
 
-    /// What Play starts with nothing loaded: the selected artist, or the
-    /// first one listed.
+    /// What Play starts with nothing loaded: the selected artist, in the
+    /// order their songs table lists them when it shows, or the first
+    /// artist listed.
     pub(crate) fn first_queue_request(&self) -> Option<PlaybackQueueRequest> {
         let selected = self.inner.artist_selection.selected();
-        self.artist_queue(selected).or_else(|| self.artist_queue(0))
+        let selected_queue = self.artist_queue(selected);
+        if selected_queue.is_some()
+            && let Some(songs) = self.shown_table()
+        {
+            return Some(PlaybackQueueRequest {
+                source: PlaybackQueueSource::Artist,
+                ordered_track_ids: songs.ordered_track_ids(),
+            });
+        }
+        selected_queue.or_else(|| self.artist_queue(0))
     }
 
     /// Select the artist holding `track_id` and bring its album into view.
@@ -652,9 +743,16 @@ impl ArtistsView {
         self.inner
             .artist_list
             .scroll_to(artist_position, gtk::ListScrollFlags::NONE, None);
-        self.inner
-            .album_list
-            .scroll_to(album_position, gtk::ListScrollFlags::NONE, None);
+        match self.shown_table() {
+            Some(songs) => {
+                songs.reveal_track(track_id);
+            }
+            None => {
+                self.inner
+                    .album_list
+                    .scroll_to(album_position, gtk::ListScrollFlags::NONE, None)
+            }
+        }
         true
     }
 
@@ -969,6 +1067,67 @@ mod tests {
         assert_eq!(columns_for_width(TWO_COLUMN_MIN_WIDTH), 2);
     }
 
+    /// Shown as a list, the artist page holds a table of the selected
+    /// artist's songs, in their albums' order, following the selection.
+    #[test]
+    fn a_list_shows_the_selected_artist_s_songs_in_album_order() {
+        crate::test_support::with_gtk(|| {
+            let tracks = [
+                (1, "Air", "Talkie Walkie", 2004, 2),
+                (2, "Air", "Moon Safari", 1998, 1),
+                (3, "Air", "Talkie Walkie", 2004, 1),
+                (4, "Muse", "Absolution", 2003, 1),
+            ]
+            .into_iter()
+            .map(|(id, artist, album, year, number)| {
+                let mut track = crate::test_support::track(id, &format!("Song {id}"));
+                track.metadata.artist = Some(artist.to_owned());
+                track.metadata.album = Some(album.to_owned());
+                track.metadata.year = Some(year);
+                track.metadata.track_number = Some(number);
+                track
+            })
+            .collect();
+            let runtime = crate::test_support::runtime_with_tracks(tracks);
+            let window = gtk::Window::new();
+            let songs =
+                crate::track_table::build_track_table(Vec::new(), None, None, None, None, None);
+            let view = super::ArtistsView::new(
+                runtime.clone(),
+                std::rc::Rc::new(crate::command_controller::UiCommandController::new(runtime)),
+                std::rc::Rc::new(|| {}),
+                crate::track_context::TrackRowContextMenu::new(
+                    crate::track_context::TrackContextActionSet::new(Vec::new()),
+                    window.clone(),
+                    crate::track_context::TrackContextInvocationState::default(),
+                ),
+                std::rc::Rc::new(|_, _| {}),
+                crate::test_support::artwork_loader(),
+                songs.clone(),
+                None,
+            );
+            let id = |id| sustain_app_runtime::TrackId::new(id).expect("positive id");
+            view.set_shown(true);
+            view.inner.artist_selection.set_selected(0);
+            assert!(
+                view.shown_table().is_none(),
+                "albums until a list is chosen"
+            );
+
+            view.show_as(sustain_app_runtime::ViewAs::List);
+            assert!(view.shown_table().is_some());
+            // The oldest album first, each in its track order.
+            assert_eq!(songs.ordered_track_ids(), [id(2), id(3), id(1)]);
+
+            view.inner.artist_selection.set_selected(1);
+            assert_eq!(songs.ordered_track_ids(), [id(4)]);
+
+            view.show_as(sustain_app_runtime::ViewAs::Albums);
+            assert!(view.shown_table().is_none());
+            window.destroy();
+        });
+    }
+
     /// A regroup that moves the selected artist's place keeps that artist
     /// selected, not whoever now holds the place.
     #[test]
@@ -1000,6 +1159,7 @@ mod tests {
                 ),
                 std::rc::Rc::new(|_, _| {}),
                 crate::test_support::artwork_loader(),
+                crate::track_table::build_track_table(Vec::new(), None, None, None, None, None),
                 None,
             );
             let selected_name = || {

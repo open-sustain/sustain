@@ -4655,6 +4655,7 @@ fn runtime_saves_ui_settings_with_settings_store() {
         sidebar_selection: UiSidebarSelection::Artists,
         music_view_as: crate::ViewAs::Albums,
         playlists_view_as: crate::ViewAs::Albums,
+        artists_view_as: crate::ViewAs::List,
         sidebar_collapsed: true,
         sidebar_width: Some(212),
         artist_list_width: Some(280),

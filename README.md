@@ -73,7 +73,7 @@ See the [documentation](https://open-sustain.github.io/sustain/docs/) for the fu
 
 - Library management with two modes: "Don't touch my files" or "Keep my library organized" (*iso-iTunes*)
 - Sidebar-driven navigation: LIBRARY (Music, Artists, Duplicates, Statistics, History) and PLAYLISTS, with a collapsible left column (*Sustain-native*)
-- Dense, keyboard-friendly Music and playlist track tables, and View As to show Music or a playlist as a full-width album grid (*iso-iTunes*)
+- Dense, keyboard-friendly track tables, and View As to show Music, an artist or a playlist as a list or as albums (*iso-iTunes*)
 - Playlists, smart playlists, and playlist folders (*iso-iTunes*)
 - 5-star ratings, play count, skip count, last played, last skipped (*iso-iTunes*), counted with Sustain's own play and skip thresholds (*iTunes-adjacent*)
 - Up Next queue with `Play Next` and `Add to Queue` (*iso-iTunes*), surfaced as a right-click Next-button popover with two-line artwork rows, drag-to-reorder, evict, and a bounded continuation peek (*Sustain-native*); a right-click on Previous lists the tracks before the current one, to go back to any of them (*Sustain-native*)
