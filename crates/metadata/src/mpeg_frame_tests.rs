@@ -7,9 +7,11 @@ use std::{
     time::Duration,
 };
 
+use crate::AudioExtent;
+
 use super::{
-    AudioExtent, FrameHeader, MAX_FRAME_LEN, audio_extent, audio_extent_of,
-    first_audio_frame_offset, mpeg_frame_len,
+    FrameHeader, MAX_FRAME_LEN, audio_extent, audio_extent_of, first_audio_frame_offset,
+    mpeg_frame_len,
 };
 
 /// One MPEG-1 Layer III, 128 kbps, 44.1 kHz frame is 417 bytes. The 4-byte

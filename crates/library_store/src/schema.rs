@@ -872,6 +872,18 @@ CREATE TABLE track_playback_options (
 );
 "#;
 
+// Migration 32: a FLAC file whose STREAMINFO declares no sample count was
+// read as lasting nothing, which left its track nothing to seek along; the
+// reader now measures its length from its last frame. Such a track forgets
+// its scan fingerprint, so the next scan reads its file again and refreshes
+// its length and bitrate through the ordinary rescan path, as migration 10
+// had every track do. Tag-derived values are untouched by that rescan.
+pub(super) const REREAD_FLAC_WITHOUT_LENGTH_SQL: &str = r#"
+UPDATE tracks SET file_modified_at_unix = NULL
+WHERE coalesce(duration_seconds, 0) = 0
+  AND lower(CAST(substr(relative_path, -5) AS TEXT)) = '.flac';
+"#;
+
 // Migration 5 heals libraries that captured empty metadata strings from file
 // tags before Sustain normalized them at the read boundary. Empty tag values
 // are semantically absent and not all target containers can round-trip them.

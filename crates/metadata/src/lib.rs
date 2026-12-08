@@ -26,6 +26,7 @@ pub use sustain_domain::{
 
 mod atomic_file;
 use atomic_file::{SourceVersion, atomic_write_via_rename};
+mod flac_frame;
 mod hash;
 mod mpeg_frame;
 mod native;
@@ -33,6 +34,17 @@ mod read;
 mod scan;
 mod tag_write;
 pub mod walk;
+
+/// How long a file's audio plays, and the bitrate it averages when that
+/// had to be measured, for a file whose own account of its length lofty
+/// cannot take as it is: see [`mpeg_frame`] and [`flac_frame`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct AudioExtent {
+    pub(crate) duration: std::time::Duration,
+    /// The stream's average bitrate, known only when its extent was
+    /// measured: an MP3 that declares its frame count is not read through.
+    pub(crate) measured_bitrate_kbps: Option<u32>,
+}
 
 pub use hash::{copy_and_hash_reader_content, hash_file_content, hash_reader_content};
 pub use scan::{

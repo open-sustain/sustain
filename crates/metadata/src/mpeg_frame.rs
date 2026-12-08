@@ -45,6 +45,8 @@ use std::{
     time::Duration,
 };
 
+use crate::AudioExtent;
+
 /// How many consecutive frames must chain before an offset is accepted as the
 /// real start of the audio stream. One valid header can occur by chance
 /// inside junk; several in a row at their exact computed lengths effectively
@@ -109,16 +111,6 @@ fn read_up_to(file: &mut impl Read, buffer: &mut Vec<u8>, len: usize) -> Option<
         .read_to_end(buffer)
         .ok()?;
     Some(buffer.len() < len)
-}
-
-/// How long the MPEG audio of a file plays, and the bitrate it averages
-/// when that had to be measured.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct AudioExtent {
-    pub(crate) duration: Duration,
-    /// The stream's average bitrate, known only when its frames were
-    /// counted: a stream that declares its frame count is not read through.
-    pub(crate) measured_bitrate_kbps: Option<u32>,
 }
 
 /// The extent of the MPEG audio in the file at `path`, or `None` when
@@ -187,7 +179,7 @@ fn audio_extent_of(file: &mut (impl Read + Seek)) -> Option<AudioExtent> {
 /// Total on-disk length of the consecutive ID3v2 tags at the start of
 /// `file`, read from their headers alone: a tag holding artwork runs to
 /// megabytes. `None` when the file cannot be read.
-fn leading_id3v2_tags_len(file: &mut (impl Read + Seek)) -> Option<u64> {
+pub(crate) fn leading_id3v2_tags_len(file: &mut (impl Read + Seek)) -> Option<u64> {
     let mut offset = 0;
     loop {
         file.seek(SeekFrom::Start(offset)).ok()?;

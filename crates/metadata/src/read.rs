@@ -68,18 +68,22 @@ fn initial_tags(
     });
     let properties = parsed.rest.properties();
     // lofty guesses the length and bitrate of an MP3 that declares no
-    // frame count from its first frame alone; see `mpeg_frame`.
-    let mpeg_audio_extent = (parsed.rest.file_type() == FileType::Mpeg)
-        .then(|| mpeg_frame::audio_extent(path))
-        .flatten();
+    // frame count from its first frame alone, and reads a FLAC that
+    // declares no sample count as lasting nothing; see `mpeg_frame` and
+    // `flac_frame`.
+    let measured_extent = match parsed.rest.file_type() {
+        FileType::Mpeg => mpeg_frame::audio_extent(path),
+        FileType::Flac if properties.duration().is_zero() => flac_frame::audio_extent(path),
+        _ => None,
+    };
 
     // A BPM or key read from tags came from whichever tool wrote them,
     // not from the user's hand in Sustain.
     metadata.bpm_set_by_user = false;
     metadata.key_origin = KeyOrigin::Imported;
     metadata.duration =
-        Some(mpeg_audio_extent.map_or(properties.duration(), |extent| extent.duration));
-    metadata.bitrate_kbps = mpeg_audio_extent
+        Some(measured_extent.map_or(properties.duration(), |extent| extent.duration));
+    metadata.bitrate_kbps = measured_extent
         .and_then(|extent| extent.measured_bitrate_kbps)
         .or(properties.audio_bitrate())
         .or(properties.overall_bitrate());

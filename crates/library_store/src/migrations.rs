@@ -21,14 +21,15 @@ use crate::{
         BACKFILL_GENERATED_SORT_FIELDS_SQL, INDEX_PLAYLIST_ENTRIES_BY_TRACK_SQL,
         MOVE_WAVEFORMS_TO_CACHE_SQL, NORMALIZE_EMPTY_TRACK_METADATA_SQL,
         RECORD_CHECKED_LIBRARY_ROOT_SQL, RECORD_TAG_MIRROR_FIELDS_SQL,
-        RENAME_SYNC_CATALOGUE_RECORD_SQL, RETRY_EMPTY_CONTAINER_ANALYSIS_ATTEMPTS_SQL,
-        RETRY_EMPTY_FLAC_ANALYSIS_ATTEMPTS_SQL, RETRY_HIGH_RATE_MP4_ANALYSIS_ATTEMPTS_SQL,
-        SCHEMA_SQL, STORE_BPM_IN_HUNDREDTHS_SQL, STORE_SMART_PLAYLIST_RULE_DATES_AS_DAYS_SQL,
-        VERSION_ANALYSIS_PER_CAPABILITY_SQL, VERSION_ONLINE_ATTEMPTS_PER_CAPABILITY_SQL,
+        RENAME_SYNC_CATALOGUE_RECORD_SQL, REREAD_FLAC_WITHOUT_LENGTH_SQL,
+        RETRY_EMPTY_CONTAINER_ANALYSIS_ATTEMPTS_SQL, RETRY_EMPTY_FLAC_ANALYSIS_ATTEMPTS_SQL,
+        RETRY_HIGH_RATE_MP4_ANALYSIS_ATTEMPTS_SQL, SCHEMA_SQL, STORE_BPM_IN_HUNDREDTHS_SQL,
+        STORE_SMART_PLAYLIST_RULE_DATES_AS_DAYS_SQL, VERSION_ANALYSIS_PER_CAPABILITY_SQL,
+        VERSION_ONLINE_ATTEMPTS_PER_CAPABILITY_SQL,
     },
 };
 
-pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 31;
+pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 32;
 
 #[derive(Clone, Copy)]
 struct Migration {
@@ -204,6 +205,11 @@ const MIGRATIONS: &[Migration] = &[
         version: 31,
         description: "keep how each track plays: volume adjustment, start and stop, skipped by shuffle",
         step: MigrationStep::Sql(ADD_TRACK_PLAYBACK_OPTIONS_SQL),
+    },
+    Migration {
+        version: 32,
+        description: "read again every FLAC file read as lasting nothing",
+        step: MigrationStep::Sql(REREAD_FLAC_WITHOUT_LENGTH_SQL),
     },
 ];
 
@@ -1792,6 +1798,44 @@ mod tests {
     }
 
     #[test]
+    fn upgrade_from_v31_reads_again_every_flac_file_read_as_lasting_nothing() {
+        let connection = Connection::open_in_memory().expect("connection");
+        apply_pending_from_registry(&connection, &MIGRATIONS[..31]).expect("schema version 31");
+        connection
+            .execute_batch(
+                "INSERT INTO tracks
+                     (id, relative_path, title, duration_seconds, file_modified_at_unix) VALUES
+                     (1, CAST('a.flac' AS BLOB), 'A', 0, 1700000000),
+                     (2, CAST('b.FLAC' AS BLOB), 'B', NULL, 1700000000),
+                     (3, CAST('c.flac' AS BLOB), 'C', 366, 1700000000),
+                     (4, CAST('d.mp3' AS BLOB), 'D', 0, 1700000000);",
+            )
+            .expect("seed tracks");
+
+        apply_pending(&connection).expect("upgrade");
+
+        let fingerprinted: Vec<(i64, String, bool)> = connection
+            .prepare("SELECT id, title, file_modified_at_unix IS NOT NULL FROM tracks ORDER BY id")
+            .expect("prepare")
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .expect("query")
+            .collect::<Result<_, _>>()
+            .expect("tracks");
+        assert_eq!(
+            fingerprinted,
+            [
+                // A FLAC file without a length: read again at the next scan.
+                (1, "A".to_owned(), false),
+                (2, "B".to_owned(), false),
+                // A FLAC file with one, and another format: left alone.
+                (3, "C".to_owned(), true),
+                (4, "D".to_owned(), true),
+            ]
+        );
+        assert_eq!(schema_text(&connection), fresh_schema_text());
+    }
+
+    #[test]
     fn upgrade_from_v30_keeps_every_track_and_gives_none_playback_options() {
         let connection = Connection::open_in_memory().expect("connection");
         apply_pending_from_registry(&connection, &MIGRATIONS[..30]).expect("schema version 30");
@@ -2682,6 +2726,7 @@ WHERE track_id IN (SELECT id FROM tracks WHERE musical_key IS NOT NULL);
         0x48c60bb2ccee6402,
         0xd32fb0d60f843e19,
         0xbe414ae93a1b9808,
+        0x17a3cbaf105318f7,
     ];
 
     fn migration_fingerprint(migration: &Migration) -> u64 {
