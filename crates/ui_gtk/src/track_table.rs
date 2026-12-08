@@ -88,6 +88,11 @@ pub(crate) enum RowDropPosition {
     Below,
 }
 
+/// The narrowest width a persisted layout restores a column at. A GTK
+/// header drag can squeeze a column down to nothing, and that width is
+/// saved like any other; narrower than this, no one chose it.
+const MIN_RESTORED_COLUMN_WIDTH: u32 = 24;
+
 /// A track column that participates in the persisted layout. Status and
 /// filler columns are intentionally structural — they never appear in a
 /// [`TrackColumnLayout`] and never move.
@@ -738,6 +743,7 @@ impl TrackTable {
     /// The [`Self::applying_layout`] guard is set for the duration so the resulting
     /// `notify::*` and `items-changed` signals do not loop back into a save.
     pub(crate) fn apply_layout(&self, layout: &TrackColumnLayout) {
+        let layout = &self.with_visible_widths(layout);
         // Skip the column reshuffle when the table already matches. Sidebar
         // selection re-applies the layout on every playlist switch, and most
         // switches share an identical layout; running the full insert_column
@@ -775,6 +781,25 @@ impl TrackTable {
         }
 
         self.apply_sort(layout.sort.as_ref());
+    }
+
+    /// `layout` with every column a drag squeezed below
+    /// [`MIN_RESTORED_COLUMN_WIDTH`] back at its default width: too narrow
+    /// to read or to grab again, it would otherwise stay lost under its
+    /// neighbours' headers.
+    fn with_visible_widths(&self, layout: &TrackColumnLayout) -> TrackColumnLayout {
+        let mut layout = layout.clone();
+        for entry in &mut layout.entries {
+            if entry.width_px < MIN_RESTORED_COLUMN_WIDTH
+                && let Some(managed) = self
+                    .managed_columns
+                    .iter()
+                    .find(|managed| managed.column_id == entry.column_id.as_str())
+            {
+                entry.width_px = managed.kind.default_width().max(0) as u32;
+            }
+        }
+        layout
     }
 
     /// Make the table's active sort match `sort` exactly: point the
@@ -1895,6 +1920,36 @@ mod tests {
                 read_current_layout(&table.table, &table.managed_columns),
                 factory
             );
+        });
+    }
+
+    #[test]
+    fn a_column_saved_squeezed_to_nothing_comes_back_at_its_default_width() {
+        crate::test_support::with_gtk(|| {
+            let table = build_track_table(vec![named_row(1, "A")], None, None, None, None, None);
+            let mut layout = table.factory_layout();
+            let album = layout
+                .entries
+                .iter()
+                .position(|entry| entry.column_id == "album")
+                .expect("an album column");
+            let narrow = layout
+                .entries
+                .iter()
+                .position(|entry| entry.column_id == "year")
+                .expect("a year column");
+            layout.entries[album].width_px = 0;
+            layout.entries[narrow].width_px = MIN_RESTORED_COLUMN_WIDTH;
+
+            table.apply_layout(&layout);
+
+            let restored = read_current_layout(&table.table, &table.managed_columns);
+            assert_eq!(
+                restored.entries[album].width_px,
+                TrackTableColumn::Album.default_width() as u32
+            );
+            // A narrow column someone could still see and grab stays as it is.
+            assert_eq!(restored.entries[narrow].width_px, MIN_RESTORED_COLUMN_WIDTH);
         });
     }
 
