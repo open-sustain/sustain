@@ -264,7 +264,9 @@ fn copy_paths_to_clipboard(runtime: &SharedRuntime, window: &gtk::Window, paths:
     }
 }
 
-fn show_path_in_folder(runtime: &SharedRuntime, window: &gtk::Window, path: &Path) {
+/// Show `path`'s folder in the desktop's file manager, the file selected
+/// where the file manager can.
+pub(crate) fn show_path_in_folder(runtime: &SharedRuntime, window: &gtk::Window, path: &Path) {
     // `FileLauncher` asks the OpenURI portal for the directory when the
     // portal is there, and `org.freedesktop.FileManager1.ShowItems`
     // otherwise (GTK 4.18, `gtkfilelauncher.c`), which is what a direct

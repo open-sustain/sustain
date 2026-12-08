@@ -145,7 +145,7 @@ pub(crate) fn open_track_info_dialog(
         &pgettext("Song Info page", "Sorting"),
     );
 
-    let file_page = FilePage::new(&initial.track, initial.absolute_path.as_deref());
+    let file_page = FilePage::new(runtime, &initial.track, initial.absolute_path.as_deref());
     stack.add_titled(
         &file_page.widget,
         Some("file"),

@@ -70,24 +70,15 @@ pub(super) fn number_of_total(number: &gtk::Entry, total: &gtk::Entry) -> (gtk::
     (pair, separator)
 }
 
-pub(super) fn attach_readonly_field(grid: &gtk::Grid, row: i32, label_text: &str, value: &str) {
-    let label = field_label(label_text);
-    grid.attach(&label, 0, row, 1, 1);
-
-    // Single-line ellipsize keeps the row at a known height regardless of
-    // value length. A wrapping label with no line cap reports
-    // min_height = full_text_wrapped_at_minimum_width when GTK measures it
-    // narrow, which makes the whole dialog claim thousands of pixels of
-    // minimum height. Ellipsize-Middle is the standard idiom for paths.
+/// A value shown, not edited: one line, which the user can select.
+pub(super) fn readonly_value(value: &str) -> gtk::Label {
     let value_label = gtk::Label::new(Some(value));
     value_label.set_xalign(0.0);
     value_label.set_valign(gtk::Align::Center);
-    value_label.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+    value_label.set_ellipsize(gtk::pango::EllipsizeMode::End);
     value_label.set_selectable(true);
     value_label.set_hexpand(true);
-    value_label.set_tooltip_text(Some(value));
-    grid.attach(&value_label, 1, row, 1, 1);
-    labelled_by(value_label.upcast_ref(), &[&label]);
+    value_label
 }
 
 pub(super) fn text_entry(initial: Option<&str>) -> gtk::Entry {

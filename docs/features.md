@@ -1068,7 +1068,9 @@ that would splinter listening stats and smart-playlist membership.
 A genre the library already spells several ways is offered once, under
 the spelling most tracks use.
 The File tab shows the file kind, duration, size on disk, bit rate,
-sample rate, channels, modification date, and location.
+sample rate, channels, modification date, and location. The location is
+written in full, over as many lines as it takes, above a **Show in
+Folder** button that opens its folder in the file manager.
 The Artwork tab shows the embedded cover (or a missing-art placeholder)
 with add, paste, and remove actions. Paste (also `Ctrl+V` on that tab)
 takes an image copied from another application, or an image file copied
