@@ -61,7 +61,11 @@ impl ShownSmartPlaylist {
             .expect("create the smart playlist");
         let page = PlaylistsPage::new(
             &PlaylistsHeader::new(&crate::test_support::artwork_loader()),
-            &build_track_table(Vec::new(), None, None, None, None, None),
+            crate::carousel::Carousel::new(
+                &build_track_table(Vec::new(), None, None, None, None, None),
+                runtime.clone(),
+                crate::test_support::artwork_loader(),
+            ),
             crate::test_support::albums_view(
                 AlbumsSource::List,
                 runtime.clone(),

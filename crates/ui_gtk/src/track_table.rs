@@ -4,7 +4,7 @@
 use gtk::glib::variant::ToVariant;
 use gtk::prelude::*;
 use gtk::{gio, glib};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Ordering as CmpOrdering;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -120,6 +120,9 @@ pub(crate) struct TrackTable {
     applying_layout: Rc<Cell<bool>>,
     layout_changed: Rc<RefCell<Option<LayoutChangedCallback>>>,
     rows_reordered: Rc<RefCell<Option<RowsReorderedCallback>>>,
+    /// Told whenever the rows shown or their order change; see
+    /// [`Self::connect_rows_changed`].
+    rows_changed: Rc<OnceCell<Rc<dyn Fn()>>>,
     pending_save: Rc<RefCell<Option<glib::SourceId>>>,
     row_replacement_generation: Rc<Cell<u64>>,
 }
@@ -193,6 +196,7 @@ impl TrackTable {
 
         self.refresh_bound_cells();
         self.scroll_to_top();
+        self.announce_rows_changed();
     }
 
     /// Show `rows` as `update` asks.
@@ -278,6 +282,7 @@ impl TrackTable {
         for (position, objects) in insertions.into_iter().rev() {
             self.store.splice(position, 0, &objects);
         }
+        self.announce_rows_changed();
     }
 
     /// Where `row` belongs in the store: after every row that does not sort
@@ -316,6 +321,7 @@ impl TrackTable {
     pub(crate) fn begin_progressive_replace(&self) -> u64 {
         let generation = self.bump_row_replacement_generation();
         self.store.remove_all();
+        self.announce_rows_changed();
         generation
     }
 
@@ -334,6 +340,7 @@ impl TrackTable {
         let additions: Vec<glib::BoxedAnyObject> =
             rows.into_iter().map(glib::BoxedAnyObject::new).collect();
         self.store.splice(self.store.n_items(), 0, &additions);
+        self.announce_rows_changed();
         true
     }
 
@@ -405,9 +412,13 @@ impl TrackTable {
         if track_ids.is_empty() {
             return 0;
         }
-        self.remove_rows_where(|position| {
+        let removed = self.remove_rows_where(|position| {
             row_track_id(self.store.item(position)).is_some_and(|id| track_ids.contains(&id))
-        })
+        });
+        if removed > 0 {
+            self.announce_rows_changed();
+        }
+        removed
     }
 
     /// Bring the table to exactly `rows` while keeping the user's place: a
@@ -487,6 +498,7 @@ impl TrackTable {
         {
             self.sort_current_rows();
         }
+        self.announce_rows_changed();
     }
 
     /// Insert the rows of `listed` that are present — the ones the table
@@ -671,33 +683,34 @@ impl TrackTable {
     /// signal to fall back to a different view (Songs is the fallback for
     /// Ctrl-L when the playing track is not in the current view's contents).
     pub(crate) fn reveal_track(&self, track_id: TrackId) -> bool {
-        let n_items = self.selection.n_items();
-        for position in 0..n_items {
-            let Some(row_object) = self
-                .selection
-                .item(position)
-                .and_then(|item| item.downcast::<glib::BoxedAnyObject>().ok())
-            else {
-                continue;
-            };
-            let Ok(row) = row_object.try_borrow::<TrackTableRow>() else {
-                continue;
-            };
-            let is_target = row.track_id == Some(track_id);
-            drop(row);
+        self.scroll_to_track(
+            track_id,
+            gtk::ListScrollFlags::SELECT | gtk::ListScrollFlags::FOCUS,
+        )
+    }
 
-            if !is_target {
-                continue;
-            }
-            self.table.scroll_to(
-                position,
-                None,
-                gtk::ListScrollFlags::SELECT | gtk::ListScrollFlags::FOCUS,
-                Some(vertical_scroll_info()),
-            );
-            return true;
-        }
-        false
+    /// Selects the row of `track_id` alone and scrolls it into view, as
+    /// [`Self::reveal_track`] does, but leaves keyboard focus where it is:
+    /// for a view that follows the table from outside it.
+    pub(crate) fn select_track(&self, track_id: TrackId) -> bool {
+        self.scroll_to_track(track_id, gtk::ListScrollFlags::SELECT)
+    }
+
+    fn scroll_to_track(&self, track_id: TrackId, flags: gtk::ListScrollFlags) -> bool {
+        let Some(position) = (0..self.selection.n_items())
+            .find(|&position| row_track_id(self.selection.item(position)) == Some(track_id))
+        else {
+            return false;
+        };
+        self.table
+            .scroll_to(position, None, flags, Some(vertical_scroll_info()));
+        true
+    }
+
+    /// The track of the first selected row, if any.
+    pub(crate) fn first_selected_track_id(&self) -> Option<TrackId> {
+        let first = self.selection.selection().minimum();
+        row_track_id(self.selection.item(first))
     }
 
     /// Anchor the viewport at the first row and move the keyboard cursor to
@@ -931,6 +944,7 @@ impl TrackTable {
         self.selection
             .set_selection(&selection, &gtk::Bitset::new_range(0, self.store.n_items()));
         self.refresh_bound_cells();
+        self.announce_rows_changed();
         if selection.is_empty() {
             self.scroll_to_top();
         } else {
@@ -955,6 +969,28 @@ impl TrackTable {
 
     pub(crate) fn set_layout_changed_callback(&self, callback: LayoutChangedCallback) {
         *self.layout_changed.borrow_mut() = Some(callback);
+    }
+
+    /// Calls `rows_changed` whenever the rows shown or their order change,
+    /// for a view derived from them. A payload swapped in place emits no
+    /// `items-changed`, so the store's signal cannot tell. Rows whose data
+    /// [`Self::update_rows`] updates in place are left out: a derived view
+    /// learns what changed from the library update behind it. Call once.
+    pub(crate) fn connect_rows_changed(&self, rows_changed: impl Fn() + 'static) {
+        let first = self.rows_changed.set(Rc::new(rows_changed)).is_ok();
+        assert!(first, "a track table tells one listener of its rows");
+    }
+
+    fn announce_rows_changed(&self) {
+        if let Some(rows_changed) = self.rows_changed.get() {
+            rows_changed();
+        }
+    }
+
+    /// Calls `selection_changed` whenever the selected rows change.
+    pub(crate) fn connect_selection_changed(&self, selection_changed: impl Fn() + 'static) {
+        self.selection
+            .connect_selection_changed(move |_, _, _| selection_changed());
     }
 
     /// Install the callback [`Self::sort_current_rows`] fires once it has
@@ -1363,6 +1399,7 @@ fn build_track_table_with_columns(
         applying_layout,
         layout_changed,
         rows_reordered: Rc::new(RefCell::new(None)),
+        rows_changed: Rc::new(OnceCell::new()),
         pending_save,
         row_replacement_generation: Rc::new(Cell::new(0)),
     };
@@ -2091,6 +2128,36 @@ mod tests {
                 first_object,
                 "existing rows keep their objects"
             );
+        });
+    }
+
+    /// The table announces the rows it shows and their order, not their
+    /// data updated in place.
+    #[test]
+    fn the_table_announces_its_rows_changing_not_their_data() {
+        crate::test_support::with_gtk(|| {
+            let table = build_track_table(Vec::new(), None, None, None, None, None);
+            let announced = Rc::new(Cell::new(0));
+            table.connect_rows_changed({
+                let announced = announced.clone();
+                move || announced.set(announced.get() + 1)
+            });
+
+            table.replace_rows(vec![named_row(1, "B"), named_row(2, "A")]);
+            assert_eq!(announced.get(), 1);
+            table.append_rows(vec![named_row(3, "C")]);
+            assert_eq!(announced.get(), 2);
+            sort_by(&table, "track_name", true);
+            assert_eq!(announced.get(), 3);
+            table.remove_rows(&track_ids(&[3]).into_iter().collect());
+            assert_eq!(announced.get(), 4);
+
+            let updated = table.update_rows(&HashMap::from([(
+                track_ids(&[1])[0],
+                named_row(1, "Renamed"),
+            )]));
+            assert_eq!(updated.len(), 1);
+            assert_eq!(announced.get(), 4);
         });
     }
 

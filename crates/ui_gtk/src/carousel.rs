@@ -1,0 +1,486 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 AnnoyingTechnology
+
+//! Carousel (#464): a list shown with its albums' covers on a strip
+//! above it, flipped through one album at a time.
+//!
+//! A [`Carousel`] holds a pane's track table under a divider, the strip
+//! above it shown only while the pane's View As is Carousel: as a list,
+//! the pane is the table alone. The strip shows the albums of the table's
+//! rows, in the order the table first meets each, so it follows the
+//! table's sort and search. Strip and table follow each other: selecting a
+//! row brings its album to the centre, and flipping to an album selects
+//! its first row, leaving keyboard focus on the strip.
+//!
+//! The strip is built the first time it is shown, and only then starts
+//! following the table: a pane never viewed as a carousel pays nothing
+//! for it. From then on the albums are regrouped from the table's rows
+//! whenever the table announces its rows or their order changed, or the
+//! window that the library changed the tracks' albums
+//! ([`Carousel::albums_changed`]), coalesced into one regroup at
+//! low-priority idle: a change no album shows, a play count or an
+//! analysis, costs nothing. While the strip is off screen it lets
+//! them lag and regroups when it is next shown.
+
+mod geometry;
+mod stage;
+
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
+use std::rc::{Rc, Weak};
+
+use gtk::glib;
+use gtk::prelude::*;
+use sustain_app_runtime::TrackId;
+use sustain_i18n::gettext;
+
+use crate::SharedRuntime;
+use crate::albums::{AlbumKey, AlbumViewModel, group_albums_in_list_order};
+use crate::artwork_loader::ArtworkLoader;
+use crate::track_table::TrackTable;
+use stage::{CarouselStage, Mover};
+
+/// How tall the strip stands at first, in logical pixels.
+const STRIP_HEIGHT: i32 = 320;
+/// How short the divider can make the strip.
+const STRIP_MIN_HEIGHT: i32 = 180;
+/// How wide the slider is.
+const SLIDER_WIDTH: i32 = 360;
+
+#[derive(Clone)]
+pub(crate) struct Carousel {
+    inner: Rc<CarouselInner>,
+}
+
+struct CarouselInner {
+    paned: gtk::Paned,
+    table: TrackTable,
+    runtime: SharedRuntime,
+    artwork_loader: ArtworkLoader,
+    /// The strip, built the first time it is shown: a pane never viewed
+    /// as a carousel holds nothing of it, and nothing follows its table.
+    strip: OnceCell<Strip>,
+    albums: RefCell<CarouselAlbums>,
+    /// Whether the albums lag the table's rows, to be regrouped when the
+    /// strip is next shown.
+    stale: Cell<bool>,
+    regroup_queued: Cell<bool>,
+    /// Set while the slider is moved to follow the stage, so it does not
+    /// move the stage in turn.
+    slider_following: Cell<bool>,
+}
+
+/// The strip above the table: the stage, the centre album's title and
+/// artist, and the slider.
+struct Strip {
+    root: gtk::Box,
+    stage: CarouselStage,
+    title: gtk::Label,
+    artist: gtk::Label,
+    slider: gtk::Scale,
+}
+
+impl Strip {
+    fn new(artwork_loader: ArtworkLoader) -> Self {
+        let stage = CarouselStage::new(artwork_loader);
+        stage.update_property(&[gtk::accessible::Property::Label(&gettext("Carousel"))]);
+
+        let title = strip_label("carousel-title");
+        let artist = strip_label("carousel-artist");
+        let slider = gtk::Scale::new(gtk::Orientation::Horizontal, None::<&gtk::Adjustment>);
+        slider.add_css_class("carousel-slider");
+        slider.set_draw_value(false);
+        slider.set_digits(0);
+        slider.set_round_digits(0);
+        slider.set_halign(gtk::Align::Center);
+        slider.set_width_request(SLIDER_WIDTH);
+        slider.update_property(&[gtk::accessible::Property::Label(&gettext("Album"))]);
+
+        let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        root.add_css_class("carousel");
+        root.set_height_request(STRIP_MIN_HEIGHT);
+        root.append(&stage);
+        root.append(&title);
+        root.append(&artist);
+        root.append(&slider);
+        Self {
+            root,
+            stage,
+            title,
+            artist,
+            slider,
+        }
+    }
+}
+
+/// The albums on the strip, by their place on it.
+#[derive(Default)]
+struct CarouselAlbums {
+    keys: Vec<AlbumKey>,
+    titles: Vec<String>,
+    artists: Vec<String>,
+    /// Each album's first track in the table.
+    first_tracks: Vec<TrackId>,
+    /// The album each of the table's tracks belongs to.
+    album_of: HashMap<TrackId, usize>,
+}
+
+impl CarouselAlbums {
+    /// The albums of `albums`, grouped in the order `ordered`, the table's
+    /// tracks, first meets them.
+    fn new(albums: Vec<AlbumViewModel>, ordered: &[TrackId]) -> Self {
+        let mut album_of = HashMap::with_capacity(ordered.len());
+        for (index, album) in albums.iter().enumerate() {
+            for track in &album.tracks {
+                album_of.insert(track.id, index);
+            }
+        }
+        // The albums are numbered in the order the table meets them, so
+        // each album's first track is met just after the one before's.
+        let mut first_tracks = Vec::with_capacity(albums.len());
+        for track_id in ordered {
+            if album_of.get(track_id) == Some(&first_tracks.len()) {
+                first_tracks.push(*track_id);
+            }
+        }
+        let mut carousel = Self {
+            first_tracks,
+            album_of,
+            ..Self::default()
+        };
+        for album in albums {
+            carousel.keys.push(album.key);
+            carousel.titles.push(album.title);
+            carousel.artists.push(album.artist);
+        }
+        carousel
+    }
+}
+
+impl Carousel {
+    /// A Carousel over `table`, which it takes into its pane, showing
+    /// the table alone until [`Self::set_shown`] shows the strip.
+    pub(crate) fn new(
+        table: &TrackTable,
+        runtime: SharedRuntime,
+        artwork_loader: ArtworkLoader,
+    ) -> Self {
+        let paned = gtk::Paned::new(gtk::Orientation::Vertical);
+        paned.set_end_child(Some(&table.widget()));
+        paned.set_resize_start_child(false);
+        paned.set_shrink_start_child(false);
+        paned.set_shrink_end_child(false);
+        paned.set_hexpand(true);
+        paned.set_vexpand(true);
+        Self {
+            inner: Rc::new(CarouselInner {
+                paned,
+                table: table.clone(),
+                runtime,
+                artwork_loader,
+                strip: OnceCell::new(),
+                albums: RefCell::new(CarouselAlbums::default()),
+                stale: Cell::new(true),
+                regroup_queued: Cell::new(false),
+                slider_following: Cell::new(false),
+            }),
+        }
+    }
+
+    /// The pane, to place where the table would go.
+    pub(crate) fn widget(&self) -> &gtk::Paned {
+        &self.inner.paned
+    }
+
+    /// The table under the strip.
+    pub(crate) fn table(&self) -> &TrackTable {
+        &self.inner.table
+    }
+
+    /// Shows the strip above the table, or the table alone.
+    pub(crate) fn set_shown(&self, shown: bool) {
+        let strip = match self.inner.strip.get() {
+            Some(strip) => strip,
+            None if shown => self.build_strip(),
+            None => return,
+        };
+        strip.root.set_visible(shown);
+    }
+
+    /// Groups the albums again, after the library changed what the
+    /// table's tracks tell of their albums: their grouping, or the tracks
+    /// within them.
+    pub(crate) fn albums_changed(&self) {
+        if self.inner.strip.get().is_some() {
+            self.inner.regroup_soon(&Rc::downgrade(&self.inner));
+        }
+    }
+
+    /// Reads every cover on the strip again, after covers changed.
+    pub(crate) fn reload_artwork(&self) {
+        if let Some(strip) = self.inner.strip.get() {
+            strip.stage.reload_artwork();
+        }
+    }
+
+    /// Builds the strip into the pane, and has strip and table follow each
+    /// other from now on.
+    fn build_strip(&self) -> &Strip {
+        let inner = &self.inner;
+        let strip = inner
+            .strip
+            .get_or_init(|| Strip::new(inner.artwork_loader.clone()));
+        inner.paned.set_start_child(Some(&strip.root));
+        inner.paned.set_position(STRIP_HEIGHT);
+
+        let weak = Rc::downgrade(inner);
+        inner.table.connect_rows_changed({
+            let weak = weak.clone();
+            move || with(&weak, |inner| inner.regroup_soon(&weak))
+        });
+        inner.table.connect_selection_changed({
+            let weak = weak.clone();
+            move || with(&weak, CarouselInner::follow_selection)
+        });
+        strip.stage.connect_moved({
+            let weak = weak.clone();
+            move |album, mover| with(&weak, |inner| inner.moved(album, mover))
+        });
+        strip.slider.connect_value_changed({
+            let weak = weak.clone();
+            move |slider| {
+                with(&weak, |inner| {
+                    if !inner.slider_following.get() {
+                        inner.strip().stage.choose(slider.value().round() as usize);
+                    }
+                });
+            }
+        });
+        strip.root.connect_map(move |_| {
+            with(&weak, |inner| {
+                if inner.stale.get() {
+                    inner.regroup();
+                }
+            });
+        });
+        strip
+    }
+}
+
+/// Runs `work` on the carousel `weak` points to, if it is still there.
+fn with(weak: &Weak<CarouselInner>, work: impl FnOnce(&CarouselInner)) {
+    if let Some(inner) = weak.upgrade() {
+        work(&inner);
+    }
+}
+
+impl CarouselInner {
+    /// The strip, which every caller here runs after it is built.
+    fn strip(&self) -> &Strip {
+        self.strip
+            .get()
+            .expect("the strip is built before it is followed")
+    }
+
+    /// The albums lag the table: they follow once the main loop has
+    /// nothing more pressing, so rows streaming in batches regroup once,
+    /// or when the strip is next shown.
+    fn regroup_soon(&self, weak: &Weak<Self>) {
+        self.stale.set(true);
+        if !self.strip().root.is_mapped() || self.regroup_queued.replace(true) {
+            return;
+        }
+        let carousel = weak.clone();
+        glib::idle_add_local_full(glib::Priority::LOW, move || {
+            with(&carousel, |inner| {
+                inner.regroup_queued.set(false);
+                if inner.stale.get() && inner.strip().root.is_mapped() {
+                    inner.regroup();
+                }
+            });
+            glib::ControlFlow::Break
+        });
+    }
+
+    /// Groups the table's rows into the strip's albums, keeping the album
+    /// at the centre where it can: the selected row's, else the same album
+    /// as before.
+    fn regroup(&self) {
+        self.stale.set(false);
+        let strip = self.strip();
+        let ordered = self.table.ordered_track_ids();
+        let (albums, covers) = {
+            let runtime = self.runtime.borrow();
+            let settings = runtime.settings();
+            let albums = group_albums_in_list_order(
+                ordered
+                    .iter()
+                    .filter_map(|track_id| runtime.library_track(*track_id)),
+                settings.library_path(),
+                settings.library.honor_sort_tags,
+            );
+            let covers = albums
+                .iter()
+                .map(|album| album.artwork_source.clone())
+                .collect();
+            (CarouselAlbums::new(albums, &ordered), covers)
+        };
+        let previous = self.albums.borrow().keys.get(strip.stage.target()).cloned();
+        let target = self
+            .table
+            .first_selected_track_id()
+            .and_then(|track_id| albums.album_of.get(&track_id).copied())
+            .or_else(|| {
+                let previous = previous?;
+                albums.keys.iter().position(|key| *key == previous)
+            })
+            .unwrap_or(0);
+        let count = albums.keys.len();
+        self.albums.replace(albums);
+        self.slider_following.set(true);
+        strip
+            .slider
+            .set_range(0.0, count.saturating_sub(1).max(1) as f64);
+        self.slider_following.set(false);
+        strip.slider.set_sensitive(count > 1);
+        strip.stage.set_covers(covers, target);
+    }
+
+    /// Brings the selected row's album to the centre.
+    fn follow_selection(&self) {
+        if self.stale.get() {
+            return;
+        }
+        let album = self
+            .table
+            .first_selected_track_id()
+            .and_then(|track_id| self.albums.borrow().album_of.get(&track_id).copied());
+        if let Some(album) = album {
+            self.strip().stage.follow(album);
+        }
+    }
+
+    /// The stage moved to `album`: its title and the slider follow, and
+    /// the user's choice selects its first row.
+    fn moved(&self, album: usize, mover: Mover) {
+        let strip = self.strip();
+        let (title, artist, first_track) = {
+            let albums = self.albums.borrow();
+            (
+                albums.titles.get(album).cloned().unwrap_or_default(),
+                albums.artists.get(album).cloned().unwrap_or_default(),
+                albums.first_tracks.get(album).copied(),
+            )
+        };
+        strip.title.set_text(&title);
+        strip.artist.set_text(&artist);
+        self.slider_following.set(true);
+        strip.slider.set_value(album as f64);
+        self.slider_following.set(false);
+        if mover == Mover::User
+            && let Some(track_id) = first_track
+        {
+            self.table.select_track(track_id);
+        }
+    }
+}
+
+fn strip_label(css_class: &str) -> gtk::Label {
+    let label = gtk::Label::new(None);
+    label.add_css_class(css_class);
+    label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    label.set_justify(gtk::Justification::Center);
+    label.set_halign(gtk::Align::Center);
+    label.set_max_width_chars(60);
+    label
+}
+
+#[cfg(test)]
+mod tests {
+    use gtk::prelude::*;
+    use sustain_app_runtime::{Track, TrackId};
+
+    use super::Carousel;
+    use crate::track_table::{TrackTableRow, build_track_table};
+
+    fn track_on(id: i64, album: &str, number: u32) -> Track {
+        let mut track = crate::test_support::track(id, &format!("Song {id}"));
+        track.metadata.artist = Some("Air".to_owned());
+        track.metadata.album = Some(album.to_owned());
+        track.metadata.track_number = Some(number);
+        track
+    }
+
+    fn id(id: i64) -> TrackId {
+        TrackId::new(id).expect("positive id")
+    }
+
+    /// Nothing of the strip is built, nor follows the table, until it is
+    /// first shown.
+    #[test]
+    fn a_carousel_never_shown_is_the_table_alone() {
+        crate::test_support::with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(Vec::new());
+            let table = build_track_table(Vec::new(), None, None, None, None, None);
+            let carousel = Carousel::new(&table, runtime, crate::test_support::artwork_loader());
+
+            carousel.set_shown(false);
+            carousel.reload_artwork();
+            assert!(carousel.inner.strip.get().is_none());
+            assert!(carousel.widget().start_child().is_none());
+            assert_eq!(
+                carousel.widget().end_child().as_ref(),
+                Some(table.widget().upcast_ref())
+            );
+        });
+    }
+
+    /// The strip shows the table's albums in the order the table first
+    /// meets them; selecting a row brings its album to the centre, and
+    /// choosing an album selects its first row.
+    #[test]
+    fn strip_and_table_follow_each_other() {
+        crate::test_support::with_gtk(|| {
+            let tracks = vec![
+                track_on(1, "Talkie Walkie", 2),
+                track_on(2, "Moon Safari", 1),
+                track_on(3, "Talkie Walkie", 1),
+                track_on(4, "Pocket Symphony", 1),
+            ];
+            let rows = tracks
+                .iter()
+                .map(|track| TrackTableRow::from_track(track, false))
+                .collect();
+            let runtime = crate::test_support::runtime_with_tracks(tracks);
+            let table = build_track_table(Vec::new(), None, None, None, None, None);
+            table.replace_rows(rows);
+            let carousel = Carousel::new(&table, runtime, crate::test_support::artwork_loader());
+            let window = gtk::Window::new();
+            window.set_child(Some(carousel.widget()));
+            carousel.set_shown(true);
+            window.present();
+
+            let inner = &carousel.inner;
+            let strip = inner.strip.get().expect("a strip once shown");
+            assert_eq!(
+                inner.albums.borrow().titles,
+                ["Talkie Walkie", "Moon Safari", "Pocket Symphony"]
+            );
+            assert_eq!(strip.title.text(), "Talkie Walkie");
+
+            assert!(table.select_track(id(4)));
+            assert_eq!(strip.stage.target(), 2);
+            assert_eq!(strip.title.text(), "Pocket Symphony");
+
+            strip.stage.choose(1);
+            assert_eq!(table.first_selected_track_id(), Some(id(2)));
+            assert_eq!(strip.slider.value(), 1.0);
+
+            // Choosing the first album selects its first row in the table,
+            // not its first track by number.
+            strip.stage.choose(0);
+            assert_eq!(table.first_selected_track_id(), Some(id(1)));
+            window.destroy();
+        });
+    }
+}

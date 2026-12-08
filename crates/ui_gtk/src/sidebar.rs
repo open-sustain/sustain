@@ -840,16 +840,6 @@ impl PlaylistSidebar {
         current_selection(self.library_state.get(), &self.selection)
     }
 
-    /// Announces the current selection again, for a change to how its
-    /// view shows it (see [`crate::view_as`]). Like any navigation, it
-    /// supersedes the launch selection.
-    pub(crate) fn announce_selection(&self) {
-        self.launch_selection.set(None);
-        if let Some(callback) = self.on_selection_changed.borrow().as_ref() {
-            callback(self.current_selection());
-        }
-    }
-
     pub(crate) fn select_music(&self) {
         self.activate_library_row(LibraryRowState::Music);
     }
@@ -2130,15 +2120,6 @@ mod tests {
             assert_eq!(
                 library_row.persisted_selection(),
                 Some(SidebarSelection::Statistics)
-            );
-
-            let shown_otherwise = test_sidebar();
-            shown_otherwise.defer_launch_selection(SidebarSelection::Artists);
-            shown_otherwise.announce_selection();
-            shown_otherwise.apply_launch_selection();
-            assert_eq!(
-                shown_otherwise.current_selection(),
-                Some(SidebarSelection::Music)
             );
 
             let transient = test_sidebar();

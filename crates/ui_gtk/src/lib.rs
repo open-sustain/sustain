@@ -30,6 +30,7 @@ mod artwork_color;
 mod artwork_loader;
 mod artwork_picker;
 mod backdrop_blur;
+mod carousel;
 mod cd_import_panel;
 mod cell_registry;
 mod centered_bar;

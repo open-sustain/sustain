@@ -95,6 +95,8 @@ struct AlbumBucket {
     /// tracks to carry each; `None` files it under the name it shows.
     sort_artist: Option<String>,
     sort_title: Option<String>,
+    /// How many albums were met before this one's first track.
+    first_met: usize,
 }
 
 impl AlbumBucket {
@@ -115,10 +117,37 @@ impl AlbumBucket {
     }
 }
 
+/// The albums of `tracks`, in the order the grid files them.
 pub(crate) fn group_albums<'a>(
     tracks: impl IntoIterator<Item = &'a Track>,
     library_root: Option<&Path>,
     honor_sort_tags: bool,
+) -> Vec<AlbumViewModel> {
+    group(
+        tracks,
+        library_root,
+        honor_sort_tags,
+        AlbumBucket::filing_order,
+    )
+}
+
+/// The albums of `tracks`, a list in its order, in the order the list
+/// first meets each: a Carousel follows its list's sort.
+pub(crate) fn group_albums_in_list_order<'a>(
+    tracks: impl IntoIterator<Item = &'a Track>,
+    library_root: Option<&Path>,
+    honor_sort_tags: bool,
+) -> Vec<AlbumViewModel> {
+    group(tracks, library_root, honor_sort_tags, |bucket| {
+        bucket.first_met
+    })
+}
+
+fn group<'a, K: Ord>(
+    tracks: impl IntoIterator<Item = &'a Track>,
+    library_root: Option<&Path>,
+    honor_sort_tags: bool,
+    order: impl FnMut(&AlbumBucket) -> K,
 ) -> Vec<AlbumViewModel> {
     let mut albums = BTreeMap::<AlbumKey, AlbumBucket>::new();
 
@@ -126,6 +155,7 @@ pub(crate) fn group_albums<'a>(
         let title = album_title(&track.metadata);
         let grouping = album_grouping(&track.metadata);
         let key = AlbumKey::new(&grouping.key_artist, &title);
+        let first_met = albums.len();
         let bucket = albums.entry(key.clone()).or_insert_with(|| AlbumBucket {
             key,
             title,
@@ -137,6 +167,7 @@ pub(crate) fn group_albums<'a>(
             tracks: Vec::new(),
             sort_artist: None,
             sort_title: None,
+            first_met,
         });
         if grouping.has_explicit_album_artist && !bucket.has_explicit_album_artist {
             bucket.artist = grouping.display_artist.clone();
@@ -161,7 +192,7 @@ pub(crate) fn group_albums<'a>(
     }
 
     let mut albums: Vec<AlbumBucket> = albums.into_values().collect();
-    albums.sort_by_cached_key(AlbumBucket::filing_order);
+    albums.sort_by_cached_key(order);
     albums
         .into_iter()
         .map(|mut bucket| {
@@ -464,9 +495,35 @@ mod tests {
     use crate::artwork_loader::ArtworkSource;
 
     use super::{
-        AlbumTrackViewModel, duration_text, group_albums, list_cover_source,
-        replace_tracks_in_albums, track_number_text,
+        AlbumTrackViewModel, duration_text, group_albums, group_albums_in_list_order,
+        list_cover_source, replace_tracks_in_albums, track_number_text,
     };
+
+    #[test]
+    fn a_list_s_albums_come_in_the_order_the_list_first_meets_them() {
+        let tracks = [
+            track(1, "z-2.flac", "Zoo", "Zebra", Some(2), None),
+            track(2, "a-1.flac", "Apples", "Ant", Some(1), None),
+            track(3, "z-1.flac", "Zoo", "Zebra", Some(1), None),
+        ];
+
+        let albums = group_albums_in_list_order(&tracks, None, true);
+
+        let titles: Vec<_> = albums.iter().map(|album| album.title.as_str()).collect();
+        assert_eq!(titles, ["Zoo", "Apples"]);
+        // Within an album its tracks keep the album's own order.
+        let zoo: Vec<_> = albums[0]
+            .tracks
+            .iter()
+            .map(|track| track.id.get())
+            .collect();
+        assert_eq!(zoo, [3, 1]);
+        let filed: Vec<_> = group_albums(&tracks, None, true)
+            .into_iter()
+            .map(|album| album.title)
+            .collect();
+        assert_eq!(filed, ["Apples", "Zoo"]);
+    }
 
     #[test]
     fn a_list_shows_the_cover_of_the_album_most_of_its_covered_tracks_come_from() {

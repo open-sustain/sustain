@@ -35,8 +35,8 @@ mod detail;
 mod model;
 mod track_list;
 
+pub(crate) use cover::{ALBUM_COVER_PLACEHOLDER_ICON, apply_cover_texture, build_cover_widget};
 use cover::{album_cover_with, resize_cover_widget};
-pub(crate) use cover::{apply_cover_texture, build_cover_widget};
 use detail::{
     ALBUM_DETAIL_ARROW_HEIGHT, album_detail_arrow_row, album_detail_palette_provider,
     apply_palette_class, install_palette_provider,
@@ -44,7 +44,7 @@ use detail::{
 pub(crate) use detail::{detail_icon_button, palette_css};
 pub(crate) use model::{
     AlbumKey, AlbumTrackViewModel, AlbumViewModel, album_track, artist_count, group_albums,
-    list_cover_source, replace_tracks_in_albums,
+    group_albums_in_list_order, list_cover_source, replace_tracks_in_albums,
 };
 pub(crate) use track_list::AlbumTrackListView;
 

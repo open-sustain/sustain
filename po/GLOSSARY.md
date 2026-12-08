@@ -46,6 +46,7 @@ native music app uses; the English is the source of truth for meaning.
 | --- | --- |
 | Songs | The default full-library mode and its view. The library's tracks as a flat list. |
 | Albums | The album-cover grid mode. |
+| Carousel | The View As choice that shows a strip of tilted album covers above the track table. Never translate it as "Cover Flow", Apple's trademark. |
 | Playlists | The playlists mode, and the user's playlists collectively. |
 | Library | The user's whole music collection. |
 | Playlist | A single ordered list of tracks. |

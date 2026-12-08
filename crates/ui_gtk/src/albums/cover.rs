@@ -4,7 +4,8 @@
 use gtk::gdk;
 use gtk::prelude::*;
 
-const ALBUM_COVER_PLACEHOLDER_ICON: &str = "image-missing-symbolic";
+/// The icon an album without a cover shows in its place.
+pub(crate) const ALBUM_COVER_PLACEHOLDER_ICON: &str = "image-missing-symbolic";
 
 pub(crate) fn build_cover_widget(size: i32, css_class: &str) -> gtk::Overlay {
     let cover = gtk::Overlay::new();

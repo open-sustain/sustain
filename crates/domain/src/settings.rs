@@ -192,6 +192,8 @@ pub enum ViewAs {
     List,
     /// A grid of their albums' covers.
     Albums,
+    /// Their albums' covers flipped through on a strip above their table.
+    Carousel,
 }
 
 /// How large a list draws its rows: their text and, growing faster, the

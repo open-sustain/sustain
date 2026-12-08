@@ -114,6 +114,8 @@ pub(super) struct LibraryViewUpdateContext<'a> {
     /// The playlists' album grid.
     pub(super) playlist_albums: &'a AlbumsView,
     pub(super) artists_view: &'a ArtistsView,
+    /// Every Carousel, whose albums and covers follow the library.
+    pub(super) carousels: &'a [Carousel],
     pub(super) duplicates_view: &'a DuplicatesView,
     pub(super) history_view: &'a HistoryView,
     pub(super) statistics_view: &'a StatisticsView,
@@ -135,6 +137,7 @@ pub(super) fn library_view_update_callback(
     let songs_table = ctx.songs_table.clone();
     let album_grids = [ctx.albums_view.clone(), ctx.playlist_albums.clone()];
     let artists_view = ctx.artists_view.clone();
+    let carousels = ctx.carousels.to_vec();
     let duplicates_view = ctx.duplicates_view.clone();
     let history_view = ctx.history_view.clone();
     let statistics_view = ctx.statistics_view.clone();
@@ -183,6 +186,9 @@ pub(super) fn library_view_update_callback(
                     album_grid.update_tracks(track_ids);
                 }
                 artists_view.update_tracks(track_ids);
+                for carousel in &carousels {
+                    carousel.albums_changed();
+                }
             }
             AlbumsUpdate::Artwork(track_ids) => {
                 for track_id in track_ids {
@@ -191,12 +197,18 @@ pub(super) fn library_view_update_callback(
                     }
                     artists_view.refresh_track_artwork(*track_id);
                 }
+                for carousel in &carousels {
+                    carousel.reload_artwork();
+                }
             }
             AlbumsUpdate::Regroup => {
                 for album_grid in &album_grids {
                     album_grid.replace_tracks();
                 }
                 artists_view.replace_tracks();
+                for carousel in &carousels {
+                    carousel.albums_changed();
+                }
             }
         }
         match update.duplicates {

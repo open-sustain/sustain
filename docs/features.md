@@ -257,14 +257,28 @@ context menu.
 ### View As — *iTunes-adjacent*
 Music shows the library, Artists the selected artist's tracks, and a
 playlist, smart playlist or folder its tracks, as a list, a track table,
-or as albums. A switch at the start of the status bar, and **View as
-list** and **View as albums** in the main menu, choose between them;
+as albums, or as a carousel. A switch at the start of the status bar,
+and **View as list**, **View as albums** and **View as carousel** in
+the main menu, choose between them;
 `Ctrl+1` and `Ctrl+2` open Music as a list and as albums. Music and
 Artists each remember their choice across launches, and the playlists
 one choice they all share. Views that show no such set of tracks, such
 as Duplicates, Statistics, History and devices, hide the switch
 and the menu items, as does the status bar shown as a pill, though the
 menu still offers them.
+
+### Carousel — *iTunes-adjacent*
+Sustain's take on the Cover Flow view of iTunes 8 to 10. Shown as a
+carousel, Music, an artist or a playlist keeps its track table and
+shows above it, behind a divider that resizes it, a strip of its albums'
+covers: the centre one faces forward, with its title and artist below
+it, and the others stand turned in two stacks either side, reflected on
+the floor. The albums come in the order the table first lists them, so
+the strip follows the table's sort and search. Clicking a cover, the
+slider, the scroll wheel, and the arrow keys, Page Up, Page Down, Home
+and End on the strip flip through the albums, each selecting its
+album's first row in the table; selecting a row brings its album to the
+centre. The stage follows the light or dark appearance.
 
 ### Music as albums — *iTunes-adjacent*
 Music shown as albums is a full-width album-cover grid. Tiles group by album title and album artist (the track artist when no
@@ -1401,8 +1415,9 @@ rounded corners, which square off when the window is maximized, tiled or
 fullscreen. Sustain gives every window GNOME's 15 px corners.
 
 ### Main menu — *Sustain-native*
-A menu button beside the window controls holds **View as list** and
-**View as albums** where the view offers them, **Show sidebar** and
+A menu button beside the window controls holds **View as list**,
+**View as albums** and **View as carousel** where the view offers
+them, **Show sidebar** and
 **Show status bar**, both checked while shown, then **Settings**,
 **Keyboard shortcuts**, **Help** and **About Sustain**, each with its
 shortcut where it has one.

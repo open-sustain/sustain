@@ -840,6 +840,22 @@ listview.artist-list > row:hover:not(:selected) {
     background-color: @theme_bg_color;
 }
 
+/* Carousel's strip stands on the window's colour, as the album grid
+   does, above the list's own; its covers' reflections fade into it. */
+.carousel {
+    background-color: @theme_bg_color;
+    padding-bottom: 10px;
+}
+
+.carousel-title {
+    font-weight: bold;
+}
+
+.carousel-artist {
+    color: alpha(@theme_fg_color, 0.58);
+    margin-bottom: 6px;
+}
+
 /* The header floats over the albums, which show through it blurred
    (`BackdropBlur`) behind the top bar's veil. */
 .artist-header {

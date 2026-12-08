@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-//! View As (#464): how a pane shows its set of tracks, as a list or as
-//! albums. Music, the whole library; Artists, the selected artist's tracks;
-//! and the playlists, one pane for every playlist, smart playlist and
-//! folder, offer it; each remembers its own choice ([`ViewAsPane`]).
+//! View As (#464): how a pane shows its set of tracks, as a list, as
+//! albums or as a carousel. Music, the whole library; Artists, the
+//! selected artist's tracks; and the playlists, one pane for every
+//! playlist, smart playlist and folder, offer it; each remembers its own choice ([`ViewAsPane`]).
 //!
 //! One stateful action, `app.view-as`, holds the shown pane's choice. Its
 //! switch on the status bar and its items in the main menu
@@ -14,8 +14,9 @@
 //!
 //! A new choice goes to the window, which shows the pane as it says
 //! ([`ViewAsChoice::connect_changed`]): Music's choice names its page
-//! ([`ViewAsChoice::music_page`]); Artists' and the playlists' what their
-//! page shows below its header.
+//! ([`ViewAsChoice::music_page`]), its carousel its list's page
+//! with the strip shown; Artists' and the playlists' what their page shows below
+//! its header.
 
 use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
@@ -33,13 +34,14 @@ use crate::{ALBUMS_VIEW, ARTISTS_VIEW, PLAYLISTS_VIEW, SONGS_VIEW};
 pub(crate) const VIEW_AS_ACTION: &str = "view-as";
 
 /// Every choice, in the order the switch and the menu offer them.
-const CHOICES: [ViewAs; 2] = [ViewAs::List, ViewAs::Albums];
+const CHOICES: [ViewAs; 3] = [ViewAs::List, ViewAs::Albums, ViewAs::Carousel];
 
 /// The action target naming `view_as`.
 pub(crate) fn target(view_as: ViewAs) -> &'static str {
     match view_as {
         ViewAs::List => "list",
         ViewAs::Albums => "albums",
+        ViewAs::Carousel => "carousel",
     }
 }
 
@@ -54,6 +56,7 @@ fn label(view_as: ViewAs) -> String {
     match view_as {
         ViewAs::List => gettext("List"),
         ViewAs::Albums => gettext("Albums"),
+        ViewAs::Carousel => gettext("Carousel"),
     }
 }
 
@@ -62,6 +65,7 @@ fn menu_label(view_as: ViewAs) -> String {
     match view_as {
         ViewAs::List => gettext("View as list"),
         ViewAs::Albums => gettext("View as albums"),
+        ViewAs::Carousel => gettext("View as carousel"),
     }
 }
 
@@ -131,6 +135,21 @@ impl ViewAsChoiceInner {
             ViewAsPane::Playlists => &self.playlists,
         }
     }
+
+    /// Makes `view_as` `pane`'s choice, announcing it if new. Returns
+    /// whether it was.
+    fn choose(&self, pane: ViewAsPane, view_as: ViewAs) -> bool {
+        if self.choice(pane).replace(view_as) == view_as {
+            return false;
+        }
+        if self.shown.get() == Some(pane) {
+            self.action.set_state(&target(view_as).to_variant());
+        }
+        if let Some(on_change) = self.on_change.get() {
+            on_change(pane, view_as);
+        }
+        true
+    }
 }
 
 impl ViewAsChoice {
@@ -182,7 +201,7 @@ impl ViewAsChoice {
         choice
             .inner
             .action
-            .connect_change_state(move |action, value| {
+            .connect_change_state(move |_action, value| {
                 let Some(inner) = weak.upgrade() else {
                     return;
                 };
@@ -193,13 +212,7 @@ impl ViewAsChoice {
                 else {
                     return;
                 };
-                if inner.choice(pane).replace(view_as) == view_as {
-                    return;
-                }
-                action.set_state(&target(view_as).to_variant());
-                if let Some(on_change) = inner.on_change.get() {
-                    on_change(pane, view_as);
-                }
+                inner.choose(pane, view_as);
             });
         choice
     }
@@ -210,7 +223,8 @@ impl ViewAsChoice {
     }
 
     /// Calls `on_change` with the pane and its new choice on each new
-    /// choice, for the window to show the pane as it says. Call once.
+    /// choice, for the window to show the pane as it says: Music's shows
+    /// Music. Call once.
     pub(crate) fn connect_changed(&self, on_change: impl Fn(ViewAsPane, ViewAs) + 'static) {
         let first = self.inner.on_change.set(Rc::new(on_change)).is_ok();
         assert!(first, "View As announces its changes to one listener");
@@ -221,17 +235,19 @@ impl ViewAsChoice {
         self.inner.choice(pane).get()
     }
 
-    /// Shows Music as `view_as`, which becomes its choice.
+    /// Shows Music as `view_as`, which becomes its choice. A new choice
+    /// is announced, which shows Music; the same one is shown here.
     pub(crate) fn show_music(&self, view_as: ViewAs, sidebar: &PlaylistSidebar) {
-        self.inner.music.set(view_as);
-        // Selecting Music announces it, shown as its new choice.
-        sidebar.select_music();
+        if !self.inner.choose(ViewAsPane::Music, view_as) {
+            sidebar.select_music();
+        }
     }
 
-    /// The page showing Music as its choice says.
+    /// The page showing Music as its choice says: Carousel is the list's
+    /// page, its strip shown.
     pub(crate) fn music_page(&self) -> &'static str {
         match self.choice(ViewAsPane::Music) {
-            ViewAs::List => SONGS_VIEW,
+            ViewAs::List | ViewAs::Carousel => SONGS_VIEW,
             ViewAs::Albums => ALBUMS_VIEW,
         }
     }
@@ -295,6 +311,10 @@ mod tests {
             // Choosing what is already chosen announces nothing.
             choose(&choice, ViewAs::Albums);
             assert_eq!(*announced.borrow(), [(ViewAsPane::Music, ViewAs::Albums)]);
+            // A carousel stands over the list's page.
+            choose(&choice, ViewAs::Carousel);
+            assert_eq!(choice.choice(ViewAsPane::Music), ViewAs::Carousel);
+            assert_eq!(choice.music_page(), SONGS_VIEW);
 
             choice.follow_page(Some(PLAYLISTS_VIEW));
             choose(&choice, ViewAs::Albums);

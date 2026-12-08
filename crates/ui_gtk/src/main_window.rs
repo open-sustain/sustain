@@ -37,6 +37,7 @@ use super::{
     artists::ArtistsView,
     artwork_loader::ArtworkLoader,
     backdrop_blur::BackdropBlur,
+    carousel::Carousel,
     cd_import_panel::{CdImportPanel, CdImportRequestedCallback},
     command_controller::{SharedCommandController, UiCommandController},
     content_stack::{ContentPages, ContentStack},
@@ -479,8 +480,8 @@ pub(crate) fn build_main_window(
         artwork_loader.clone(),
     );
     album_grids_holder.borrow_mut().push(albums_view.clone());
-    // The selected artist's songs, which Artists shows as a list: played
-    // in the order the table lists them.
+    // The selected artist's songs, which Artists shows as a list or in
+    // Carousel: played in the order the table lists them.
     let artist_songs_table = build_track_table(
         Vec::new(),
         Some(track_activated_callback(
@@ -497,6 +498,8 @@ pub(crate) fn build_main_window(
     install_queue_resort(&artist_songs_table, &command_controller, || {
         Some(PlaybackQueueSource::Artist)
     });
+    let artist_songs_carousel =
+        Carousel::new(&artist_songs_table, runtime.clone(), artwork_loader.clone());
     let artists_view = ArtistsView::new(
         runtime.clone(),
         command_controller.clone(),
@@ -504,7 +507,7 @@ pub(crate) fn build_main_window(
         context_menu.clone(),
         locate_missing_track.clone(),
         artwork_loader.clone(),
-        artist_songs_table.clone(),
+        artist_songs_carousel.clone(),
         initial_ui_settings.artist_list_width,
     );
     artists_view.show_as(initial_ui_settings.artists_view_as);
@@ -592,9 +595,11 @@ pub(crate) fn build_main_window(
     album_grids_holder
         .borrow_mut()
         .push(playlist_albums.clone());
+    let playlists_carousel =
+        Carousel::new(&playlists_table, runtime.clone(), artwork_loader.clone());
     let playlists_page = PlaylistsPage::new(
         &playlists_header,
-        &playlists_table,
+        playlists_carousel.clone(),
         playlist_albums.clone(),
         initial_ui_settings.playlists_view_as,
     );
@@ -607,7 +612,10 @@ pub(crate) fn build_main_window(
     let songs_drop_overlay = gtk::Overlay::new();
     songs_drop_overlay.set_hexpand(true);
     songs_drop_overlay.set_vexpand(true);
-    songs_drop_overlay.set_child(Some(&songs_table.widget()));
+    // Music shows its list's page as a carousel too, the strip shown.
+    let music_carousel = Carousel::new(&songs_table, runtime.clone(), artwork_loader.clone());
+    music_carousel.set_shown(initial_ui_settings.music_view_as == ViewAs::Carousel);
+    songs_drop_overlay.set_child(Some(music_carousel.widget()));
     songs_drop_overlay.add_overlay(&songs_drop_indicator);
 
     let device_panel = DeviceSyncPanel::new(runtime.clone(), command_controller.clone());
@@ -767,6 +775,11 @@ pub(crate) fn build_main_window(
         albums_view: &albums_view,
         playlist_albums: &playlist_albums,
         artists_view: &artists_view,
+        carousels: &[
+            music_carousel.clone(),
+            artist_songs_carousel.clone(),
+            playlists_carousel.clone(),
+        ],
         duplicates_view: &duplicates_view,
         history_view: &history_view,
         statistics_view: &statistics_view,
@@ -839,7 +852,10 @@ pub(crate) fn build_main_window(
         let artists_view = artists_view.clone();
         let playlists_page = playlists_page.clone();
         view_as.connect_changed(move |pane, view_as| match pane {
-            ViewAsPane::Music => sidebar.announce_selection(),
+            ViewAsPane::Music => {
+                music_carousel.set_shown(view_as == ViewAs::Carousel);
+                sidebar.select_music();
+            }
             ViewAsPane::Artists => artists_view.show_as(view_as),
             ViewAsPane::Playlists => playlists_page.show_as(view_as),
         });
@@ -1212,7 +1228,7 @@ fn launch_selection(
 ) -> Option<SidebarSelection> {
     match selection {
         UiSidebarSelection::Music => match music_view_as {
-            ViewAs::List => None,
+            ViewAs::List | ViewAs::Carousel => None,
             ViewAs::Albums => Some(SidebarSelection::Music),
         },
         UiSidebarSelection::Artists => Some(SidebarSelection::Artists),

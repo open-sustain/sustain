@@ -6,17 +6,22 @@ use std::{cell::Cell, rc::Rc};
 use gtk::prelude::*;
 use sustain_app_runtime::{TrackId, ViewAs};
 
-use crate::{albums::AlbumsView, playlists_header::PlaylistsHeader, track_table::TrackTable};
+use crate::{
+    albums::AlbumsView, carousel::Carousel, playlists_header::PlaylistsHeader,
+    track_table::TrackTable,
+};
 
 /// The playlists page: the shown list's header, and below it the list's
-/// tracks, as a table or as their albums, as the playlists' View As says
-/// (#464). The table always holds the tracks the list shows; the album grid
-/// groups the same tracks.
+/// tracks, as a table, as their albums or as a carousel, as the
+/// playlists' View As says (#464). The table always holds the tracks the
+/// list shows; the album grid and the Carousel group the same tracks.
 #[derive(Clone)]
 pub(crate) struct PlaylistsPage {
     root: gtk::Box,
     header: PlaylistsHeader,
     table: TrackTable,
+    /// The table, under its Carousel strip.
+    carousel: Carousel,
     albums: AlbumsView,
     /// The table or the album grid.
     shown_as: gtk::Stack,
@@ -31,7 +36,7 @@ const ALBUMS_CHILD: &str = "albums";
 impl PlaylistsPage {
     pub(crate) fn new(
         header: &PlaylistsHeader,
-        table: &TrackTable,
+        carousel: Carousel,
         albums: AlbumsView,
         view_as: ViewAs,
     ) -> Self {
@@ -41,7 +46,7 @@ impl PlaylistsPage {
         // The child not shown must not set the page's size.
         shown_as.set_hhomogeneous(false);
         shown_as.set_vhomogeneous(false);
-        shown_as.add_named(&table.widget(), Some(LIST_CHILD));
+        shown_as.add_named(carousel.widget(), Some(LIST_CHILD));
         shown_as.add_named(&albums.widget(), Some(ALBUMS_CHILD));
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
         root.set_hexpand(true);
@@ -51,7 +56,8 @@ impl PlaylistsPage {
         let page = Self {
             root,
             header: header.clone(),
-            table: table.clone(),
+            table: carousel.table().clone(),
+            carousel,
             albums,
             shown_as,
             page_shown: Rc::default(),
@@ -100,9 +106,10 @@ impl PlaylistsPage {
 
     pub(crate) fn show_as(&self, view_as: ViewAs) {
         self.shown_as.set_visible_child_name(match view_as {
-            ViewAs::List => LIST_CHILD,
+            ViewAs::List | ViewAs::Carousel => LIST_CHILD,
             ViewAs::Albums => ALBUMS_CHILD,
         });
+        self.carousel.set_shown(view_as == ViewAs::Carousel);
         self.sync_albums_shown();
     }
 
@@ -133,14 +140,15 @@ mod tests {
         crate::test_support::with_gtk(|| {
             let table =
                 crate::track_table::build_track_table(Vec::new(), None, None, None, None, None);
+            let runtime = crate::test_support::runtime_with_tracks(Vec::new());
             let page = PlaylistsPage::new(
                 &PlaylistsHeader::new(&crate::test_support::artwork_loader()),
-                &table,
-                crate::test_support::albums_view(
-                    AlbumsSource::List,
-                    crate::test_support::runtime_with_tracks(Vec::new()),
-                    &gtk::Window::new(),
+                Carousel::new(
+                    &table,
+                    runtime.clone(),
+                    crate::test_support::artwork_loader(),
                 ),
+                crate::test_support::albums_view(AlbumsSource::List, runtime, &gtk::Window::new()),
                 ViewAs::Albums,
             );
             assert!(page.shows_albums());
@@ -149,6 +157,10 @@ mod tests {
             page.show_as(ViewAs::List);
             assert!(!page.shows_albums());
             assert!(page.shown_table().is_some());
+
+            page.show_as(ViewAs::Carousel);
+            assert!(!page.shows_albums());
+            assert!(page.shown_table().is_some(), "the table under the covers");
         });
     }
 }

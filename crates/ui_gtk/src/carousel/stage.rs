@@ -1,0 +1,569 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 AnnoyingTechnology
+
+//! The stage of a Carousel: it draws the covers where [`geometry`]
+//! stands them, each over its reflection, glides from one album to the
+//! next, and takes the pointer and the keys.
+//!
+//! The covers are drawn on the stage's own background, the theme's, and
+//! their reflections, the stage mirrored across the floor line, fade out
+//! by their own transparency, so the stage follows the theme with no
+//! colour of its own.
+//!
+//! Textures come from the shared [`ArtworkLoader`], tile-sized; the cover
+//! at rest at the centre is drawn from the larger detail texture once it
+//! arrives. The stage keeps only the textures of the covers near the
+//! centre, so a long flip through the library holds no more than a
+//! stage's worth.
+
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::{HashMap, HashSet};
+
+use gtk::prelude::*;
+use gtk::subclass::prelude::*;
+use gtk::{gdk, glib, graphene, gsk};
+
+use super::geometry::{self, Placement};
+use crate::albums::ALBUM_COVER_PLACEHOLDER_ICON;
+use crate::artwork_loader::{ArtworkLoader, ArtworkSource};
+
+/// How quickly the stage closes on the album it moves to: the time, in
+/// seconds, in which it covers about two thirds of the way left.
+const GLIDE_TIME_CONSTANT: f64 = 0.09;
+/// How close to its album the stage comes before it settles there.
+const SETTLE_DISTANCE: f64 = 0.002;
+/// The longest step a late frame takes, in seconds, so a stall does not
+/// jump the stage.
+const LONGEST_FRAME: f64 = 0.1;
+/// The gap between a cover and its reflection, in logical pixels.
+const REFLECTION_GAP: f32 = 1.0;
+/// How opaque a reflection starts, at the cover's foot.
+const REFLECTION_OPACITY: f32 = 0.32;
+/// How far below the floor line the reflections fade out, in cover sides.
+const REFLECTION_SHARE: f32 = 0.45;
+/// How opaque the face of an album without a cover is, in the theme's
+/// text colour, and its icon.
+const PLACEHOLDER_FACE_OPACITY: f32 = 0.07;
+const PLACEHOLDER_ICON_OPACITY: f32 = 0.35;
+/// How many albums Page Up and Page Down move by.
+const PAGE_STEP: usize = 10;
+
+/// Who moved the stage to its album.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Mover {
+    /// The user, on the stage or its slider.
+    User,
+    /// The list the stage follows, or a new set of albums.
+    List,
+}
+
+type MovedCallback = Box<dyn Fn(usize, Mover)>;
+
+mod imp {
+    use super::*;
+
+    #[derive(Default)]
+    pub struct CarouselStage {
+        pub(super) artwork_loader: OnceCell<ArtworkLoader>,
+        /// Each album's cover, `None` for one without a source to read.
+        pub(super) covers: RefCell<Vec<Option<ArtworkSource>>>,
+        /// The album at the centre: a fraction while the stage glides.
+        pub(super) position: Cell<f64>,
+        /// The album the stage glides to, or rests at.
+        pub(super) target: Cell<usize>,
+        /// Whether a glide is under way, its frames ticking.
+        pub(super) gliding: Cell<bool>,
+        /// The time of the glide's last frame, in microseconds.
+        pub(super) last_frame_time: Cell<Option<i64>>,
+        /// The tile textures of the albums near the centre, by album; `None`
+        /// for an album without a cover.
+        pub(super) textures: RefCell<HashMap<usize, Option<gdk::Texture>>>,
+        /// The albums whose tile texture is on its way.
+        pub(super) requested: RefCell<HashSet<usize>>,
+        /// The detail texture of the album at rest at the centre.
+        pub(super) detail: RefCell<Option<(usize, gdk::Texture)>>,
+        /// Counts the sets of covers, so artwork for a set replaced since
+        /// it was asked for is dropped.
+        pub(super) generation: Cell<u64>,
+        pub(super) placeholder: RefCell<Option<gtk::IconPaintable>>,
+        pub(super) moved: OnceCell<MovedCallback>,
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for CarouselStage {
+        const NAME: &'static str = "SustainCarouselStage";
+        type Type = super::CarouselStage;
+        type ParentType = gtk::Widget;
+
+        fn class_init(klass: &mut Self::Class) {
+            klass.set_css_name("carouselstage");
+            klass.set_accessible_role(gtk::AccessibleRole::Group);
+        }
+    }
+
+    impl ObjectImpl for CarouselStage {}
+
+    impl WidgetImpl for CarouselStage {
+        fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
+            self.parent_size_allocate(width, height, baseline);
+            // More room shows more covers.
+            self.obj().load_near_centre();
+        }
+
+        fn snapshot(&self, snapshot: &gtk::Snapshot) {
+            self.obj().draw(snapshot);
+        }
+    }
+}
+
+glib::wrapper! {
+    pub struct CarouselStage(ObjectSubclass<imp::CarouselStage>)
+        @extends gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl CarouselStage {
+    pub(super) fn new(artwork_loader: ArtworkLoader) -> Self {
+        let stage: Self = glib::Object::new();
+        stage
+            .imp()
+            .artwork_loader
+            .set(artwork_loader)
+            .unwrap_or_else(|_| unreachable!("a new stage has no loader yet"));
+        stage.set_focusable(true);
+        stage.set_hexpand(true);
+        stage.set_vexpand(true);
+        stage.install_input();
+        stage
+    }
+
+    /// Calls `moved` with the album the stage moves to, and who moved it,
+    /// each time it moves to another. Call once.
+    pub(super) fn connect_moved(&self, moved: impl Fn(usize, Mover) + 'static) {
+        let first = self.imp().moved.set(Box::new(moved)).is_ok();
+        assert!(first, "a stage tells one listener of its moves");
+    }
+
+    /// The album the stage glides to, or rests at.
+    pub(super) fn target(&self) -> usize {
+        self.imp().target.get()
+    }
+
+    /// Shows `covers`, a new set of albums, at rest at `target`.
+    pub(super) fn set_covers(&self, covers: Vec<Option<ArtworkSource>>, target: usize) {
+        let imp = self.imp();
+        let target = target.min(covers.len().saturating_sub(1));
+        imp.generation.set(imp.generation.get().wrapping_add(1));
+        imp.covers.replace(covers);
+        imp.textures.borrow_mut().clear();
+        imp.requested.borrow_mut().clear();
+        imp.detail.replace(None);
+        imp.target.set(target);
+        imp.position.set(target as f64);
+        self.load_near_centre();
+        self.load_detail();
+        self.queue_draw();
+        self.announce(target, Mover::List);
+    }
+
+    /// Forgets every texture and reads them again, for covers that
+    /// changed.
+    pub(super) fn reload_artwork(&self) {
+        let covers = self.imp().covers.borrow().clone();
+        let target = self.target();
+        self.set_covers(covers, target);
+    }
+
+    /// Glides to `album`, for the list the stage follows.
+    pub(super) fn follow(&self, album: usize) {
+        self.move_to(album, Mover::List);
+    }
+
+    /// Glides to `album`, the user's choice.
+    pub(super) fn choose(&self, album: usize) {
+        self.move_to(album, Mover::User);
+    }
+
+    fn move_to(&self, album: usize, mover: Mover) {
+        let imp = self.imp();
+        let count = imp.covers.borrow().len();
+        if count == 0 {
+            return;
+        }
+        let album = album.min(count - 1);
+        if imp.target.replace(album) == album {
+            return;
+        }
+        imp.detail.replace(None);
+        self.glide();
+        self.announce(album, mover);
+    }
+
+    fn announce(&self, album: usize, mover: Mover) {
+        if let Some(moved) = self.imp().moved.get() {
+            moved(album, mover);
+        }
+    }
+
+    /// Glides toward the target, frame by frame; or, with animations off
+    /// or nothing on screen to animate, goes there at once.
+    fn glide(&self) {
+        let imp = self.imp();
+        if !self.is_mapped() || !self.settings().is_gtk_enable_animations() {
+            imp.position.set(imp.target.get() as f64);
+            self.settle();
+            return;
+        }
+        if imp.gliding.replace(true) {
+            return;
+        }
+        imp.last_frame_time.set(None);
+        self.add_tick_callback(|stage, clock| stage.glide_frame(clock.frame_time()));
+    }
+
+    fn glide_frame(&self, frame_time: i64) -> glib::ControlFlow {
+        let imp = self.imp();
+        let elapsed = imp
+            .last_frame_time
+            .replace(Some(frame_time))
+            .map_or(0.0, |last| (frame_time - last) as f64 / 1_000_000.0)
+            .clamp(0.0, LONGEST_FRAME);
+        let target = imp.target.get() as f64;
+        let position = imp.position.get();
+        let closed = 1.0 - (-elapsed / GLIDE_TIME_CONSTANT).exp();
+        let next = position + (target - position) * closed;
+        if (target - next).abs() < SETTLE_DISTANCE {
+            imp.position.set(target);
+            imp.gliding.set(false);
+            self.settle();
+            return glib::ControlFlow::Break;
+        }
+        imp.position.set(next);
+        self.load_near_centre();
+        self.queue_draw();
+        glib::ControlFlow::Continue
+    }
+
+    /// At rest at the target: its covers are loaded, and the centre's
+    /// detail texture asked for.
+    fn settle(&self) {
+        self.load_near_centre();
+        self.load_detail();
+        self.queue_draw();
+    }
+
+    fn stage(&self) -> geometry::Stage {
+        geometry::Stage {
+            width: f64::from(self.width()),
+            height: f64::from(self.height()),
+        }
+    }
+
+    fn placements(&self) -> Vec<Placement> {
+        let imp = self.imp();
+        geometry::placements(self.stage(), imp.covers.borrow().len(), imp.position.get())
+    }
+
+    /// Asks for the tile textures of the covers on the stage, and lets go
+    /// of those far from it.
+    fn load_near_centre(&self) {
+        let imp = self.imp();
+        let shown: HashSet<usize> = self
+            .placements()
+            .iter()
+            .map(|placement| placement.index)
+            .collect();
+        let Some(&first) = shown.iter().min() else {
+            return;
+        };
+        let last = shown.iter().max().copied().unwrap_or(first);
+        let margin = shown.len();
+        let near = |album: usize| album + margin >= first && album <= last + margin;
+        imp.textures.borrow_mut().retain(|album, _| near(*album));
+        imp.requested.borrow_mut().retain(|album| near(*album));
+
+        let wanted: Vec<(usize, Option<ArtworkSource>)> = {
+            let covers = imp.covers.borrow();
+            let textures = imp.textures.borrow();
+            let requested = imp.requested.borrow();
+            shown
+                .iter()
+                .filter(|album| !textures.contains_key(album) && !requested.contains(album))
+                .map(|&album| (album, covers.get(album).cloned().flatten()))
+                .collect()
+        };
+        let Some(loader) = imp.artwork_loader.get() else {
+            return;
+        };
+        let generation = imp.generation.get();
+        for (album, source) in wanted {
+            let Some(source) = source else {
+                imp.textures.borrow_mut().insert(album, None);
+                continue;
+            };
+            imp.requested.borrow_mut().insert(album);
+            let stage = self.downgrade();
+            // The answer may come at once, from the loader's cache: no
+            // borrow is held across the request.
+            loader.request(
+                source,
+                Box::new(move |artwork| {
+                    let Some(stage) = stage.upgrade() else {
+                        return;
+                    };
+                    let imp = stage.imp();
+                    if imp.generation.get() != generation
+                        || !imp.requested.borrow_mut().remove(&album)
+                    {
+                        return;
+                    }
+                    imp.textures
+                        .borrow_mut()
+                        .insert(album, artwork.tile_texture);
+                    stage.queue_draw();
+                }),
+            );
+        }
+    }
+
+    /// Asks for the detail texture of the album at rest at the centre.
+    fn load_detail(&self) {
+        let imp = self.imp();
+        let album = imp.target.get();
+        let Some(source) = imp.covers.borrow().get(album).cloned().flatten() else {
+            return;
+        };
+        let Some(loader) = imp.artwork_loader.get() else {
+            return;
+        };
+        let generation = imp.generation.get();
+        let stage = self.downgrade();
+        loader.request_detail(
+            source,
+            Box::new(move |artwork| {
+                let Some(stage) = stage.upgrade() else {
+                    return;
+                };
+                let imp = stage.imp();
+                if imp.generation.get() != generation || imp.target.get() != album {
+                    return;
+                }
+                if let Some(texture) = artwork.detail_texture {
+                    imp.detail.replace(Some((album, texture)));
+                    stage.queue_draw();
+                }
+            }),
+        );
+    }
+
+    fn draw(&self, snapshot: &gtk::Snapshot) {
+        let stage = self.stage();
+        let size = stage.cover_size() as f32;
+        if size < 1.0 {
+            return;
+        }
+        let placements = self.placements();
+        if placements.is_empty() {
+            return;
+        }
+        let colour = self.color();
+        snapshot.save();
+        snapshot.translate(&graphene::Point::new(
+            (stage.width / 2.0) as f32,
+            stage.floor_y() as f32,
+        ));
+
+        // The reflections: the covers mirrored across the floor line, which
+        // each cover's perspective is centred on, so the mirror is a flat
+        // one of the whole stage. It fades out below the line.
+        let fade_top = REFLECTION_GAP;
+        let fade_height = size * REFLECTION_SHARE;
+        snapshot.push_mask(gsk::MaskMode::Alpha);
+        snapshot.append_linear_gradient(
+            &graphene::Rect::new(
+                -(stage.width / 2.0) as f32,
+                fade_top,
+                stage.width as f32,
+                fade_height,
+            ),
+            &graphene::Point::new(0.0, fade_top),
+            &graphene::Point::new(0.0, fade_top + fade_height),
+            &[
+                gsk::ColorStop::new(0.0, gdk::RGBA::new(0.0, 0.0, 0.0, REFLECTION_OPACITY)),
+                gsk::ColorStop::new(1.0, gdk::RGBA::new(0.0, 0.0, 0.0, 0.0)),
+            ],
+        );
+        snapshot.pop();
+        snapshot.save();
+        snapshot.translate(&graphene::Point::new(0.0, fade_top));
+        snapshot.scale(1.0, -1.0);
+        self.draw_covers(snapshot, stage, &placements, &colour);
+        snapshot.restore();
+        snapshot.pop();
+
+        self.draw_covers(snapshot, stage, &placements, &colour);
+        snapshot.restore();
+    }
+
+    /// Draws the covers `placements` stands, their feet on the origin's
+    /// line, each in its own perspective.
+    fn draw_covers(
+        &self,
+        snapshot: &gtk::Snapshot,
+        stage: geometry::Stage,
+        placements: &[Placement],
+        colour: &gdk::RGBA,
+    ) {
+        let imp = self.imp();
+        let size = stage.cover_size() as f32;
+        let position = imp.position.get();
+        let textures = imp.textures.borrow();
+        let detail = imp.detail.borrow();
+        for placement in placements {
+            let at_rest_centre = (placement.index as f64 - position).abs() < 0.5;
+            let texture = detail
+                .as_ref()
+                .filter(|(album, _)| at_rest_centre && *album == placement.index)
+                .map(|(_, texture)| texture)
+                .or_else(|| textures.get(&placement.index).and_then(Option::as_ref));
+            snapshot.save();
+            snapshot.translate(&graphene::Point::new(placement.x as f32, 0.0));
+            snapshot.perspective(stage.viewer_distance() as f32);
+            snapshot.translate_3d(&graphene::Point3D::new(0.0, 0.0, placement.z as f32));
+            snapshot.rotate_3d(placement.angle as f32, &graphene::Vec3::y_axis());
+            self.draw_face(snapshot, texture, &face_rect(texture, size), colour);
+            snapshot.restore();
+        }
+    }
+
+    fn draw_face(
+        &self,
+        snapshot: &gtk::Snapshot,
+        texture: Option<&gdk::Texture>,
+        face: &graphene::Rect,
+        colour: &gdk::RGBA,
+    ) {
+        if let Some(texture) = texture {
+            snapshot.append_scaled_texture(texture, gsk::ScalingFilter::Trilinear, face);
+            return;
+        }
+        snapshot.append_color(&colour.with_alpha(PLACEHOLDER_FACE_OPACITY), face);
+        let icon_size = face.width() / 3.0;
+        if let Some(icon) = self.placeholder_icon(icon_size) {
+            snapshot.save();
+            snapshot.translate(&graphene::Point::new(
+                face.x() + (face.width() - icon_size) / 2.0,
+                face.y() + (face.height() - icon_size) / 2.0,
+            ));
+            icon.snapshot_symbolic(
+                snapshot,
+                f64::from(icon_size),
+                f64::from(icon_size),
+                &[colour.with_alpha(PLACEHOLDER_ICON_OPACITY)],
+            );
+            snapshot.restore();
+        }
+    }
+
+    fn placeholder_icon(&self, size: f32) -> Option<gtk::IconPaintable> {
+        let imp = self.imp();
+        if let Some(icon) = imp.placeholder.borrow().as_ref() {
+            return Some(icon.clone());
+        }
+        let icon = gtk::IconTheme::for_display(&self.display()).lookup_icon(
+            ALBUM_COVER_PLACEHOLDER_ICON,
+            &[],
+            size.ceil() as i32,
+            self.scale_factor().max(1),
+            gtk::TextDirection::None,
+            gtk::IconLookupFlags::FORCE_SYMBOLIC,
+        );
+        imp.placeholder.replace(Some(icon.clone()));
+        Some(icon)
+    }
+
+    fn install_input(&self) {
+        let click = gtk::GestureClick::new();
+        click.connect_pressed(|gesture, _presses, _x, _y| {
+            if let Some(stage) = gesture.widget() {
+                stage.grab_focus();
+            }
+        });
+        click.connect_released(glib::clone!(
+            #[weak(rename_to = stage)]
+            self,
+            move |_gesture, _presses, x, y| {
+                let imp = stage.imp();
+                let count = imp.covers.borrow().len();
+                if let Some(album) =
+                    geometry::cover_at(stage.stage(), count, imp.position.get(), x, y)
+                {
+                    stage.choose(album);
+                }
+            }
+        ));
+        self.add_controller(click);
+
+        let scroll = gtk::EventControllerScroll::new(
+            gtk::EventControllerScrollFlags::BOTH_AXES | gtk::EventControllerScrollFlags::DISCRETE,
+        );
+        scroll.connect_scroll(glib::clone!(
+            #[weak(rename_to = stage)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_controller, dx, dy| {
+                let steps = (dx + dy).round() as isize;
+                if steps != 0 {
+                    stage.choose(stage.target().saturating_add_signed(steps));
+                }
+                glib::Propagation::Stop
+            }
+        ));
+        self.add_controller(scroll);
+
+        let keys = gtk::EventControllerKey::new();
+        keys.connect_key_pressed(glib::clone!(
+            #[weak(rename_to = stage)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_controller, key, _code, modifiers| {
+                if !modifiers.is_empty() {
+                    return glib::Propagation::Proceed;
+                }
+                let target = stage.target();
+                let last = stage.imp().covers.borrow().len().saturating_sub(1);
+                let album = match key {
+                    gdk::Key::Left | gdk::Key::KP_Left => target.saturating_sub(1),
+                    gdk::Key::Right | gdk::Key::KP_Right => target + 1,
+                    gdk::Key::Page_Up | gdk::Key::KP_Page_Up => target.saturating_sub(PAGE_STEP),
+                    gdk::Key::Page_Down | gdk::Key::KP_Page_Down => target + PAGE_STEP,
+                    gdk::Key::Home | gdk::Key::KP_Home => 0,
+                    gdk::Key::End | gdk::Key::KP_End => last,
+                    _ => return glib::Propagation::Proceed,
+                };
+                stage.choose(album);
+                glib::Propagation::Stop
+            }
+        ));
+        self.add_controller(keys);
+    }
+}
+
+/// Where a cover of side `size` draws `texture`: the whole picture, as
+/// large as fits the square, centred across the origin and standing on its
+/// line, so its reflection meets it.
+fn face_rect(texture: Option<&gdk::Texture>, size: f32) -> graphene::Rect {
+    let (width, height) = texture.map_or((size, size), |texture| {
+        let (width, height) = (texture.width() as f32, texture.height() as f32);
+        if width <= 0.0 || height <= 0.0 {
+            (size, size)
+        } else if width >= height {
+            (size, size * height / width)
+        } else {
+            (size * width / height, size)
+        }
+    });
+    graphene::Rect::new(-width / 2.0, -height, width, height)
+}

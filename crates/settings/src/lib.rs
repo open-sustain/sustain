@@ -526,6 +526,7 @@ enum ViewAsDocument {
     #[default]
     List,
     Albums,
+    Carousel,
 }
 
 /// Artists showed albums before it could show a list.
@@ -538,6 +539,7 @@ impl ViewAsDocument {
         match view_as {
             ViewAs::List => Self::List,
             ViewAs::Albums => Self::Albums,
+            ViewAs::Carousel => Self::Carousel,
         }
     }
 
@@ -545,6 +547,7 @@ impl ViewAsDocument {
         match self {
             Self::List => ViewAs::List,
             Self::Albums => ViewAs::Albums,
+            Self::Carousel => ViewAs::Carousel,
         }
     }
 }
@@ -1224,7 +1227,7 @@ mod tests {
                 )),
                 music_view_as: ViewAs::Albums,
                 playlists_view_as: ViewAs::Albums,
-                artists_view_as: ViewAs::List,
+                artists_view_as: ViewAs::Carousel,
                 sidebar_collapsed: true,
                 sidebar_width: Some(248),
                 artist_list_width: Some(320),

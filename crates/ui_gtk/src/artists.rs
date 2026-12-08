@@ -5,7 +5,8 @@
 //! the albums of the one selected on the right, each beside its cover with
 //! its tracks in one column, or in two where the pane is wide enough. Shown
 //! as a list (#464), the right side holds a table of the artist's songs
-//! instead, in the order of their albums.
+//! instead, in the order of their albums; as a carousel, the same table
+//! under their covers.
 //!
 //! The view costs nothing until first shown: grouping the library and
 //! building rows wait for it. Both lists are virtualized, so an artist
@@ -30,6 +31,7 @@ use crate::albums::{
 };
 use crate::artwork_loader::{ArtworkLoader, ArtworkSource};
 use crate::backdrop_blur::BackdropBlur;
+use crate::carousel::Carousel;
 use crate::cell_registry::{BindingRegistry, CellBinding};
 use crate::command_controller::SharedCommandController;
 use crate::list_playback::{ListPlaybackAction, ListPlayer};
@@ -101,8 +103,10 @@ struct Inner {
     album_list: gtk::GridView,
     album_scroller: gtk::ScrolledWindow,
     /// The table of the selected artist's songs, which the artist page
-    /// shows when the view is shown as a list.
+    /// shows when the view is shown as a list or as a carousel.
     songs: TrackTable,
+    /// The songs table under its Carousel strip.
+    songs_carousel: Carousel,
     /// The album sections or the songs table.
     body: gtk::Stack,
     view_as: Cell<ViewAs>,
@@ -144,8 +148,8 @@ impl CellBinding for SectionBinding {
 
 impl ArtistsView {
     /// The view, its artist page showing the selected artist's songs in
-    /// `songs` when shown as a list, and their albums until
-    /// [`Self::show_as`] says otherwise.
+    /// `songs`' table when shown as a list or as a carousel, and their
+    /// albums until [`Self::show_as`] says otherwise.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         runtime: SharedRuntime,
@@ -154,7 +158,7 @@ impl ArtistsView {
         context_menu: TrackRowContextMenu,
         locate_missing_track: LocateMissingTrackCallback,
         artwork_loader: ArtworkLoader,
-        songs: TrackTable,
+        songs: Carousel,
         artist_list_width: Option<u32>,
     ) -> Self {
         let list_player = ListPlayer::new(&command_controller, &playback_changed);
@@ -237,7 +241,7 @@ impl ArtistsView {
         body.set_hhomogeneous(false);
         body.set_vhomogeneous(false);
         body.add_named(&album_scroller, Some(ALBUMS_BODY));
-        body.add_named(&songs_widget, Some(SONGS_BODY));
+        body.add_named(songs_widget, Some(SONGS_BODY));
         let frosted_header = BackdropBlur::new(&header, &body);
         frosted_header.set_valign(gtk::Align::Start);
         let artist_page = gtk::Overlay::new();
@@ -271,7 +275,8 @@ impl ArtistsView {
                 album_store,
                 album_list,
                 album_scroller,
-                songs,
+                songs: songs.table().clone(),
+                songs_carousel: songs,
                 body,
                 view_as: Cell::new(ViewAs::Albums),
                 sections: BindingRegistry::default(),
@@ -317,19 +322,22 @@ impl ArtistsView {
     }
 
     /// Show the selected artist's tracks as `view_as` says: their albums,
-    /// or a table of their songs.
+    /// or a table of their songs, under their covers as a carousel.
     pub(crate) fn show_as(&self, view_as: ViewAs) {
         self.inner.view_as.set(view_as);
         self.inner.body.set_visible_child_name(match view_as {
-            ViewAs::List => SONGS_BODY,
+            ViewAs::List | ViewAs::Carousel => SONGS_BODY,
             ViewAs::Albums => ALBUMS_BODY,
         });
+        self.inner
+            .songs_carousel
+            .set_shown(view_as == ViewAs::Carousel);
         self.fill_songs(RowSetUpdate::Replace);
     }
 
     /// The table of the selected artist's songs, while the view shows one.
     pub(crate) fn shown_table(&self) -> Option<&TrackTable> {
-        (self.inner.view_as.get() == ViewAs::List).then_some(&self.inner.songs)
+        (self.inner.view_as.get() != ViewAs::Albums).then_some(&self.inner.songs)
     }
 
     /// Bring the songs table to the selected artist's songs, as the albums
@@ -1092,6 +1100,11 @@ mod tests {
             let window = gtk::Window::new();
             let songs =
                 crate::track_table::build_track_table(Vec::new(), None, None, None, None, None);
+            let songs_carousel = crate::carousel::Carousel::new(
+                &songs,
+                runtime.clone(),
+                crate::test_support::artwork_loader(),
+            );
             let view = super::ArtistsView::new(
                 runtime.clone(),
                 std::rc::Rc::new(crate::command_controller::UiCommandController::new(runtime)),
@@ -1103,7 +1116,7 @@ mod tests {
                 ),
                 std::rc::Rc::new(|_, _| {}),
                 crate::test_support::artwork_loader(),
-                songs.clone(),
+                songs_carousel,
                 None,
             );
             let id = |id| sustain_app_runtime::TrackId::new(id).expect("positive id");
@@ -1159,7 +1172,18 @@ mod tests {
                 ),
                 std::rc::Rc::new(|_, _| {}),
                 crate::test_support::artwork_loader(),
-                crate::track_table::build_track_table(Vec::new(), None, None, None, None, None),
+                crate::carousel::Carousel::new(
+                    &crate::track_table::build_track_table(
+                        Vec::new(),
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                    ),
+                    runtime.clone(),
+                    crate::test_support::artwork_loader(),
+                ),
                 None,
             );
             let selected_name = || {
