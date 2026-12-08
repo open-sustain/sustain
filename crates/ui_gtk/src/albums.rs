@@ -43,8 +43,8 @@ use detail::{
 };
 pub(crate) use detail::{detail_icon_button, palette_css};
 pub(crate) use model::{
-    AlbumKey, AlbumTrackViewModel, AlbumViewModel, album_track, artist_count, group_albums,
-    group_albums_in_list_order, list_cover_source, replace_tracks_in_albums,
+    AlbumKey, AlbumTrackViewModel, AlbumViewModel, album_track, artist_count, group_album_runs,
+    group_albums, list_cover_source, replace_tracks_in_albums,
 };
 pub(crate) use track_list::AlbumTrackListView;
 

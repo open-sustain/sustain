@@ -35,7 +35,7 @@ use sustain_app_runtime::TrackId;
 use sustain_i18n::gettext;
 
 use crate::SharedRuntime;
-use crate::albums::{AlbumKey, AlbumViewModel, group_albums_in_list_order};
+use crate::albums::{AlbumKey, AlbumViewModel, group_album_runs};
 use crate::artwork_loader::ArtworkLoader;
 use crate::track_table::TrackTable;
 use stage::{CarouselStage, Mover};
@@ -113,7 +113,8 @@ impl Strip {
     }
 }
 
-/// The albums on the strip, by their place on it.
+/// The albums on the strip, by their place on it: each a run of the
+/// table's consecutive tracks from one album.
 #[derive(Default)]
 struct CarouselAlbums {
     keys: Vec<AlbumKey>,
@@ -126,8 +127,7 @@ struct CarouselAlbums {
 }
 
 impl CarouselAlbums {
-    /// The albums of `albums`, grouped in the order `ordered`, the table's
-    /// tracks, first meets them.
+    /// The album runs `albums` of `ordered`, the table's tracks.
     fn new(albums: Vec<AlbumViewModel>, ordered: &[TrackId]) -> Self {
         let mut album_of = HashMap::with_capacity(ordered.len());
         for (index, album) in albums.iter().enumerate() {
@@ -135,8 +135,8 @@ impl CarouselAlbums {
                 album_of.insert(track.id, index);
             }
         }
-        // The albums are numbered in the order the table meets them, so
-        // each album's first track is met just after the one before's.
+        // The runs follow the table, so each run's first track is met just
+        // after the one before's.
         let mut first_tracks = Vec::with_capacity(albums.len());
         for track_id in ordered {
             if album_of.get(track_id) == Some(&first_tracks.len()) {
@@ -314,10 +314,12 @@ impl CarouselInner {
         let (albums, covers) = {
             let runtime = self.runtime.borrow();
             let settings = runtime.settings();
-            let albums = group_albums_in_list_order(
-                ordered
-                    .iter()
-                    .filter_map(|track_id| runtime.library_track(*track_id)),
+            let tracks: Vec<_> = ordered
+                .iter()
+                .filter_map(|track_id| runtime.library_track(*track_id))
+                .collect();
+            let albums = group_album_runs(
+                &tracks,
                 settings.library_path(),
                 settings.library.honor_sort_tags,
             );
@@ -464,14 +466,24 @@ mod tests {
 
             let inner = &carousel.inner;
             let strip = inner.strip.get().expect("a strip once shown");
+            // Talkie Walkie, scattered by the table, shows once per run.
             assert_eq!(
                 inner.albums.borrow().titles,
-                ["Talkie Walkie", "Moon Safari", "Pocket Symphony"]
+                [
+                    "Talkie Walkie",
+                    "Moon Safari",
+                    "Talkie Walkie",
+                    "Pocket Symphony"
+                ]
             );
             assert_eq!(strip.title.text(), "Talkie Walkie");
 
-            assert!(table.select_track(id(4)));
-            assert_eq!(strip.stage.target(), 2);
+            // Stepping down the rows steps along the strip, one cover at
+            // a time, never back to an album's first run.
+            for (track, cover) in [(2, 1), (3, 2), (4, 3)] {
+                assert!(table.select_track(id(track)));
+                assert_eq!(strip.stage.target(), cover);
+            }
             assert_eq!(strip.title.text(), "Pocket Symphony");
 
             strip.stage.choose(1);

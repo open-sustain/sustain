@@ -273,8 +273,10 @@ carousel, Music, an artist or a playlist keeps its track table and
 shows above it, behind a divider that resizes it, a strip of its albums'
 covers: the centre one faces forward, with its title and artist below
 it, and the others stand turned in two stacks either side, reflected on
-the floor. The albums come in the order the table first lists them, so
-the strip follows the table's sort and search. Clicking a cover, the
+the floor. The strip follows the table's sort and search, a cover for
+each run of consecutive rows from one album: an album the sort scatters
+shows once per run, so stepping through the rows never moves the strip
+by more than one cover. Clicking a cover, the
 slider, the scroll wheel, and the arrow keys, Page Up, Page Down, Home
 and End on the strip flip through the albums, each selecting its
 album's first row in the table; selecting a row brings its album to the

@@ -95,8 +95,6 @@ struct AlbumBucket {
     /// tracks to carry each; `None` files it under the name it shows.
     sort_artist: Option<String>,
     sort_title: Option<String>,
-    /// How many albums were met before this one's first track.
-    first_met: usize,
 }
 
 impl AlbumBucket {
@@ -131,16 +129,35 @@ pub(crate) fn group_albums<'a>(
     )
 }
 
-/// The albums of `tracks`, a list in its order, in the order the list
-/// first meets each: a Carousel follows its list's sort.
-pub(crate) fn group_albums_in_list_order<'a>(
-    tracks: impl IntoIterator<Item = &'a Track>,
+/// The album runs of `tracks`, a list in its order: each stretch of
+/// consecutive tracks from one album, in the list's order. A Carousel shows
+/// one cover per run, so stepping through the list never moves it more
+/// than one cover; an album the list's sort scatters shows once per
+/// stretch.
+pub(crate) fn group_album_runs(
+    tracks: &[&Track],
     library_root: Option<&Path>,
     honor_sort_tags: bool,
 ) -> Vec<AlbumViewModel> {
-    group(tracks, library_root, honor_sort_tags, |bucket| {
-        bucket.first_met
-    })
+    let keys: Vec<AlbumKey> = tracks
+        .iter()
+        .map(|track| AlbumKey::of(&track.metadata))
+        .collect();
+    let mut runs = Vec::new();
+    let mut start = 0;
+    for end in 1..=tracks.len() {
+        if end == tracks.len() || keys[end] != keys[start] {
+            // One album, so no order among albums to choose.
+            runs.extend(group(
+                tracks[start..end].iter().copied(),
+                library_root,
+                honor_sort_tags,
+                |_| (),
+            ));
+            start = end;
+        }
+    }
+    runs
 }
 
 fn group<'a, K: Ord>(
@@ -155,7 +172,6 @@ fn group<'a, K: Ord>(
         let title = album_title(&track.metadata);
         let grouping = album_grouping(&track.metadata);
         let key = AlbumKey::new(&grouping.key_artist, &title);
-        let first_met = albums.len();
         let bucket = albums.entry(key.clone()).or_insert_with(|| AlbumBucket {
             key,
             title,
@@ -167,7 +183,6 @@ fn group<'a, K: Ord>(
             tracks: Vec::new(),
             sort_artist: None,
             sort_title: None,
-            first_met,
         });
         if grouping.has_explicit_album_artist && !bucket.has_explicit_album_artist {
             bucket.artist = grouping.display_artist.clone();
@@ -495,29 +510,29 @@ mod tests {
     use crate::artwork_loader::ArtworkSource;
 
     use super::{
-        AlbumTrackViewModel, duration_text, group_albums, group_albums_in_list_order,
-        list_cover_source, replace_tracks_in_albums, track_number_text,
+        AlbumTrackViewModel, duration_text, group_album_runs, group_albums, list_cover_source,
+        replace_tracks_in_albums, track_number_text,
     };
 
     #[test]
-    fn a_list_s_albums_come_in_the_order_the_list_first_meets_them() {
+    fn a_list_s_album_runs_follow_the_list() {
         let tracks = [
             track(1, "z-2.flac", "Zoo", "Zebra", Some(2), None),
-            track(2, "a-1.flac", "Apples", "Ant", Some(1), None),
-            track(3, "z-1.flac", "Zoo", "Zebra", Some(1), None),
+            track(2, "z-1.flac", "Zoo", "Zebra", Some(1), None),
+            track(3, "a-1.flac", "Apples", "Ant", Some(1), None),
+            track(4, "z-3.flac", "Zoo", "Zebra", Some(3), None),
         ];
+        let listed: Vec<&Track> = tracks.iter().collect();
 
-        let albums = group_albums_in_list_order(&tracks, None, true);
+        let runs = group_album_runs(&listed, None, true);
 
-        let titles: Vec<_> = albums.iter().map(|album| album.title.as_str()).collect();
-        assert_eq!(titles, ["Zoo", "Apples"]);
-        // Within an album its tracks keep the album's own order.
-        let zoo: Vec<_> = albums[0]
-            .tracks
-            .iter()
-            .map(|track| track.id.get())
-            .collect();
-        assert_eq!(zoo, [3, 1]);
+        // Zoo, scattered by the list, shows once per stretch.
+        let titles: Vec<_> = runs.iter().map(|run| run.title.as_str()).collect();
+        assert_eq!(titles, ["Zoo", "Apples", "Zoo"]);
+        // Within a run its tracks keep the album's own order.
+        let first_zoo: Vec<_> = runs[0].tracks.iter().map(|track| track.id.get()).collect();
+        assert_eq!(first_zoo, [2, 1]);
+        assert!(group_album_runs(&[], None, true).is_empty());
         let filed: Vec<_> = group_albums(&tracks, None, true)
             .into_iter()
             .map(|album| album.title)
