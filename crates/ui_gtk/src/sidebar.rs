@@ -21,7 +21,9 @@ use super::{
     leading_icon::{self, LeadingIcon},
     sidebar_context::SidebarContextMenu,
 };
-use crate::{list_playback::ListPlayer, slow_click::SlowClick};
+use crate::{
+    TITLEBAR_HEIGHT, list_playback::ListPlayer, scroll_under_top_bar, slow_click::SlowClick,
+};
 
 mod counts;
 mod drag_drop;
@@ -142,6 +144,10 @@ enum LibraryRowState {
 
 #[derive(Clone)]
 pub(crate) struct PlaylistSidebar {
+    /// The sidebar as placed in the window: one scroller over the whole
+    /// column, which runs under the top bar.
+    scroller: gtk::ScrolledWindow,
+    /// The column of sections: Library, Devices, Playlists.
     root: gtk::Box,
     tree: Rc<SidebarTree>,
     selection: gtk::SingleSelection,
@@ -324,17 +330,21 @@ impl PlaylistSidebar {
             }
         });
 
+        root.append(&list_view);
+
+        // The whole column scrolls as one, Library rows included, under the
+        // frosted top bar: it rests one bar's height down, clear of the bar,
+        // until scrolled under it. Its background and border are the
+        // column's, so at rest the bar shows the window's background over
+        // the sidebar, as it does over the content.
+        root.set_margin_top(TITLEBAR_HEIGHT);
         let scroller = gtk::ScrolledWindow::new();
         scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
         scroller.set_vexpand(true);
-        scroller.set_hexpand(true);
-        scroller.set_child(Some(&list_view));
-        root.append(&scroller);
+        scroller.set_child(Some(&root));
+        scroll_under_top_bar(&scroller);
 
-        // Wire the Playlists disclosure section. Folding hides the list view
-        // itself rather than the enclosing scroller: the scroller
-        // keeps `vexpand`, so the now-empty area is held by the scroller
-        // instead of letting the list float up under the header.
+        // Wire the Playlists disclosure section. Folding hides the list view.
         let playlists_section_collapsed = Rc::new(Cell::new(playlists_collapsed));
         let set_playlists_section_collapsed = connect_section_toggle(
             &playlists_header,
@@ -425,6 +435,7 @@ impl PlaylistSidebar {
         }
 
         Self {
+            scroller,
             root,
             tree,
             selection,
@@ -489,8 +500,8 @@ impl PlaylistSidebar {
         self.tree.collapse(&folders.iter().copied().collect());
     }
 
-    pub(crate) fn widget(&self) -> gtk::Box {
-        self.root.clone()
+    pub(crate) fn widget(&self) -> gtk::ScrolledWindow {
+        self.scroller.clone()
     }
 
     /// Show or hide the optional Library rows and the track counts per
@@ -951,20 +962,16 @@ impl PlaylistSidebar {
         }
     }
 
-    /// Scroll the row of a rename armed for this refresh into view,
-    /// unfolding the Playlists section. The update may have bound the row,
-    /// opening its entry, already; a row far from the shown ones gets bound
-    /// by the scroll. An item the tree
-    /// does not show disarms the rename, lest a later scroll open one the
-    /// user no longer expects.
+    /// Unfold the Playlists section for a rename armed for this refresh:
+    /// the row's entry opens as the row is bound, and takes the focus once
+    /// laid out, which scrolls the sidebar to it. An item the tree does not
+    /// show disarms the rename, lest a later update open one the user no
+    /// longer expects.
     fn reveal_rename(&self, item: PlaylistItem) {
-        match row_position(self.tree.model(), item) {
-            Some(position) => {
-                (self.set_playlists_section_collapsed)(false);
-                self.list_view
-                    .scroll_to(position, gtk::ListScrollFlags::NONE, None);
-            }
-            None => *self.pending_rename.borrow_mut() = None,
+        if row_position(self.tree.model(), item).is_some() {
+            (self.set_playlists_section_collapsed)(false);
+        } else {
+            *self.pending_rename.borrow_mut() = None;
         }
     }
 
@@ -1724,7 +1731,7 @@ fn build_row_factory(
 /// collapse-toggle animation operates by tweening the Paned's
 /// position rather than by hiding the sidebar widget.
 pub(crate) fn build_content_area(
-    sidebar: &gtk::Box,
+    sidebar: &gtk::ScrolledWindow,
     main_content: &impl IsA<gtk::Widget>,
 ) -> gtk::Paned {
     let content_area = gtk::Paned::new(gtk::Orientation::Horizontal);
@@ -1884,7 +1891,7 @@ mod tests {
             }));
             events.borrow_mut().clear();
             let window = gtk::Window::new();
-            window.set_child(Some(&sidebar.root));
+            window.set_child(Some(&sidebar.widget()));
             window.present();
             let row = sidebar.library_rows.music.clone();
 

@@ -29,7 +29,7 @@ use super::{
     PLAYLISTS_VIEW, PlaybackChangedCallback, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH,
     SIDEBAR_MIN_WIDTH, SONGS_VIEW, STATISTICS_VIEW, SharedMprisService, SharedRuntime,
     ShowAlbumAction, ShowAlbumHolder, SmartPlaylistTrackStatus, SmartShuffleRebuildResultReceiver,
-    TITLEBAR_HEIGHT, TrackUpdatedReceiver, YoutubeAudioDownloadResultReceiver,
+    TrackUpdatedReceiver, YoutubeAudioDownloadResultReceiver,
     accent::install_accent_css,
     albums::{AlbumsSource, AlbumsView},
     app_css::install_app_css,
@@ -1073,7 +1073,6 @@ pub(crate) fn build_main_window(
     // drag handle survive untouched. Construct the controller before
     // wiring shortcuts so Ctrl+N / Ctrl+Alt+N can re-expand a
     // collapsed sidebar before arming a row rename.
-    sidebar_widget.set_margin_top(TITLEBAR_HEIGHT);
     // The status bar floats over the content column alone, so the pill
     // centres on it and the bar ends at the sidebar.
     let content_column = gtk::Overlay::new();
@@ -1130,9 +1129,9 @@ pub(crate) fn build_main_window(
 
     // The top bar floats over the top of the window, and the status bar
     // over the bottom of the content column, both frosted: the content
-    // scrolls under them blurred (#316, #416). Albums, Statistics and the
-    // Artists view's artist list scroll under the top bar; the other pages,
-    // the selected artist's albums and the sidebar start below it. Each
+    // scrolls under them blurred (#316, #416). Albums, Statistics, the
+    // Artists view's artist list and the sidebar scroll under the top bar;
+    // the other pages and the selected artist's albums start below it. Each
     // view's main scroller carries `STATUS_BAR_INSET` so its last row can
     // scroll clear of the status bar.
     //

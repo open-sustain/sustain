@@ -1409,9 +1409,10 @@ that holds the transport buttons, volume slider, now-playing tile, and
 search. The bar is intentionally taller than default GTK chrome so the
 controls are large enough to use without zooming. It floats over the top
 of the content as frosted glass, like the status bar (*Sustain-native*):
-Albums and Statistics scroll under it blurred; the tables, whose column
-headers stay at their top, start below it, as does the sidebar. The search
-field on it is translucent too.
+Albums, Statistics and the sidebar scroll under it blurred; the tables,
+whose column headers stay at their top, start below it. The sidebar
+scrolls as one column, its Library rows with its playlists, as the
+iTunes source list did. The search field on it is translucent too.
 
 ### Window frame — *Sustain-native*
 GTK draws the window's frame: the desktop's own shadow, resize edges and
