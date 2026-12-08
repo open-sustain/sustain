@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-use std::{cell::RefCell, path::PathBuf, rc::Rc};
+use std::{cell::RefCell, path::PathBuf, rc::Rc, time::SystemTime};
 
 use gtk::prelude::*;
 use gtk::{gdk, glib};
@@ -19,6 +19,7 @@ use super::{
 };
 
 mod artwork;
+mod date_added;
 mod details;
 mod file_page;
 mod form;
@@ -441,6 +442,14 @@ fn commit_current(
             return false;
         }
     };
+    let date_added = match pages.details.date_added() {
+        Ok(date_added) => date_added,
+        Err(invalid) => {
+            drop(cursor);
+            pages.refuse(DETAILS_PAGE, invalid, command_controller);
+            return false;
+        }
+    };
     let options_change = match pages.options.change(
         &cursor.baseline_playback_options,
         cursor.current_track.metadata.duration,
@@ -462,6 +471,7 @@ fn commit_current(
         cursor.baseline_rating,
         pages.details.current_rating(),
         pages.details.play_count_reset_requested(),
+        date_added,
         options_change,
     );
     drop(cursor);
@@ -485,6 +495,7 @@ fn edit_commands(
     baseline_rating: sustain_app_runtime::Rating,
     new_rating: sustain_app_runtime::Rating,
     reset_requested: bool,
+    date_added: Option<SystemTime>,
     options_change: TrackPlaybackOptionsChange,
 ) -> Vec<ApplicationCommand> {
     let mut commands = Vec::new();
@@ -502,6 +513,12 @@ fn edit_commands(
     }
     if reset_requested {
         commands.push(ApplicationCommand::ResetPlayCount { track_id });
+    }
+    if let Some(date_added) = date_added {
+        commands.push(ApplicationCommand::SetDateAdded {
+            track_ids: vec![track_id],
+            date_added,
+        });
     }
     if !options_change.is_empty() {
         commands.push(ApplicationCommand::ChangeTrackPlaybackOptions {
@@ -773,12 +790,35 @@ mod tests {
             Rating::unrated(),
             Rating::unrated(),
             true,
+            None,
             TrackPlaybackOptionsChange::default(),
         );
         assert!(matches!(
             commands.as_slice(),
             [ApplicationCommand::ResetPlayCount { track_id: reset }] if *reset == track_id
         ));
+    }
+
+    #[test]
+    fn a_date_added_typed_by_hand_is_dispatched_for_the_track() {
+        let track_id = TrackId::new(1).expect("track id");
+        let date_added = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_105_790_400);
+        let commands = edit_commands(
+            track_id,
+            MetadataChange::default(),
+            Rating::unrated(),
+            Rating::unrated(),
+            false,
+            Some(date_added),
+            TrackPlaybackOptionsChange::default(),
+        );
+        assert_eq!(
+            commands,
+            [ApplicationCommand::SetDateAdded {
+                track_ids: vec![track_id],
+                date_added,
+            }]
+        );
     }
 
     #[test]
@@ -794,6 +834,7 @@ mod tests {
             Rating::unrated(),
             Rating::unrated(),
             false,
+            None,
             change,
         );
         assert_eq!(

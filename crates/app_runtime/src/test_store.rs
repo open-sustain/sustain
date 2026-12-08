@@ -425,6 +425,14 @@ impl LibraryStore for FaultyStore {
         self.inner.update_track_statistics(track_id, statistics)
     }
 
+    fn set_date_added(
+        &self,
+        track_ids: &[TrackId],
+        date_added: std::time::SystemTime,
+    ) -> StoreResult<()> {
+        self.inner.set_date_added(track_ids, date_added)
+    }
+
     fn record_listening(
         &self,
         track_id: TrackId,

@@ -1295,6 +1295,17 @@ Timestamp of the most recent pre-threshold skip (iTunes' Skip Date,
 which the iTunes import carries over). Column hidden by default.
 SQLite-only; smart-playlist rules can use it.
 
+### Date added — *Sustain-native*
+When the track joined the library. It is set as the track is imported,
+and it can be given by hand, to put a rebuilt library back in the order
+it was collected in: the Details tab of Song Info has a **Date added**
+field above the comments, which shows the date the track has in grey. A
+date typed there, as `31/12/2005` or `31/12/2005 18:30`, takes its place
+on OK; an empty field leaves the date as it is. The same field edits
+every selected track at once when Song Info opens on several.
+SQLite-only; the Date Added column sorts by it and smart-playlist rules
+can use it.
+
 ---
 
 ## Search, sort, and columns

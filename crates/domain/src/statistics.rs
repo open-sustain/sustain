@@ -27,6 +27,11 @@ impl PlayStatistics {
         }
     }
 
+    /// Take `at` as when the track was added to the library.
+    pub fn set_date_added(&mut self, at: SystemTime) {
+        self.date_added_at = Some(whole_second(at));
+    }
+
     /// Count a play that reached the play threshold at `at`.
     pub fn record_play(&mut self, at: SystemTime) {
         self.play_count = self.play_count.saturating_add(1);

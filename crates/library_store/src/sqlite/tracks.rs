@@ -353,6 +353,35 @@ pub(super) fn update_track_statistics(
         .map_err(StoreError::from)
 }
 
+/// Take `date_added` as when each of `track_ids` was added, for all of
+/// them or none: a track the library does not hold fails them all.
+pub(super) fn set_date_added(
+    connection: &mut Connection,
+    track_ids: &[TrackId],
+    date_added: SystemTime,
+) -> StoreResult<()> {
+    let date_added = system_time_to_unix(date_added)
+        .ok_or_else(|| StoreError::Database("a date added precedes 1970".to_owned()))?;
+    let transaction = connection.transaction().map_err(StoreError::from)?;
+    {
+        let mut update = transaction
+            .prepare_cached("UPDATE tracks SET date_added_at_unix = ?1 WHERE id = ?2")
+            .map_err(StoreError::from)?;
+        for track_id in track_ids {
+            let updated = update
+                .execute(params![date_added, track_id.get()])
+                .map_err(StoreError::from)?;
+            if updated == 0 {
+                return Err(StoreError::Database(format!(
+                    "track {} is not in the library",
+                    track_id.get()
+                )));
+            }
+        }
+    }
+    transaction.commit().map_err(StoreError::from)
+}
+
 pub(super) fn apply_track_metadata_change(
     connection: &Connection,
     track_id: TrackId,

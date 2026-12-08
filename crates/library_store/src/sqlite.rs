@@ -167,6 +167,11 @@ impl LibraryStore for SqliteLibraryStore {
         tracks::update_track_statistics(&connection, track_id, statistics)
     }
 
+    fn set_date_added(&self, track_ids: &[TrackId], date_added: SystemTime) -> StoreResult<()> {
+        let mut connection = self.connection_guard()?;
+        tracks::set_date_added(&mut connection, track_ids, date_added)
+    }
+
     fn record_listening(
         &self,
         track_id: TrackId,

@@ -5607,6 +5607,54 @@ fn a_track_plays_at_its_volume_adjustment_from_its_start_time() {
 }
 
 #[test]
+fn a_date_added_set_by_hand_is_kept_in_the_library_and_told_to_the_views() {
+    let root = unique_test_directory();
+    std::fs::create_dir_all(&root).expect("create test library");
+    let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    for (id, name) in [(1, "a.flac"), (2, "b.flac"), (3, "c.flac")] {
+        assert_eq!(store.save_track(test_track(track_id(id), name)), Ok(()));
+    }
+    let mut runtime = ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
+        UserSettings::with_library_path(Some(root.clone())),
+    )))
+    .expect("load settings")
+    .with_library_services(store.clone(), Arc::new(TestMetadataService))
+    .expect("library services initialize");
+    let _ = runtime.take_library_changes();
+    // The library keeps whole seconds.
+    let discovered = std::time::UNIX_EPOCH + std::time::Duration::new(1_113_300_000, 500);
+    let kept = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_113_300_000);
+
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::SetDateAdded {
+            track_ids: vec![track_id(1), track_id(3), track_id(9)],
+            date_added: discovered,
+        }),
+        Ok(()),
+        "track 9 is not in the library"
+    );
+
+    let dates_added = |tracks: &[Track]| {
+        tracks
+            .iter()
+            .map(|track| (track.id.get(), track.statistics.date_added_at))
+            .collect::<Vec<_>>()
+    };
+    let expected = vec![(1, Some(kept)), (2, None), (3, Some(kept))];
+    assert_eq!(dates_added(runtime.library_tracks()), expected);
+    assert_eq!(dates_added(&store.tracks().expect("tracks")), expected);
+    assert_eq!(
+        runtime.take_library_changes().tracks,
+        TrackChanges::from([
+            (track_id(1), fields_changed(TrackFields::STATISTICS)),
+            (track_id(3), fields_changed(TrackFields::STATISTICS)),
+        ])
+    );
+
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
 fn playback_options_are_kept_in_the_library_and_default_ones_forgotten() {
     let root = unique_test_directory();
     std::fs::create_dir_all(&root).expect("create test library");
@@ -11187,6 +11235,14 @@ impl LibraryStore for CallCountingLibraryStore {
     ) -> StoreResult<()> {
         self.count_statistics_write()?;
         self.inner.update_track_statistics(track_id, statistics)
+    }
+
+    fn set_date_added(
+        &self,
+        track_ids: &[TrackId],
+        date_added: std::time::SystemTime,
+    ) -> StoreResult<()> {
+        self.inner.set_date_added(track_ids, date_added)
     }
 
     fn record_listening(

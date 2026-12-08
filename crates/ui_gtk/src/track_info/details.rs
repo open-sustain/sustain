@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, rc::Rc, time::SystemTime};
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -21,6 +21,7 @@ use crate::status_bar::grouped;
 
 use super::{
     NUMBER_ENTRY_WIDTH_CHARS, PAIR_ENTRY_WIDTH_CHARS,
+    date_added::DateAddedField,
     form::{
         attach_field, attach_field_pair, field_label, labelled_by, number_entry, number_of_total,
         text_entry,
@@ -51,6 +52,7 @@ pub(super) struct DetailsPage {
     compilation: gtk::CheckButton,
     bpm: gtk::Entry,
     key: gtk::Entry,
+    date_added: DateAddedField,
     comments: gtk::TextView,
     rating: RatingStars,
     play_count_reset: Rc<Cell<bool>>,
@@ -214,6 +216,10 @@ impl DetailsPage {
 
         let play_count_reset = stats_reset;
 
+        let date_added = DateAddedField::new(initial_statistics.date_added_at);
+        attach_field(&grid, row, &gettext("Date added"), &date_added.entry);
+        row += 1;
+
         let comments = gtk::TextView::new();
         comments.set_wrap_mode(gtk::WrapMode::WordChar);
         comments.set_accepts_tab(false);
@@ -255,6 +261,7 @@ impl DetailsPage {
             compilation,
             bpm,
             key,
+            date_added,
             comments,
             rating,
             play_count_reset,
@@ -303,6 +310,16 @@ impl DetailsPage {
             .set_text(&format_stat_date(statistics.last_played_at));
         self.last_skipped_label
             .set_text(&format_stat_date(statistics.last_skipped_at));
+        self.date_added.reload(statistics.date_added_at);
+    }
+
+    /// The date added typed over the one the track has, `None` when it
+    /// is left as it is.
+    pub(super) fn date_added(&self) -> Result<Option<SystemTime>, InvalidField> {
+        self.date_added.typed().map_err(|message| InvalidField {
+            entry: self.date_added.entry.clone(),
+            message,
+        })
     }
 
     /// The edits typed into the tab, or the first field whose text is not

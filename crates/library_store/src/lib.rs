@@ -392,6 +392,9 @@ pub trait LibraryStore: Send + Sync {
         track_id: TrackId,
         statistics: &PlayStatistics,
     ) -> StoreResult<()>;
+    /// Take `date_added` as when each of `track_ids` was added to the
+    /// library, for all of them or none.
+    fn set_date_added(&self, track_ids: &[TrackId], date_added: SystemTime) -> StoreResult<()>;
     /// Count a play or skip of `track_id` with its new `statistics`, and
     /// log `event`, `track_id`'s, in the listening history: both or
     /// neither, so a retried play is logged once.

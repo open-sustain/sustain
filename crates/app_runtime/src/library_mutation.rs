@@ -5,11 +5,12 @@ use std::{
     collections::HashSet,
     fs,
     path::{Path, PathBuf},
+    time::SystemTime,
 };
 
 use sustain_artwork::validate_encoded_artwork;
 use sustain_domain::{
-    LibraryManagementMode, MetadataChange, PlayableId, PlaybackCommand, Rating, TrackId,
+    LibraryManagementMode, MetadataChange, PlayableId, PlaybackCommand, Rating, Track, TrackId,
     TrackLocation, TrackRelativePath,
 };
 use sustain_i18n::gettext;
@@ -453,6 +454,42 @@ impl ApplicationRuntime {
             .update_track_statistics(track_id, &track.statistics)
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
         self.store_library_track(track_index, track);
+
+        Ok(())
+    }
+
+    /// See [`sustain_domain::ApplicationCommand::SetDateAdded`]. A track
+    /// no longer in the library is passed over.
+    pub(super) fn set_date_added(
+        &mut self,
+        track_ids: &[TrackId],
+        date_added: SystemTime,
+    ) -> ApplicationRuntimeResult<()> {
+        self.ensure_no_background_library_task()?;
+        let library_store = self
+            .library_store
+            .clone()
+            .ok_or(ApplicationRuntimeError::LibraryServicesUnavailable)?;
+        let redated: Vec<(usize, Track)> = track_ids
+            .iter()
+            .filter_map(|track_id| self.library_track_index(*track_id))
+            .filter_map(|track_index| {
+                let mut track = self.library_tracks[track_index].clone();
+                track.statistics.set_date_added(date_added);
+                (track.statistics != self.library_tracks[track_index].statistics)
+                    .then_some((track_index, track))
+            })
+            .collect();
+        if redated.is_empty() {
+            return Ok(());
+        }
+        let redated_ids: Vec<TrackId> = redated.iter().map(|(_, track)| track.id).collect();
+        library_store
+            .set_date_added(&redated_ids, date_added)
+            .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
+        for (track_index, track) in redated {
+            self.store_library_track(track_index, track);
+        }
 
         Ok(())
     }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
+use std::time::SystemTime;
+
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use sustain_app_runtime::{
@@ -14,6 +16,7 @@ use crate::command_controller::SharedCommandController;
 use crate::metadata_diff::{parse_bpm, parse_key, parse_whole_number};
 
 use super::artwork::ArtworkChangePublisher;
+use super::date_added::DateAddedField;
 use super::multi_artwork::BatchArtwork;
 use super::{DIALOG_SIDE_MARGIN, DIALOG_WIDTH, NUMBER_ENTRY_WIDTH_CHARS, PAIR_ENTRY_WIDTH_CHARS};
 
@@ -126,8 +129,8 @@ pub(crate) fn open_multi_track_info_dialog(
         // Nothing is written while a field holds text it cannot take.
         let changes = details
             .metadata_change()
-            .and_then(|change| Ok((change, playback_options.change()?)));
-        let (change, options_change) = match changes {
+            .and_then(|change| Ok((change, details.date_added()?, playback_options.change()?)));
+        let (change, date_added, options_change) = match changes {
             Ok(changes) => changes,
             Err(message) => {
                 command_controller.report_command_warning(message);
@@ -139,6 +142,12 @@ pub(crate) fn open_multi_track_info_dialog(
         } else {
             dispatch_batch_metadata_change(&command_controller, &track_ids, &change)
         };
+        let date_added_set = date_added.is_none_or(|date_added| {
+            command_controller.dispatch_succeeded(ApplicationCommand::SetDateAdded {
+                track_ids: track_ids.clone(),
+                date_added,
+            })
+        });
         let options_changed = options_change.is_empty()
             || command_controller.dispatch_succeeded(
                 ApplicationCommand::ChangeTrackPlaybackOptions {
@@ -147,7 +156,7 @@ pub(crate) fn open_multi_track_info_dialog(
                 },
             );
         let artwork_failures = artwork.apply(&command_controller, &artwork_publisher, &track_ids);
-        if metadata_failures == 0 && options_changed && artwork_failures == 0 {
+        if metadata_failures == 0 && date_added_set && options_changed && artwork_failures == 0 {
             close();
         }
     });
@@ -267,6 +276,7 @@ struct BatchInitialValues {
     compilation: CommonValue<bool>,
     bpm: CommonValue<Bpm>,
     key: CommonValue<MusicalKey>,
+    date_added: CommonValue<SystemTime>,
     comments: CommonValue<String>,
 }
 
@@ -300,6 +310,9 @@ impl BatchInitialValues {
             ),
             bpm: CommonValue::from_values(tracks.iter().map(|track| &track.metadata.bpm)),
             key: CommonValue::from_values(tracks.iter().map(|track| &track.metadata.key)),
+            date_added: CommonValue::from_values(
+                tracks.iter().map(|track| &track.statistics.date_added_at),
+            ),
             comments: CommonValue::from_values(tracks.iter().map(|track| &track.metadata.comments)),
         }
     }
@@ -322,6 +335,7 @@ struct BatchDetailsPage {
     compilation: OptionalBool,
     bpm: OptionalEntry<Bpm>,
     key: OptionalEntry<MusicalKey>,
+    date_added: OptionalDateAdded,
     comments: OptionalTextView,
 }
 
@@ -422,6 +436,13 @@ impl BatchDetailsPage {
         row += 1;
         key.entry.set_width_chars(8);
         key.entry.set_hexpand(false);
+        let date_added = OptionalDateAdded::new(
+            &widget,
+            row,
+            &gettext("Date added"),
+            initial.date_added.shared_value().copied(),
+        );
+        row += 1;
         let comments =
             OptionalTextView::new(&widget, row, &gettext("Comments"), initial.comments.clone());
 
@@ -442,8 +463,15 @@ impl BatchDetailsPage {
             compilation,
             bpm,
             key,
+            date_added,
             comments,
         }
+    }
+
+    /// The date added to give every selected track, `None` to leave
+    /// each its own.
+    fn date_added(&self) -> Result<Option<SystemTime>, String> {
+        self.date_added.selected_value()
     }
 
     fn metadata_change(&self) -> Result<MetadataChange, String> {
@@ -553,6 +581,37 @@ where
         self.enabled
             .is_active()
             .then(|| self.entry.text().to_string())
+    }
+}
+
+/// A date added typed for every selected track. Empty, the field shows
+/// in grey the date they share, if they share one, and gives none: a
+/// track cannot be left without a date added.
+struct OptionalDateAdded {
+    enabled: gtk::CheckButton,
+    field: DateAddedField,
+}
+
+impl OptionalDateAdded {
+    fn new(grid: &gtk::Grid, row: i32, label: &str, shared: Option<SystemTime>) -> Self {
+        let enabled = gtk::CheckButton::with_label(label);
+        enabled.set_valign(gtk::Align::Center);
+        let field = DateAddedField::new(shared);
+        let enabled_for_change = enabled.clone();
+        field
+            .entry
+            .connect_changed(move |_| enabled_for_change.set_active(true));
+        grid.attach(&enabled, 0, row, 1, 1);
+        grid.attach(&field.entry, 1, row, 1, 1);
+        Self { enabled, field }
+    }
+
+    fn selected_value(&self) -> Result<Option<SystemTime>, String> {
+        if self.enabled.is_active() {
+            self.field.typed()
+        } else {
+            Ok(None)
+        }
     }
 }
 
@@ -864,8 +923,8 @@ mod tests {
     use sustain_app_runtime::VolumeAdjustment;
 
     use super::{
-        CommonValue, OptionalBool, OptionalEntry, OptionalTextView, OptionalVolumeAdjustment,
-        number_change, prose_change, text_change,
+        CommonValue, OptionalBool, OptionalDateAdded, OptionalEntry, OptionalTextView,
+        OptionalVolumeAdjustment, number_change, prose_change, text_change,
     };
 
     #[test]
@@ -894,6 +953,29 @@ mod tests {
             );
             crate::test_support::assert_closes_and_disposes("Song Info - 2 Songs");
             parent.destroy();
+        });
+    }
+
+    #[test]
+    fn a_date_added_is_given_only_when_typed_and_checked() {
+        crate::test_support::with_gtk(|| {
+            let shared = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_579_089_600);
+            let field = OptionalDateAdded::new(&gtk::Grid::new(), 0, "Date added", Some(shared));
+            assert!(!field.enabled.is_active());
+            assert!(field.field.entry.placeholder_text().is_some());
+            assert_eq!(field.selected_value(), Ok(None));
+
+            field.field.entry.set_text("12/04/2005");
+            assert!(field.enabled.is_active(), "typing checks the field");
+            assert!(matches!(field.selected_value(), Ok(Some(_))));
+
+            field.field.entry.set_text("");
+            assert_eq!(field.selected_value(), Ok(None));
+
+            field.field.entry.set_text("last spring");
+            assert!(field.selected_value().is_err());
+            field.enabled.set_active(false);
+            assert_eq!(field.selected_value(), Ok(None));
         });
     }
 

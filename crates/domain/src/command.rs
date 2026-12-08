@@ -2,6 +2,7 @@
 // Copyright (C) 2026 AnnoyingTechnology
 
 use std::path::PathBuf;
+use std::time::SystemTime;
 
 use crate::{
     DeviceLayout, DuplicateConsolidationRequest, FilesPerFolderCap, MetadataChange,
@@ -93,6 +94,12 @@ pub enum ApplicationCommand {
     },
     ResetPlayCount {
         track_id: TrackId,
+    },
+    /// Take `date_added` as when `track_ids` were added to the library,
+    /// in place of the date each has. All of them change or none does.
+    SetDateAdded {
+        track_ids: Vec<TrackId>,
+        date_added: SystemTime,
     },
     /// Change how `track_ids` play: their volume adjustment, the part of
     /// them that plays, whether a shuffle passes over them. All of them

@@ -251,6 +251,12 @@ impl ApplicationRuntime {
             ApplicationCommand::ResetPlayCount { track_id } => {
                 self.reset_play_count(track_id)?;
             }
+            ApplicationCommand::SetDateAdded {
+                track_ids,
+                date_added,
+            } => {
+                self.set_date_added(&track_ids, date_added)?;
+            }
             ApplicationCommand::ChangeTrackPlaybackOptions { track_ids, change } => {
                 self.change_track_playback_options(&track_ids, &change)?;
             }

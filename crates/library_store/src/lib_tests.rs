@@ -513,6 +513,34 @@ fn playback_options_are_saved_for_every_track_or_none_and_leave_with_their_track
 }
 
 #[test]
+fn a_date_added_is_set_for_every_track_or_none_and_nothing_else_of_them_changes() {
+    let store = SqliteLibraryStore::open_in_memory().expect("store");
+    let mut played = track(1, "a.flac");
+    played.statistics.play_count = 4;
+    store.save_track(played.clone()).expect("save track");
+    store.save_track(track(2, "b.flac")).expect("save track");
+    let before = store.tracks().expect("tracks");
+    let discovered = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_113_300_000);
+
+    store
+        .set_date_added(&[track_id(1), track_id(9)], discovered)
+        .expect_err("track 9 is not in the library");
+    assert_eq!(store.tracks(), Ok(before.clone()));
+
+    store
+        .set_date_added(&[track_id(1), track_id(2)], discovered)
+        .expect("set the date added");
+    let expected = before
+        .into_iter()
+        .map(|mut track| {
+            track.statistics.date_added_at = Some(discovered);
+            track
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(store.tracks(), Ok(expected));
+}
+
+#[test]
 fn a_converted_track_takes_the_originals_playlist_places_lyrics_and_playback_options() {
     let store = SqliteLibraryStore::open_in_memory().expect("store");
     store.save_track(track(1, "a.wav")).expect("save original");
