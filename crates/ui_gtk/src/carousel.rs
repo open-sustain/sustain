@@ -45,8 +45,9 @@ use stage::{CarouselStage, Mover};
 
 /// How tall the strip stands at first, in logical pixels.
 const STRIP_HEIGHT: i32 = 320;
-/// How short the divider can make the strip.
-const STRIP_MIN_HEIGHT: i32 = 180;
+/// How short the divider can make the strip: tall enough that the title
+/// and artist stand below the covers' feet.
+const STRIP_MIN_HEIGHT: i32 = 240;
 /// How wide the slider is.
 const SLIDER_WIDTH: i32 = 360;
 
@@ -75,7 +76,7 @@ struct CarouselInner {
 }
 
 /// The strip above the table: the stage, the centre album's title and
-/// artist, and the slider.
+/// artist over its foot, and the slider.
 struct Strip {
     root: gtk::Box,
     stage: CarouselStage,
@@ -100,12 +101,22 @@ impl Strip {
         slider.set_width_request(SLIDER_WIDTH);
         slider.update_property(&[gtk::accessible::Property::Label(&gettext("Album"))]);
 
+        // The title and artist stand over the foot of the stage, on the
+        // reflections fading out there; the pointer goes through them to
+        // the stage.
+        let caption = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        caption.set_valign(gtk::Align::End);
+        caption.set_can_target(false);
+        caption.append(&title);
+        caption.append(&artist);
+        let stage_with_caption = gtk::Overlay::new();
+        stage_with_caption.set_child(Some(&stage));
+        stage_with_caption.add_overlay(&caption);
+
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
         root.add_css_class("carousel");
         root.set_height_request(STRIP_MIN_HEIGHT);
-        root.append(&stage);
-        root.append(&title);
-        root.append(&artist);
+        root.append(&stage_with_caption);
         root.append(&slider);
         Self {
             root,
@@ -651,7 +662,7 @@ mod tests {
             let centre_x = stage_geom.width / 2.0;
             let cover_size = stage_geom.cover_size();
             let mid_y = stage_geom.floor_y() - cover_size / 2.0;
-            let right_cover_x = centre_x + 0.62 * cover_size;
+            let right_cover_x = centre_x + 0.7 * cover_size;
 
             // The table interleaves the albums, so each cover is a run of
             // one row. Double-click the first side cover to the right (Moon

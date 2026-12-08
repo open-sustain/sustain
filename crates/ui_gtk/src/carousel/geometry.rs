@@ -3,10 +3,12 @@
 
 //! Where Carousel stands its covers.
 //!
-//! The cover at the centre faces the viewer. The others stand in two
-//! stacks either side of it, set back and turned on their vertical axis
-//! so their inner edges come forward, each close behind the next. A cover
-//! moving to the centre turns and comes forward by its distance from it,
+//! The cover at the centre faces the viewer, standing forward of the
+//! others, so it shows taller than the stacks' near edges. The others
+//! stand in two stacks either side of it, set back and turned on their
+//! vertical axis so their inner edges come forward, each close behind the
+//! next. A cover moving to the centre turns and comes forward by its
+//! distance from it,
 //! so the stage moves continuously from one album to the next as the
 //! position, a fraction while moving, goes.
 //!
@@ -27,14 +29,19 @@
 //! stage's centre line, `y` down from the floor line, `z` toward the
 //! viewer.
 
-/// The share of the stage's height a cover's side takes; the reflections
-/// take the room below the floor line.
-const COVER_SHARE: f64 = 0.64;
-/// The share of the stage's height above the covers.
-const TOP_MARGIN_SHARE: f64 = 0.07;
+/// The share of the stage's height a cover's side takes; the reflections,
+/// and the centre album's title and artist over them, take the room below
+/// the floor line.
+const COVER_SHARE: f64 = 0.665;
+/// The share of the stage's height above the covers, room for the centre
+/// cover standing forward.
+const TOP_MARGIN_SHARE: f64 = 0.115;
+/// How far forward the centre cover stands, in cover sides: it shows a
+/// ninth taller than a cover at rest on the centre line would.
+const CENTRE_FORWARD: f64 = 0.4;
 /// How far from the centre line the first cover of a stack stands, in
 /// cover sides: clear of the centre cover.
-const STACK_GAP: f64 = 0.8;
+const STACK_GAP: f64 = 0.85;
 /// How far apart the covers of a stack stand, in cover sides.
 const STACK_SPACING: f64 = 0.16;
 /// How far back a stack stands, in cover sides.
@@ -93,7 +100,7 @@ pub(super) struct Placement {
     pub(super) index: usize,
     /// Across from the centre line, where the cover's foot stands.
     pub(super) x: f64,
-    /// Toward the viewer: zero at the centre, negative behind it.
+    /// Toward the viewer: positive at the centre, negative in the stacks.
     pub(super) z: f64,
     /// The turn about the cover's vertical axis, in degrees, as GSK turns
     /// it: positive brings its left edge forward.
@@ -201,7 +208,7 @@ pub(super) fn placements(stage: Stage, count: usize, position: f64) -> Vec<Place
             Placement {
                 index,
                 x: side * size * (STACK_GAP * turned + STACK_SPACING * stacked),
-                z: -size * STACK_DEPTH * turned,
+                z: size * (CENTRE_FORWARD * (1.0 - turned) - STACK_DEPTH * turned),
                 angle: side * STACK_ANGLE * turned,
             }
         })
@@ -256,7 +263,8 @@ mod tests {
 
         assert_eq!(indices(&placements).last(), Some(&2));
         let centre = placements.last().expect("a centre cover");
-        assert_eq!((centre.x, centre.z, centre.angle), (0.0, 0.0, 0.0));
+        assert_eq!((centre.x, centre.angle), (0.0, 0.0));
+        assert!(centre.z > 0.0, "the centre cover stands forward");
         let left = placements.iter().find(|placement| placement.index == 1);
         let right = placements.iter().find(|placement| placement.index == 3);
         let (left, right) = (left.expect("a left cover"), right.expect("a right cover"));
@@ -264,6 +272,24 @@ mod tests {
         assert!(left.z < 0.0 && right.z < 0.0);
         // Each stack turns its inner edges forward.
         assert!(left.angle < 0.0 && right.angle > 0.0);
+    }
+
+    #[test]
+    fn the_centre_cover_shows_taller_than_the_stacks_near_edges() {
+        let placements = placements(STAGE, 3, 1.0);
+        let placed = |index| {
+            *placements
+                .iter()
+                .find(|placement| placement.index == index)
+                .expect("a placed cover")
+        };
+        let (_, centre_height) = placed(1).projected_edge(STAGE, 1.0);
+        // The right stack's near edge is its left.
+        let (_, near_edge_height) = placed(2).projected_edge(STAGE, -1.0);
+
+        assert!(centre_height > near_edge_height);
+        // And it still fits the stage, above the floor line.
+        assert!(centre_height <= STAGE.floor_y());
     }
 
     #[test]
@@ -333,11 +359,11 @@ mod tests {
         assert_eq!(cover_at(STAGE, 9, 4.0, centre_x, centre_y), Some(4));
         // Right of the centre cover, the first of the right stack.
         assert_eq!(
-            cover_at(STAGE, 9, 4.0, centre_x + 0.62 * size, centre_y),
+            cover_at(STAGE, 9, 4.0, centre_x + 0.7 * size, centre_y),
             Some(5)
         );
         assert_eq!(
-            cover_at(STAGE, 9, 4.0, centre_x - 0.62 * size, centre_y),
+            cover_at(STAGE, 9, 4.0, centre_x - 0.7 * size, centre_y),
             Some(3)
         );
         // Above every cover, and on their reflections.
@@ -356,7 +382,7 @@ mod tests {
         let h_centre = centre.hinge_transform(STAGE, size);
         assert_eq!(h_centre.perspective, None);
         assert_eq!(h_centre.angle, 0.0);
-        assert!((h_centre.scale - 1.0).abs() < 1e-9);
+        assert!(h_centre.scale > 1.0);
         assert_eq!(h_centre.origin_x, 0.0);
 
         let h_left = left.hinge_transform(STAGE, size);

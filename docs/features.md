@@ -271,9 +271,9 @@ menu still offers them.
 Sustain's take on the Cover Flow view of iTunes 8 to 10. Shown as a
 carousel, Music, an artist or a playlist keeps its track table and
 shows above it, behind a divider that resizes it, a strip of its albums'
-covers: the centre one faces forward, with its title and artist below
-it, and the others stand turned in two stacks either side, reflected on
-the floor. The strip follows the table's sort and search, a cover for
+covers: the centre one faces forward, standing out ahead of the others,
+with its title and artist below it over the reflections, and the others
+stand turned in two stacks either side, reflected on the floor. The strip follows the table's sort and search, a cover for
 each run of consecutive rows from one album: an album the sort scatters
 shows once per run, so stepping through the rows never moves the strip
 by more than one cover. Clicking a cover, the

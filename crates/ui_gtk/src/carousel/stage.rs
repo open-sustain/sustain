@@ -40,7 +40,7 @@ const REFLECTION_GAP: f32 = 1.0;
 /// How opaque a reflection starts, at the cover's foot.
 const REFLECTION_OPACITY: f32 = 0.32;
 /// How far below the floor line the reflections fade out, in cover sides.
-const REFLECTION_SHARE: f32 = 0.45;
+const REFLECTION_SHARE: f32 = 0.33;
 /// How opaque the face of an album without a cover is, in the theme's
 /// text colour, and its icon.
 const PLACEHOLDER_FACE_OPACITY: f32 = 0.07;
