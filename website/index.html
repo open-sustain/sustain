@@ -19,14 +19,14 @@
   <meta property="og:description" content="The dense, fast, iTunes-style music library you wanted, rebuilt native for Linux. Free and open source." />
   <meta property="og:image" content="https://open-sustain.github.io/sustain/assets/screenshot-light-songs.png" />
   <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="3742" />
-  <meta property="og:image:height" content="2298" />
-  <meta property="og:image:alt" content="Sustain's 4+ Stars smart playlist in light mode, with a sortable track table and the Now Playing waveform." />
+  <meta property="og:image:width" content="3107" />
+  <meta property="og:image:height" content="1848" />
+  <meta property="og:image:alt" content="Sustain's Music library in light mode, with a sortable track table, star ratings, BPM, key and bitrate columns." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Sustain (iTunes for Linux)" />
   <meta name="twitter:description" content="The dense, fast, iTunes-style music library you wanted, rebuilt native for Linux. Free and open source." />
   <meta name="twitter:image" content="https://open-sustain.github.io/sustain/assets/screenshot-light-songs.png" />
-  <meta name="twitter:image:alt" content="Sustain's 4+ Stars smart playlist in light mode, with a sortable track table and the Now Playing waveform." />
+  <meta name="twitter:image:alt" content="Sustain's Music library in light mode, with a sortable track table, star ratings, BPM, key and bitrate columns." />
 
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="stylesheet" href="style.css" />
@@ -78,8 +78,8 @@
             <div class="laptop-screen">
               <picture>
                 <source srcset="assets/screenshot-light-songs.webp" type="image/webp" />
-                <img src="assets/screenshot-light-songs.png" width="3742" height="2298"
-                     alt="Sustain's 4+ Stars smart playlist in light mode, with a sortable track table, star ratings, BPM, key, play counts and the Now Playing waveform." />
+                <img src="assets/screenshot-light-songs.png" width="3107" height="1848"
+                     alt="Sustain's Music library in light mode, with a sortable track table, star ratings, BPM, key and bitrate columns." />
               </picture>
             </div>
           </div>
@@ -89,9 +89,33 @@
           <div class="laptop-lid">
             <div class="laptop-screen">
               <picture>
-                <source srcset="assets/screenshot-dark-albums.webp" type="image/webp" />
-                <img src="assets/screenshot-dark-albums.png" width="2932" height="1680"
-                     alt="Sustain's Albums view in dark mode, with search results above the expanded track list and cover of Black Classical Music." />
+                <source srcset="assets/screenshot-dark-carousel.webp" type="image/webp" />
+                <img src="assets/screenshot-dark-carousel.png" width="2984" height="1876"
+                     alt="Sustain's Carousel view in dark mode, with a row of album covers above the selected album's tracks." />
+              </picture>
+            </div>
+          </div>
+          <div class="laptop-base" aria-hidden="true"></div>
+        </figure>
+        <figure class="laptop laptop--silver">
+          <div class="laptop-lid">
+            <div class="laptop-screen">
+              <picture>
+                <source srcset="assets/screenshot-light-albums.webp" type="image/webp" />
+                <img src="assets/screenshot-light-albums.png" width="2734" height="1500"
+                     alt="Sustain's Albums view in light mode, with an expanded album showing its cover and track list." />
+              </picture>
+            </div>
+          </div>
+          <div class="laptop-base" aria-hidden="true"></div>
+        </figure>
+        <figure class="laptop">
+          <div class="laptop-lid">
+            <div class="laptop-screen">
+              <picture>
+                <source srcset="assets/screenshot-dark-artists.webp" type="image/webp" />
+                <img src="assets/screenshot-dark-artists.png" width="2980" height="1712"
+                     alt="Sustain's Artists view in dark mode, with the artist list beside the selected artist's albums and tracks." />
               </picture>
             </div>
           </div>
@@ -173,7 +197,7 @@
         </article>
         <article>
           <h3>Playlists &amp; smart playlists</h3>
-          <p>Ordinary playlists, iTunes-style rule-based smart playlists, and folders to nest them. Queue tracks on the fly with <em>Play Next</em> and <em>Add to Queue</em>.</p>
+          <p>Ordinary playlists, iTunes-style rule-based smart playlists, and folders to nest them. Queue tracks on the fly with <em>Play Next</em> and <em>Add to Queue</em>, then right-click the Next button to see and reorder what's coming up.</p>
         </article>
         <article>
           <h3>Ratings &amp; listening history</h3>
@@ -293,8 +317,8 @@
       <figure class="shot">
         <picture>
           <source srcset="assets/screenshot-statistics.webp" type="image/webp" />
-          <img src="assets/screenshot-statistics.png" width="3094" height="2306"
-               alt="Sustain's Statistics view in dark mode, with library totals, genre and audio quality breakdowns, most played and most liked genres, and release years." />
+          <img src="assets/screenshot-statistics.png" width="3084" height="1988"
+               alt="Sustain's Statistics view in light mode, with genre and audio quality breakdowns, most played and most liked genres, and release years." />
         </picture>
         <figcaption>Library statistics</figcaption>
       </figure>
@@ -311,22 +335,60 @@
       <div class="shot-row">
         <figure class="shot shot--small">
           <picture>
+            <source srcset="assets/screenshot-light-up-next.webp" type="image/webp" />
+            <img src="assets/screenshot-light-up-next.png"
+                 alt="Sustain's Up Next popover, opened by right-clicking the Next button: the upcoming tracks with their covers." />
+          </picture>
+          <figcaption>Up Next: right-click Next</figcaption>
+        </figure>
+        <figure class="shot shot--small">
+          <picture>
+            <source srcset="assets/screenshot-light-song-info.webp" type="image/webp" />
+            <img src="assets/screenshot-light-song-info.png"
+                 alt="Sustain's Song Info dialog, Details tab: editable tags, track and disc numbers, BPM, key, rating and listening statistics." />
+          </picture>
+          <figcaption>Song Info</figcaption>
+        </figure>
+        <figure class="shot shot--small">
+          <picture>
+            <source srcset="assets/screenshot-light-song-info-file.webp" type="image/webp" />
+            <img src="assets/screenshot-light-song-info-file.png"
+                 alt="Song Info's File tab: format, size, duration, sample rate, bit rate, and the file's location with Show in Folder." />
+          </picture>
+          <figcaption>Song Info · File</figcaption>
+        </figure>
+      </div>
+
+      <div class="shot-row">
+        <figure class="shot shot--small">
+          <picture>
             <source srcset="assets/settings-library.webp" type="image/webp" />
-            <img src="assets/settings-library.png" alt="Sustain library settings." />
+            <img src="assets/settings-library.png"
+                 alt="Sustain library settings." />
           </picture>
           <figcaption>Library settings</figcaption>
         </figure>
         <figure class="shot shot--small">
           <picture>
+            <source srcset="assets/settings-encoding.webp" type="image/webp" />
+            <img src="assets/settings-encoding.png"
+                 alt="Sustain's Encoding settings: the format used to rip CDs and convert tracks, and the CD read accuracy." />
+          </picture>
+          <figcaption>Encoding settings</figcaption>
+        </figure>
+        <figure class="shot shot--small">
+          <picture>
             <source srcset="assets/settings-analysis.webp" type="image/webp" />
-            <img src="assets/settings-analysis.png" alt="Sustain analysis settings." />
+            <img src="assets/settings-analysis.png"
+                 alt="Sustain analysis settings." />
           </picture>
           <figcaption>Analysis settings</figcaption>
         </figure>
         <figure class="shot shot--small">
           <picture>
             <source srcset="assets/settings-online.webp" type="image/webp" />
-            <img src="assets/settings-online.png" alt="Sustain online-services settings." />
+            <img src="assets/settings-online.png"
+                 alt="Sustain online-services settings." />
           </picture>
           <figcaption>Online settings</figcaption>
         </figure>
@@ -342,7 +404,7 @@
           <picture>
             <source srcset="assets/settings-views.webp" type="image/webp" />
             <img src="assets/settings-views.png"
-                 alt="Sustain's Views settings: toggles to show the Duplicates and Statistics views in the sidebar." />
+                 alt="Sustain's Views settings: appearance, song and sidebar sizes, which Library views the sidebar shows, counts, and the Now Playing waveform." />
           </picture>
           <figcaption>Views settings</figcaption>
         </figure>

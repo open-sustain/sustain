@@ -4,12 +4,13 @@
 """Turns a window screenshot into a fullscreen one, for the laptop mockups.
 
 A GNOME window capture carries a transparent margin holding the window's
-shadow, and rounded corners. This keeps the window alone, cropped to its
-fully opaque pixels, and squares its corners: in each corner, a pixel that
-is not opaque, or not the colour of the window's chrome there, takes the
-colour its row has just past the corner. The chrome must be a flat colour
-along each row in the corners (a header bar and a status bar are); the
-script stops rather than guess when the capture does not look like that.
+shadow, and rounded corners. This keeps the window alone, cropped to the
+rows and columns that are mostly opaque (an edge that falls between two
+pixels is left out), and squares its corners: in each corner row, the
+pixels outside the rounded edge take the colour of the row's first opaque
+pixel. That holds whether the corner shows chrome (a header bar) or
+content running to the window's edge (a hidden status bar). The script
+stops when the capture does not look like a window.
 
 Usage: fullscreen-shot.py <window-shot.png> <fullscreen-shot.png>
 """
@@ -19,19 +20,23 @@ import sys
 from PIL import Image
 
 # Larger than the rounded corners of a GNOME window at 2x scale (about
-# 18 px), and small enough to stay inside the chrome.
-CORNER = 24
-# A pixel this close to its row's chrome colour, per channel, is chrome.
-TOLERANCE = 8
+# 30 px).
+CORNER = 40
+
+
+def mostly_opaque(averages: bytes) -> list[int]:
+    """The indices whose share of opaque pixels is over half."""
+    return [index for index, average in enumerate(averages) if average > 127]
 
 
 def fullscreen(shot: Image.Image) -> Image.Image:
     shot = shot.convert("RGBA")
     opaque = shot.getchannel("A").point(lambda alpha: 255 if alpha == 255 else 0)
-    box = opaque.getbbox()
-    if box is None:
-        sys.exit("the screenshot has no opaque pixel")
-    window = shot.crop(box)
+    rows = mostly_opaque(opaque.resize((1, opaque.height), Image.Resampling.BOX).tobytes())
+    columns = mostly_opaque(opaque.resize((opaque.width, 1), Image.Resampling.BOX).tobytes())
+    if not rows or not columns:
+        sys.exit("the screenshot has no opaque window")
+    window = shot.crop((columns[0], rows[0], columns[-1] + 1, rows[-1] + 1))
     width, height = window.size
     pixels = window.load()
 
@@ -48,18 +53,15 @@ def fullscreen(shot: Image.Image) -> Image.Image:
     ):
         for row in range(CORNER):
             y = corner_y + step_y * row
-            chrome = pixels[corner_x + step_x * CORNER, y]
-            for column in range(CORNER):
-                x = corner_x + step_x * column
-                pixel = pixels[x, y]
-                is_chrome = pixel[3] == 255 and all(
-                    abs(channel - reference) <= TOLERANCE
-                    for channel, reference in zip(pixel[:3], chrome[:3])
-                )
-                if not is_chrome:
-                    if column + row >= CORNER:
-                        sys.exit(f"the corner at ({x}, {y}) is not flat chrome")
-                    pixels[x, y] = chrome
+            edge = next(
+                (column for column in range(CORNER) if pixels[corner_x + step_x * column, y][3] == 255),
+                None,
+            )
+            if edge is None:
+                sys.exit(f"the corner at row {y} is rounder than {CORNER} px: not a window capture")
+            colour = pixels[corner_x + step_x * edge, y]
+            for column in range(edge):
+                pixels[corner_x + step_x * column, y] = colour
 
     return window.convert("RGB")
 

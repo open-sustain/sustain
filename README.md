@@ -4,22 +4,33 @@
 </h1>
 
 
-![Sustain interface screenshot dark albums](.github/assets/screenshot-dark-albums.png)
+![Sustain's Music library in light mode](.github/assets/screenshot-light-songs.png)
 
-![Sustain interface screenshot light songs](.github/assets/screenshot-light-songs.png)
+![Sustain's Carousel view in dark mode](.github/assets/screenshot-dark-carousel.png)
+
+![Sustain's Albums view in light mode](.github/assets/screenshot-light-albums.png)
+
+![Sustain's Artists view in dark mode](.github/assets/screenshot-dark-artists.png)
 
 <p align="center">
-	<img src=".github/assets/screenshot-dark-consolidate.png" alt="Sustain interface screenshot duplicates consolidation" width="49%" />
-	<img src=".github/assets/screenshot-dark-sync-pioneer-rekordbox.png" alt="Sustain interface screenshot device sync with Pioneer Rekordbox export" width="49%" />
+  <img src=".github/assets/screenshot-dark-consolidate.png" alt="Sustain interface screenshot duplicates consolidation" width="49%" />
+  <img src=".github/assets/screenshot-dark-sync-pioneer-rekordbox.png" alt="Sustain interface screenshot device sync with Pioneer Rekordbox export" width="49%" />
+</p>
+
+<p align="center">
+  <img src=".github/assets/screenshot-light-up-next.png" alt="Sustain's Up Next popover, opened by right-clicking Next" width="32%" />
+  <img src=".github/assets/screenshot-light-song-info.png" alt="Sustain's Song Info dialog, Details tab" width="32%" />
+  <img src=".github/assets/screenshot-light-song-info-file.png" alt="Sustain's Song Info dialog, File tab" width="32%" />
 </p>
 
 <p align="center">
   <img src=".github/assets/settings-library.png" alt="Sustain interface screenshot settings library" width="32%" />
+  <img src=".github/assets/settings-encoding.png" alt="Sustain interface screenshot settings encoding" width="32%" />
   <img src=".github/assets/settings-analysis.png" alt="Sustain interface screenshot settings analysis" width="32%" />
   <img src=".github/assets/settings-online.png" alt="Sustain interface screenshot settings online" width="32%" />
-  <img src=".github/assets/settings-shuffle.png" alt="Sustain interface screenshot settings online" width="32%" />
-  <img src=".github/assets/settings-views.png" alt="Sustain interface screenshot settings online" width="32%" />
-  <img src=".github/assets/settings-about.png" alt="Sustain interface screenshot settings online" width="32%" />
+  <img src=".github/assets/settings-shuffle.png" alt="Sustain interface screenshot settings shuffle" width="32%" />
+  <img src=".github/assets/settings-views.png" alt="Sustain interface screenshot settings views" width="32%" />
+  <img src=".github/assets/settings-about.png" alt="Sustain interface screenshot settings about" width="32%" />
 </p>
 
 Sustain (`open-sustain/sustain`) is a Linux music player heavily inspired by old iTunes builds.
