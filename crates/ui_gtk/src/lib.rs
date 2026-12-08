@@ -51,6 +51,7 @@ mod library_import;
 mod library_scan;
 mod library_view_update;
 mod list_playback;
+mod list_size;
 mod local_time_zone_monitor;
 mod main_window;
 mod metadata_diff;

@@ -52,6 +52,7 @@ use super::{
     },
     library_scan::library_scan_requested_callback,
     list_playback::ListPlayer,
+    list_size::apply_list_sizes,
     local_time_zone_monitor::LocalTimeZoneMonitor,
     missing_track::{
         LocateMissingTrackCallback, PendingLocations, locate_missing_track_callback,
@@ -239,6 +240,10 @@ pub(crate) fn build_main_window(
     install_app_css();
     install_accent_css();
     apply_appearance(initial_ui_settings.appearance);
+    apply_list_sizes(
+        initial_ui_settings.song_list_size,
+        initial_ui_settings.sidebar_size,
+    );
 
     let initial_search_text = initial_ui_settings.search_text.trim().to_owned();
 
@@ -1842,6 +1847,8 @@ fn ui_settings_from_widgets(
         sidebar_show_history: current.sidebar_show_history,
         sidebar_show_counts: current.sidebar_show_counts,
         now_playing_waveform: current.now_playing_waveform,
+        song_list_size: current.song_list_size,
+        sidebar_size: current.sidebar_size,
         // GTK keeps the default size at the size the window has when it
         // is neither maximized nor full screen, so a maximized window
         // still records the size it restores to.

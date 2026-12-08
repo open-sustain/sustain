@@ -6,11 +6,12 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sustain_app_runtime::{Appearance, UserSettings};
-use sustain_i18n::gettext;
+use sustain_app_runtime::{Appearance, ListSize, UiSettings, UserSettings};
+use sustain_i18n::{gettext, pgettext};
 
 use super::super::{
     ApplicationCommand, appearance::apply_appearance, command_controller::SharedCommandController,
+    list_size::apply_list_sizes,
 };
 use super::ViewSettingsChangedCallback;
 use super::switch_row::{build_helper_label, build_switch_row, connect_setting_switch};
@@ -27,9 +28,36 @@ pub(super) fn build(
 
     let initial = command_controller.runtime().borrow().settings().ui.clone();
 
-    content.append(&build_appearance_row(
+    content.append(&build_choice_row(
         command_controller.clone(),
-        initial.appearance,
+        &gettext("Appearance"),
+        &gettext("Follow System draws Sustain light or dark as the desktop's style asks."),
+        vec![
+            (Appearance::FollowSystem, gettext("Follow System")),
+            (Appearance::Light, gettext("Light")),
+            (Appearance::Dark, gettext("Dark")),
+        ],
+        |ui| ui.appearance,
+        |ui, appearance| ui.appearance = appearance,
+        |ui| apply_appearance(ui.appearance),
+    ));
+    content.append(&build_choice_row(
+        command_controller.clone(),
+        &gettext("Song list size"),
+        &gettext("How large Music, the playlists and the other song tables draw their rows."),
+        list_size_choices(),
+        |ui| ui.song_list_size,
+        |ui, size| ui.song_list_size = size,
+        apply_held_list_sizes,
+    ));
+    content.append(&build_choice_row(
+        command_controller.clone(),
+        &gettext("Sidebar size"),
+        &gettext("How large the sidebar draws its rows."),
+        list_size_choices(),
+        |ui| ui.sidebar_size,
+        |ui, size| ui.sidebar_size = size,
+        apply_held_list_sizes,
     ));
 
     let artists_row = build_switch_row(
@@ -116,52 +144,54 @@ pub(super) fn build(
     content.upcast()
 }
 
-/// The Appearance row: Follow System, Light or Dark, side by side in a
-/// linked group, the held one pressed.
-fn build_appearance_row(
+/// A preference held as one of a few choices, side by side in a linked
+/// group with the held one pressed. `held` reads it from the settings,
+/// `hold` writes it, and `apply` draws the interface with the settings
+/// as they are held.
+fn build_choice_row<T: Copy + PartialEq + 'static>(
     command_controller: SharedCommandController,
-    initial: Appearance,
+    title: &str,
+    helper: &str,
+    choices: Vec<(T, String)>,
+    held: fn(&UiSettings) -> T,
+    hold: fn(&mut UiSettings, T),
+    apply: fn(&UiSettings),
 ) -> gtk::Widget {
     let container = gtk::Box::new(gtk::Orientation::Vertical, 4);
     container.add_css_class("preference-switch-row");
     let header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let label = gtk::Label::new(Some(&gettext("Appearance")));
+    let label = gtk::Label::new(Some(title));
     label.set_xalign(0.0);
     label.set_hexpand(true);
     header.append(&label);
 
-    let choices = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    choices.add_css_class("linked");
-    choices.set_valign(gtk::Align::Center);
-    let buttons: Vec<(Appearance, gtk::ToggleButton)> = [
-        (Appearance::FollowSystem, gettext("Follow System")),
-        (Appearance::Light, gettext("Light")),
-        (Appearance::Dark, gettext("Dark")),
-    ]
-    .into_iter()
-    .map(|(appearance, text)| (appearance, gtk::ToggleButton::with_label(&text)))
-    .collect();
-    for (appearance, button) in &buttons {
+    let initial = held(&command_controller.runtime().borrow().settings().ui);
+    let group = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    group.add_css_class("linked");
+    group.set_valign(gtk::Align::Center);
+    let buttons: Vec<(T, gtk::ToggleButton)> = choices
+        .into_iter()
+        .map(|(choice, text)| (choice, gtk::ToggleButton::with_label(&text)))
+        .collect();
+    for (choice, button) in &buttons {
         if let Some((_, first)) = buttons.first().filter(|(_, first)| first != button) {
             button.set_group(Some(first));
         }
-        button.set_active(*appearance == initial);
-        choices.append(button);
+        button.set_active(*choice == initial);
+        group.append(button);
     }
-    header.append(&choices);
+    header.append(&group);
     container.append(&header);
-    container.append(&build_helper_label(&gettext(
-        "Follow System draws Sustain light or dark as the desktop's style asks.",
-    )));
+    container.append(&build_helper_label(helper));
 
-    let weak_buttons: Rc<[(Appearance, glib::WeakRef<gtk::ToggleButton>)]> = buttons
+    let weak_buttons: Rc<[(T, glib::WeakRef<gtk::ToggleButton>)]> = buttons
         .iter()
-        .map(|(appearance, button)| (*appearance, button.downgrade()))
+        .map(|(choice, button)| (*choice, button.downgrade()))
         .collect();
     // Set while a refused change presses the held choice again, which
     // toggles the buttons without a new request.
     let syncing = Rc::new(Cell::new(false));
-    for (appearance, button) in buttons {
+    for (choice, button) in buttons {
         let command_controller = command_controller.clone();
         let weak_buttons = weak_buttons.clone();
         let syncing = syncing.clone();
@@ -170,23 +200,19 @@ fn build_appearance_row(
                 return;
             }
             let mut settings = command_controller.runtime().borrow().settings().clone();
-            if settings.ui.appearance == appearance {
+            if held(&settings.ui) == choice {
                 return;
             }
-            settings.ui.appearance = appearance;
+            hold(&mut settings.ui, choice);
             // A refusal is reported once by `UiCommandController`.
             let _result = command_controller.dispatch(ApplicationCommand::UpdateSettings(settings));
-            let held = command_controller
-                .runtime()
-                .borrow()
-                .settings()
-                .ui
-                .appearance;
-            apply_appearance(held);
-            if held != appearance {
+            let held_ui = command_controller.runtime().borrow().settings().ui.clone();
+            apply(&held_ui);
+            let now_held = held(&held_ui);
+            if now_held != choice {
                 let held_button = weak_buttons
                     .iter()
-                    .find(|(choice, _)| *choice == held)
+                    .find(|(choice, _)| *choice == now_held)
                     .and_then(|(_, button)| button.upgrade());
                 if let Some(held_button) = held_button {
                     syncing.set(true);
@@ -198,6 +224,18 @@ fn build_appearance_row(
     }
 
     container.upcast()
+}
+
+fn list_size_choices() -> Vec<(ListSize, String)> {
+    vec![
+        (ListSize::Small, pgettext("list size", "Small")),
+        (ListSize::Medium, pgettext("list size", "Medium")),
+        (ListSize::Large, pgettext("list size", "Large")),
+    ]
+}
+
+fn apply_held_list_sizes(ui: &UiSettings) {
+    apply_list_sizes(ui.song_list_size, ui.sidebar_size);
 }
 
 #[derive(Clone, Copy)]

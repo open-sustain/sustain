@@ -55,6 +55,8 @@ fn gtk_thread() -> &'static GtkThread {
                     // Process-global style setup belongs to the one
                     // thread that owns GTK, done once for all jobs.
                     crate::app_css::install_app_css();
+                    let ui = sustain_app_runtime::UiSettings::default();
+                    crate::list_size::apply_list_sizes(ui.song_list_size, ui.sidebar_size);
                     // GTK's own input method, not the desktop's: an
                     // input-method module such as IBus keeps text widgets
                     // alive, which the tests that a closed window is

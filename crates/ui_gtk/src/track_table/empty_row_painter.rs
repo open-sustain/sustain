@@ -15,8 +15,8 @@
 //! unchanged and, in `snapshot()`, paints the bands its rows' cells paint
 //! ([`band_color`]) from the bottom of the last real row down to
 //! the viewport bottom. Geometry is driven by two inputs: the y where data
-//! rows begin and a single authoritative pitch constant, [`ROW_HEIGHT_PX`],
-//! pinned by CSS.
+//! rows begin and the pitch the song lists are drawn at,
+//! [`song_row_pitch`], which the same module writes into the rows' style.
 //!
 //! The painter ([`EmptyRowPainter::new`]) wraps a `ColumnView` whose first
 //! child is a header row; it resolves the rows' top from that header's
@@ -29,18 +29,8 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use std::cell::Cell;
 
+use crate::list_size::song_row_pitch;
 use crate::table_cell::band_color;
-
-/// Authoritative row pitch for the track table, in pixels.
-///
-/// `.track-table-cell` in `app.css` is pinned to `min-height: 28px` plus
-/// `border-bottom: 1px`. GTK4 CSS applies `min-height` to the content box
-/// and adds the border outside, so the rendered row pitch is `28 + 1 = 29`.
-/// The painter tiles bands at this pitch; any drift produces a visible
-/// seam between real and filler rows. If you change the cell padding, the
-/// content `min-height`, or the border width, update this constant in the
-/// same commit.
-pub(crate) const ROW_HEIGHT_PX: i32 = 29;
 
 pub(crate) mod imp {
     use super::*;
@@ -105,7 +95,7 @@ pub(crate) mod imp {
                 widget_height,
                 content_top,
                 row_count,
-                ROW_HEIGHT_PX,
+                song_row_pitch(),
             );
 
             if bands.is_empty() {

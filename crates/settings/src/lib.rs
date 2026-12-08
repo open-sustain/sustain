@@ -20,9 +20,9 @@ use serde::{Deserialize, Serialize};
 pub use sustain_domain::{
     AnalysisSettings, Appearance, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange,
     CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings,
-    LibraryManagementMode, LibrarySettings, OnlineSettings, PlaybackSettings, PlaylistFolderId,
-    PlaylistId, PlaylistItem, ShuffleMode, SmartPlaylistId, SmartShuffleEntropy, UiSettings,
-    UiSidebarSelection, UiWindowSize, UserSettings, VolumePercent,
+    LibraryManagementMode, LibrarySettings, ListSize, OnlineSettings, PlaybackSettings,
+    PlaylistFolderId, PlaylistId, PlaylistItem, ShuffleMode, SmartPlaylistId, SmartShuffleEntropy,
+    UiSettings, UiSidebarSelection, UiWindowSize, UserSettings, VolumePercent,
 };
 
 pub type SettingsResult<T> = Result<T, SettingsError>;
@@ -441,6 +441,10 @@ struct UiSettingsDocument {
     sidebar_show_counts: bool,
     #[serde(default)]
     now_playing_waveform: bool,
+    #[serde(default = "default_song_list_size")]
+    song_list_size: ListSizeDocument,
+    #[serde(default = "default_sidebar_size")]
+    sidebar_size: ListSizeDocument,
     #[serde(default)]
     window_width: Option<u32>,
     #[serde(default)]
@@ -468,6 +472,8 @@ impl Default for UiSettingsDocument {
             sidebar_show_history: default_view_visible(),
             sidebar_show_counts: default_view_visible(),
             now_playing_waveform: false,
+            song_list_size: default_song_list_size(),
+            sidebar_size: default_sidebar_size(),
             window_width: None,
             window_height: None,
             window_maximized: false,
@@ -500,6 +506,40 @@ impl AppearanceDocument {
             Self::Dark => Appearance::Dark,
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum ListSizeDocument {
+    Small,
+    Medium,
+    Large,
+}
+
+impl ListSizeDocument {
+    fn from_domain(size: ListSize) -> Self {
+        match size {
+            ListSize::Small => Self::Small,
+            ListSize::Medium => Self::Medium,
+            ListSize::Large => Self::Large,
+        }
+    }
+
+    fn into_domain(self) -> ListSize {
+        match self {
+            Self::Small => ListSize::Small,
+            Self::Medium => ListSize::Medium,
+            Self::Large => ListSize::Large,
+        }
+    }
+}
+
+fn default_song_list_size() -> ListSizeDocument {
+    ListSizeDocument::from_domain(UiSettings::default().song_list_size)
+}
+
+fn default_sidebar_size() -> ListSizeDocument {
+    ListSizeDocument::from_domain(UiSettings::default().sidebar_size)
 }
 
 fn default_view_visible() -> bool {
@@ -728,6 +768,8 @@ impl SettingsDocument {
                 sidebar_show_history: settings.ui.sidebar_show_history,
                 sidebar_show_counts: settings.ui.sidebar_show_counts,
                 now_playing_waveform: settings.ui.now_playing_waveform,
+                song_list_size: ListSizeDocument::from_domain(settings.ui.song_list_size),
+                sidebar_size: ListSizeDocument::from_domain(settings.ui.sidebar_size),
                 window_width: settings.ui.window_size.map(|size| size.width),
                 window_height: settings.ui.window_size.map(|size| size.height),
                 window_maximized: settings.ui.window_maximized,
@@ -793,6 +835,8 @@ impl SettingsDocument {
                 sidebar_show_history: self.ui.sidebar_show_history,
                 sidebar_show_counts: self.ui.sidebar_show_counts,
                 now_playing_waveform: self.ui.now_playing_waveform,
+                song_list_size: self.ui.song_list_size.into_domain(),
+                sidebar_size: self.ui.sidebar_size.into_domain(),
                 // A size is restored only whole and positive; anything
                 // else falls back to the default size.
                 window_size: match (self.ui.window_width, self.ui.window_height) {
@@ -917,10 +961,10 @@ mod tests {
     use super::{
         AnalysisSettings, Appearance, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange,
         CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings,
-        InMemorySettingsStore, LibraryManagementMode, OnlineSettings, PlaylistFolderId, PlaylistId,
-        PlaylistItem, SettingsStore, ShuffleMode, SmartShuffleEntropy, TomlSettingsStore,
-        UiSettings, UiSidebarSelection, UiWindowSize, UserSettings, VolumePercent, atomic_replace,
-        create_temporary_sibling_file,
+        InMemorySettingsStore, LibraryManagementMode, ListSize, OnlineSettings, PlaylistFolderId,
+        PlaylistId, PlaylistItem, SettingsStore, ShuffleMode, SmartShuffleEntropy,
+        TomlSettingsStore, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
+        VolumePercent, atomic_replace, create_temporary_sibling_file,
     };
 
     #[test]
@@ -1097,6 +1141,27 @@ mod tests {
     }
 
     #[test]
+    fn a_settings_file_older_than_the_list_sizes_loads_their_defaults() {
+        let path = unique_settings_path();
+        fs::create_dir_all(path.parent().expect("settings path has parent"))
+            .expect("create settings dir");
+        fs::write(&path, "[ui]\nsidebar_collapsed = true\n").expect("write older config");
+
+        let loaded = TomlSettingsStore::new(&path)
+            .load_settings()
+            .expect("load settings");
+        assert!(loaded.ui.sidebar_collapsed);
+        assert_eq!(loaded.ui.song_list_size, ListSize::Small);
+        assert_eq!(loaded.ui.sidebar_size, ListSize::Medium);
+
+        let root = path
+            .parent()
+            .and_then(|parent| parent.parent())
+            .expect("test path has two parents");
+        fs::remove_dir_all(root).expect("remove test settings directory");
+    }
+
+    #[test]
     fn toml_settings_store_round_trips_ui_state() {
         let path = unique_settings_path();
         let store = TomlSettingsStore::new(&path);
@@ -1124,6 +1189,8 @@ mod tests {
                 sidebar_show_history: false,
                 sidebar_show_counts: false,
                 now_playing_waveform: true,
+                song_list_size: ListSize::Large,
+                sidebar_size: ListSize::Small,
                 window_size: Some(UiWindowSize {
                     width: 1440,
                     height: 900,

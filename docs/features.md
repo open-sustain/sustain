@@ -1393,6 +1393,17 @@ applies at once. GTK before 4.20 does not see the desktop's style, so
 there Follow System draws what the desktop's GTK configuration asks for,
 light unless it prefers GTK's dark theme.
 
+### List sizes — *iTunes-adjacent*
+Two choices in the Views tab of Settings set how large the lists draw
+their rows, each **Small**, **Medium** or **Large**. **Song list size**
+covers the song tables: Music, the playlists, Duplicates, History and
+the tracks of an audio CD. It starts at Small, the dense list. **Sidebar
+size** covers the sidebar and starts at Medium. A larger size enlarges
+the text a little and the room around it more, so a list gets easier to
+read and to hit without the text taking over. A choice applies at once
+and is remembered. The track lists inside an album, in Albums and
+Artists, keep their own layout.
+
 ### System accent color — *Sustain-native*
 GNOME's accent color is honored for selection highlights, buttons, and
 focus rings. Changing the system accent updates Sustain immediately.

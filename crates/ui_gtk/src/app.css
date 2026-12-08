@@ -844,9 +844,12 @@ listview.artist-list > row:hover:not(:selected) {
    The accent selection painted by accent.rs fills this frame: a pill with
    rounded ends, inset from both sides of the sidebar, a pixel clear of
    the rows above and below. */
+/* The room above and below a row follows the Sidebar size preference:
+   `list_size.rs` writes it. */
 .playlist-sidebar-row {
     margin: 1px 8px;
-    padding: 5px 8px;
+    padding-left: 8px;
+    padding-right: 8px;
     border-radius: 6px;
 }
 
@@ -979,11 +982,15 @@ listview.playlist-sidebar-list > row:focus {
     padding: 0;
 }
 
+/* A cell's height and the width of the hairline under it are the row's
+   pitch, which follows the Song list size preference: `list_size.rs`
+   writes both. The hairline's color stays here, where the selected row
+   can clear it. */
 .track-table-cell {
     margin: 0;
-    min-height: 28px;
     padding: 0;
-    border-bottom: 1px solid alpha(@theme_fg_color, 0.05);
+    border-bottom-style: solid;
+    border-bottom-color: alpha(@theme_fg_color, 0.05);
 }
 
 /* Inline cell editor. A single click on an editable cell of the
@@ -1313,7 +1320,7 @@ listview.device-sync-checklist > row {
    no list-specific row rules are needed here. */
 
 /* Keep the per-track import tick from driving the row taller than the
-   28px `.track-table-cell` pitch the filler stripes line up with. */
+   `.track-table-cell` pitch the filler stripes line up with. */
 .cd-import-track-check {
     min-height: 0;
     padding: 0;

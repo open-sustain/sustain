@@ -94,8 +94,8 @@ pub use recording_identity::{RecordingIdentity, RecordingProfile, compare_record
 pub use settings::{
     AnalysisSettings, Appearance, BackgroundJobsSettings, BackgroundResourceUsage, BpmRange,
     CdReadMode, DEFAULT_PLAYBACK_VOLUME_PERCENT, EncodingProfile, EncodingSettings,
-    LibraryManagementMode, LibrarySettings, OnlineSettings, PlaybackSettings, SmartShuffleEntropy,
-    UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
+    LibraryManagementMode, LibrarySettings, ListSize, OnlineSettings, PlaybackSettings,
+    SmartShuffleEntropy, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
 };
 pub use smart_playlist::{
     SmartPlaylist, SmartPlaylistBoolField, SmartPlaylistBoolRule, SmartPlaylistDateField,

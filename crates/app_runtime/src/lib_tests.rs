@@ -4665,6 +4665,8 @@ fn runtime_saves_ui_settings_with_settings_store() {
         sidebar_show_history: true,
         sidebar_show_counts: true,
         now_playing_waveform: true,
+        song_list_size: crate::ListSize::Medium,
+        sidebar_size: crate::ListSize::Large,
         window_size: Some(UiWindowSize {
             width: 1280,
             height: 800,

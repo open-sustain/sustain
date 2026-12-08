@@ -146,6 +146,11 @@ pub struct UiSettings {
     /// Whether Now Playing shows the playing track's waveform in place
     /// of its progress bar, when the track has one. Off by default.
     pub now_playing_waveform: bool,
+    /// How large the song lists draw their rows. Small, the dense table,
+    /// by default.
+    pub song_list_size: ListSize,
+    /// How large the sidebar draws its rows. Medium by default.
+    pub sidebar_size: ListSize,
     /// The main window's size when it is neither maximized nor full
     /// screen. `None` until a session has ended: the window opens at its
     /// default size.
@@ -163,6 +168,15 @@ pub enum Appearance {
     FollowSystem,
     Light,
     Dark,
+}
+
+/// How large a list draws its rows: their text and, growing faster, the
+/// room around it. Each list has its own default.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ListSize {
+    Small,
+    Medium,
+    Large,
 }
 
 /// A window size in logical pixels; both sides are positive.
@@ -190,6 +204,8 @@ impl Default for UiSettings {
             sidebar_show_history: true,
             sidebar_show_counts: true,
             now_playing_waveform: false,
+            song_list_size: ListSize::Small,
+            sidebar_size: ListSize::Medium,
             window_size: None,
             window_maximized: false,
         }
