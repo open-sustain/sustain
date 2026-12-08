@@ -32,7 +32,7 @@ in the Flatpak.
 ## Summary
 
 - **Apache License 2.0** (`Apache-2.0`) — 158 crate(s)
-- **MIT License** (`MIT`) — 54 crate(s)
+- **MIT License** (`MIT`) — 56 crate(s)
 - **Unicode License v3** (`Unicode-3.0`) — 20 crate(s)
 - **Mozilla Public License 2.0** (`MPL-2.0`) — 16 crate(s)
 - **ISC License** (`ISC`) — 12 crate(s)
@@ -6548,6 +6548,8 @@ Applies to:
 - [gdk-pixbuf-sys 0.21.5](https://github.com/gtk-rs/gtk-rs-core)
 - [gdk-pixbuf 0.21.5](https://github.com/gtk-rs/gtk-rs-core)
 - [gdk4-sys 0.10.3](https://github.com/gtk-rs/gtk4-rs)
+- [gdk4-x11-sys 0.10.3](https://github.com/gtk-rs/gtk4-rs)
+- [gdk4-x11 0.10.3](https://github.com/gtk-rs/gtk4-rs)
 - [gdk4 0.10.3](https://github.com/gtk-rs/gtk4-rs)
 - [gio-sys 0.21.5](https://github.com/gtk-rs/gtk-rs-core)
 - [gio 0.21.5](https://github.com/gtk-rs/gtk-rs-core)

@@ -88,6 +88,9 @@ struct QueueRowContext {
     /// Rebuilds the model and refreshes now-playing/MPRIS after an evict
     /// or reorder changes the queue.
     on_mutated: Rc<dyn Fn()>,
+    /// The popover the rows live in. Weak: the popover owns the list,
+    /// hence the factory holding this context.
+    popover: glib::WeakRef<gtk::Popover>,
 }
 
 #[derive(Clone)]
@@ -223,6 +226,7 @@ impl QueueView {
                 artwork_loader: artwork_loader.clone(),
                 command_controller: command_controller.clone(),
                 on_mutated: on_mutated.clone(),
+                popover: popover.downgrade(),
             },
             list_items.clone(),
             contents.store.clone(),
@@ -727,11 +731,11 @@ fn install_queue_row_handlers(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &Q
         row.add_controller(motion);
     }
 
-    install_queue_row_drag(row, list_item);
+    install_queue_row_drag(row, list_item, ctx);
     install_queue_row_drop(row, list_item, ctx);
 }
 
-fn install_queue_row_drag(row: &gtk::Box, list_item: &gtk::ListItem) {
+fn install_queue_row_drag(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &QueueRowContext) {
     let drag_source = gtk::DragSource::new();
     drag_source.set_actions(gdk::DragAction::MOVE);
 
@@ -749,7 +753,35 @@ fn install_queue_row_drag(row: &gtk::Box, list_item: &gtk::ListItem) {
         source.set_icon(Some(&paintable), 0, 0);
     });
 
+    close_after_drag_on_x11(&drag_source, ctx.popover.clone());
+
     row.add_controller(drag_source);
+}
+
+/// Closes `popover` when a drag from one of its rows ends, on X11 only
+/// (issue #453).
+///
+/// GDK's X11 drag (`drag_grab` / `drag_ungrab` in `gdk/x11/gdkdrag-x11.c`)
+/// takes the pointer grab of the autohide popover it starts in and, when
+/// it ends, releases it instead of handing it back, while the popover
+/// keeps its keyboard grab. Dropped inside the popover or anywhere else,
+/// the popover is left on top of every window: clicks outside Sustain no
+/// longer dismiss it and it holds the keyboard until Escape. Presenting a
+/// mapped popup again does not grab again, so closing it is the only way
+/// out. Wayland, where the compositor owns the popup grab, keeps the
+/// popover open for several reorders in a row.
+///
+/// TODO: remove once GTK fixes the X11 drag grab upstream:
+/// <https://gitlab.gnome.org/GNOME/gtk/-/work_items/8607>
+fn close_after_drag_on_x11(drag_source: &gtk::DragSource, popover: glib::WeakRef<gtk::Popover>) {
+    drag_source.connect_drag_end(move |_, drag, _| {
+        if !drag.display().is::<gdk_x11::X11Display>() {
+            return;
+        }
+        if let Some(popover) = popover.upgrade() {
+            popover.popdown();
+        }
+    });
 }
 
 fn install_queue_row_drop(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &QueueRowContext) {

@@ -41,6 +41,7 @@ publish = false
 
 [workspace.dependencies]
 gtk = { package = "gtk4", version = "0.10", features = ["v4_18"] }
+gdk-x11 = { package = "gdk4-x11", version = "0.10" }
 
 [workspace.lints.rust]
 # `deny` rather than `forbid` so two audited sites can opt in via
