@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-//! The sidebar collapse/expand controller: owns the toggle button, snaps the
-//! GtkPaned position instantly between collapsed and the remembered expanded
-//! width, and keeps the toggle icon honest across click, keyboard, and
-//! drag-to-close gestures.
+//! The sidebar collapse/expand controller: owns `app.show-sidebar`, the main
+//! menu's Show Sidebar, snaps the GtkPaned position instantly between
+//! collapsed and the remembered expanded width, and keeps the action's
+//! state honest across menu, keyboard, and drag-to-close gestures.
 
 use super::*;
-use sustain_i18n::gettext;
 
-/// Owns the sidebar collapse / expand state, the toggle button that
-/// drives it, and the last manually-set expanded width so a user who
-/// drag-resized the sidebar keeps that width on re-expand.
+/// The application action, stateful, that shows the sidebar.
+pub(crate) const SHOW_SIDEBAR_ACTION: &str = "show-sidebar";
+
+/// Owns the sidebar collapse / expand state, the action that drives it,
+/// and the last manually-set expanded width so a user who drag-resized
+/// the sidebar keeps that width on re-expand.
 ///
 /// State transitions snap the [`gtk::Paned`]'s position instantly —
 /// the right-hand content column hosts views (Albums grid, track
@@ -25,17 +27,15 @@ pub(crate) struct SidebarCollapseController {
 
 struct SidebarCollapseControllerInner {
     paned: gtk::Paned,
-    toggle: gtk::Button,
+    /// `app.show-sidebar`. Its state is derived from the `Paned`'s
+    /// position on every change, never an independent state; activating
+    /// it toggles the sidebar.
+    show_action: gio::SimpleAction,
     /// Last width the sidebar held while expanded. Restored on the next
     /// expand and persisted at shutdown. The `Paned`'s own `position`
     /// (`0` == collapsed) is the single source of truth for *visibility*;
     /// this only remembers where to reopen to.
     last_expanded_position: Cell<i32>,
-    /// Collapsed-ness currently reflected in the toggle's icon/tooltip.
-    /// A render cache derived from `position` on every change — never an
-    /// independent state — so per-pixel drag-resizes don't rebuild the
-    /// icon needlessly.
-    toggle_shows_collapsed: Cell<bool>,
 }
 
 impl SidebarCollapseController {
@@ -44,11 +44,11 @@ impl SidebarCollapseController {
         initial_collapsed: bool,
         initial_width: Option<u32>,
     ) -> Self {
-        let toggle = gtk::Button::new();
-        toggle.add_css_class("flat");
-        toggle.add_css_class("sidebar-collapse-toggle");
-        toggle.set_focus_on_click(false);
-        toggle.set_can_focus(false);
+        let show_action = gio::SimpleAction::new_stateful(
+            SHOW_SIDEBAR_ACTION,
+            None,
+            &(!initial_collapsed).to_variant(),
+        );
 
         // Clamp the persisted width back into the legal band. The
         // domain stores whatever the user last set; the UI is the
@@ -60,9 +60,8 @@ impl SidebarCollapseController {
 
         let inner = Rc::new(SidebarCollapseControllerInner {
             paned: paned.clone(),
-            toggle: toggle.clone(),
+            show_action: show_action.clone(),
             last_expanded_position: Cell::new(expanded_width),
-            toggle_shows_collapsed: Cell::new(initial_collapsed),
         });
 
         // Apply the persisted collapsed state.
@@ -71,39 +70,39 @@ impl SidebarCollapseController {
         } else {
             inner.paned.set_position(expanded_width);
         }
-        sync_collapse_toggle_icon(&toggle, initial_collapsed);
 
         // The `Paned` position is the single source of truth for sidebar
         // visibility, so every change funnels through here — drag-to-zero,
-        // toggle click, keyboard shortcut, restore-from-settings. This is
-        // what keeps the toggle's icon honest after a drag-to-close
-        // gesture (issue #56), and tracks the chosen width for the next
-        // expand.
+        // menu, keyboard shortcut, restore-from-settings. This is what
+        // keeps the action's state honest after a drag-to-close gesture
+        // (issue #56), and tracks the chosen width for the next expand.
         let inner_for_position = inner.clone();
         inner.paned.connect_position_notify(move |content_area| {
             let position = content_area.position();
             if position > 0 {
                 inner_for_position.last_expanded_position.set(position);
             }
-            let collapsed = position == 0;
-            if inner_for_position.toggle_shows_collapsed.replace(collapsed) != collapsed {
-                sync_collapse_toggle_icon(&inner_for_position.toggle, collapsed);
+            let shown = (position > 0).to_variant();
+            // Only on a change: a drag-resize moves the position per pixel.
+            if inner_for_position.show_action.state().as_ref() != Some(&shown) {
+                inner_for_position.show_action.set_state(&shown);
             }
         });
 
-        let inner_for_click = inner.clone();
-        toggle.connect_clicked(move |_| {
-            let controller = SidebarCollapseController {
-                inner: inner_for_click.clone(),
-            };
-            controller.toggle();
+        // Weakly: the controller holds the action.
+        let inner_for_activate = Rc::downgrade(&inner);
+        show_action.connect_activate(move |_, _| {
+            if let Some(inner) = inner_for_activate.upgrade() {
+                SidebarCollapseController { inner }.toggle();
+            }
         });
 
         Self { inner }
     }
 
-    pub(super) fn toggle_widget(&self) -> gtk::Button {
-        self.inner.toggle.clone()
+    /// `app.show-sidebar`, for the application to register.
+    pub(crate) fn show_action(&self) -> gio::SimpleAction {
+        self.inner.show_action.clone()
     }
 
     pub(super) fn is_collapsed(&self) -> bool {
@@ -130,10 +129,10 @@ impl SidebarCollapseController {
 
     /// Hide the sidebar when it shows, show it at its last width when it
     /// is hidden.
-    pub(crate) fn toggle(&self) {
+    fn toggle(&self) {
         // Move the splitter; the position-notify handler installed in
-        // `new` repaints the toggle icon and records the expanded width,
-        // so collapse-by-click and collapse-by-drag stay in lockstep.
+        // `new` updates the action's state and records the expanded width,
+        // so collapse-by-menu and collapse-by-drag stay in lockstep.
         let target = if self.is_collapsed() {
             self.inner
                 .last_expanded_position
@@ -144,21 +143,4 @@ impl SidebarCollapseController {
         };
         self.inner.paned.set_position(target);
     }
-}
-
-/// Repaint the toggle's icon and tooltip to advertise the action the
-/// next click performs.
-///
-/// - When the sidebar is visible, the click collapses it — show a
-///   left-pointing arrow ("Collapse sidebar").
-/// - When the sidebar is hidden, the click brings it back — show a
-///   right-pointing arrow ("Show sidebar").
-fn sync_collapse_toggle_icon(button: &gtk::Button, collapsed: bool) {
-    let (icon_name, tooltip) = if collapsed {
-        ("go-next-symbolic", gettext("Show sidebar"))
-    } else {
-        ("go-previous-symbolic", gettext("Collapse sidebar"))
-    };
-    button.set_icon_name(icon_name);
-    button.set_tooltip_text(Some(&tooltip));
 }

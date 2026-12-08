@@ -98,6 +98,21 @@ pub(crate) fn build_titlebar(now_playing: gtk::Box, initial_volume: VolumePercen
     let window_controls = gtk::WindowControls::new(gtk::PackType::End);
     window_controls.set_valign(gtk::Align::Center);
 
+    let main_menu = gtk::MenuButton::new();
+    main_menu.set_icon_name("open-menu-symbolic");
+    main_menu.set_tooltip_text(Some(&gettext("Main menu")));
+    main_menu.set_menu_model(Some(&crate::shortcuts::main_menu()));
+    main_menu.set_has_frame(false);
+    // Round, as the window controls next to it are.
+    main_menu.add_css_class("circular");
+    main_menu.set_valign(gtk::Align::Center);
+    // The menu sits with the window controls, as a header bar's does.
+    let window_end = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    window_end.add_css_class("window-end");
+    window_end.set_valign(gtk::Align::Center);
+    window_end.append(&main_menu);
+    window_end.append(&window_controls);
+
     let left_controls = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     left_controls.set_valign(gtk::Align::Center);
     left_controls.append(&previous);
@@ -113,7 +128,7 @@ pub(crate) fn build_titlebar(now_playing: gtk::Box, initial_volume: VolumePercen
     right_controls.set_valign(gtk::Align::Center);
     right_controls.append(&search);
     right_controls.append(&horizontal_spacer(TITLEBAR_RIGHT_PADDING));
-    right_controls.append(&window_controls);
+    right_controls.append(&window_end);
 
     // The gaps around the now-playing area belong to the sides, so they
     // give way before it does. The controls on the start side keep a gap

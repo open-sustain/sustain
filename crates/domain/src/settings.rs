@@ -106,7 +106,7 @@ pub struct UiSettings {
     pub sidebar_selection: UiSidebarSelection,
     /// Whether the sidebar is slid out of view. The content beneath
     /// still occupies the full window width; the sidebar comes back
-    /// from the floating bottom-left collapse toggle.
+    /// from the main menu's Show Sidebar.
     pub sidebar_collapsed: bool,
     /// The user's manually-set sidebar width, in pixels. `None` means
     /// "no override has been saved" — the UI falls back to its
@@ -143,6 +143,10 @@ pub struct UiSettings {
     /// Whether the sidebar shows the track count of the Music row and of
     /// every playlist at its right. On by default.
     pub sidebar_show_counts: bool,
+    /// Whether the status bar runs along the bottom of the window. When
+    /// it is hidden, its summary and notifications float in a pill
+    /// instead. Shown by default.
+    pub status_bar_visible: bool,
     /// Whether Now Playing shows the playing track's waveform in place
     /// of its progress bar, when the track has one. Off by default.
     pub now_playing_waveform: bool,
@@ -203,6 +207,7 @@ impl Default for UiSettings {
             sidebar_show_statistics: true,
             sidebar_show_history: true,
             sidebar_show_counts: true,
+            status_bar_visible: true,
             now_playing_waveform: false,
             song_list_size: ListSize::Small,
             sidebar_size: ListSize::Medium,

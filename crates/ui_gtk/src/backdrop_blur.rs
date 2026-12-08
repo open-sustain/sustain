@@ -24,11 +24,15 @@
 //! mirrored across each edge it ends at instead: the edge continues the
 //! picture that ends there, and the frost is even up to it.
 //!
+//! A surface with rounded corners, such as the status pill, sets its
+//! radius ([`BackdropBlur::set_corner_radius`]) so the frost ends where
+//! its CSS border does.
+//!
 //! GTK refreshes a paintable's copy on every frame its widget draws, so the
 //! paintable follows the content only while this widget is mapped: a closed
 //! popover costs nothing.
 
-use std::cell::OnceCell;
+use std::cell::{Cell, OnceCell};
 
 use gtk::glib;
 use gtk::graphene;
@@ -93,6 +97,8 @@ mod imp {
         pub(super) content: glib::WeakRef<gtk::Widget>,
         /// A copy of `content`, following it while this widget is mapped.
         pub(super) backdrop: OnceCell<gtk::WidgetPaintable>,
+        /// The radius of the frost's corners, in logical pixels.
+        pub(super) corner_radius: Cell<f32>,
     }
 
     #[glib::object_subclass]
@@ -148,7 +154,10 @@ mod imp {
                 recording.translate(&graphene::Point::new(extent.x(), extent.y()));
                 backdrop.snapshot(&recording, f64::from(width), f64::from(height));
                 if let Some(node) = recording.to_node() {
-                    snapshot.push_clip(&bounds);
+                    snapshot.push_rounded_clip(&gtk::gsk::RoundedRect::from_rect(
+                        bounds,
+                        self.corner_radius.get(),
+                    ));
                     snapshot.push_blur(BLUR_RADIUS);
                     // Only the content within the blur's reach of this
                     // widget goes into the blur's offscreen.
@@ -196,6 +205,14 @@ impl BackdropBlur {
             .set(backdrop)
             .expect("a new backdrop blur has no backdrop yet");
         blur
+    }
+
+    /// Rounds the frost's corners to `radius`, the radius its child's CSS
+    /// draws its border with.
+    pub(crate) fn set_corner_radius(&self, radius: f32) {
+        if self.imp().corner_radius.replace(radius) != radius {
+            self.queue_draw();
+        }
     }
 }
 

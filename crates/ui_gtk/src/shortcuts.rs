@@ -40,12 +40,14 @@ use super::{
     content_stack::ContentStack,
     duplicates::DuplicatesView,
     history::HistoryView,
-    main_window::SidebarCollapseController,
+    main_window::{SHOW_SIDEBAR_ACTION, SidebarCollapseController},
+    preferences::{TAB_ABOUT, TAB_LIBRARY, settings_menu_item},
     sidebar::PlaylistSidebar,
     sidebar_context::{
         new_playlist_default_name, new_smart_playlist_default_name, unique_default_name,
     },
     smart_playlist_editor::{SmartPlaylistEditorMode, open_smart_playlist_editor},
+    status_bar::SHOW_STATUS_BAR_ACTION,
     titlebar::{Titlebar, VolumeStep},
     track_context::{TrackActionInvocation, TrackContextInvocationState},
     track_context_ops::{GetInfoCallbackContext, get_info_callback, show_in_folder_callback},
@@ -167,9 +169,10 @@ const SHOW_ALBUMS: ShortcutDescription =
     shortcut("show-albums", "<Primary>2", || gettext("Albums"));
 const SHOW_ARTISTS: ShortcutDescription =
     shortcut("show-artists", "<Primary>3", || gettext("Artists"));
-const TOGGLE_SIDEBAR: ShortcutDescription = shortcut("toggle-sidebar", "<Primary><Shift>l", || {
-    gettext("Show or hide the sidebar")
-});
+const TOGGLE_SIDEBAR: ShortcutDescription =
+    shortcut(SHOW_SIDEBAR_ACTION, "<Primary><Shift>l", || {
+        gettext("Show or hide the sidebar")
+    });
 const CLOSE_WINDOW: ShortcutDescription =
     shortcut("close-window", "<Primary>w", || gettext("Close window"));
 const QUIT: ShortcutDescription = shortcut("quit", "<Primary>q", || gettext("Quit Sustain"));
@@ -558,10 +561,13 @@ fn install_view_shortcuts(context: &GlobalShortcutContext) {
             sidebar.select_artists();
         }
     });
-    let sidebar_collapse = context.sidebar_collapse.clone();
-    install_action(&context.app, TOGGLE_SIDEBAR, move || {
-        sidebar_collapse.toggle();
-    });
+    // Stateful, so the main menu shows it checked while the sidebar is
+    // shown: the controller keeps its state.
+    register_action(
+        &context.app,
+        TOGGLE_SIDEBAR,
+        &context.sidebar_collapse.show_action(),
+    );
 }
 
 fn install_close_window(context: &GlobalShortcutContext) {
@@ -703,6 +709,34 @@ pub(crate) fn register_preferences_accelerator(app: &gtk::Application) {
         &detailed_action_name(PREFERENCES),
         &[PREFERENCES.accelerator],
     );
+}
+
+/// The main menu, next to the window controls (#464): what the window
+/// shows, then Settings, the shortcuts, Help and About. The menu shows each
+/// entry's accelerator from the application.
+pub(crate) fn main_menu() -> gio::Menu {
+    let shown = gio::Menu::new();
+    shown.append(
+        Some(&gettext("Show sidebar")),
+        Some(&detailed_action_name(TOGGLE_SIDEBAR)),
+    );
+    shown.append(
+        Some(&gettext("Show status bar")),
+        Some(&format!("app.{SHOW_STATUS_BAR_ACTION}")),
+    );
+    let application = gio::Menu::new();
+    application.append_item(&settings_menu_item(&(PREFERENCES.title)(), TAB_LIBRARY));
+    for shortcut in [SHOW_SHORTCUTS, HELP] {
+        application.append(
+            Some(&(shortcut.title)()),
+            Some(&detailed_action_name(shortcut)),
+        );
+    }
+    application.append_item(&settings_menu_item(&gettext("About Sustain"), TAB_ABOUT));
+    let menu = gio::Menu::new();
+    menu.append_section(None, &shown);
+    menu.append_section(None, &application);
+    menu
 }
 
 fn detailed_action_name(shortcut: ShortcutDescription) -> String {

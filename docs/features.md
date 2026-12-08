@@ -458,12 +458,11 @@ does what the double-click does, and **Shuffle**, which shuffles the
 whole library, as Music lists it, from a random song without leaving the
 entry that is open.
 
-### Sidebar collapse toggle — *Sustain-native*
-A floating button in the bottom-left corner of the content area
-slides the sidebar in and out. Collapsed, the Music and Albums views
-occupy the full window width; the button stays in place so the
-sidebar can be brought back. The collapsed state is persisted across
-launches. While the sidebar is collapsed there is no in-app switcher
+### Show sidebar — *Sustain-native*
+**Show sidebar** in the main menu, or `Ctrl+Shift+L`, slides the sidebar
+in and out; the menu shows it checked while the sidebar is shown.
+Collapsed, the Music and Albums views occupy the full window width. The
+collapsed state is persisted across launches. While the sidebar is collapsed there is no in-app switcher
 for the LIBRARY entries — bring the sidebar back to change view (actions
 such as **Show Album** still switch views). Dragging the divider resizes
 the sidebar, and the width is kept across launches.
@@ -1377,20 +1376,34 @@ GTK draws the window's frame: the desktop's own shadow, resize edges and
 rounded corners, which square off when the window is maximized, tiled or
 fullscreen. Sustain gives every window GNOME's 15 px corners.
 
-### Status bar with notifications lane — *iTunes-adjacent*
-The bottom bar keeps the sidebar toggle and Settings entry on the left,
-a centred summary in the middle, and a single notification lane on the
-right. The summary counts the tracks, play duration, and size on disk of
-the set being shown: the library under the current search in Songs and
-Albums, the selected playlist (as filtered) in Playlists, and the tracks of
-the candidate groups in Duplicates. Every background-task update, command outcome, and async
-tag-write result flows through the same lane via `NotificationCenter`.
-The lane owns its own auto-dismiss and animation; producers never poke
-a status widget directly. An outcome stays up while the pointer is over
-it, and one that offers more, such as an import's list of files it left
-out, carries a button for it. The bar floats over the bottom of the
-content, which scrolls under it blurred, as frosted glass
-(*Sustain-native*); every view's last row still scrolls clear of it.
+### Main menu — *Sustain-native*
+A menu button beside the window controls holds **Show sidebar** and
+**Show status bar**, both checked while shown, then **Settings**,
+**Keyboard shortcuts**, **Help** and **About Sustain**, each with its
+shortcut where it has one.
+
+### Status bar and notifications — *iTunes-adjacent*
+The bottom of the content, right of the sidebar, shows a summary, centred: the tracks, play
+duration, and size on disk of the set being shown: the library under the
+current search in Songs and Albums, the selected playlist (as filtered) in
+Playlists, and the tracks of the candidate groups in Duplicates. A
+notification takes the summary's place while it is up, and gives it back
+when it goes. Every background-task update, command outcome, and async
+tag-write result flows through it via `NotificationCenter`, which owns
+its auto-dismiss and animation; producers never poke a status widget
+directly. An outcome stays up while the pointer is over it, and one that
+offers more, such as an import's list of files it left out, carries a
+button for it.
+
+With **Show status bar** checked, the default, the summary sits in a bar
+along the bottom of the content. Unchecked, it floats in a rounded pill
+above the bottom edge instead (*Sustain-native*), centred on the content
+and as wide as its text, which fades away while it shows the summary and
+the pointer comes close, so the row under it can
+be clicked or edited; a notification stays put. The choice is kept across
+launches. Bar or pill floats over the content as frosted glass, the
+content scrolling under it blurred (*Sustain-native*); under the bar,
+every view's last row still scrolls clear of it.
 
 ### Background task cancellation — *Sustain-native*
 While any background task (scan, import, organize) is running, the
@@ -1476,9 +1489,8 @@ retrieval*):
 
 ## Settings
 
-Open it from the **Settings** entry in the status bar's
-bottom-left, just to the right of the sidebar collapse toggle (flat
-chrome — no button outline until hovered or pressed), or with `Ctrl+,`.
+Open it from **Settings** in the main menu, or with `Ctrl+,`.
+**About Sustain** in the same menu opens it on its About pane.
 
 The Settings window currently exposes:
 

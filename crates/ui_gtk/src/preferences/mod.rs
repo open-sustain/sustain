@@ -113,13 +113,27 @@ pub(super) const HELPER_MIN_WIDTH_CHARS: i32 = 10;
 /// wider than the panel.
 pub(super) const PATH_ENTRY_VISIBLE_CHARS: i32 = 36;
 
-const TAB_LIBRARY: &str = "library";
+/// The application action that opens Settings, on the tab its string
+/// target names.
+const PREFERENCES_ACTION: &str = "preferences";
+
+pub(crate) const TAB_LIBRARY: &str = "library";
 const TAB_ENCODING: &str = "encoding";
 const TAB_ANALYSIS: &str = "analysis";
 const TAB_ONLINE: &str = "online";
 const TAB_SHUFFLE: &str = "shuffle";
 const TAB_VIEWS: &str = "views";
-const TAB_ABOUT: &str = "about";
+pub(crate) const TAB_ABOUT: &str = "about";
+
+/// A menu item that opens Settings on `tab`.
+pub(crate) fn settings_menu_item(label: &str, tab: &str) -> gio::MenuItem {
+    let item = gio::MenuItem::new(Some(label), None);
+    item.set_action_and_target_value(
+        Some(&format!("app.{PREFERENCES_ACTION}")),
+        Some(&tab.to_variant()),
+    );
+    item
+}
 
 pub(crate) fn install_preferences_action(
     app: &gtk::Application,
@@ -128,7 +142,7 @@ pub(crate) fn install_preferences_action(
     database_path: PathBuf,
     hooks: PreferencesHooks,
 ) {
-    if app.lookup_action("preferences").is_some() {
+    if app.lookup_action(PREFERENCES_ACTION).is_some() {
         return;
     }
 
@@ -136,7 +150,7 @@ pub(crate) fn install_preferences_action(
     // widget can open Preferences at a specific page (e.g. the CD page's
     // "Encoding Settings" button → the Encoding tab). Ctrl+, lands on the
     // Library tab.
-    let preferences = gio::SimpleAction::new("preferences", Some(glib::VariantTy::STRING));
+    let preferences = gio::SimpleAction::new(PREFERENCES_ACTION, Some(glib::VariantTy::STRING));
     let window = window.clone();
     let command_controller = command_controller.clone();
     preferences.connect_activate(move |_action, parameter| {
@@ -167,53 +181,6 @@ const TABS: [&str; 7] = [
     TAB_VIEWS,
     TAB_ABOUT,
 ];
-
-/// Build the status bar's "cog + Settings" entry.
-///
-/// Lives in the status bar's bottom-left cluster, to the right of the
-/// sidebar collapse toggle (#164). Icon-plus-label so a user with no
-/// iTunes muscle memory can find Preferences without hunting; power
-/// users still have the Ctrl+, accelerator registered by
-/// [`install_preferences_action`]. Flat chrome — no border or button
-/// background until `:hover` / `:active` — so it reads as status-bar
-/// furniture rather than a primary action.
-pub(crate) fn settings_button(
-    window: &gtk::ApplicationWindow,
-    command_controller: SharedCommandController,
-    database_path: PathBuf,
-    hooks: PreferencesHooks,
-) -> gtk::Button {
-    let icon = gtk::Image::from_icon_name("preferences-system-symbolic");
-    icon.set_pixel_size(14);
-    icon.add_css_class("status-bar-settings-icon");
-
-    let label = gtk::Label::new(Some(&gettext("Settings")));
-    label.set_xalign(0.0);
-
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    content.append(&icon);
-    content.append(&label);
-
-    let button = gtk::Button::new();
-    button.add_css_class("flat");
-    button.add_css_class("status-bar-settings-button");
-    button.set_child(Some(&content));
-    button.set_tooltip_text(Some(&gettext("Settings (Ctrl+,)")));
-
-    let window = window.clone();
-    let command_controller = command_controller.clone();
-    button.connect_clicked(move |_| {
-        open_preferences_window(
-            &window,
-            command_controller.clone(),
-            database_path.clone(),
-            hooks.clone(),
-            TAB_LIBRARY,
-        );
-    });
-
-    button
-}
 
 fn open_preferences_window(
     parent: &impl IsA<gtk::Window>,

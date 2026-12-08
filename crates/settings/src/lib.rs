@@ -439,6 +439,8 @@ struct UiSettingsDocument {
     sidebar_show_history: bool,
     #[serde(default = "default_view_visible")]
     sidebar_show_counts: bool,
+    #[serde(default = "default_view_visible")]
+    status_bar_visible: bool,
     #[serde(default)]
     now_playing_waveform: bool,
     #[serde(default = "default_song_list_size")]
@@ -471,6 +473,7 @@ impl Default for UiSettingsDocument {
             sidebar_show_statistics: default_view_visible(),
             sidebar_show_history: default_view_visible(),
             sidebar_show_counts: default_view_visible(),
+            status_bar_visible: default_view_visible(),
             now_playing_waveform: false,
             song_list_size: default_song_list_size(),
             sidebar_size: default_sidebar_size(),
@@ -767,6 +770,7 @@ impl SettingsDocument {
                 sidebar_show_statistics: settings.ui.sidebar_show_statistics,
                 sidebar_show_history: settings.ui.sidebar_show_history,
                 sidebar_show_counts: settings.ui.sidebar_show_counts,
+                status_bar_visible: settings.ui.status_bar_visible,
                 now_playing_waveform: settings.ui.now_playing_waveform,
                 song_list_size: ListSizeDocument::from_domain(settings.ui.song_list_size),
                 sidebar_size: ListSizeDocument::from_domain(settings.ui.sidebar_size),
@@ -834,6 +838,7 @@ impl SettingsDocument {
                 sidebar_show_statistics: self.ui.sidebar_show_statistics,
                 sidebar_show_history: self.ui.sidebar_show_history,
                 sidebar_show_counts: self.ui.sidebar_show_counts,
+                status_bar_visible: self.ui.status_bar_visible,
                 now_playing_waveform: self.ui.now_playing_waveform,
                 song_list_size: self.ui.song_list_size.into_domain(),
                 sidebar_size: self.ui.sidebar_size.into_domain(),
@@ -1151,6 +1156,7 @@ mod tests {
             .load_settings()
             .expect("load settings");
         assert!(loaded.ui.sidebar_collapsed);
+        assert!(loaded.ui.status_bar_visible);
         assert_eq!(loaded.ui.song_list_size, ListSize::Small);
         assert_eq!(loaded.ui.sidebar_size, ListSize::Medium);
 
@@ -1188,6 +1194,7 @@ mod tests {
                 sidebar_show_statistics: false,
                 sidebar_show_history: false,
                 sidebar_show_counts: false,
+                status_bar_visible: false,
                 now_playing_waveform: true,
                 song_list_size: ListSize::Large,
                 sidebar_size: ListSize::Small,

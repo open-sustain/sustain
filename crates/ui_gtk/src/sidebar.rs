@@ -21,7 +21,7 @@ use super::{
     leading_icon::{self, LeadingIcon},
     sidebar_context::SidebarContextMenu,
 };
-use crate::{STATUS_BAR_INSET, list_playback::ListPlayer, slow_click::SlowClick};
+use crate::{list_playback::ListPlayer, slow_click::SlowClick};
 
 mod counts;
 mod drag_drop;
@@ -334,7 +334,6 @@ impl PlaylistSidebar {
         });
 
         let scroller = gtk::ScrolledWindow::new();
-        scroller.add_css_class(STATUS_BAR_INSET);
         scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
         scroller.set_vexpand(true);
         scroller.set_hexpand(true);
@@ -1748,7 +1747,10 @@ fn build_row_factory(
 /// [`SIDEBAR_MIN_WIDTH`] and [`SIDEBAR_MAX_WIDTH`], and the
 /// collapse-toggle animation operates by tweening the Paned's
 /// position rather than by hiding the sidebar widget.
-pub(crate) fn build_content_area(sidebar: &gtk::Box, main_content: &gtk::Box) -> gtk::Paned {
+pub(crate) fn build_content_area(
+    sidebar: &gtk::Box,
+    main_content: &impl IsA<gtk::Widget>,
+) -> gtk::Paned {
     let content_area = gtk::Paned::new(gtk::Orientation::Horizontal);
     content_area.add_css_class("sidebar-split");
     content_area.set_hexpand(true);

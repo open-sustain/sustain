@@ -1,13 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
+//! The status bar: the view's summary, or the notification that takes its
+//! place while one is active, in a single slot (#464).
+//!
+//! The slot runs along the bottom of the window as a frosted bar, or, with
+//! the bar hidden from the main menu (`app.show-status-bar`), floats above
+//! the bottom edge as a frosted pill. While the pill shows the summary it
+//! fades out as the pointer comes close, so the row under it can be
+//! reached; a notification stays, as it can carry buttons.
+
 use std::{
-    cell::{Cell, RefCell},
+    cell::{Cell, OnceCell, RefCell},
     rc::Rc,
 };
 
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gio, glib, graphene};
 use sustain_app_runtime::{
     ApplicationRuntime, EPHEMERAL_NOTIFICATION_DURATION, NOTIFICATION_TRANSITION, Notification,
     NotificationAction, NotificationId, NotificationKind,
@@ -15,12 +24,37 @@ use sustain_app_runtime::{
 use sustain_i18n::{gettext, ngettext, npgettext, pgettext, phrase_list, plural_count, tr_format};
 
 use super::SharedRuntime;
-use crate::track_summary::TrackSummary;
+use crate::{backdrop_blur::BackdropBlur, track_summary::TrackSummary};
 
 pub(crate) type CancelBackgroundTaskCallback = Rc<dyn Fn()>;
 /// Carries out the action a notification offers, when its button is
 /// clicked.
 pub(crate) type NotificationActionCallback = Rc<dyn Fn(&NotificationAction)>;
+
+/// The application action, stateful, that shows the status bar, or the
+/// pill in its place.
+pub(crate) const SHOW_STATUS_BAR_ACTION: &str = "show-status-bar";
+
+/// The pill's corner radius, as `app.css` draws `.status-bar.pill`.
+const PILL_CORNER_RADIUS: f32 = 12.0;
+
+/// How far the pill floats above the window's bottom edge. `app.css` adds
+/// it to the pill's height for the room the views keep under their last
+/// row.
+const PILL_BOTTOM_MARGIN: i32 = 24;
+
+/// How close the pointer comes to the pill before it fades out.
+const PILL_APPROACH_DISTANCE: f32 = 8.0;
+
+/// The class the content carries while the pill shows instead of the bar,
+/// so `app.css` sizes the room its views keep under their last row.
+const PILL_SHOWN_CLASS: &str = "status-pill-shown";
+
+/// The class of the pill while it has faded out of the pointer's way.
+const FADED_CLASS: &str = "faded";
+
+/// The lane's page that shows the view's summary.
+const SUMMARY_PAGE: &str = "summary";
 
 /// Read-only model the notification lane renders from. Snapshotted by
 /// `StatusBar` while holding a short borrow on the runtime, so the
@@ -32,12 +66,29 @@ struct NotificationLaneInput {
 
 #[derive(Clone)]
 pub(crate) struct StatusBar {
-    root: gtk::CenterBox,
-    /// Bottom-left control cluster. Holds the sidebar collapse toggle and,
-    /// to its right, the Settings entry — both always-visible chrome.
-    start_cluster: gtk::Box,
+    inner: Rc<StatusBarInner>,
+}
+
+struct StatusBarInner {
+    root: gtk::Box,
     summary: gtk::Label,
     lane: NotificationLane,
+    /// Where the status bar floats. Set once, by
+    /// [`StatusBar::float_over`].
+    mount: OnceCell<Mount>,
+    /// Whether the slot runs along the bottom as a bar, rather than
+    /// floating as a pill.
+    shown_as_bar: Cell<bool>,
+    /// Whether the pointer is within reach of the pill.
+    pointer_near: Cell<bool>,
+}
+
+/// The frosted surface the bar or pill is drawn on, and the content it
+/// floats over.
+#[derive(Debug)]
+struct Mount {
+    layer: BackdropBlur,
+    content: gtk::Widget,
 }
 
 impl StatusBar {
@@ -45,56 +96,157 @@ impl StatusBar {
         on_cancel_background_task: CancelBackgroundTaskCallback,
         on_notification_action: NotificationActionCallback,
     ) -> Self {
-        let root = gtk::CenterBox::new();
-        root.add_css_class("status-bar");
-        root.set_hexpand(true);
-
         let summary = gtk::Label::new(None);
         summary.set_xalign(0.5);
 
-        let lane = NotificationLane::new(on_cancel_background_task, on_notification_action);
-
-        let start_cluster = gtk::Box::new(gtk::Orientation::Horizontal, 2);
-        start_cluster.set_valign(gtk::Align::Center);
-
-        root.set_start_widget(Some(&start_cluster));
-        root.set_center_widget(Some(&summary));
-        root.set_end_widget(Some(&lane.widget()));
+        let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        root.add_css_class("status-bar");
+        let lane = NotificationLane::new(
+            &summary,
+            &root,
+            on_cancel_background_task,
+            on_notification_action,
+        );
+        let slot = lane.widget();
+        slot.set_hexpand(true);
+        slot.set_halign(gtk::Align::Center);
+        root.append(&slot);
 
         let status_bar = Self {
-            root,
-            start_cluster,
-            summary,
-            lane,
+            inner: Rc::new(StatusBarInner {
+                root,
+                summary,
+                lane,
+                mount: OnceCell::new(),
+                shown_as_bar: Cell::new(true),
+                pointer_near: Cell::new(false),
+            }),
         };
         status_bar.update_summary(TrackSummary::default());
         status_bar
     }
 
-    pub(crate) fn widget(&self) -> gtk::CenterBox {
-        self.root.clone()
+    /// Floats the status bar over the bottom of `content`, frosted, as a
+    /// layer of `overlay`, the overlay over `content`. Call once.
+    pub(crate) fn float_over(&self, overlay: &gtk::Overlay, content: &impl IsA<gtk::Widget>) {
+        let layer = BackdropBlur::new(&self.inner.root, content);
+        layer.add_css_class("status-bar-layer");
+        layer.set_valign(gtk::Align::End);
+        overlay.add_overlay(&layer);
+        let mount = Mount {
+            layer,
+            content: content.clone().upcast(),
+        };
+        self.inner
+            .mount
+            .set(mount)
+            .expect("the status bar floats over one content");
+        self.apply_look();
+
+        // Captured on the overlay, so the pointer is followed over the
+        // pill too, and over the row under it once the pill lets it
+        // through.
+        let approach = gtk::EventControllerMotion::new();
+        approach.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let status_bar = self.clone();
+        approach.connect_motion(move |approach, x, y| {
+            if status_bar.inner.shown_as_bar.get() {
+                return;
+            }
+            let near = status_bar
+                .inner
+                .mount
+                .get()
+                .and_then(|mount| mount.layer.compute_bounds(&approach.widget()?))
+                .is_some_and(|pill| {
+                    pill.inset_r(-PILL_APPROACH_DISTANCE, -PILL_APPROACH_DISTANCE)
+                        .contains_point(&graphene::Point::new(x as f32, y as f32))
+                });
+            status_bar.set_pointer_near(near);
+        });
+        let status_bar = self.clone();
+        approach.connect_leave(move |_| status_bar.set_pointer_near(false));
+        overlay.add_controller(approach);
     }
 
-    /// Mount the sidebar collapse / expand toggle as the leftmost item of
-    /// the status bar's bottom-left cluster. The toggle is the only
-    /// control that brings the sidebar back once collapsed, so it lives
-    /// in always-visible chrome instead of inside the sidebar itself.
-    /// Call before [`Self::install_settings_button`] so Settings sits to
-    /// its right.
-    pub(crate) fn install_sidebar_collapse_toggle(&self, button: gtk::Button) {
-        button.set_valign(gtk::Align::Center);
-        self.start_cluster.append(&button);
+    /// Installs `app.show-status-bar`, the main menu's Show Status Bar,
+    /// and shows the bar, or the pill, as `shown_as_bar` says. Call after
+    /// [`Self::float_over`].
+    pub(crate) fn install_show_action(&self, app: &gtk::Application, shown_as_bar: bool) {
+        self.inner.shown_as_bar.set(shown_as_bar);
+        self.apply_look();
+        let action = gio::SimpleAction::new_stateful(
+            SHOW_STATUS_BAR_ACTION,
+            None,
+            &shown_as_bar.to_variant(),
+        );
+        let status_bar = self.clone();
+        action.connect_change_state(move |action, state| {
+            let Some(shown_as_bar) = state.and_then(bool::from_variant) else {
+                return;
+            };
+            action.set_state(&shown_as_bar.to_variant());
+            status_bar.inner.shown_as_bar.set(shown_as_bar);
+            status_bar.apply_look();
+        });
+        app.add_action(&action);
     }
 
-    /// Mount the Settings entry to the right of the sidebar collapse
-    /// toggle in the bottom-left cluster (#164).
-    pub(crate) fn install_settings_button(&self, button: gtk::Button) {
-        button.set_valign(gtk::Align::Center);
-        self.start_cluster.append(&button);
+    /// Whether the slot runs along the bottom as a bar, rather than
+    /// floating as a pill.
+    pub(crate) fn shown_as_bar(&self) -> bool {
+        self.inner.shown_as_bar.get()
+    }
+
+    /// Draws the slot as a bar along the bottom of the window, or as a pill
+    /// floating above it, as `shown_as_bar` says.
+    fn apply_look(&self) {
+        let Some(Mount { layer, content }) = self.inner.mount.get() else {
+            return;
+        };
+        let shown_as_bar = self.inner.shown_as_bar.get();
+        if shown_as_bar {
+            layer.set_halign(gtk::Align::Fill);
+            layer.set_margin_bottom(0);
+            layer.set_corner_radius(0.0);
+            self.inner.root.remove_css_class("pill");
+            content.remove_css_class(PILL_SHOWN_CLASS);
+        } else {
+            layer.set_halign(gtk::Align::Center);
+            layer.set_margin_bottom(PILL_BOTTOM_MARGIN);
+            layer.set_corner_radius(PILL_CORNER_RADIUS);
+            self.inner.root.add_css_class("pill");
+            content.add_css_class(PILL_SHOWN_CLASS);
+        }
+        self.sync_fade();
+    }
+
+    fn set_pointer_near(&self, near: bool) {
+        if self.inner.pointer_near.replace(near) != near {
+            self.sync_fade();
+        }
+    }
+
+    /// Fades the pill out of the pointer's way while it shows the summary
+    /// and the pointer is near, and lets clicks through to what is under
+    /// it; brings it back otherwise.
+    fn sync_fade(&self) {
+        let Some(Mount { layer, .. }) = self.inner.mount.get() else {
+            return;
+        };
+        let faded = !self.inner.shown_as_bar.get()
+            && self.inner.pointer_near.get()
+            && !self.inner.lane.shows_notification();
+        if faded {
+            layer.add_css_class(FADED_CLASS);
+        } else {
+            layer.remove_css_class(FADED_CLASS);
+        }
+        layer.set_can_target(!faded);
     }
 
     pub(crate) fn update_summary(&self, summary: TrackSummary) {
-        self.summary.set_text(&library_status_text(
+        self.inner.summary.set_text(&library_status_text(
             summary.track_count,
             summary.duration_seconds,
             summary.size_bytes,
@@ -108,8 +260,8 @@ impl StatusBar {
     /// runtime starts emitting notifications.
     pub(crate) fn attach_to_runtime(&self, runtime: &SharedRuntime) {
         self.refresh_from(&runtime.borrow());
-        self.lane.hold_while_pointed_at(runtime);
-        let lane = self.lane.clone();
+        self.inner.lane.hold_while_pointed_at(runtime);
+        let status_bar = self.clone();
         let runtime_for_observer = runtime.clone();
         runtime
             .borrow_mut()
@@ -118,17 +270,18 @@ impl StatusBar {
                 // render onto the GLib main loop. Multiple notifications
                 // in a single tick collapse into multiple idles; the
                 // render is idempotent so the redundant calls are cheap.
-                let lane = lane.clone();
+                let status_bar = status_bar.clone();
                 let runtime = runtime_for_observer.clone();
                 glib::idle_add_local_once(move || {
-                    lane.refresh(read_lane_input(&runtime.borrow()));
-                    lane.install_auto_dismiss(&runtime);
+                    status_bar.refresh_from(&runtime.borrow());
+                    status_bar.inner.lane.install_auto_dismiss(&runtime);
                 });
             }));
     }
 
     fn refresh_from(&self, runtime: &ApplicationRuntime) {
-        self.lane.refresh(read_lane_input(runtime));
+        self.inner.lane.refresh(read_lane_input(runtime));
+        self.sync_fade();
     }
 }
 
@@ -161,9 +314,13 @@ struct NotificationSlot {
 impl NotificationSlot {
     fn new(on_cancel: CancelBackgroundTaskCallback, on_action: NotificationActionCallback) -> Self {
         let container = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        container.add_css_class("task-status");
         container.set_valign(gtk::Align::Center);
-        container.set_halign(gtk::Align::End);
+        container.set_halign(gtk::Align::Center);
+        // Status role carries an implicit polite live-region semantic in
+        // the GTK4 accessibility model, so screen readers announce each
+        // notification that lands in the slot without any extra wiring.
+        // The summary beside the slots is not announced on each change.
+        container.set_accessible_role(gtk::AccessibleRole::Status);
 
         let spinner = gtk::Spinner::new();
         spinner.add_css_class("task-status-spinner");
@@ -171,15 +328,16 @@ impl NotificationSlot {
         spinner.set_visible(false);
 
         // A body can carry a path or a diagnostic of any length: it is
-        // cut to one line of the room the status bar has, and read whole
-        // on hover.
+        // cut to one line no wider than a pill should grow, and read
+        // whole on hover.
         let label = gtk::Label::new(None);
-        label.add_css_class("task-status-label");
-        label.set_xalign(1.0);
+        label.set_xalign(0.5);
         label.set_single_line_mode(true);
         label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        label.set_max_width_chars(80);
 
         let cancel = gtk::Button::with_label(&gettext("Cancel"));
+        cancel.add_css_class("flat");
         cancel.add_css_class("task-status-button");
         cancel.set_valign(gtk::Align::Center);
         cancel.set_visible(false);
@@ -193,6 +351,7 @@ impl NotificationSlot {
         });
 
         let action_button = gtk::Button::new();
+        action_button.add_css_class("flat");
         action_button.add_css_class("task-status-button");
         action_button.set_valign(gtk::Align::Center);
         action_button.set_visible(false);
@@ -251,9 +410,10 @@ impl NotificationSlot {
     }
 }
 
-/// Notification renderer. Holds onto two GTK slots wired into a
-/// `gtk::Stack` with a slide transition, plus the currently-displayed
-/// id and the live auto-dismiss timer.
+/// Notification renderer. Holds onto the view's summary and two GTK slots
+/// wired into a `gtk::Stack`: the summary shows while no notification
+/// does, and one notification slides in over the previous one. Also holds
+/// the currently-displayed id and the live auto-dismiss timer.
 #[derive(Clone)]
 struct NotificationLane {
     inner: Rc<NotificationLaneInner>,
@@ -267,13 +427,22 @@ struct NotificationLaneInner {
     displayed_id: Cell<Option<NotificationId>>,
     displayed_is_ephemeral: Cell<bool>,
     auto_dismiss_token: RefCell<Option<glib::SourceId>>,
-    /// Whether the pointer is over the lane: an ephemeral is held while
-    /// it is, so it can be read to the end and its button reached.
+    /// Whether the pointer is over the surface the lane is drawn on, bar
+    /// or pill: an ephemeral is held while it is, so it can be read to the
+    /// end and its button reached.
     pointer: gtk::EventControllerMotion,
 }
 
 impl NotificationLane {
-    fn new(on_cancel: CancelBackgroundTaskCallback, on_action: NotificationActionCallback) -> Self {
+    /// The lane showing `summary` when no notification is up. The pointer
+    /// anywhere over `surface`, the bar or pill it is drawn on, holds an
+    /// ephemeral.
+    fn new(
+        summary: &gtk::Label,
+        surface: &impl IsA<gtk::Widget>,
+        on_cancel: CancelBackgroundTaskCallback,
+        on_action: NotificationActionCallback,
+    ) -> Self {
         let stack = gtk::Stack::new();
         stack.add_css_class("notification-lane");
         // GTK4's SlideLeft drives the new child in from the right and
@@ -284,21 +453,20 @@ impl NotificationLane {
         // tick_callback animator. The bare slide carries the intent.
         stack.set_transition_type(gtk::StackTransitionType::SlideLeft);
         stack.set_transition_duration(NOTIFICATION_TRANSITION.as_millis() as u32);
-        stack.set_visible(false);
         stack.set_hhomogeneous(false);
         stack.set_vhomogeneous(true);
-        // Status role carries an implicit polite live-region semantic
-        // in the GTK4 accessibility model, so screen readers announce
-        // each new body text that lands in the visible slot without
-        // any extra wiring.
-        stack.set_accessible_role(gtk::AccessibleRole::Status);
+        // Each change eases the slot's width to its new page's over the
+        // transition, so the pill grows or shrinks to its content
+        // gently.
+        stack.set_interpolate_size(true);
+        stack.add_named(summary, Some(SUMMARY_PAGE));
 
         let slot_a = NotificationSlot::new(on_cancel.clone(), on_action.clone());
         let slot_b = NotificationSlot::new(on_cancel, on_action);
         stack.add_named(&slot_a.container, Some("a"));
         stack.add_named(&slot_b.container, Some("b"));
         let pointer = gtk::EventControllerMotion::new();
-        stack.add_controller(pointer.clone());
+        surface.add_controller(pointer.clone());
 
         Self {
             inner: Rc::new(NotificationLaneInner {
@@ -318,10 +486,17 @@ impl NotificationLane {
         self.inner.stack.clone()
     }
 
+    /// Whether a notification shows in place of the summary.
+    fn shows_notification(&self) -> bool {
+        self.inner.displayed_id.get().is_some()
+    }
+
     fn refresh(&self, input: NotificationLaneInput) {
         let Some(notification) = input.notification else {
             self.cancel_auto_dismiss();
-            self.inner.stack.set_visible(false);
+            self.inner
+                .stack
+                .set_visible_child_full(SUMMARY_PAGE, gtk::StackTransitionType::Crossfade);
             self.inner.displayed_id.set(None);
             self.inner.displayed_is_ephemeral.set(false);
             // Nothing can reach the slots' actions any more; what they
@@ -351,7 +526,6 @@ impl NotificationLane {
                 &self.inner.slot_b
             };
             active_slot.apply(&notification, input.cancelling);
-            self.inner.stack.set_visible(true);
             return;
         }
 
@@ -360,18 +534,14 @@ impl NotificationLane {
         } else {
             "a"
         };
-        self.inner.stack.set_visible(true);
-        // First reveal of the lane: skip the slide. The animation is
-        // for "previous slides out, new comes in", and there is no
-        // previous to slide. Running it anyway also costs ~250ms of
-        // frame-clock activity at startup, which would push the
-        // cold-start first-idle past the budget when the auto-resume
-        // consolidation pushes its persistent.
-        let was_idle = self.inner.displayed_id.get().is_none();
-        if was_idle {
+        // The slide is for "previous notification slides out, new comes
+        // in"; in place of the summary there is no previous to slide, so
+        // the two cross-fade.
+        let replaces_summary = self.inner.displayed_id.get().is_none();
+        if replaces_summary {
             self.inner
                 .stack
-                .set_visible_child_full(target_name, gtk::StackTransitionType::None);
+                .set_visible_child_full(target_name, gtk::StackTransitionType::Crossfade);
         } else {
             self.inner.stack.set_visible_child_name(target_name);
         }
@@ -384,8 +554,8 @@ impl NotificationLane {
         self.cancel_auto_dismiss();
     }
 
-    /// Hold the displayed ephemeral while the pointer is over the lane:
-    /// its timer stops on entry and starts again, whole, on exit.
+    /// Hold the displayed ephemeral while the pointer is over the lane's
+    /// surface: its timer stops on entry and starts again, whole, on exit.
     fn hold_while_pointed_at(&self, runtime: &SharedRuntime) {
         let lane = self.clone();
         self.inner.pointer.connect_enter(move |_, _, _| {
@@ -561,7 +731,7 @@ mod tests {
                 action.clone(),
             );
             let shown_button = || {
-                descendants(status_bar.widget().upcast_ref())
+                descendants(status_bar.inner.root.upcast_ref())
                     .into_iter()
                     .filter_map(|widget| widget.downcast::<gtk::Button>().ok())
                     .find(|button| {
@@ -584,6 +754,33 @@ mod tests {
         });
     }
 
+    /// A notification shows in the summary's place, and gives it back once
+    /// it is dismissed (#464).
+    #[test]
+    fn a_notification_takes_the_summarys_place_until_it_goes() {
+        with_gtk(|| {
+            let status_bar = StatusBar::new(Rc::new(|| {}), Rc::new(|_| {}));
+            let runtime = runtime_with_tracks(Vec::new());
+            status_bar.attach_to_runtime(&runtime);
+            let lane = status_bar.inner.lane.widget();
+            let context = glib::MainContext::default();
+            assert_eq!(lane.visible_child_name().as_deref(), Some(SUMMARY_PAGE));
+
+            let id = runtime.borrow_mut().push_persistent_notification(
+                NotificationCategory::LibraryImport,
+                NotificationSeverity::Info,
+                "Importing".to_owned(),
+                false,
+            );
+            while context.iteration(false) {}
+            assert_ne!(lane.visible_child_name().as_deref(), Some(SUMMARY_PAGE));
+
+            runtime.borrow_mut().dismiss_notification(id);
+            while context.iteration(false) {}
+            assert_eq!(lane.visible_child_name().as_deref(), Some(SUMMARY_PAGE));
+        });
+    }
+
     /// A notification naming a long path does not make the status bar,
     /// and the window holding it, wider than a short one does; its whole
     /// text is a hover away (#348).
@@ -595,7 +792,8 @@ mod tests {
             status_bar.attach_to_runtime(&runtime);
             let minimum_width = || {
                 status_bar
-                    .widget()
+                    .inner
+                    .root
                     .measure(gtk::Orientation::Horizontal, -1)
                     .0
             };
@@ -604,7 +802,7 @@ mod tests {
                 "Music/".repeat(60)
             );
             let shown_label = || {
-                descendants(status_bar.widget().upcast_ref())
+                descendants(status_bar.inner.root.upcast_ref())
                     .into_iter()
                     .filter_map(|widget| widget.downcast::<gtk::Label>().ok())
                     .find(|label| label.text() == body.as_str())

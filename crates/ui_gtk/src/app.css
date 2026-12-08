@@ -370,6 +370,28 @@ button.preferences-tab-button:checked {
 .status-bar {
     min-height: 32px;
     background-color: alpha(@theme_bg_color, 0.6);
+    border-top: 1px solid alpha(@theme_fg_color, 0.08);
+}
+
+/* With the bar hidden, the summary and notifications float in a pill
+   (status_bar.rs, #464): 44px tall with its border, its corners
+   `PILL_CORNER_RADIUS`, 24px above the bottom edge
+   (`PILL_BOTTOM_MARGIN`). */
+.status-bar.pill {
+    min-height: 22px;
+    padding: 10px 18px;
+    border: 1px solid alpha(@theme_fg_color, 0.10);
+    border-radius: 12px;
+    box-shadow: 0 6px 20px alpha(black, 0.22);
+}
+
+/* The pill fades out of the pointer's way while it shows the summary. */
+.status-bar-layer {
+    transition: opacity 150ms ease-out;
+}
+
+.status-bar-layer.faded {
+    opacity: 0;
 }
 
 /* The top bar floats over the top of the content the same way (#416). It
@@ -379,18 +401,34 @@ button.preferences-tab-button:checked {
     background: alpha(@theme_bg_color, 0.6);
 }
 
-/* Each view's main scroller (`STATUS_BAR_INSET`) ends its content, and its
-   scrollbar, the status bar's height above short of the bottom, so the
-   last row can scroll clear of the bar. */
+/* The main menu sits right against the window controls (titlebar.rs). The
+   theme's margin before the controls keeps them clear of the bar's other
+   content, which the menu's own round button already does. */
+.window-end > windowcontrols.end {
+    margin-left: 0;
+}
+
+/* Each view's main scroller (`STATUS_BAR_INSET`) ends its content, and
+   its scrollbar, the status bar's height short of the bottom, so the last
+   row can scroll clear of the bar. The pill keeps no such room: it fades
+   out of the way of the row under it. */
+scrolledwindow.status-bar-inset {
+    --status-bar-room: 32px;
+}
+
+.status-pill-shown scrolledwindow.status-bar-inset {
+    --status-bar-room: 0;
+}
+
 scrolledwindow.status-bar-inset > listview,
 scrolledwindow.status-bar-inset > gridview,
 scrolledwindow.status-bar-inset > columnview > listview,
 scrolledwindow.status-bar-inset > viewport > * {
-    padding-bottom: 32px;
+    padding-bottom: var(--status-bar-room);
 }
 
 scrolledwindow.status-bar-inset > scrollbar.vertical {
-    margin-bottom: 32px;
+    margin-bottom: var(--status-bar-room);
 }
 
 .topbar-search,
@@ -413,45 +451,19 @@ scrolledwindow.status-bar-inset > scrollbar.vertical {
     background-color: alpha(@theme_fg_color, 0.12);
 }
 
-.status-bar {
-    border-top: 1px solid alpha(@theme_fg_color, 0.08);
-}
-
-.task-status {
-    color: alpha(@theme_fg_color, 0.58);
-    font-size: 0.9em;
-    margin-right: 10px;
-}
-
-.command-status-label {
-    color: alpha(@theme_fg_color, 0.68);
-    font-size: 0.9em;
-    margin-left: 10px;
-}
 
 .task-status-spinner {
     min-height: 14px;
     min-width: 14px;
 }
 
-/* The buttons a notification carries: Cancel, or the action it offers. */
-.task-status-button {
-    padding: 1px 10px;
+/* The buttons a notification carries, Cancel or the action it offers:
+   flat, as in Glister's notification pill. Their accent colour comes from
+   accent.rs. */
+button.flat.task-status-button {
+    padding: 2px 8px;
     min-height: 0;
-    border-radius: 999px;
-    font-size: 0.85em;
-    color: alpha(@theme_fg_color, 0.78);
-    background-color: alpha(@theme_fg_color, 0.06);
-    border: 1px solid alpha(@theme_fg_color, 0.16);
-}
-
-.task-status-button:hover {
-    background-color: alpha(@theme_fg_color, 0.12);
-    color: @theme_fg_color;
-}
-
-.task-status-button:disabled {
-    opacity: 0.55;
+    font-weight: bold;
 }
 
 /* The inner `listview.playlist-sidebar-list` is not given an explicit
@@ -916,57 +928,6 @@ listview.playlist-sidebar-list > row:focus {
     min-height: 0;
     padding-top: 0;
     padding-bottom: 0;
-}
-
-/* Status-bar Settings entry. Sits in the bottom-left cluster, to the
-   right of the sidebar collapse toggle (#164). Flat chrome: no border
-   or background until :hover / :active, so it matches the collapse
-   toggle and reads as status-bar furniture rather than a button. */
-.status-bar-settings-button {
-    margin: 0 2px;
-    padding: 0 6px 0 2px;
-    min-height: 14px;
-    font-size: 0.9em;
-    color: alpha(@theme_fg_color, 0.6);
-}
-
-/* Status-bar furniture, not a primary action: suppress the flat-button
-   hover/active background entirely and signal interaction with a text tint
-   only, so it stops reading as a button (#177). */
-.status-bar-settings-button:hover,
-.status-bar-settings-button:active {
-    background: none;
-    box-shadow: none;
-}
-
-.status-bar-settings-button:hover {
-    color: alpha(@theme_fg_color, 0.85);
-}
-
-.status-bar-settings-button:active {
-    color: @theme_fg_color;
-}
-
-.status-bar-settings-icon {
-    opacity: 0.6;
-}
-
-/* Status-bar sidebar collapse / expand toggle. Lives at the start of
-   the status bar's CenterBox; flat by default so it reads as chrome
-   rather than as a primary action. Intentionally shorter than the
-   status bar's full height so the button doesn't dominate the strip. */
-.sidebar-collapse-toggle {
-    margin: 0 4px;
-    padding: 0 6px;
-    min-height: 14px;
-    min-width: 22px;
-    border-radius: 8px;
-    color: alpha(@theme_fg_color, 0.7);
-}
-
-.sidebar-collapse-toggle:hover {
-    background-color: alpha(@theme_fg_color, 0.08);
-    color: @theme_fg_color;
 }
 
 .track-table header {

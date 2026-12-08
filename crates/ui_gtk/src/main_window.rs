@@ -62,7 +62,7 @@ use super::{
     playlists_header::{PlaylistsHeader, PlaylistsHeaderState},
     preferences::{
         PreferencesHooks, SortTagsChangedCallback, ViewSettingsChangedCallback,
-        install_preferences_action, settings_button,
+        install_preferences_action,
     },
     queue_view::QueueView,
     shortcuts::{
@@ -121,7 +121,7 @@ mod songs;
 mod track_callbacks;
 mod track_conversion;
 
-pub(crate) use sidebar_collapse::SidebarCollapseController;
+pub(crate) use sidebar_collapse::{SHOW_SIDEBAR_ACTION, SidebarCollapseController};
 
 use mpris_bridge::{install_mpris_command_consumer, now_playing_to_mpris_metadata};
 use playback::{
@@ -967,17 +967,6 @@ pub(crate) fn build_main_window(
     main_content.set_vexpand(true);
     let command_controller_for_global_shortcuts = command_controller.clone();
 
-    // The [cog] Settings button is the visual entry-point to Preferences
-    // (the Ctrl+, accelerator is the power-user path, registered separately
-    // by `install_preferences_action`). It is mounted in the status bar's
-    // bottom-left cluster below, beside the sidebar collapse toggle (#164).
-    let settings_button = settings_button(
-        &window,
-        command_controller,
-        database_path,
-        preferences_hooks,
-    );
-
     main_content.append(content_stack.widget());
 
     // gtk::Paned keeps drag-resize between SIDEBAR_MIN_WIDTH and
@@ -989,14 +978,17 @@ pub(crate) fn build_main_window(
     // wiring shortcuts so Ctrl+N / Ctrl+Alt+N can re-expand a
     // collapsed sidebar before arming a row rename.
     sidebar_widget.set_margin_top(TITLEBAR_HEIGHT);
-    let content_area = build_content_area(&sidebar_widget, &main_content);
+    // The status bar floats over the content column alone, so the pill
+    // centres on it and the bar ends at the sidebar.
+    let content_column = gtk::Overlay::new();
+    content_column.set_child(Some(&main_content));
+    status_bar.float_over(&content_column, &main_content);
+    let content_area = build_content_area(&sidebar_widget, &content_column);
     let collapse_controller = SidebarCollapseController::new(
         content_area.clone(),
         initial_ui_settings.sidebar_collapsed,
         initial_ui_settings.sidebar_width,
     );
-    status_bar.install_sidebar_collapse_toggle(collapse_controller.toggle_widget());
-    status_bar.install_settings_button(settings_button);
 
     let albums_view_for_reveal = albums_view.clone();
     let sidebar_for_show_album = sidebar.clone();
@@ -1038,13 +1030,13 @@ pub(crate) fn build_main_window(
         track_context_invocation,
     });
 
-    // The top bar floats over the top of the content, and the status bar
-    // over its bottom, both frosted: the content scrolls under them blurred
-    // (#316, #416). Albums, Statistics and the Artists view's artist list
-    // scroll under the top bar; the other pages, the selected artist's
-    // albums and the sidebar start below it. Each view's main
-    // scroller carries `STATUS_BAR_INSET` so its last row can scroll clear
-    // of the status bar.
+    // The top bar floats over the top of the window, and the status bar
+    // over the bottom of the content column, both frosted: the content
+    // scrolls under them blurred (#316, #416). Albums, Statistics and the
+    // Artists view's artist list scroll under the top bar; the other pages,
+    // the selected artist's albums and the sidebar start below it. Each
+    // view's main scroller carries `STATUS_BAR_INSET` so its last row can
+    // scroll clear of the status bar.
     //
     // An empty titlebar, hidden, keeps GTK's frame around the window, so
     // the shadow, the rounded corners and the resize edges are the
@@ -1059,9 +1051,7 @@ pub(crate) fn build_main_window(
     content_layer.add_overlay(&top_bar_layer);
     // The window stays as wide as the top bar needs.
     content_layer.set_measure_overlay(&top_bar_layer, true);
-    let status_bar_layer = BackdropBlur::new(&status_bar.widget(), &content_area);
-    status_bar_layer.set_valign(gtk::Align::End);
-    content_layer.add_overlay(&status_bar_layer);
+    status_bar.install_show_action(app, initial_ui_settings.status_bar_visible);
     window.set_child(Some(&content_layer));
 
     // Any debounced save scheduled within the debounce window of shutdown,
@@ -1075,6 +1065,7 @@ pub(crate) fn build_main_window(
     let runtime_for_close = runtime.clone();
     let sidebar_for_close = sidebar.clone();
     let artists_view_for_close = artists_view.clone();
+    let status_bar_for_close = status_bar.clone();
     let collapse_controller_for_close = collapse_controller.clone();
     // The window's views listen to the time zone while it is open.
     let time_zone_for_close = time_zone.clone();
@@ -1098,8 +1089,8 @@ pub(crate) fn build_main_window(
             &titlebar_for_close,
             &sidebar_for_close,
             &artists_view_for_close,
-            collapse_controller_for_close.is_collapsed(),
-            collapse_controller_for_close.expanded_width(),
+            &status_bar_for_close,
+            &collapse_controller_for_close,
             &current_ui,
         );
         if let Err(error) = runtime_for_close.borrow_mut().save_ui_settings(ui_to_save) {
@@ -1813,8 +1804,8 @@ fn ui_settings_from_widgets(
     titlebar: &Titlebar,
     sidebar: &PlaylistSidebar,
     artists_view: &ArtistsView,
-    sidebar_collapsed: bool,
-    sidebar_width: u32,
+    status_bar: &StatusBar,
+    sidebar_collapse: &SidebarCollapseController,
     current: &UiSettings,
 ) -> UiSettings {
     UiSettings {
@@ -1833,8 +1824,8 @@ fn ui_settings_from_widgets(
             Some(SidebarSelection::Statistics) => UiSidebarSelection::Statistics,
             Some(SidebarSelection::Item(item)) => UiSidebarSelection::Playlist(item),
         },
-        sidebar_collapsed,
-        sidebar_width: Some(sidebar_width),
+        sidebar_collapsed: sidebar_collapse.is_collapsed(),
+        sidebar_width: Some(sidebar_collapse.expanded_width()),
         artist_list_width: Some(artists_view.artist_list_width()),
         library_section_collapsed: sidebar.library_section_collapsed(),
         playlists_section_collapsed: sidebar.playlists_section_collapsed(),
@@ -1847,6 +1838,7 @@ fn ui_settings_from_widgets(
         sidebar_show_statistics: current.sidebar_show_statistics,
         sidebar_show_history: current.sidebar_show_history,
         sidebar_show_counts: current.sidebar_show_counts,
+        status_bar_visible: status_bar.shown_as_bar(),
         now_playing_waveform: current.now_playing_waveform,
         song_list_size: current.song_list_size,
         sidebar_size: current.sidebar_size,
