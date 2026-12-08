@@ -68,6 +68,8 @@ const QUEUE_CONTINUATION_PREVIEW_ROWS: usize = 10;
 /// a long title never stretches the popover.
 const QUEUE_CONTENT_WIDTH: i32 = 304;
 const QUEUE_ROW_TINTED_CLASS: &str = "queue-row-tinted";
+const QUEUE_ROW_FIRST_CLASS: &str = "queue-row-first";
+const QUEUE_ROW_LAST_CLASS: &str = "queue-row-last";
 
 const QUEUE_PAGE_LIST: &str = "list";
 const QUEUE_PAGE_EMPTY: &str = "empty";
@@ -223,6 +225,7 @@ impl QueueView {
                 on_mutated: on_mutated.clone(),
             },
             list_items.clone(),
+            contents.store.clone(),
         );
 
         let selection = gtk::NoSelection::new(Some(store.clone()));
@@ -546,6 +549,7 @@ fn start_edge_alignment_offset(
 fn build_clear_queue_button() -> gtk::Button {
     let button = gtk::Button::with_label(&gettext("Clear Queue"));
     button.add_css_class("queue-clear");
+    button.add_css_class("flat");
     button.set_halign(gtk::Align::Center);
     button.set_tooltip_text(Some(&gettext(
         "Remove the tracks added with Play Next and Add to Queue",
@@ -568,6 +572,7 @@ fn empty_queue_text(uses_lazy_continuation: bool) -> (String, Option<String>) {
 fn build_queue_row_factory(
     ctx: QueueRowContext,
     list_items: QueueListItems,
+    store: gio::ListStore,
 ) -> gtk::SignalListItemFactory {
     let factory = gtk::SignalListItemFactory::new();
 
@@ -587,7 +592,7 @@ fn build_queue_row_factory(
     let runtime = ctx.runtime.clone();
     let artwork_loader = ctx.artwork_loader.clone();
     factory.connect_bind(move |_, item| {
-        bind_queue_row(item, &runtime, &artwork_loader);
+        bind_queue_row(item, &runtime, &artwork_loader, store.n_items());
     });
 
     factory
@@ -793,7 +798,14 @@ fn install_queue_row_drop(row: &gtk::Box, list_item: &gtk::ListItem, ctx: &Queue
     row.add_controller(drop_target);
 }
 
-fn bind_queue_row(item: &glib::Object, runtime: &SharedRuntime, artwork_loader: &ArtworkLoader) {
+/// Binds a row of a queue of `row_count`: the queue is replaced whole, so
+/// every row is bound knowing how long it is.
+fn bind_queue_row(
+    item: &glib::Object,
+    runtime: &SharedRuntime,
+    artwork_loader: &ArtworkLoader,
+    row_count: u32,
+) {
     let Some(list_item) = item.downcast_ref::<gtk::ListItem>() else {
         return;
     };
@@ -807,6 +819,7 @@ fn bind_queue_row(item: &glib::Object, runtime: &SharedRuntime, artwork_loader: 
         return;
     };
     apply_queue_row_tint(&row, list_item.position());
+    apply_queue_row_end(&row, list_item.position(), row_count);
     apply_queue_row_kind(&row, entry);
     show_queue_row_track(
         list_item,
@@ -968,10 +981,21 @@ fn apply_queue_missing_artwork(image: &gtk::Image) {
 /// Tints every other row, starting with the second: the first keeps the
 /// popover's own surface, so the arrow above it flows into it (#379).
 fn apply_queue_row_tint(row: &gtk::Box, position: u32) {
-    if queue_row_is_tinted(position) {
-        row.add_css_class(QUEUE_ROW_TINTED_CLASS);
+    set_css_class(row, QUEUE_ROW_TINTED_CLASS, queue_row_is_tinted(position));
+}
+
+/// Marks the rows at the two ends of the queue, which keep as much room
+/// from the popover's edge above or below them as from its side.
+fn apply_queue_row_end(row: &gtk::Box, position: u32, row_count: u32) {
+    set_css_class(row, QUEUE_ROW_FIRST_CLASS, position == 0);
+    set_css_class(row, QUEUE_ROW_LAST_CLASS, position + 1 == row_count);
+}
+
+fn set_css_class(row: &gtk::Box, class: &str, present: bool) {
+    if present {
+        row.add_css_class(class);
     } else {
-        row.remove_css_class(QUEUE_ROW_TINTED_CLASS);
+        row.remove_css_class(class);
     }
 }
 
@@ -1290,6 +1314,88 @@ mod tests {
             view.rebuild();
             drain_main_context();
             assert_eq!(evict_targets(), [true]);
+            window.destroy();
+            std::fs::remove_dir_all(&root).expect("the library folder is removed");
+        });
+    }
+
+    /// The first row keeps room above it and the last one below it, and
+    /// they still do once the queue has changed length.
+    #[test]
+    fn the_rows_at_the_ends_of_the_queue_are_marked_as_such() {
+        crate::test_support::with_gtk(|| {
+            use gtk::prelude::*;
+            use sustain_app_runtime::{
+                ApplicationCommand, PlaybackCommand, PlaybackQueueRequest, PlaybackQueueSource,
+            };
+            let id = |value| TrackId::new(value).expect("valid test track id");
+            let root = std::env::temp_dir()
+                .join(format!("sustain-ui-test-queue-ends-{}", std::process::id()));
+            let runtime = crate::test_support::playable_runtime_with_tracks(
+                &root,
+                vec![
+                    crate::test_support::track(1, "One"),
+                    crate::test_support::track(2, "Two"),
+                    crate::test_support::track(3, "Three"),
+                    crate::test_support::track(4, "Four"),
+                ],
+            );
+            for command in [
+                PlaybackCommand::PlayTrack {
+                    track_id: id(1),
+                    queue: PlaybackQueueRequest {
+                        source: PlaybackQueueSource::Library,
+                        ordered_track_ids: vec![id(1)],
+                    },
+                },
+                PlaybackCommand::EnqueueLast(vec![id(2), id(3), id(4)]),
+            ] {
+                runtime
+                    .borrow_mut()
+                    .handle_command(ApplicationCommand::Playback(command))
+                    .expect("the command runs");
+            }
+            let (window, view) = open_queue_view(&runtime);
+            // Each row's place and whether it is marked first, last.
+            let ends = || {
+                let mut ends: Vec<(u32, bool, bool)> = view
+                    .list_items
+                    .borrow()
+                    .iter()
+                    .filter_map(glib::WeakRef::upgrade)
+                    // A released list item keeps its item until reused.
+                    .filter(|list_item| {
+                        list_item.item().is_some()
+                            && list_item.item() == view.contents.store.item(list_item.position())
+                    })
+                    .filter_map(|list_item| {
+                        let row = list_item.child()?;
+                        Some((
+                            list_item.position(),
+                            row.has_css_class(super::QUEUE_ROW_FIRST_CLASS),
+                            row.has_css_class(super::QUEUE_ROW_LAST_CLASS),
+                        ))
+                    })
+                    .collect();
+                ends.sort_unstable();
+                ends
+            };
+            assert_eq!(
+                ends(),
+                [(0, true, false), (1, false, false), (2, false, true)]
+            );
+
+            for removed in [3, 4] {
+                runtime
+                    .borrow_mut()
+                    .handle_command(ApplicationCommand::Playback(
+                        PlaybackCommand::RemoveFromQueue(track_id(removed)),
+                    ))
+                    .expect("the entry leaves Up Next");
+            }
+            view.rebuild();
+            drain_main_context();
+            assert_eq!(ends(), [(0, true, true)]);
             window.destroy();
             std::fs::remove_dir_all(&root).expect("the library folder is removed");
         });

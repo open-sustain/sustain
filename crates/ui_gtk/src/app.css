@@ -1091,6 +1091,16 @@ popover.queue-popover > contents {
     padding: 6px 8px;
 }
 
+/* The first and last rows keep as much room from the popover's edge
+   above or below them as every row keeps from its side. */
+.queue-row.queue-row-first {
+    padding-top: 8px;
+}
+
+.queue-row.queue-row-last {
+    padding-bottom: 8px;
+}
+
 /* Every other row from the second; the first keeps the popover's own
    surface, so the arrow above it flows into it without a seam (#379).
    Stronger than the library tables' stripe, which a solid background
