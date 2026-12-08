@@ -712,8 +712,9 @@ wherever it plays from:
 - **Volume adjustment**: a slider from −100% to +100%, resting on None.
   The track plays that much quieter or louder than recorded, whatever the
   volume slider is set to: −100% is silent and +100% doubles the signal,
-  which can clip a track mastered loud. A change to the track that is
-  playing is heard as soon as the dialog confirms it.
+  which can clip a track mastered loud. A track left on None plays every
+  sample as decoded. A change to the track that is playing is heard as
+  soon as the dialog confirms it.
 - **Start** and **Stop**: the track plays from the start time to the stop
   time, written as `1:30`, `1:30.5` or `1:02:03`. An empty field plays
   from the beginning, or to the end. The seek bar still reaches the whole

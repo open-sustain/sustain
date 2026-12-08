@@ -172,7 +172,8 @@ impl PlaybackService for NullPlaybackService {
 pub struct GStreamerPlaybackService {
     playbin: gst::Element,
     /// Scales the track being played by its volume adjustment, ahead of
-    /// the volume of the stream.
+    /// the volume of the stream. A track with no adjustment passes through
+    /// with every sample as decoded.
     track_gain: gst::Element,
     state: Rc<RefCell<PlaybackState>>,
     volume: RefCell<VolumePercent>,
