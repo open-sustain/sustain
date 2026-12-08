@@ -138,6 +138,20 @@ A Flathub submission is not possible: Flathub does not accept applications writt
 Sustain is free and stays free. Donations fund the time I put into it:
 [donate via PayPal](https://www.paypal.com/donate/?hosted_button_id=SPGJ7FP7JXH88).
 
+<table>
+  <tr>
+    <td width="128" align="center">
+      <a href="https://github.com/open-glister/glister"><img src=".github/assets/glister.svg" alt="Glister" width="88" /></a>
+    </td>
+    <td>
+      <h3>Glister, for your photos</h3>
+      If you enjoy Sustain and want a photo library to go with it, I also maintain
+      <a href="https://github.com/open-glister/glister">Glister</a>: a photo and video
+      library for Linux, made with the same care for speed and for your files.
+    </td>
+  </tr>
+</table>
+
 ## Key locations
 
 - Config: `~/.config/sustain/settings.toml`

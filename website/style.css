@@ -417,6 +417,31 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 .install-block h3 { margin: 0 0 0.3rem; font-size: 1.2rem; }
 .install-block p { color: var(--muted); margin: 0 0 0.7rem; }
 
+/* ───────────────── Sibling project ───────────────── */
+/* Its icon, a few words and a way there. Glister's site has the same
+   component, pointing here. */
+.sibling-panel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1.2rem clamp(1.2rem, 3vw, 2.2rem);
+  padding: clamp(1.45rem, 4vw, 2.4rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.sibling-panel img { width: clamp(4.5rem, 9vw, 7rem); height: auto; }
+.sibling-kicker { margin: 0; color: var(--accent-2); font-size: 0.92rem; font-weight: 600; }
+.sibling h2 { margin: 0.3rem 0 0; font-size: clamp(1.5rem, 2.6vw, 2rem); }
+.sibling-text p:last-child { max-width: 40em; margin: 0.6rem 0 0; color: var(--muted); font-size: 1.07rem; }
+@media (max-width: 52rem) {
+  .sibling-panel { grid-template-columns: auto 1fr; }
+  .sibling-panel .btn { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 31rem) {
+  .sibling-panel { grid-template-columns: 1fr; }
+}
+
 /* ───────────────── Footer ───────────────── */
 .site-footer {
   border-top: 1px solid var(--border);
