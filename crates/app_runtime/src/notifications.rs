@@ -670,6 +670,10 @@ pub fn online_background_outcome_text(found: u32, not_found: u32, failed: u32) -
     )
 }
 
+pub fn analysis_paused_on_battery_text() -> String {
+    gettext("Analysis paused on battery.")
+}
+
 pub fn analysis_background_persistence_error_text(detail: &str) -> String {
     tr_format!(
         gettext("Analysis paused: the library database rejected a write ({detail})."),

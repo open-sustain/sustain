@@ -53,6 +53,10 @@
 //!    settings, so a user can ask for audio analysis on a single
 //!    playlist while keeping audio analysis globally off.
 //!
+//! On battery the background sweep holds back, as if every capability
+//! were off (#425): the tracks being analysed finish, the rest wait for
+//! mains power. Explicit runs go on, since the user asked for them.
+//!
 //! The explicit queue is drained ahead of the background query, and a
 //! newly submitted explicit run preempts background items that have
 //! been fetched but not yet handed to a worker. Items already in
@@ -156,6 +160,9 @@ pub enum SchedulerProgress {
         completed: u32,
         failed: u32,
         audio_recorded: bool,
+        /// Whether the battery holds back tracks the background sweep
+        /// would analyse on mains power.
+        paused_on_battery: bool,
     },
     /// A durable store write was rejected by SQLite — either the
     /// analysis result or the failed-attempt stamp. The completed DSP
@@ -190,6 +197,8 @@ pub struct AnalysisSchedulerConfig {
     pub processor_count: usize,
     pub library_path: Option<PathBuf>,
     pub analyzer_versions: AnalyzerVersions,
+    /// Whether the computer runs on battery as the scheduler starts.
+    pub initial_on_battery: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -197,6 +206,10 @@ enum SchedulerCommand {
     SettingsChanged(AnalysisSettings),
     ResourceUsageChanged(BackgroundResourceUsage),
     LibraryPathChanged(Option<PathBuf>),
+    /// The computer went on battery, or back on mains power.
+    PowerSourceChanged {
+        on_battery: bool,
+    },
     /// "Look for new work" — the set of tracks needing analysis may
     /// have grown (see `ApplicationRuntime::wake_background_sweeps`).
     Wake,
@@ -253,6 +266,14 @@ impl AnalysisScheduler {
 
     pub fn wake(&self) {
         let _ = self.sender.send(SchedulerCommand::Wake);
+    }
+
+    /// Tell the supervisor whether the computer runs on battery, which
+    /// holds the background sweep back.
+    pub fn set_on_battery(&self, on_battery: bool) {
+        let _ = self
+            .sender
+            .send(SchedulerCommand::PowerSourceChanged { on_battery });
     }
 
     /// Enqueue a user-initiated batch of tracks for analysis, each with
@@ -591,6 +612,20 @@ struct SupervisorState {
     /// explicit wake — never re-running expensive DSP against a store
     /// that will reject the result again.
     pending_persistence_error: Option<String>,
+    /// Whether the computer runs on battery.
+    on_battery: bool,
+}
+
+impl SupervisorState {
+    /// What the background sweep analyses: what the settings enable, or
+    /// nothing while the computer runs on battery.
+    fn background_capabilities(&self) -> AnalysisCapabilities {
+        if self.on_battery {
+            AnalysisCapabilities::default()
+        } else {
+            capabilities_from(&self.settings)
+        }
+    }
 }
 
 fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisSchedulerConfig) {
@@ -605,6 +640,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
         processor_count,
         library_path,
         analyzer_versions,
+        initial_on_battery,
     } = config;
 
     let mut state = SupervisorState {
@@ -617,6 +653,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
         total: None,
         explicit_queue: VecDeque::new(),
         pending_persistence_error: None,
+        on_battery: initial_on_battery,
     };
 
     let (outcome_tx, outcome_rx) = mpsc::channel::<WorkOutcome>();
@@ -644,7 +681,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
         //    pool here, and so does every path that parks the
         //    supervisor; whichever retired it, the work it held is
         //    settled below before a new pool starts.
-        let capabilities_before = capabilities_from(&state.settings);
+        let capabilities_before = state.background_capabilities();
         match drain_commands(&receiver, &mut state, &mut pool) {
             DrainOutcome::Shutdown => {
                 if let Some(p) = pool.take() {
@@ -655,7 +692,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
             }
             DrainOutcome::Continue => {}
         }
-        if capabilities_from(&state.settings) != capabilities_before {
+        if state.background_capabilities() != capabilities_before {
             discard_stale_background_work(&mut pending);
         }
         if pool.is_none() {
@@ -702,7 +739,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
             continue;
         }
 
-        let bg_capabilities = capabilities_from(&state.settings);
+        let bg_capabilities = state.background_capabilities();
         let has_explicit_work = !state.explicit_queue.is_empty();
         let library_path = match state.library_path.clone() {
             Some(path)
@@ -720,7 +757,8 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
                     if let Some(p) = pool.take() {
                         p.shutdown();
                     }
-                    emit_idle(&progress, &mut state);
+                    let paused = held_back_on_battery(&state, &library_store, analyzer_versions);
+                    emit_idle(&progress, &mut state, paused);
                     if !block_for_next_command(&receiver, &mut state, &mut pool) {
                         if let Some(p) = pool.take() {
                             p.shutdown();
@@ -852,7 +890,14 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
 
             if pending.is_empty() && in_flight.is_empty() && state.explicit_queue.is_empty() {
                 // Truly caught up: every source drained.
-                if !idle_until_next_command(&receiver, &mut state, &mut pool, &progress) {
+                if !idle_until_next_command(
+                    &receiver,
+                    &mut state,
+                    &mut pool,
+                    &progress,
+                    &library_store,
+                    analyzer_versions,
+                ) {
                     return;
                 }
                 continue;
@@ -872,7 +917,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
             // capability toggle or resource-usage flip mid-batch
             // applies promptly. `command_drain_step` returns false
             // on Shutdown.
-            let capabilities_before = capabilities_from(&state.settings);
+            let capabilities_before = state.background_capabilities();
             if !command_drain_step(&receiver, &mut state, &mut pool) {
                 if let Some(p) = pool.take() {
                     p.shutdown();
@@ -885,7 +930,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
                 // settles its work before anything else is dispatched.
                 continue 'supervisor;
             }
-            if capabilities_from(&state.settings) != capabilities_before {
+            if state.background_capabilities() != capabilities_before {
                 discard_stale_background_work(&mut pending);
                 // The background batch is fetched again under the new
                 // settings once `pending` empties.
@@ -964,7 +1009,14 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
             // due, or its track is gone): the run is over. Going idle
             // rather than refilling keeps a store that keeps disagreeing
             // with its own sweep from spinning the supervisor.
-            if !idle_until_next_command(&receiver, &mut state, &mut pool, &progress) {
+            if !idle_until_next_command(
+                &receiver,
+                &mut state,
+                &mut pool,
+                &progress,
+                &library_store,
+                analyzer_versions,
+            ) {
                 return;
             }
         } else {
@@ -1219,19 +1271,40 @@ fn idle_until_next_command(
     state: &mut SupervisorState,
     pool: &mut Option<WorkerPool>,
     progress: &ProgressSink,
+    library_store: &Arc<dyn LibraryStore>,
+    analyzer_versions: AnalyzerVersions,
 ) -> bool {
     if let Some(idle) = pool.take() {
         idle.shutdown();
     }
-    emit_idle(progress, state);
+    let paused = held_back_on_battery(state, library_store, analyzer_versions);
+    emit_idle(progress, state, paused);
     block_for_next_command(receiver, state, pool)
 }
 
-fn emit_idle(progress: &ProgressSink, state: &mut SupervisorState) {
+/// Whether the battery holds back tracks the background sweep would
+/// analyse on mains power. A store that cannot answer holds none back:
+/// the next run reports its error.
+fn held_back_on_battery(
+    state: &SupervisorState,
+    library_store: &Arc<dyn LibraryStore>,
+    analyzer_versions: AnalyzerVersions,
+) -> bool {
+    let wanted = capabilities_from(&state.settings);
+    state.on_battery
+        && state.library_path.is_some()
+        && !wanted.is_empty()
+        && library_store
+            .tracks_needing_analysis(wanted, analyzer_versions, 1)
+            .is_ok_and(|due| !due.is_empty())
+}
+
+fn emit_idle(progress: &ProgressSink, state: &mut SupervisorState, paused_on_battery: bool) {
     (progress)(SchedulerProgress::Idle {
         completed: state.completed,
         failed: state.failed,
         audio_recorded: state.audio_recorded,
+        paused_on_battery,
     });
     state.completed = 0;
     state.failed = 0;
@@ -1352,6 +1425,9 @@ fn apply_command(
         }
         SchedulerCommand::LibraryPathChanged(path) => {
             state.library_path = path;
+        }
+        SchedulerCommand::PowerSourceChanged { on_battery } => {
+            state.on_battery = on_battery;
         }
         SchedulerCommand::ExplicitRun { work } => {
             // A track already queued (the user double-clicked) is not

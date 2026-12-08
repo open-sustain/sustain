@@ -7,9 +7,11 @@ pub use sustain_app_runtime::{PlayableId, PlaybackState, TrackId};
 
 mod metadata;
 mod mpris;
+mod power;
 
 pub use metadata::NowPlayingMetadata;
 pub use mpris::{MprisCommand, MprisPlaybackSink, MprisService, MprisStartConfig};
+pub use power::PowerSourceMonitor;
 
 pub type DesktopResult<T> = Result<T, DesktopError>;
 

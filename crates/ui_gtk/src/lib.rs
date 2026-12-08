@@ -335,6 +335,31 @@ pub fn run(
             None
         }
     };
+    // Follow whether the computer runs on battery, which holds background
+    // analysis back (#425). Like MPRIS, the bus is reached on the
+    // monitor's own thread, off the cold-start path; each answer crosses
+    // to the main thread, where the runtime lives.
+    let (on_battery_tx, on_battery_rx) = async_channel::unbounded::<bool>();
+    let _power_source_monitor =
+        match sustain_desktop::PowerSourceMonitor::start(move |on_battery| {
+            // Closed only once the main loop has ended.
+            let _ = on_battery_tx.try_send(on_battery);
+        }) {
+            Ok(monitor) => Some(monitor),
+            Err(error) => {
+                eprintln!("Sustain: battery detection disabled: {error}");
+                None
+            }
+        };
+    glib::spawn_future_local({
+        let runtime = runtime.clone();
+        async move {
+            while let Ok(on_battery) = on_battery_rx.recv().await {
+                runtime.borrow_mut().set_on_battery(on_battery);
+            }
+        }
+    });
+
     // The receivers feed the one main window, built by the first
     // activation. A second `sustain` launch hands its activation to this
     // instance (`forward_activate`): that, and any later activation,

@@ -166,7 +166,73 @@ fn deterministic_config(
         processor_count: 1,
         library_path,
         analyzer_versions: VERSIONS,
+        initial_on_battery: false,
     }
+}
+
+#[test]
+fn on_battery_the_sweep_waits_for_mains_power() {
+    let temp = TempDir::new().expect("temp dir");
+    let library_root = temp.path().to_path_buf();
+    let store: Arc<dyn LibraryStore> =
+        Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    store
+        .save_track(touch_in(&library_root, "alpha.flac"))
+        .expect("save track");
+    let (sink, rx) = capturing_sink();
+    let scheduler = AnalysisScheduler::start(AnalysisSchedulerConfig {
+        initial_on_battery: true,
+        ..deterministic_config(
+            ok_analyzer(),
+            sink,
+            fixed_clock(1_700_000_000),
+            store.clone(),
+            AnalysisSettings {
+                bpm: true,
+                key: false,
+                audio: false,
+                bpm_range: BpmRange::default(),
+            },
+            Some(library_root),
+        )
+    });
+
+    let held = wait_for(&rx, Duration::from_secs(2), |progress| {
+        matches!(progress, SchedulerProgress::Idle { .. })
+    });
+    assert_eq!(
+        held,
+        SchedulerProgress::Idle {
+            completed: 0,
+            failed: 0,
+            audio_recorded: false,
+            paused_on_battery: true,
+        }
+    );
+    assert_eq!(
+        store
+            .tracks_needing_analysis(BPM_ONLY, VERSIONS, 10)
+            .map(|due| due.len())
+            .expect("query"),
+        1,
+        "the track waits"
+    );
+
+    scheduler.set_on_battery(false);
+    let resumed = wait_for(&rx, Duration::from_secs(2), |progress| {
+        matches!(progress, SchedulerProgress::Idle { completed: 1, .. })
+    });
+    scheduler.shutdown();
+
+    assert_eq!(
+        resumed,
+        SchedulerProgress::Idle {
+            completed: 1,
+            failed: 0,
+            audio_recorded: false,
+            paused_on_battery: false,
+        }
+    );
 }
 
 #[test]
@@ -326,6 +392,7 @@ fn an_analyzer_panic_fails_its_track_and_spares_the_worker() {
             completed: 1,
             failed: poisoned as u32,
             audio_recorded: false,
+            paused_on_battery: false,
         }
     );
     let pending = store
@@ -772,6 +839,7 @@ fn assert_track_updated_after(analyzer: AnalyzerFn) {
         processor_count: 1,
         library_path: Some(library_root),
         analyzer_versions: VERSIONS,
+        initial_on_battery: false,
     });
 
     let observed = notify_rx
@@ -1387,6 +1455,7 @@ fn idle_supervisor_state() -> super::SupervisorState {
         total: None,
         explicit_queue: std::collections::VecDeque::new(),
         pending_persistence_error: None,
+        on_battery: false,
     }
 }
 
@@ -1546,6 +1615,7 @@ fn explicit_work_whose_result_was_rejected_runs_again_on_wake() {
             completed: 1,
             failed: 0,
             audio_recorded: false,
+            paused_on_battery: false,
         }
     ));
     assert_eq!(faulty.record_analysis_calls(), 2);
@@ -1598,6 +1668,7 @@ fn a_failed_explicit_audio_run_reports_the_audio_it_recorded() {
             completed: 0,
             failed: 1,
             audio_recorded: true,
+            paused_on_battery: false,
         }
     );
 }
@@ -1762,6 +1833,7 @@ fn writes_rejected_while_the_sweep_stops_do_not_stop_the_next_wake() {
             completed: 2,
             failed: 0,
             audio_recorded: false,
+            paused_on_battery: false,
         }
     ));
 }
@@ -1929,6 +2001,7 @@ fn a_second_request_for_a_running_track_does_not_repeat_its_pass() {
             completed: 1,
             failed: 0,
             audio_recorded: false,
+            paused_on_battery: false,
         }
     ));
     assert_eq!(calls.load(Ordering::SeqCst), 1);

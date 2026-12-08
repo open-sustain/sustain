@@ -576,6 +576,11 @@ pub struct ApplicationRuntime {
     // "analysing…" running notification so the two never overwrite each
     // other's body/severity; cleared when analysis resumes.
     analysis_persistence_error_id: Option<NotificationId>,
+    /// The notice that the battery holds background analysis back
+    /// (#425), shown while tracks wait for mains power.
+    analysis_paused_on_battery_id: Option<NotificationId>,
+    /// Whether the computer runs on battery, as the desktop last said.
+    on_battery: bool,
     online_scheduler: Option<online_scheduler::OnlineScheduler>,
     online_progress_sink: Option<async_channel::Sender<online_scheduler::SchedulerProgress>>,
     online_notification_id: Option<NotificationId>,
@@ -875,6 +880,8 @@ impl ApplicationRuntime {
             analysis_progress_sink: None,
             analysis_notification_id: None,
             analysis_persistence_error_id: None,
+            analysis_paused_on_battery_id: None,
+            on_battery: false,
             online_scheduler: None,
             online_progress_sink: None,
             online_notification_id: None,
@@ -1578,6 +1585,7 @@ impl ApplicationRuntime {
                 processor_count: priority::available_processors(),
                 library_path: self.library_root.clone(),
                 analyzer_versions: sustain_analysis::ANALYZER_VERSIONS,
+                initial_on_battery: self.on_battery,
             },
         );
         self.analysis_scheduler = Some(scheduler);
@@ -1604,6 +1612,7 @@ impl ApplicationRuntime {
         if let Some(id) = self.analysis_persistence_error_id.take() {
             self.dismiss_notification(id);
         }
+        self.dismiss_analysis_paused_on_battery();
         if let Some(scheduler) = self.analysis_scheduler.take() {
             scheduler.shutdown();
         }
@@ -1626,6 +1635,7 @@ impl ApplicationRuntime {
                 if let Some(id) = self.analysis_persistence_error_id.take() {
                     self.dismiss_notification(id);
                 }
+                self.dismiss_analysis_paused_on_battery();
                 let body = notifications::analysis_background_running_text(
                     completed.saturating_add(failed),
                     total,
@@ -1652,6 +1662,7 @@ impl ApplicationRuntime {
                 if let Some(id) = self.analysis_persistence_error_id.take() {
                     self.dismiss_notification(id);
                 }
+                self.dismiss_analysis_paused_on_battery();
                 let id = self.push_persistent_notification(
                     NotificationCategory::AnalysisBackground,
                     NotificationSeverity::Error,
@@ -1664,6 +1675,7 @@ impl ApplicationRuntime {
                 completed,
                 failed,
                 audio_recorded,
+                paused_on_battery,
             } => {
                 if let Some(id) = self.analysis_notification_id.take() {
                     self.dismiss_notification(id);
@@ -1693,7 +1705,39 @@ impl ApplicationRuntime {
                 if audio_recorded {
                     self.request_smart_shuffle_rebuild();
                 }
+                if !paused_on_battery {
+                    self.dismiss_analysis_paused_on_battery();
+                } else if self.analysis_paused_on_battery_id.is_none() {
+                    let id = self.push_persistent_notification(
+                        NotificationCategory::AnalysisBackground,
+                        NotificationSeverity::Info,
+                        notifications::analysis_paused_on_battery_text(),
+                        false,
+                    );
+                    self.analysis_paused_on_battery_id = Some(id);
+                }
             }
+        }
+    }
+
+    /// Say whether the computer runs on battery, which holds background
+    /// analysis back until it runs on mains power again (#425).
+    pub fn set_on_battery(&mut self, on_battery: bool) {
+        if self.on_battery == on_battery {
+            return;
+        }
+        self.on_battery = on_battery;
+        if !on_battery {
+            self.dismiss_analysis_paused_on_battery();
+        }
+        if let Some(scheduler) = self.analysis_scheduler() {
+            scheduler.set_on_battery(on_battery);
+        }
+    }
+
+    fn dismiss_analysis_paused_on_battery(&mut self) {
+        if let Some(id) = self.analysis_paused_on_battery_id.take() {
+            self.dismiss_notification(id);
         }
     }
 

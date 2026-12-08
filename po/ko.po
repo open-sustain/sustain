@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-08 16:20+0100\n"
+"POT-Creation-Date: 2026-12-08 16:51+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Korean\n"
@@ -84,12 +84,12 @@ msgstr "별 5개 등급, 재생 횟수, 건너뛴 횟수, 마지막 재생, 마�
 msgid "A device sync is already running."
 msgstr "기기 동기화가 이미 진행 중입니다."
 
-#: crates/app_runtime/src/notifications.rs:1126
+#: crates/app_runtime/src/notifications.rs:1130
 #, rust-format
 msgid "A folder cannot be moved inside itself."
 msgstr "폴더를 자기 자신 안으로 옮길 수 없습니다."
 
-#: crates/app_runtime/src/lib.rs:1299
+#: crates/app_runtime/src/lib.rs:1306
 #, rust-format
 msgid ""
 "A managed-library metadata edit could not finish safely. Sustain retained "
@@ -105,7 +105,7 @@ msgstr ""
 msgid "A music library manager and player for the Linux desktop."
 msgstr "Linux 데스크톱용 음악 보관함 관리자이자 플레이어입니다."
 
-#: crates/app_runtime/src/notifications.rs:1116
+#: crates/app_runtime/src/notifications.rs:1120
 #, rust-format
 msgid "A smart playlist needs at least one rule."
 msgstr "스마트 재생 목록에는 규칙이 하나 이상 필요합니다."
@@ -245,7 +245,12 @@ msgstr[0] "누락된 트랙 {count}개 분석"
 msgid "Analysis"
 msgstr "분석"
 
-#: crates/app_runtime/src/notifications.rs:675
+#: crates/app_runtime/src/notifications.rs:674
+#, rust-format
+msgid "Analysis paused on battery."
+msgstr "배터리 사용 중 분석 일시 중지됨."
+
+#: crates/app_runtime/src/notifications.rs:679
 #, rust-format
 msgid "Analysis paused: the library database rejected a write ({detail})."
 msgstr "분석 일시 중지됨: 보관함 데이터베이스가 쓰기를 거부했습니다({detail})."
@@ -273,7 +278,7 @@ msgstr "분석…"
 msgid "Analyzing tracks ({processed}/{total})..."
 msgstr "트랙 분석 중({processed}/{total})…"
 
-#: crates/app_runtime/src/notifications.rs:1069
+#: crates/app_runtime/src/notifications.rs:1073
 #, rust-format
 msgid "Another background task is already running."
 msgstr "다른 백그라운드 작업이 이미 진행 중입니다."
@@ -332,7 +337,7 @@ msgstr "아트워크를 가져왔습니다. 오디오 파일에 저장하는 중
 msgid "Artwork is embedded in the audio file."
 msgstr "아트워크가 오디오 파일에 포함되어 있습니다."
 
-#: crates/app_runtime/src/lib.rs:1222
+#: crates/app_runtime/src/lib.rs:1229
 #, rust-format
 msgid "Artwork updated."
 msgstr "아트워크를 업데이트했습니다."
@@ -403,7 +408,7 @@ msgstr "BPM은 0보다 크고 {max} 이하인 숫자여야 합니다."
 msgid "BPM range"
 msgstr "BPM 범위"
 
-#: crates/app_runtime/src/lib.rs:3354
+#: crates/app_runtime/src/lib.rs:3398
 #, rust-format
 msgid ""
 "Background BPM analysis is enabled. These tracks are already queued by the "
@@ -412,7 +417,7 @@ msgstr ""
 "백그라운드 BPM 분석이 켜져 있습니다. 이 트랙들은 이미 전체 작업 대기열에 있습"
 "니다."
 
-#: crates/app_runtime/src/lib.rs:3360
+#: crates/app_runtime/src/lib.rs:3404
 #, rust-format
 msgid ""
 "Background audio analysis is enabled. These tracks are already queued by the "
@@ -421,7 +426,7 @@ msgstr ""
 "백그라운드 오디오 분석이 켜져 있습니다. 이 트랙들은 이미 전체 작업 대기열에 "
 "있습니다."
 
-#: crates/app_runtime/src/lib.rs:3357
+#: crates/app_runtime/src/lib.rs:3401
 #, rust-format
 msgid ""
 "Background key detection is enabled. These tracks are already queued by the "
@@ -479,7 +484,7 @@ msgstr[0] "CD 가져오기 중지됨: 트랙 {imported}개를 가져왔습니다
 msgid "CD read accuracy"
 msgstr "CD 읽기 정확도"
 
-#: crates/app_runtime/src/notifications.rs:1174
+#: crates/app_runtime/src/notifications.rs:1178
 #, rust-format
 msgid "CD ripping is not available in this build."
 msgstr "이 빌드에서는 CD 리핑을 사용할 수 없습니다."
@@ -570,17 +575,17 @@ msgstr "사진 선택"
 msgid "Choose Picture…"
 msgstr "사진 선택…"
 
-#: crates/app_runtime/src/notifications.rs:1090
+#: crates/app_runtime/src/notifications.rs:1094
 #, rust-format
 msgid "Choose a library folder first."
 msgstr "먼저 보관함 폴더를 선택하십시오."
 
-#: crates/app_runtime/src/notifications.rs:1151
+#: crates/app_runtime/src/notifications.rs:1155
 #, rust-format
 msgid "Choose a replacement inside the configured library folder."
 msgstr "설정된 보관함 폴더 안에서 대체 파일을 선택하십시오."
 
-#: crates/app_runtime/src/notifications.rs:1154
+#: crates/app_runtime/src/notifications.rs:1158
 #, rust-format
 msgid "Choose a supported audio file."
 msgstr "지원되는 오디오 파일을 선택하십시오."
@@ -616,7 +621,7 @@ msgstr "닫기"
 msgid "Close window"
 msgstr "창 닫기"
 
-#: crates/app_runtime/src/lib.rs:2850
+#: crates/app_runtime/src/lib.rs:2894
 #, rust-format
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr "열 변경 사항을 저장하지 못했습니다. 다시 시작하면 사라집니다."
@@ -705,7 +710,7 @@ msgstr "곡 변환 중…"
 msgid "Copy"
 msgstr "복사"
 
-#: crates/app_runtime/src/notifications.rs:1206
+#: crates/app_runtime/src/notifications.rs:1210
 #, rust-format
 msgid "Copying tracks ({completed}/{total})…"
 msgstr "트랙 복사 중({completed}/{total})…"
@@ -876,12 +881,12 @@ msgstr "자세히…"
 msgid "Device"
 msgstr "기기"
 
-#: crates/app_runtime/src/notifications.rs:1292
+#: crates/app_runtime/src/notifications.rs:1296
 #, rust-format
 msgid "Device already up to date."
 msgstr "기기가 이미 최신 상태입니다."
 
-#: crates/app_runtime/src/notifications.rs:1289
+#: crates/app_runtime/src/notifications.rs:1293
 #, rust-format
 msgid "Device already up to date; {unplayable}."
 msgstr "기기가 이미 최신 상태입니다. {unplayable}."
@@ -1076,12 +1081,12 @@ msgstr ""
 msgid "Enhanced Shuffle will choose the next track."
 msgstr "향상된 임의 재생이 다음 트랙을 고릅니다."
 
-#: crates/app_runtime/src/lib.rs:2751
+#: crates/app_runtime/src/lib.rs:2795
 #, rust-format
 msgid "Enhanced Shuffle: failed to persist the rebuilt index."
 msgstr "향상된 임의 재생: 재구성한 색인을 저장하지 못했습니다."
 
-#: crates/app_runtime/src/lib.rs:2737
+#: crates/app_runtime/src/lib.rs:2781
 #, rust-format
 msgid "Enhanced Shuffle: failed to serialise the rebuilt index."
 msgstr "향상된 임의 재생: 재구성한 색인을 직렬화하지 못했습니다."
@@ -1290,12 +1295,12 @@ msgstr "이미지"
 msgid "Import CD"
 msgstr "CD 가져오기"
 
-#: crates/app_runtime/src/notifications.rs:740
+#: crates/app_runtime/src/notifications.rs:744
 #, rust-format
 msgid "Import stopped after an error: {changes}."
 msgstr "오류로 가져오기 중지됨: {changes}."
 
-#: crates/app_runtime/src/notifications.rs:747
+#: crates/app_runtime/src/notifications.rs:751
 #, rust-format
 msgid "Import stopped: {count} added before cancel."
 msgid_plural "Import stopped: {count} added before cancel."
@@ -1347,18 +1352,18 @@ msgstr ""
 "향상된 임의 재생을 처음 켤 때 만들어지며, 이후 보관함이나 그 분석이 바뀔 때마"
 "다 갱신됩니다."
 
-#: crates/app_runtime/src/notifications.rs:814
+#: crates/app_runtime/src/notifications.rs:818
 #, rust-format
 msgid "It could not be copied into the library folder."
 msgstr "보관함 폴더로 복사하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:820
+#: crates/app_runtime/src/notifications.rs:824
 #, rust-format
 msgid ""
 "It is outside the library folder, and the library keeps files where they are."
 msgstr "보관함 폴더 밖에 있으며, 보관함은 파일을 원래 위치에 둡니다."
 
-#: crates/app_runtime/src/notifications.rs:812
+#: crates/app_runtime/src/notifications.rs:816
 #, rust-format
 msgid "Its tags could not be read."
 msgstr "태그를 읽지 못했습니다."
@@ -1449,7 +1454,7 @@ msgstr "마지막 재생"
 msgid "Last skipped"
 msgstr "마지막 건너뜀"
 
-#: crates/app_runtime/src/notifications.rs:906
+#: crates/app_runtime/src/notifications.rs:910
 #, rust-format
 msgid "Left alone: {groups}."
 msgstr "그대로 둠: {groups}."
@@ -1466,25 +1471,25 @@ msgctxt "shortcuts group"
 msgid "Library"
 msgstr "보관함"
 
-#: crates/app_runtime/src/notifications.rs:1031
+#: crates/app_runtime/src/notifications.rs:1035
 #, rust-format
 msgid "Library folder checked."
 msgstr "보관함 폴더를 확인했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1048
+#: crates/app_runtime/src/notifications.rs:1052
 #, rust-format
 msgid "Library folder checked: all {total} track found."
 msgid_plural "Library folder checked: all {total} tracks found."
 msgstr[0] "보관함 폴더를 확인했습니다: 트랙 {total}개를 모두 찾았습니다."
 
-#: crates/app_runtime/src/notifications.rs:1057
+#: crates/app_runtime/src/notifications.rs:1061
 #, rust-format
 msgid "Library folder checked: {missing} of {total} track not found."
 msgid_plural "Library folder checked: {missing} of {total} tracks not found."
 msgstr[0] ""
 "보관함 폴더를 확인했습니다: 트랙 {total}개 중 {missing}개를 찾을 수 없습니다."
 
-#: crates/app_runtime/src/notifications.rs:1036
+#: crates/app_runtime/src/notifications.rs:1040
 #, rust-format
 msgid ""
 "Library folder checked: {missing} of {total} track not found; {unresolved} "
@@ -1496,18 +1501,18 @@ msgstr[0] ""
 "보관함 폴더를 확인했습니다: 트랙 {total}개 중 {missing}개를 찾을 수 없고, "
 "{unresolved}개는 확인할 수 없습니다."
 
-#: crates/app_runtime/src/notifications.rs:990
+#: crates/app_runtime/src/notifications.rs:994
 #, rust-format
 msgid "Library folder updated."
 msgstr "보관함 폴더를 업데이트했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1007
+#: crates/app_runtime/src/notifications.rs:1011
 #, rust-format
 msgid "Library folder updated: all {total} track found."
 msgid_plural "Library folder updated: all {total} tracks found."
 msgstr[0] "보관함 폴더를 업데이트했습니다: 트랙 {total}개를 모두 찾았습니다."
 
-#: crates/app_runtime/src/notifications.rs:1016
+#: crates/app_runtime/src/notifications.rs:1020
 #, rust-format
 msgid ""
 "Library folder updated: {missing} of {total} track not found at the new "
@@ -1519,7 +1524,7 @@ msgstr[0] ""
 "보관함 폴더를 업데이트했습니다: 트랙 {total}개 중 {missing}개를 새 위치에서 "
 "찾지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:995
+#: crates/app_runtime/src/notifications.rs:999
 #, rust-format
 msgid ""
 "Library folder updated: {missing} of {total} track not found; {unresolved} "
@@ -1531,7 +1536,7 @@ msgstr[0] ""
 "보관함 폴더를 업데이트했습니다: 트랙 {total}개 중 {missing}개를 찾지 못했고, "
 "{unresolved}개는 확인하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:834
+#: crates/app_runtime/src/notifications.rs:838
 #, rust-format
 msgid "Library organization stopped: {moved}, {pending}."
 msgstr "보관함 정리 중지됨: {moved}, {pending}."
@@ -1541,7 +1546,7 @@ msgstr "보관함 정리 중지됨: {moved}, {pending}."
 msgid "Library organization will stop after the current file."
 msgstr "현재 파일을 처리한 후 보관함 정리를 중지합니다."
 
-#: crates/app_runtime/src/notifications.rs:843
+#: crates/app_runtime/src/notifications.rs:847
 #, rust-format
 msgid "Library organized: {moved}, {organized}, {missing}."
 msgstr "보관함 정리 완료: {moved}, {organized}, {missing}."
@@ -1551,7 +1556,7 @@ msgstr "보관함 정리 완료: {moved}, {organized}, {missing}."
 msgid "Library path"
 msgstr "보관함 경로"
 
-#: crates/app_runtime/src/notifications.rs:1084
+#: crates/app_runtime/src/notifications.rs:1088
 #, rust-format
 msgid "Library scanning is not available in this build."
 msgstr "이 빌드에서는 보관함 검사를 사용할 수 없습니다."
@@ -1601,7 +1606,7 @@ msgstr "왼쪽 열의 보관함 섹션에 기록 보기를 표시합니다."
 msgid "Lists the Statistics view in the left column's Library section."
 msgstr "왼쪽 열의 보관함 섹션에 통계 보기를 표시합니다."
 
-#: crates/app_runtime/src/lib.rs:1073
+#: crates/app_runtime/src/lib.rs:1080
 #, rust-format
 msgid "Loading library…"
 msgstr "보관함 불러오는 중…"
@@ -1748,12 +1753,12 @@ msgstr[0] "그룹 {included}개 병합"
 
 #. Translators: {groups} is "{count} verified duplicate group(s)" and
 #. {tracks} is "{count} track(s)".
-#: crates/app_runtime/src/notifications.rs:880
+#: crates/app_runtime/src/notifications.rs:884
 #, rust-format
 msgid "Merged {groups}, removing {tracks}."
 msgstr "{groups}을(를) 병합하고 {tracks}을(를) 제거했습니다."
 
-#: crates/app_runtime/src/notifications.rs:866
+#: crates/app_runtime/src/notifications.rs:870
 #, rust-format
 msgid "Merging verified duplicates ({completed}/{total})..."
 msgstr "확인된 중복 항목 병합 중({completed}/{total})…"
@@ -1888,12 +1893,12 @@ msgstr ""
 "아직 아티스트가 없습니다. 아티스트별로 동기화하려면 아티스트 태그가 있는 음악"
 "을 추가하십시오."
 
-#: crates/app_runtime/src/notifications.rs:760
+#: crates/app_runtime/src/notifications.rs:764
 #, rust-format
 msgid "No audio files were found."
 msgstr "오디오 파일을 찾지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:768
+#: crates/app_runtime/src/notifications.rs:772
 #, rust-format
 msgid "No changes."
 msgstr "변경 사항 없음."
@@ -1908,7 +1913,7 @@ msgstr "이 트랙의 커버 아트를 찾지 못했습니다."
 msgid "No earlier track"
 msgstr "이전 트랙 없음"
 
-#: crates/app_runtime/src/notifications.rs:817
+#: crates/app_runtime/src/notifications.rs:821
 #, rust-format
 msgid "No free file name was left for it in the library folder."
 msgstr "보관함 폴더에 사용할 수 있는 파일 이름이 남아 있지 않았습니다."
@@ -2030,7 +2035,7 @@ msgstr[0] "확인을 누르면 이 아트워크가 파일 {count}개의 아트�
 msgid "On-drive format"
 msgstr "기기 저장 형식"
 
-#: crates/app_runtime/src/notifications.rs:1081
+#: crates/app_runtime/src/notifications.rs:1085
 #, rust-format
 msgid ""
 "One or more of the selected files is missing from disk. Restore or remove "
@@ -2051,7 +2056,7 @@ msgstr "온라인"
 msgid "Online retrieval complete: {changes}."
 msgstr "온라인 검색 완료: {changes}."
 
-#: crates/app_runtime/src/notifications.rs:683
+#: crates/app_runtime/src/notifications.rs:687
 #, rust-format
 msgid ""
 "Online retrieval paused: the library database could not be read or written "
@@ -2235,7 +2240,7 @@ msgstr "{track_name} 재생에 실패했습니다. 다음 트랙으로 건너뜁
 msgid "Playback failed. Skipping to the next track."
 msgstr "재생에 실패했습니다. 다음 트랙으로 건너뜁니다."
 
-#: crates/app_runtime/src/notifications.rs:1158
+#: crates/app_runtime/src/notifications.rs:1162
 #, rust-format
 msgid "Playback is not available."
 msgstr "재생을 사용할 수 없습니다."
@@ -2279,7 +2284,7 @@ msgstr "재생 목록, 스마트 재생 목록, 재생 목록 폴더"
 msgid "Plays"
 msgstr "재생"
 
-#: crates/app_runtime/src/notifications.rs:1201
+#: crates/app_runtime/src/notifications.rs:1205
 #, rust-format
 msgid "Preparing tracks ({completed}/{total})…"
 msgstr "트랙 준비 중({completed}/{total})…"
@@ -2326,49 +2331,49 @@ msgstr "삭제…"
 msgid "Quality"
 msgstr "품질"
 
-#: crates/app_runtime/src/lib.rs:3417
+#: crates/app_runtime/src/lib.rs:3461
 #, rust-format
 msgid "Queued {count} track for BPM analysis."
 msgid_plural "Queued {count} tracks for BPM analysis."
 msgstr[0] "트랙 {count}개를 BPM 분석 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3432
+#: crates/app_runtime/src/lib.rs:3476
 #, rust-format
 msgid "Queued {count} track for analysis."
 msgid_plural "Queued {count} tracks for analysis."
 msgstr[0] "트랙 {count}개를 분석 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3514
+#: crates/app_runtime/src/lib.rs:3558
 #, rust-format
 msgid "Queued {count} track for artwork retrieval."
 msgid_plural "Queued {count} tracks for artwork retrieval."
 msgstr[0] "트랙 {count}개를 아트워크 검색 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3427
+#: crates/app_runtime/src/lib.rs:3471
 #, rust-format
 msgid "Queued {count} track for audio analysis."
 msgid_plural "Queued {count} tracks for audio analysis."
 msgstr[0] "트랙 {count}개를 오디오 분석 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3422
+#: crates/app_runtime/src/lib.rs:3466
 #, rust-format
 msgid "Queued {count} track for key detection."
 msgid_plural "Queued {count} tracks for key detection."
 msgstr[0] "트랙 {count}개를 키 감지 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3509
+#: crates/app_runtime/src/lib.rs:3553
 #, rust-format
 msgid "Queued {count} track for lyrics retrieval."
 msgid_plural "Queued {count} tracks for lyrics retrieval."
 msgstr[0] "트랙 {count}개를 가사 검색 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3524
+#: crates/app_runtime/src/lib.rs:3568
 #, rust-format
 msgid "Queued {count} track for online retrieval."
 msgid_plural "Queued {count} tracks for online retrieval."
 msgstr[0] "트랙 {count}개를 온라인 검색 대기열에 넣었습니다."
 
-#: crates/app_runtime/src/lib.rs:3519
+#: crates/app_runtime/src/lib.rs:3563
 #, rust-format
 msgid "Queued {count} track for tag enrichment."
 msgid_plural "Queued {count} tracks for tag enrichment."
@@ -2423,7 +2428,7 @@ msgstr ""
 "MusicBrainz, Cover Art Archive, Deezer, iTunes Search API, LRClib을 통한 원"
 "격 아트워크 및 메타데이터 가져오기"
 
-#: crates/app_runtime/src/notifications.rs:1165
+#: crates/app_runtime/src/notifications.rs:1169
 #, rust-format
 msgid "Remote artwork retrieval is not available in this build."
 msgstr "이 빌드에서는 원격 아트워크 가져오기를 사용할 수 없습니다."
@@ -2465,7 +2470,7 @@ msgstr "규칙 제거"
 msgid "Remove the tracks added with Play Next and Add to Queue"
 msgstr "“다음에 재생” 및 “대기열에 추가”로 추가한 트랙 제거"
 
-#: crates/app_runtime/src/notifications.rs:1213
+#: crates/app_runtime/src/notifications.rs:1217
 #, rust-format
 msgid "Removing tracks ({completed}/{total})…"
 msgstr "트랙 제거 중({completed}/{total})…"
@@ -2559,7 +2564,7 @@ msgstr "샘플링 레이트"
 msgid "Save library path and scan now"
 msgstr "보관함 경로 저장 후 지금 검사"
 
-#: crates/app_runtime/src/lib.rs:2823
+#: crates/app_runtime/src/lib.rs:2867
 #, rust-format
 msgid "Saved columns could not be read; default columns are shown."
 msgstr "저장된 열을 읽지 못했습니다. 기본 열이 표시됩니다."
@@ -2569,32 +2574,32 @@ msgstr "저장된 열을 읽지 못했습니다. 기본 열이 표시됩니다."
 msgid "Scan"
 msgstr "검사"
 
-#: crates/app_runtime/src/notifications.rs:714
+#: crates/app_runtime/src/notifications.rs:718
 #, rust-format
 msgid "Scan complete: no changes."
 msgstr "검사 완료: 변경 사항 없음."
 
-#: crates/app_runtime/src/notifications.rs:713
+#: crates/app_runtime/src/notifications.rs:717
 #, rust-format
 msgid "Scan complete: {changes}."
 msgstr "검사 완료: {changes}."
 
-#: crates/app_runtime/src/notifications.rs:709
+#: crates/app_runtime/src/notifications.rs:713
 #, rust-format
 msgid "Scan partial: missing-file reconciliation skipped."
 msgstr "일부만 검사됨: 누락 파일 대조를 건너뛰었습니다."
 
-#: crates/app_runtime/src/notifications.rs:706
+#: crates/app_runtime/src/notifications.rs:710
 #, rust-format
 msgid "Scan partial: {changes}; missing-file reconciliation skipped."
 msgstr "일부만 검사됨: {changes}. 누락 파일 대조를 건너뛰었습니다."
 
-#: crates/app_runtime/src/notifications.rs:700
+#: crates/app_runtime/src/notifications.rs:704
 #, rust-format
 msgid "Scan stopped."
 msgstr "검사 중지됨."
 
-#: crates/app_runtime/src/notifications.rs:699
+#: crates/app_runtime/src/notifications.rs:703
 #, rust-format
 msgid "Scan stopped: {changes}."
 msgstr "검사 중지됨: {changes}."
@@ -2624,7 +2629,7 @@ msgstr "모든 트랙 선택"
 msgid "Select an artist"
 msgstr "아티스트를 선택하세요"
 
-#: crates/app_runtime/src/notifications.rs:1184
+#: crates/app_runtime/src/notifications.rs:1188
 #, rust-format
 msgid "Select at least one track to import."
 msgstr "가져올 트랙을 하나 이상 선택하십시오."
@@ -2817,19 +2822,19 @@ msgstr "작게"
 msgid "Smart Playlist"
 msgstr "스마트 재생 목록"
 
-#: crates/app_runtime/src/notifications.rs:969
+#: crates/app_runtime/src/notifications.rs:973
 #, rust-format
 msgid "Some changes could not be mirrored to audio files. Sustain will retry."
 msgstr ""
 "일부 변경 사항을 오디오 파일에 반영하지 못했습니다. Sustain이 다시 시도합니"
 "다."
 
-#: crates/app_runtime/src/notifications.rs:853
+#: crates/app_runtime/src/notifications.rs:857
 #, rust-format
 msgid "Some empty folders could not be removed."
 msgstr "일부 빈 폴더를 제거하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:961
+#: crates/app_runtime/src/notifications.rs:965
 #, rust-format
 msgid "Some empty managed-library folders could not be removed."
 msgstr "관리 보관함의 일부 빈 폴더를 제거하지 못했습니다."
@@ -2851,7 +2856,7 @@ msgstr ""
 msgid "Some selected tracks could not be updated."
 msgstr "선택한 트랙 중 일부를 업데이트하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:973
+#: crates/app_runtime/src/notifications.rs:977
 #, rust-format
 msgid ""
 "Some track changes could not be read from the library database. Sustain will "
@@ -2943,7 +2948,7 @@ msgstr "엄격한 일치"
 msgid "Sustain"
 msgstr "Sustain"
 
-#: crates/app_runtime/src/notifications.rs:1244
+#: crates/app_runtime/src/notifications.rs:1248
 #, rust-format
 msgid ""
 "Sustain could not read this iPod's serial number, which it needs to sign the "
@@ -2961,7 +2966,7 @@ msgstr ""
 "Sustain이 청취 통계를 저장하지 못했습니다. 대기 중인 재생 횟수는 메모리에 보"
 "관되며 자동으로 다시 시도합니다."
 
-#: crates/app_runtime/src/notifications.rs:1240
+#: crates/app_runtime/src/notifications.rs:1244
 #, rust-format
 msgid ""
 "Sustain does not support this iPod model. It syncs the iPod classic and the "
@@ -2981,7 +2986,7 @@ msgstr ""
 "받은 Linux 기본 음악 보관함 겸 플레이어입니다. 빠른 기본 표 보기를 중심으로 "
 "재생 목록, 스마트 재생 목록, 별점, 청취 통계, 검색을 충실히 지원합니다."
 
-#: crates/app_runtime/src/notifications.rs:912
+#: crates/app_runtime/src/notifications.rs:916
 #, rust-format
 msgid ""
 "Sustain retained recovery files because cleanup could not finish safely."
@@ -3007,12 +3012,12 @@ msgstr "동기화 및 제거"
 msgid "Sync anyway"
 msgstr "그래도 동기화"
 
-#: crates/app_runtime/src/notifications.rs:1317
+#: crates/app_runtime/src/notifications.rs:1321
 #, rust-format
 msgid "Sync complete: {changes}."
 msgstr "동기화 완료: {changes}."
 
-#: crates/app_runtime/src/notifications.rs:1319
+#: crates/app_runtime/src/notifications.rs:1323
 #, rust-format
 msgid "Sync complete: {changes}; {unplayable}."
 msgstr "동기화 완료: {changes}. {unplayable}."
@@ -3027,17 +3032,17 @@ msgstr "기기 동기화"
 msgid "Sync entire library"
 msgstr "보관함 전체 동기화"
 
-#: crates/app_runtime/src/notifications.rs:1323
+#: crates/app_runtime/src/notifications.rs:1327
 #, rust-format
 msgid "Sync partial: {changes}."
 msgstr "일부만 동기화됨: {changes}."
 
-#: crates/app_runtime/src/notifications.rs:1325
+#: crates/app_runtime/src/notifications.rs:1329
 #, rust-format
 msgid "Sync partial: {changes}; {unplayable}."
 msgstr "일부만 동기화됨: {changes}. {unplayable}."
 
-#: crates/app_runtime/src/notifications.rs:1271
+#: crates/app_runtime/src/notifications.rs:1275
 #, rust-format
 msgid "Sync stopped: {changes}."
 msgstr "동기화 중지됨: {changes}."
@@ -3059,7 +3064,7 @@ msgstr[0] ""
 "동기화하면 선택한 재생 목록에 더 이상 없는 트랙 {count}개가 이 기기에서 제거"
 "됩니다."
 
-#: crates/app_runtime/src/notifications.rs:1193
+#: crates/app_runtime/src/notifications.rs:1197
 #, rust-format
 msgid "Syncing {label}…"
 msgstr "{label} 동기화 중…"
@@ -3080,31 +3085,31 @@ msgstr "이 트랙의 모든 태그와 별점 사용"
 msgid "That device is no longer connected."
 msgstr "해당 기기가 더 이상 연결되어 있지 않습니다."
 
-#: crates/app_runtime/src/notifications.rs:1148
+#: crates/app_runtime/src/notifications.rs:1152
 #, rust-format
 msgid "That file is already attached to another library track."
 msgstr "해당 파일은 이미 보관함의 다른 트랙에 연결되어 있습니다."
 
-#: crates/app_runtime/src/notifications.rs:1096
+#: crates/app_runtime/src/notifications.rs:1100
 #, rust-format
 msgid "That folder could not be opened; the library folder is unchanged."
 msgstr "해당 폴더를 열지 못했습니다. 보관함 폴더는 바뀌지 않습니다."
 
-#: crates/app_runtime/src/lib.rs:3446
+#: crates/app_runtime/src/lib.rs:3490
 #, rust-format
 msgid "That track already has BPM analysis — nothing to queue."
 msgid_plural "All {count} tracks already have BPM analysis — nothing to queue."
 msgstr[0] ""
 "트랙 {count}개 모두 이미 BPM 분석이 되어 있어 대기열에 넣을 항목이 없습니다."
 
-#: crates/app_runtime/src/lib.rs:3461
+#: crates/app_runtime/src/lib.rs:3505
 #, rust-format
 msgid "That track already has analysis — nothing to queue."
 msgid_plural "All {count} tracks already have analysis — nothing to queue."
 msgstr[0] ""
 "트랙 {count}개 모두 이미 분석되어 있어 대기열에 넣을 항목이 없습니다."
 
-#: crates/app_runtime/src/lib.rs:3456
+#: crates/app_runtime/src/lib.rs:3500
 #, rust-format
 msgid "That track already has audio analysis — nothing to queue."
 msgid_plural ""
@@ -3113,7 +3118,7 @@ msgstr[0] ""
 "트랙 {count}개 모두 이미 오디오 분석이 되어 있어 대기열에 넣을 항목이 없습니"
 "다."
 
-#: crates/app_runtime/src/lib.rs:3451
+#: crates/app_runtime/src/lib.rs:3495
 #, rust-format
 msgid "That track already has key detection — nothing to queue."
 msgid_plural ""
@@ -3121,7 +3126,7 @@ msgid_plural ""
 msgstr[0] ""
 "트랙 {count}개 모두 이미 키 감지가 되어 있어 대기열에 넣을 항목이 없습니다."
 
-#: crates/app_runtime/src/notifications.rs:1179
+#: crates/app_runtime/src/notifications.rs:1183
 #, rust-format
 msgid "The CD could not be imported."
 msgstr "CD를 가져오지 못했습니다."
@@ -3141,7 +3146,7 @@ msgstr "YouTube 오디오 다운로드가 취소되었습니다."
 msgid "The artwork could not be written to some of the selected tracks."
 msgstr "선택한 트랙 중 일부에 아트워크를 기록하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1171
+#: crates/app_runtime/src/notifications.rs:1175
 #, rust-format
 msgid "The artwork is unsupported, corrupt, or exceeds Sustain's size limits."
 msgstr ""
@@ -3189,12 +3194,12 @@ msgstr ""
 msgid "The clipboard holds no image."
 msgstr "클립보드에 이미지가 없습니다."
 
-#: crates/app_runtime/src/notifications.rs:1177
+#: crates/app_runtime/src/notifications.rs:1181
 #, rust-format
 msgid "The disc changed. Re-insert the original disc and try again."
 msgstr "디스크가 바뀌었습니다. 원래 디스크를 다시 넣고 다시 시도하십시오."
 
-#: crates/app_runtime/src/notifications.rs:1187
+#: crates/app_runtime/src/notifications.rs:1191
 #, rust-format
 msgid "The disc is being imported. Play it once the import is done."
 msgstr "디스크를 가져오는 중입니다. 가져오기가 끝나면 재생하십시오."
@@ -3209,12 +3214,12 @@ msgstr "YouTube에서 다운로드한 대체 파일이 Sustain의 크기 제한�
 msgid "The downloaded audio could not be published safely."
 msgstr "다운로드한 오디오를 안전하게 게시하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1139
+#: crates/app_runtime/src/notifications.rs:1143
 #, rust-format
 msgid "The downloaded audio could not safely replace this track."
 msgstr "다운로드한 오디오로 이 트랙을 안전하게 교체하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1078
+#: crates/app_runtime/src/notifications.rs:1082
 #, rust-format
 msgid "The duplicate tracks could not be consolidated safely."
 msgstr "중복 트랙을 안전하게 통합하지 못했습니다."
@@ -3232,56 +3237,56 @@ msgid ""
 msgstr ""
 "가져온 커버 아트가 지원되지 않거나 손상되었거나 너무 커서 거부되었습니다."
 
-#: crates/app_runtime/src/notifications.rs:1168
+#: crates/app_runtime/src/notifications.rs:1172
 #, rust-format
 msgid "The fetched cover was not used: the track's artwork changed meanwhile."
 msgstr ""
 "가져온 아트워크를 사용하지 않았습니다. 그 사이 트랙의 아트워크가 바뀌었습니"
 "다."
 
-#: crates/app_runtime/src/notifications.rs:811
+#: crates/app_runtime/src/notifications.rs:815
 #, rust-format
 msgid "The file could not be read."
 msgstr "파일을 읽지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1100
+#: crates/app_runtime/src/notifications.rs:1104
 #, rust-format
 msgid "The files could not be added to the library."
 msgstr "파일을 보관함에 추가하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1110
+#: crates/app_runtime/src/notifications.rs:1114
 #, rust-format
 msgid "The folder name is not valid."
 msgstr "폴더 이름이 올바르지 않습니다."
 
-#: crates/app_runtime/src/notifications.rs:1075
+#: crates/app_runtime/src/notifications.rs:1079
 #, rust-format
 msgid "The library could not be organized."
 msgstr "보관함을 정리하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:826
+#: crates/app_runtime/src/notifications.rs:830
 #, rust-format
 msgid ""
 "The library could not record it, and its copy could not be removed from the "
 "library folder."
 msgstr "보관함에 기록할 수 없었고, 사본을 보관함 폴더에서 제거하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:823
+#: crates/app_runtime/src/notifications.rs:827
 #, rust-format
 msgid "The library could not record it, so its copy was removed."
 msgstr "보관함에 기록할 수 없어 사본을 제거했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1087
+#: crates/app_runtime/src/notifications.rs:1091
 #, rust-format
 msgid "The library database could not be updated."
 msgstr "보관함 데이터베이스를 업데이트하지 못했습니다."
 
-#: crates/app_runtime/src/lib.rs:1113
+#: crates/app_runtime/src/lib.rs:1120
 #, rust-format
 msgid "The music library could not be loaded."
 msgstr "음악 보관함을 불러오지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1103
+#: crates/app_runtime/src/notifications.rs:1107
 #, rust-format
 msgid "The music library is still loading."
 msgstr "음악 보관함을 아직 불러오는 중입니다."
@@ -3296,27 +3301,27 @@ msgstr "일수는 1 이상이어야 합니다."
 msgid "The organized library path must be a folder."
 msgstr "정리된 보관함 경로는 폴더여야 합니다."
 
-#: crates/app_runtime/src/notifications.rs:1120
+#: crates/app_runtime/src/notifications.rs:1124
 #, rust-format
 msgid "The playlist could not be updated."
 msgstr "재생 목록을 업데이트하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1123
+#: crates/app_runtime/src/notifications.rs:1127
 #, rust-format
 msgid "The playlist folder could not be updated."
 msgstr "재생 목록 폴더를 업데이트하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1108
+#: crates/app_runtime/src/notifications.rs:1112
 #, rust-format
 msgid "The playlist name is not valid."
 msgstr "재생 목록 이름이 올바르지 않습니다."
 
-#: crates/app_runtime/src/notifications.rs:1145
+#: crates/app_runtime/src/notifications.rs:1149
 #, rust-format
 msgid "The replacement track file could not be used."
 msgstr "대체 트랙 파일을 사용할 수 없습니다."
 
-#: crates/app_runtime/src/notifications.rs:1072
+#: crates/app_runtime/src/notifications.rs:1076
 #, rust-format
 msgid "The selected folder could not be scanned."
 msgstr "선택한 폴더를 검사하지 못했습니다."
@@ -3388,7 +3393,7 @@ msgstr ""
 "선택한 보관함 폴더는 정리된 보관함 모드에 필요한 하드 링크 이동을 지원하지 않"
 "습니다."
 
-#: crates/app_runtime/src/notifications.rs:1248
+#: crates/app_runtime/src/notifications.rs:1252
 #, rust-format
 msgid ""
 "The serial number Sustain read from this iPod does not match the library on "
@@ -3399,12 +3404,12 @@ msgstr ""
 "기록한 보관함이 iPod에서 비어 있는 것으로 표시됩니다. Sustain은 아직 이 iPod"
 "을 동기화할 수 없습니다."
 
-#: crates/app_runtime/src/notifications.rs:1129
+#: crates/app_runtime/src/notifications.rs:1133
 #, rust-format
 msgid "The smart playlist could not be updated."
 msgstr "스마트 재생 목록을 업데이트하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1113
+#: crates/app_runtime/src/notifications.rs:1117
 #, rust-format
 msgid "The smart playlist name is not valid."
 msgstr "스마트 재생 목록 이름이 올바르지 않습니다."
@@ -3429,17 +3434,17 @@ msgstr "정지 시간은 1:30과 같은 시간이어야 합니다."
 msgid "The stop time must be after the start time."
 msgstr "정지 시간은 시작 시간보다 뒤여야 합니다."
 
-#: crates/app_runtime/src/notifications.rs:1181
+#: crates/app_runtime/src/notifications.rs:1185
 #, rust-format
 msgid "The track could not be converted."
 msgstr "곡을 변환할 수 없습니다."
 
-#: crates/app_runtime/src/notifications.rs:1162
+#: crates/app_runtime/src/notifications.rs:1166
 #, rust-format
 msgid "The track could not be moved to trash."
 msgstr "트랙을 휴지통으로 옮기지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1106
+#: crates/app_runtime/src/notifications.rs:1110
 #, rust-format
 msgid "The track metadata could not be updated."
 msgstr "트랙 메타데이터를 업데이트하지 못했습니다."
@@ -3449,7 +3454,7 @@ msgstr "트랙 메타데이터를 업데이트하지 못했습니다."
 msgid "The track was located, but empty library folders could not be removed."
 msgstr "트랙을 찾았지만 빈 보관함 폴더를 제거하지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:980
+#: crates/app_runtime/src/notifications.rs:984
 #, rust-format
 msgid ""
 "The tracks could not be checked against the library folder; they will be "
@@ -3461,7 +3466,7 @@ msgstr "보관함 폴더에서 트랙을 확인하지 못했습니다. 다음 �
 msgid "The volume adjustment must be a whole number from -100 to 100."
 msgstr "음량 조절은 -100에서 100 사이의 정수여야 합니다."
 
-#: crates/app_runtime/src/notifications.rs:965
+#: crates/app_runtime/src/notifications.rs:969
 #, rust-format
 msgid ""
 "The waveform cache could not be opened. Waveforms will not be kept this "
@@ -3477,7 +3482,7 @@ msgstr ""
 "오디오로 확인한 결과 이 그룹들은 각각 같은 녹음의 사본입니다. 각 그룹은 표시"
 "된 선택 사항을 유지한 채 하나의 트랙으로 병합됩니다."
 
-#: crates/app_runtime/src/notifications.rs:1093
+#: crates/app_runtime/src/notifications.rs:1097
 #, rust-format
 msgid "There is no folder at that path; the library folder is unchanged."
 msgstr "해당 경로에 폴더가 없습니다. 보관함 폴더는 바뀌지 않습니다."
@@ -3509,7 +3514,7 @@ msgstr ""
 msgid "This device cannot be ejected by the desktop."
 msgstr "이 기기는 데스크톱에서 꺼낼 수 없습니다."
 
-#: crates/app_runtime/src/notifications.rs:1236
+#: crates/app_runtime/src/notifications.rs:1240
 #, rust-format
 msgid ""
 "This device is mounted read-only, so nothing can be written to it. Unplug it "
@@ -3524,7 +3529,7 @@ msgstr ""
 msgid "This device's selection is empty."
 msgstr "이 기기의 선택 항목이 비어 있습니다."
 
-#: crates/app_runtime/src/notifications.rs:1226
+#: crates/app_runtime/src/notifications.rs:1230
 #, rust-format
 msgid ""
 "This drive holds a Pioneer export Sustain did not write, or one a player "
@@ -3537,7 +3542,7 @@ msgstr ""
 "rekordbox 및 PIONEER/Artwork 폴더를 제거하세요. 그 옆의 플레이어 설정은 그대"
 "로 두어도 됩니다."
 
-#: crates/app_runtime/src/notifications.rs:1253
+#: crates/app_runtime/src/notifications.rs:1257
 #, rust-format
 msgid ""
 "This iPod holds a library from iTunes or Finder, which syncing would erase. "
@@ -3549,7 +3554,7 @@ msgstr ""
 "으로 동기화하려면 먼저 iTunes로 복원하세요. 복원하면 음성 메모와 녹음을 포함"
 "해 iPod의 모든 내용이 지워지므로 먼저 복사해 두세요."
 
-#: crates/app_runtime/src/notifications.rs:1231
+#: crates/app_runtime/src/notifications.rs:1235
 #, rust-format
 msgid ""
 "This iPod is formatted for a Mac, and Linux cannot write to it safely. To "
@@ -3662,7 +3667,7 @@ msgstr "총 트랙 수"
 msgid "Track audio replaced from YouTube."
 msgstr "YouTube에서 트랙 오디오를 교체했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1160
+#: crates/app_runtime/src/notifications.rs:1164
 #, rust-format
 msgid "Track file is missing."
 msgstr "트랙 파일이 없습니다."
@@ -3828,12 +3833,12 @@ msgstr "아트워크 미리 보기를 기다리는 중"
 msgid "Waveform"
 msgstr "파형"
 
-#: crates/app_runtime/src/notifications.rs:1211
+#: crates/app_runtime/src/notifications.rs:1215
 #, rust-format
 msgid "Writing device database…"
 msgstr "기기 데이터베이스 쓰는 중…"
 
-#: crates/app_runtime/src/notifications.rs:1210
+#: crates/app_runtime/src/notifications.rs:1214
 #, rust-format
 msgid "Writing playlists…"
 msgstr "재생 목록 쓰는 중…"
@@ -3867,24 +3872,24 @@ msgstr "추가한 연도"
 msgid "Yes"
 msgstr "예"
 
-#: crates/app_runtime/src/notifications.rs:1136
+#: crates/app_runtime/src/notifications.rs:1140
 #, rust-format
 msgid "YouTube audio replacement is not available."
 msgstr "YouTube 오디오 교체를 사용할 수 없습니다."
 
-#: crates/app_runtime/src/notifications.rs:1142
+#: crates/app_runtime/src/notifications.rs:1146
 #, rust-format
 msgid ""
 "YouTube replacement is available only for present tracks at or below 192 "
 "kbps."
 msgstr "YouTube 교체는 192kbps 이하의 실제로 있는 트랙에만 사용할 수 있습니다."
 
-#: crates/app_runtime/src/notifications.rs:1132
+#: crates/app_runtime/src/notifications.rs:1136
 #, rust-format
 msgid "Your settings could not be loaded."
 msgstr "설정을 불러오지 못했습니다."
 
-#: crates/app_runtime/src/notifications.rs:1134
+#: crates/app_runtime/src/notifications.rs:1138
 #, rust-format
 msgid "Your settings could not be saved."
 msgstr "설정을 저장하지 못했습니다."
@@ -4158,7 +4163,7 @@ msgstr "가장 최근에 재생한 순"
 msgid "music;player;library;audio;"
 msgstr "음악;플레이어;보관함;오디오;"
 
-#: crates/app_runtime/src/notifications.rs:738
+#: crates/app_runtime/src/notifications.rs:742
 #, rust-format
 msgid "no tracks added"
 msgstr "추가된 트랙 없음"
@@ -4285,7 +4290,7 @@ msgstr "{analyzed}. {not_analyzed}."
 
 #. Translators: {changes} is a list such as "3 tracks added,
 #. 1 duplicate file skipped", made a sentence of its own.
-#: crates/app_runtime/src/notifications.rs:765
+#: crates/app_runtime/src/notifications.rs:769
 #, rust-format
 msgid "{changes}."
 msgstr "{changes}."
@@ -4313,14 +4318,14 @@ msgid "{count} already organized"
 msgid_plural "{count} already organized"
 msgstr[0] "{count}개 이미 정리됨"
 
-#: crates/app_runtime/src/notifications.rs:952
+#: crates/app_runtime/src/notifications.rs:956
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} cancelled"
 msgid_plural "{count} cancelled"
 msgstr[0] "{count}개 취소됨"
 
-#: crates/app_runtime/src/notifications.rs:934
+#: crates/app_runtime/src/notifications.rs:938
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} changed since the preview"
@@ -4352,7 +4357,7 @@ msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] "{count}일"
 
-#: crates/app_runtime/src/notifications.rs:788
+#: crates/app_runtime/src/notifications.rs:792
 #, rust-format
 msgid "{count} duplicate file skipped"
 msgid_plural "{count} duplicate files skipped"
@@ -4383,7 +4388,7 @@ msgstr[0] ""
 "중복 트랙 {count}개를 통합했습니다. 정리를 안전하게 마치지 못해 Sustain이 복"
 "구 파일을 보존했습니다."
 
-#: crates/app_runtime/src/notifications.rs:946
+#: crates/app_runtime/src/notifications.rs:950
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} failed"
@@ -4397,7 +4402,7 @@ msgid "{count} failed"
 msgid_plural "{count} failed"
 msgstr[0] "{count}개 실패"
 
-#: crates/app_runtime/src/notifications.rs:798
+#: crates/app_runtime/src/notifications.rs:802
 #, rust-format
 msgid "{count} file could not be imported"
 msgid_plural "{count} files could not be imported"
@@ -4467,7 +4472,7 @@ msgid "{count} moved"
 msgid_plural "{count} moved"
 msgstr[0] "{count}개 이동됨"
 
-#: crates/app_runtime/src/notifications.rs:940
+#: crates/app_runtime/src/notifications.rs:944
 #, rust-format
 msgctxt "count of duplicate groups"
 msgid "{count} no longer verified"
@@ -4529,7 +4534,7 @@ msgid "{count} star"
 msgid_plural "{count} stars"
 msgstr[0] "별 {count}개"
 
-#: crates/app_runtime/src/notifications.rs:890
+#: crates/app_runtime/src/notifications.rs:894
 #, rust-format
 msgid "{count} track"
 msgid_plural "{count} tracks"
@@ -4542,8 +4547,8 @@ msgid "{count} track"
 msgid_plural "{count} tracks"
 msgstr[0] "트랙 {count}개"
 
-#: crates/app_runtime/src/notifications.rs:778
-#: crates/app_runtime/src/notifications.rs:1299
+#: crates/app_runtime/src/notifications.rs:782
+#: crates/app_runtime/src/notifications.rs:1303
 #, rust-format
 msgid "{count} track added"
 msgid_plural "{count} tracks added"
@@ -4561,7 +4566,7 @@ msgid "{count} track indexed ({percent}% audio profiled)"
 msgid_plural "{count} tracks indexed ({percent}% audio profiled)"
 msgstr[0] "트랙 {count}개 색인됨(오디오 프로필 {percent}%)"
 
-#: crates/app_runtime/src/notifications.rs:1279
+#: crates/app_runtime/src/notifications.rs:1283
 #, rust-format
 msgid "{count} track left off: the device cannot play its format"
 msgid_plural "{count} tracks left off: the device cannot play their format"
@@ -4581,7 +4586,7 @@ msgid "{count} verified by their audio"
 msgid_plural "{count} verified by their audio"
 msgstr[0] "{count}개 오디오로 확인됨"
 
-#: crates/app_runtime/src/notifications.rs:883
+#: crates/app_runtime/src/notifications.rs:887
 #, rust-format
 msgid "{count} verified duplicate group"
 msgid_plural "{count} verified duplicate groups"

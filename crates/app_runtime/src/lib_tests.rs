@@ -5659,6 +5659,40 @@ fn a_date_added_set_by_hand_is_kept_in_the_library_and_told_to_the_views() {
 }
 
 #[test]
+fn analysis_held_back_on_battery_is_announced_until_mains_power_returns() {
+    let mut runtime = ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
+        UserSettings::default(),
+    )))
+    .expect("load settings");
+    let announced = |runtime: &ApplicationRuntime| {
+        runtime
+            .notifications()
+            .persistent_stack()
+            .iter()
+            .filter(|notice| notice.body == crate::notifications::analysis_paused_on_battery_text())
+            .count()
+    };
+    let idle = |paused_on_battery| crate::AnalysisProgress::Idle {
+        completed: 0,
+        failed: 0,
+        audio_recorded: false,
+        paused_on_battery,
+    };
+
+    runtime.set_on_battery(true);
+    runtime.apply_analysis_progress(idle(true));
+    runtime.apply_analysis_progress(idle(true));
+    assert_eq!(
+        announced(&runtime),
+        1,
+        "announced once, however often it idles"
+    );
+
+    runtime.set_on_battery(false);
+    assert_eq!(announced(&runtime), 0, "mains power ends the pause");
+}
+
+#[test]
 fn changed_playback_options_are_recorded_for_the_views() {
     let root = unique_test_directory();
     std::fs::create_dir_all(&root).expect("create test library");
