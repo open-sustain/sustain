@@ -737,7 +737,7 @@ visible.
 
 ### Shuffle and repeat — *iso-iTunes*
 Shuffle and repeat toggle buttons sit in the now-playing tile.
-Shuffle cycles through Off → Pure → Smart (see *Smart Shuffle*
+Shuffle cycles through Off → Pure → Enhanced (see *Enhanced Shuffle*
 below) and the chosen mode is persisted across restarts. Repeat
 cycles through Off → Repeat All → Repeat One, Repeat One drawn with
 the single-song glyph; repeat state is session-only and not persisted.
@@ -760,15 +760,15 @@ wherever it plays from:
   track, and a seek past the stop time plays on to the end. A play is
   counted against the part that plays. Times changed while the track is
   playing apply from its next play.
-- **Skip when shuffling**: Shuffle and Smart Shuffle pass over the track.
+- **Skip when shuffling**: Shuffle and Enhanced Shuffle pass over the track.
   It still plays in order with shuffle off, when started by hand, and from
   Up Next.
 
 They are kept in the library only and never written to the file's tags. A
 FLAC or MP3 version made of a track takes its options.
 
-### Smart Shuffle — *Sustain-native*
-A "Smart" third state on the transport's shuffle button chooses each
+### Enhanced Shuffle — *Sustain-native*
+An "Enhanced" third state on the transport's shuffle button chooses each
 next track as a *continuation* of the one playing now, rather than
 jumping at random. It is a sequencer, not a recommender, and it does
 no learning: in a hand-curated library every track is already liked,
@@ -819,14 +819,14 @@ library scan completing, audio-analysis coverage growing, and app launch
 to schedule and nothing to press. The Shuffle preferences tab reports
 the index state and the analysis coverage the acoustic terms have to
 work with; the index is persisted alongside the library database so it
-survives restarts. There is no cold-start gate: Smart Shuffle works from
+survives restarts. There is no cold-start gate: Enhanced Shuffle works from
 the first track, degrading gracefully on tracks with sparse metadata or
 no audio analysis.
 
-Smart Shuffle applies to the whole library and to regular playlists,
+Enhanced Shuffle applies to the whole library and to regular playlists,
 the stable sets a listener returns to. Playing an album, a smart
 playlist, search results, the Duplicates groups, or an audio CD uses
-Pure shuffle even when Smart is the persisted setting, because those
+Pure shuffle even when Enhanced is the persisted setting, because those
 are narrow or ad-hoc sets the user has chosen for a specific listen.
 
 ### Play order follows the list — *iso-iTunes*
@@ -877,9 +877,9 @@ before. A press outside the popover closes it, so the popover is not
 where they are dropped.
 The list scrolls inside the popover once
 it runs past about a dozen tracks, and click-outside or **Escape** closes
-it. Under Smart Shuffle the list shows curated tracks and any successors
+it. Under Enhanced Shuffle the list shows curated tracks and any successors
 already chosen on demand; when both are empty, the popover explains that
-Smart Shuffle will choose the next track. Sustain opts for this
+Enhanced Shuffle will choose the next track. Sustain opts for this
 Next-anchored popover over a sidebar "Queue" item so the queue sits next
 to the playback it controls without growing the LIBRARY section.
 
@@ -928,7 +928,7 @@ device returns; press Play.
 
 Sustain derives several signals from each track's audio content — BPM,
 musical key, and a heavier full-decode "audio analysis" pass that
-yields the waveforms and the perceptual acoustic features Smart Shuffle
+yields the waveforms and the perceptual acoustic features Enhanced Shuffle
 uses — and stores them alongside the rest of the track's data in
 SQLite. Analysis is paced and runs out of band of playback; freshly
 imported tracks are picked up on the next sweep without any user
@@ -1042,7 +1042,7 @@ A single heavy decode pass produces, as byproducts of the one decode,
 both a coarse preview waveform and a detailed colour waveform, plus the
 perceptual acoustic features (integrated and short-term loudness,
 loudness range, onset density, low/mid/high band-energy ratios, low-band
-variation, and tonalness) that Smart Shuffle's continuity terms and
+variation, and tonalness) that Enhanced Shuffle's continuity terms and
 loudness guard consume — and, off the same decode, the track's BPM and
 key. Loudness is measured as ITU-R BS.1770-4 and EBU R128 define it, the
 way broadcast meters read it (FFmpeg's `ebur128` reads the same integrated
@@ -1061,7 +1061,7 @@ instead of decoding a multi-hour file into memory. Both waveforms feed
 Pioneer exports. They live in a waveform cache beside the artwork cache,
 out of the library database, and a track whose waveform the cache lost
 is simply analysed again. The acoustic features are stored per track
-and cached into the Smart Shuffle index. Because they all come from one
+and cached into the Enhanced Shuffle index. Because they all come from one
 decode, a single toggle governs the whole pass.
 
 ### Background analysis scheduler — *Sustain-native*
@@ -1869,7 +1869,7 @@ Double-click a track on the CD-import page to play the disc from it, straight
 from the drive, without importing it. The whole disc is queued in track order,
 so it plays on through the transport, Now Playing, the queue, MPRIS and the
 media keys exactly like a library list; shuffle and repeat apply as usual, with
-Smart Shuffle playing a disc as pure shuffle. The playing track shows the
+Enhanced Shuffle playing a disc as pure shuffle. The playing track shows the
 speaker in the page's status column. Disc tracks carry the names the page
 shows — the chosen MusicBrainz release, the fallback `Track NN`, or the user's
 inline renames, updated live while the disc plays — and the duration read from

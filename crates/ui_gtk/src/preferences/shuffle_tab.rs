@@ -57,7 +57,7 @@ pub(super) fn build(
 /// your own machine).
 fn build_intro_paragraph() -> gtk::Widget {
     let label = gtk::Label::new(Some(&gettext(
-        "Smart Shuffle tries to follow your mood by using the current track's \
+        "Enhanced Shuffle tries to follow your mood by using the current track's \
          genre, tempo, key, era and discovery period to choose the next track. \
          Turning on audio analysis allows for even better picks.",
     )));
@@ -301,7 +301,7 @@ fn index_status(
     if is_rebuilding {
         return IndexStatus {
             badge: IndexBadge::Rebuilding,
-            headline: gettext("Rebuilding the Smart Shuffle index…"),
+            headline: gettext("Rebuilding the Enhanced Shuffle index…"),
             stats: None,
             muted: Some(gettext("This usually takes a moment.")),
         };
@@ -309,7 +309,7 @@ fn index_status(
     match (index_loaded, metadata) {
         (true, Some(meta)) => IndexStatus {
             badge: IndexBadge::Ready,
-            headline: gettext("Smart Shuffle ready."),
+            headline: gettext("Enhanced Shuffle ready."),
             // One emphasised line: track count plus the audio-enhanced
             // coverage in parentheses. Coverage is an *optional
             // enhancement*, not a measure of whether Smart Shuffle works —
@@ -331,10 +331,10 @@ fn index_status(
         },
         _ => IndexStatus {
             badge: IndexBadge::Unbuilt,
-            headline: gettext("Smart Shuffle index not built yet."),
+            headline: gettext("Enhanced Shuffle index not built yet."),
             stats: None,
             muted: Some(gettext(
-                "It builds the first time you turn Smart Shuffle on, then refreshes \
+                "It builds the first time you turn Enhanced Shuffle on, then refreshes \
                  whenever your library or its analysis changes.",
             )),
         },

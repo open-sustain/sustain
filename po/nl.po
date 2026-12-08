@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-08 14:44+0100\n"
+"POT-Creation-Date: 2026-12-08 15:22+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Dutch\n"
@@ -173,7 +173,7 @@ msgstr "Avontuurlijk"
 msgid "Aggressive"
 msgstr "Agressief"
 
-#: crates/ui_gtk/src/carousel.rs:97
+#: crates/ui_gtk/src/carousel.rs:99
 #: crates/ui_gtk/src/duplicate_consolidation.rs:799
 #: crates/ui_gtk/src/track_info/details.rs:90
 #: crates/ui_gtk/src/track_info/multi.rs:354
@@ -519,7 +519,7 @@ msgstr "Annuleren"
 msgid "Cancelling..."
 msgstr "Annuleren…"
 
-#: crates/ui_gtk/src/carousel.rs:86 crates/ui_gtk/src/view_as.rs:59
+#: crates/ui_gtk/src/carousel.rs:88 crates/ui_gtk/src/view_as.rs:59
 #, rust-format
 msgid "Carousel"
 msgstr "Carrousel"
@@ -728,12 +728,12 @@ msgstr "Nummers kopiëren ({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "Kan de bestanden niet kopiëren: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1645
+#: crates/ui_gtk/src/main_window.rs:1659
 #, rust-format
 msgid "Could not eject the device."
 msgstr "Kan het apparaat niet uitwerpen."
 
-#: crates/ui_gtk/src/main_window.rs:1605
+#: crates/ui_gtk/src/main_window.rs:1619
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "Kan de schijf niet uitwerpen."
@@ -744,7 +744,7 @@ msgstr "Kan de schijf niet uitwerpen."
 msgid "Could not fetch cover art."
 msgstr "Kan de albumhoes niet ophalen."
 
-#: crates/ui_gtk/src/main_window.rs:1629
+#: crates/ui_gtk/src/main_window.rs:1643
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "Kan het aangekoppelde apparaat om uit te werpen niet vinden."
@@ -759,7 +759,7 @@ msgstr "Kan Discogs niet openen: {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "Kan de apparaatsynchronisatie niet plannen: {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1522
+#: crates/ui_gtk/src/main_window.rs:1536
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -775,7 +775,7 @@ msgstr "Kan niet zoeken naar Android-apparaten: {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "Kan de map van het bestand niet tonen: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1660
+#: crates/ui_gtk/src/main_window.rs:1674
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "Kan het apparaat niet ontkoppelen."
@@ -841,15 +841,15 @@ msgstr "Datum gewijzigd"
 #, rust-format
 msgid ""
 "Decodes each track once to produce the color waveforms and the perceptual "
-"features Smart Shuffle uses to match transitions, and reads BPM and key off "
-"the same decode — so turning this on enables and locks both. The heaviest "
-"pass; runs in the background on tracks that are missing it."
+"features Enhanced Shuffle uses to match transitions, and reads BPM and key "
+"off the same decode — so turning this on enables and locks both. The "
+"heaviest pass; runs in the background on tracks that are missing it."
 msgstr ""
 "Decodeert elk nummer één keer om de gekleurde golfvormen en de perceptuele "
-"kenmerken te maken die Smart Shuffle gebruikt om overgangen af te stemmen, "
-"en leest BPM en toonsoort uit dezelfde decodering — daarom worden beide "
-"hiermee ingeschakeld en vergrendeld. De zwaarste ronde; draait op de "
-"achtergrond voor nummers waarbij die nog ontbreekt."
+"kenmerken te maken die verbeterd willekeurig afspelen gebruikt om overgangen "
+"af te stemmen, en leest BPM en toonsoort uit dezelfde decodering — daarom "
+"worden beide hiermee ingeschakeld en vergrendeld. De zwaarste ronde; draait "
+"op de achtergrond voor nummers waarbij die nog ontbreekt."
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:621
 #, rust-format
@@ -1067,6 +1067,44 @@ msgstr "Coderingsinstellingen"
 #, rust-format
 msgid "Encoding format"
 msgstr "Coderingsformaat"
+
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:334
+#, rust-format
+msgid "Enhanced Shuffle index not built yet."
+msgstr "De index van verbeterd willekeurig afspelen is nog niet opgebouwd."
+
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:312
+#, rust-format
+msgid "Enhanced Shuffle ready."
+msgstr "Verbeterd willekeurig afspelen is klaar."
+
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:60
+#, rust-format
+msgid ""
+"Enhanced Shuffle tries to follow your mood by using the current track's "
+"genre, tempo, key, era and discovery period to choose the next track. "
+"Turning on audio analysis allows for even better picks."
+msgstr ""
+"Verbeterd willekeurig afspelen probeert je stemming te volgen door het "
+"genre, tempo, de toonsoort, het tijdperk en de ontdekkingsperiode van het "
+"huidige nummer te gebruiken om het volgende te kiezen. Met audioanalyse "
+"ingeschakeld worden de keuzes nog beter."
+
+#: crates/ui_gtk/src/queue_view.rs:586
+#, rust-format
+msgid "Enhanced Shuffle will choose the next track."
+msgstr "Verbeterd willekeurig afspelen kiest het volgende nummer."
+
+#: crates/app_runtime/src/lib.rs:2751
+#, rust-format
+msgid "Enhanced Shuffle: failed to persist the rebuilt index."
+msgstr "Verbeterd willekeurig afspelen: kan de herbouwde index niet opslaan."
+
+#: crates/app_runtime/src/lib.rs:2737
+#, rust-format
+msgid "Enhanced Shuffle: failed to serialise the rebuilt index."
+msgstr ""
+"Verbeterd willekeurig afspelen: kan de herbouwde index niet serialiseren."
 
 #: crates/ui_gtk/src/preferences/encoding_tab.rs:64
 #, rust-format
@@ -1332,11 +1370,12 @@ msgstr "Installeer yt-dlp en FFmpeg voordat je audio via YouTube vervangt."
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:337
 #, rust-format
 msgid ""
-"It builds the first time you turn Smart Shuffle on, then refreshes whenever "
-"your library or its analysis changes."
+"It builds the first time you turn Enhanced Shuffle on, then refreshes "
+"whenever your library or its analysis changes."
 msgstr ""
-"De index wordt opgebouwd wanneer je Smart Shuffle voor het eerst aanzet, en "
-"daarna bijgewerkt telkens als je bibliotheek of de analyse ervan verandert."
+"De index wordt opgebouwd wanneer je verbeterd willekeurig afspelen voor het "
+"eerst aanzet, en daarna bijgewerkt telkens als je bibliotheek of de analyse "
+"ervan verandert."
 
 #: crates/app_runtime/src/notifications.rs:814
 #, rust-format
@@ -2442,8 +2481,8 @@ msgstr "Direct zoeken met sorteerbare en aanpasbare kolommen"
 
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:304
 #, rust-format
-msgid "Rebuilding the Smart Shuffle index…"
-msgstr "Index van Smart Shuffle herbouwen…"
+msgid "Rebuilding the Enhanced Shuffle index…"
+msgstr "Index van verbeterd willekeurig afspelen herbouwen…"
 
 #: crates/app_runtime/src/youtube_audio_replacement.rs:48
 #, rust-format
@@ -2866,43 +2905,6 @@ msgstr "Klein"
 #, rust-format
 msgid "Smart Playlist"
 msgstr "Slimme afspeellijst"
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:334
-#, rust-format
-msgid "Smart Shuffle index not built yet."
-msgstr "De index van Smart Shuffle is nog niet opgebouwd."
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:312
-#, rust-format
-msgid "Smart Shuffle ready."
-msgstr "Smart Shuffle is klaar."
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:60
-#, rust-format
-msgid ""
-"Smart Shuffle tries to follow your mood by using the current track's genre, "
-"tempo, key, era and discovery period to choose the next track. Turning on "
-"audio analysis allows for even better picks."
-msgstr ""
-"Slim willekeurig afspelen probeert je stemming te volgen door het genre, "
-"tempo, de toonsoort, het tijdperk en de ontdekkingsperiode van het huidige "
-"nummer te gebruiken om het volgende te kiezen. Met audioanalyse ingeschakeld "
-"worden de keuzes nog beter."
-
-#: crates/ui_gtk/src/queue_view.rs:586
-#, rust-format
-msgid "Smart Shuffle will choose the next track."
-msgstr "Smart Shuffle kiest het volgende nummer."
-
-#: crates/app_runtime/src/lib.rs:2751
-#, rust-format
-msgid "Smart Shuffle: failed to persist the rebuilt index."
-msgstr "Smart Shuffle: kan de herbouwde index niet opslaan."
-
-#: crates/app_runtime/src/lib.rs:2737
-#, rust-format
-msgid "Smart Shuffle: failed to serialise the rebuilt index."
-msgstr "Smart Shuffle: kan de herbouwde index niet serialiseren."
 
 #: crates/app_runtime/src/notifications.rs:969
 #, rust-format
@@ -3646,7 +3648,7 @@ msgstr ""
 "Deze albumhoes is online gevonden. Het nummer behoudt zijn eigen hoes tenzij "
 "je deze gebruikt."
 
-#: crates/ui_gtk/src/main_window.rs:1669
+#: crates/ui_gtk/src/main_window.rs:1683
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "Dit apparaat kan niet door de desktop worden uitgeworpen."
@@ -3856,13 +3858,13 @@ msgstr "Type"
 msgid "Unknown"
 msgstr "Onbekend"
 
-#: crates/ui_gtk/src/albums/model.rs:393
+#: crates/ui_gtk/src/albums/model.rs:408
 #, rust-format
 msgid "Unknown Album"
 msgstr "Onbekend album"
 
 #: crates/app_runtime/src/cd_import/plan.rs:53
-#: crates/ui_gtk/src/albums/model.rs:467
+#: crates/ui_gtk/src/albums/model.rs:482
 #: crates/ui_gtk/src/cd_import_panel.rs:62 crates/ui_gtk/src/util.rs:43
 #, rust-format
 msgid "Unknown Artist"
@@ -3905,7 +3907,7 @@ msgid_plural "Uses {workers} of {total} cores on this machine."
 msgstr[0] "Gebruikt {workers} van {total} kern op deze computer."
 msgstr[1] "Gebruikt {workers} van {total} kernen op deze computer."
 
-#: crates/ui_gtk/src/albums/model.rs:423 crates/ui_gtk/src/albums/model.rs:424
+#: crates/ui_gtk/src/albums/model.rs:438 crates/ui_gtk/src/albums/model.rs:439
 #, rust-format
 msgid "Various Artists"
 msgstr "Verschillende artiesten"

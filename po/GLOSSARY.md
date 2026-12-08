@@ -47,6 +47,7 @@ native music app uses; the English is the source of truth for meaning.
 | Songs | The default full-library mode and its view. The library's tracks as a flat list. |
 | Albums | The album-cover grid mode. |
 | Carousel | The View As choice that shows a strip of tilted album covers above the track table. Never translate it as "Cover Flow", Apple's trademark. |
+| Enhanced Shuffle | The third shuffle mode that chooses each next track as a continuation of the one playing. Never translate it as "Smart Shuffle", Spotify's trademark. |
 | Playlists | The playlists mode, and the user's playlists collectively. |
 | Library | The user's whole music collection. |
 | Playlist | A single ordered list of tracks. |

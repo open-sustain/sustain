@@ -2734,7 +2734,7 @@ impl ApplicationRuntime {
             self.push_ephemeral_notification(
                 NotificationCategory::SmartShuffle,
                 NotificationSeverity::Warning,
-                gettext("Smart Shuffle: failed to serialise the rebuilt index."),
+                gettext("Enhanced Shuffle: failed to serialise the rebuilt index."),
             );
             return;
         };
@@ -2748,7 +2748,7 @@ impl ApplicationRuntime {
             self.push_ephemeral_notification(
                 NotificationCategory::SmartShuffle,
                 NotificationSeverity::Warning,
-                gettext("Smart Shuffle: failed to persist the rebuilt index."),
+                gettext("Enhanced Shuffle: failed to persist the rebuilt index."),
             );
             return;
         }

@@ -46,7 +46,7 @@ pub(super) fn build(command_controller: SharedCommandController) -> gtk::Widget 
         &gettext("Audio analysis"),
         &gettext(
             "Decodes each track once to produce the color waveforms and the perceptual \
-         features Smart Shuffle uses to match transitions, and reads BPM and key off \
+         features Enhanced Shuffle uses to match transitions, and reads BPM and key off \
          the same decode — so turning this on enables and locks both. The heaviest \
          pass; runs in the background on tracks that are missing it.",
         ),

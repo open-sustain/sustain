@@ -583,7 +583,7 @@ fn empty_queue_text(uses_lazy_continuation: bool) -> (String, Option<String>) {
     if uses_lazy_continuation {
         (
             gettext("No manually queued track"),
-            Some(gettext("Smart Shuffle will choose the next track.")),
+            Some(gettext("Enhanced Shuffle will choose the next track.")),
         )
     } else {
         (gettext("Nothing up next"), None)
@@ -1801,7 +1801,7 @@ mod tests {
             empty_queue_text(true),
             (
                 "No manually queued track".to_owned(),
-                Some("Smart Shuffle will choose the next track.".to_owned())
+                Some("Enhanced Shuffle will choose the next track.".to_owned())
             )
         );
     }

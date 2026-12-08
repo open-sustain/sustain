@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-08 14:44+0100\n"
+"POT-Creation-Date: 2026-12-08 15:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -164,7 +164,7 @@ msgstr ""
 msgid "Aggressive"
 msgstr ""
 
-#: crates/ui_gtk/src/carousel.rs:97
+#: crates/ui_gtk/src/carousel.rs:99
 #: crates/ui_gtk/src/duplicate_consolidation.rs:799
 #: crates/ui_gtk/src/track_info/details.rs:90
 #: crates/ui_gtk/src/track_info/multi.rs:354
@@ -500,7 +500,7 @@ msgstr ""
 msgid "Cancelling..."
 msgstr ""
 
-#: crates/ui_gtk/src/carousel.rs:86 crates/ui_gtk/src/view_as.rs:59
+#: crates/ui_gtk/src/carousel.rs:88 crates/ui_gtk/src/view_as.rs:59
 #, rust-format
 msgid "Carousel"
 msgstr ""
@@ -705,12 +705,12 @@ msgstr ""
 msgid "Could not copy the files: {error}."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1645
+#: crates/ui_gtk/src/main_window.rs:1659
 #, rust-format
 msgid "Could not eject the device."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1605
+#: crates/ui_gtk/src/main_window.rs:1619
 #, rust-format
 msgid "Could not eject the disc."
 msgstr ""
@@ -721,7 +721,7 @@ msgstr ""
 msgid "Could not fetch cover art."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1629
+#: crates/ui_gtk/src/main_window.rs:1643
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr ""
@@ -736,7 +736,7 @@ msgstr ""
 msgid "Could not plan the device sync: {detail}"
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1522
+#: crates/ui_gtk/src/main_window.rs:1536
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -751,7 +751,7 @@ msgstr ""
 msgid "Could not show the file's folder: {error}."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1660
+#: crates/ui_gtk/src/main_window.rs:1674
 #, rust-format
 msgid "Could not unmount the device."
 msgstr ""
@@ -816,9 +816,9 @@ msgstr ""
 #, rust-format
 msgid ""
 "Decodes each track once to produce the color waveforms and the perceptual "
-"features Smart Shuffle uses to match transitions, and reads BPM and key off "
-"the same decode — so turning this on enables and locks both. The heaviest "
-"pass; runs in the background on tracks that are missing it."
+"features Enhanced Shuffle uses to match transitions, and reads BPM and key "
+"off the same decode — so turning this on enables and locks both. The "
+"heaviest pass; runs in the background on tracks that are missing it."
 msgstr ""
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:621
@@ -1032,6 +1032,39 @@ msgstr ""
 #: crates/ui_gtk/src/preferences/encoding_tab.rs:39
 #, rust-format
 msgid "Encoding format"
+msgstr ""
+
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:334
+#, rust-format
+msgid "Enhanced Shuffle index not built yet."
+msgstr ""
+
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:312
+#, rust-format
+msgid "Enhanced Shuffle ready."
+msgstr ""
+
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:60
+#, rust-format
+msgid ""
+"Enhanced Shuffle tries to follow your mood by using the current track's "
+"genre, tempo, key, era and discovery period to choose the next track. "
+"Turning on audio analysis allows for even better picks."
+msgstr ""
+
+#: crates/ui_gtk/src/queue_view.rs:586
+#, rust-format
+msgid "Enhanced Shuffle will choose the next track."
+msgstr ""
+
+#: crates/app_runtime/src/lib.rs:2751
+#, rust-format
+msgid "Enhanced Shuffle: failed to persist the rebuilt index."
+msgstr ""
+
+#: crates/app_runtime/src/lib.rs:2737
+#, rust-format
+msgid "Enhanced Shuffle: failed to serialise the rebuilt index."
 msgstr ""
 
 #: crates/ui_gtk/src/preferences/encoding_tab.rs:64
@@ -1288,8 +1321,8 @@ msgstr ""
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:337
 #, rust-format
 msgid ""
-"It builds the first time you turn Smart Shuffle on, then refreshes whenever "
-"your library or its analysis changes."
+"It builds the first time you turn Enhanced Shuffle on, then refreshes "
+"whenever your library or its analysis changes."
 msgstr ""
 
 #: crates/app_runtime/src/notifications.rs:814
@@ -2324,7 +2357,7 @@ msgstr ""
 
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:304
 #, rust-format
-msgid "Rebuilding the Smart Shuffle index…"
+msgid "Rebuilding the Enhanced Shuffle index…"
 msgstr ""
 
 #: crates/app_runtime/src/youtube_audio_replacement.rs:48
@@ -2722,39 +2755,6 @@ msgstr ""
 #: crates/ui_gtk/src/smart_playlist_editor.rs:337
 #, rust-format
 msgid "Smart Playlist"
-msgstr ""
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:334
-#, rust-format
-msgid "Smart Shuffle index not built yet."
-msgstr ""
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:312
-#, rust-format
-msgid "Smart Shuffle ready."
-msgstr ""
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:60
-#, rust-format
-msgid ""
-"Smart Shuffle tries to follow your mood by using the current track's genre, "
-"tempo, key, era and discovery period to choose the next track. Turning on "
-"audio analysis allows for even better picks."
-msgstr ""
-
-#: crates/ui_gtk/src/queue_view.rs:586
-#, rust-format
-msgid "Smart Shuffle will choose the next track."
-msgstr ""
-
-#: crates/app_runtime/src/lib.rs:2751
-#, rust-format
-msgid "Smart Shuffle: failed to persist the rebuilt index."
-msgstr ""
-
-#: crates/app_runtime/src/lib.rs:2737
-#, rust-format
-msgid "Smart Shuffle: failed to serialise the rebuilt index."
 msgstr ""
 
 #: crates/app_runtime/src/notifications.rs:969
@@ -3398,7 +3398,7 @@ msgid ""
 "This cover was found online. The track keeps its artwork unless you use it."
 msgstr ""
 
-#: crates/ui_gtk/src/main_window.rs:1669
+#: crates/ui_gtk/src/main_window.rs:1683
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr ""
@@ -3589,13 +3589,13 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: crates/ui_gtk/src/albums/model.rs:393
+#: crates/ui_gtk/src/albums/model.rs:408
 #, rust-format
 msgid "Unknown Album"
 msgstr ""
 
 #: crates/app_runtime/src/cd_import/plan.rs:53
-#: crates/ui_gtk/src/albums/model.rs:467
+#: crates/ui_gtk/src/albums/model.rs:482
 #: crates/ui_gtk/src/cd_import_panel.rs:62 crates/ui_gtk/src/util.rs:43
 #, rust-format
 msgid "Unknown Artist"
@@ -3637,7 +3637,7 @@ msgid_plural "Uses {workers} of {total} cores on this machine."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/ui_gtk/src/albums/model.rs:423 crates/ui_gtk/src/albums/model.rs:424
+#: crates/ui_gtk/src/albums/model.rs:438 crates/ui_gtk/src/albums/model.rs:439
 #, rust-format
 msgid "Various Artists"
 msgstr ""
