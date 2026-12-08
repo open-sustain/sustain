@@ -29,7 +29,12 @@ trusting its SPDX metadata string.
   [`deny.toml`](../deny.toml) allows inbound. The two configs enforce the same
   policy from different angles: `deny.toml` gates the SPDX *expression*,
   `cargo about` gates the presence of real, reproducible license *text*.
-- Template: [`about.hbs`](../about.hbs) — renders the Markdown.
+  Its `[ring.clarify]` and `[rustls-webpki.clarify]` sections add the
+  file-level ISC notices those two crates carry in source headers rather than
+  in a license file, each pinned by checksum so an upstream change surfaces.
+- Template: [`about.hbs`](../about.hbs) — renders the Markdown, and closes
+  with the Rust standard library compiled into the binary: Apache-2.0 OR MIT,
+  plus the Unicode-3.0 notice of its Unicode tables.
 - Regenerate:
 
   ```sh
@@ -48,7 +53,7 @@ attribution set must land with its regenerated inventory in the same change.
 
 | Artifact | Path |
 | --- | --- |
-| Debian `.deb` | `/usr/share/doc/sustain/THIRD-PARTY-LICENSES.md` (alongside the cargo-deb-generated `copyright`) |
+| Debian `.deb` | `/usr/share/doc/sustain/THIRD-PARTY-LICENSES.md` (alongside `copyright`, from [`data/debian/copyright`](../data/debian/copyright), which points to it) |
 | Flatpak | `/app/share/licenses/io.github.open_sustain.sustain/THIRD-PARTY-LICENSES.md` |
 
 The release workflow's install-layout check asserts the Debian path exists, so
@@ -79,6 +84,15 @@ The release workflow's `.deb`-contents check asserts both Debian paths, so a
 packaging change that drops them fails the release — the same guard the
 generated inventory has. Both licenses are GPL-3.0-or-later compatible.
 
+### The documentation site — `docs/third-party-notices.txt`
+
+The published documentation is built by mdBook, which places its own scripts
+in the site (clipboard.js, highlight.js, elasticlunr, mark.js) alongside
+Font Awesome icons. [`third-party-notices.txt`](third-party-notices.txt)
+carries their notices and is published at the site root beside them. It
+describes mdBook 0.5.4, the version `.github/workflows/pages.yml` pins:
+re-check it when that pin moves.
+
 ## Non-Cargo components, and why they are not in the inventory
 
 The `cargo about` inventory deliberately covers only the statically linked
@@ -108,9 +122,11 @@ here:
   reference; no libgpod source is copied, and the AES S-boxes are generated
   from FIPS 197. `crates/ipod/PROVENANCE.md` records each source and the
   libgpod-written known-answer fixture.
-- **Sustain's own assets** — application icons, the `.desktop` entry, the
-  AppStream metainfo, and `crates/ui_gtk/src/app.css` — are first-party content
-  under Sustain's GPL-3.0-or-later license.
+- **Sustain's own assets** — application icons, the `.desktop` entry and
+  `crates/ui_gtk/src/app.css` — are first-party content under Sustain's
+  GPL-3.0-or-later license. The AppStream metainfo is first-party too, but
+  licensed CC0-1.0, as its SPDX header and `metadata_license` state: AppStream
+  catalogues require metadata under a permissive license.
 
 ## Adding or updating a dependency
 

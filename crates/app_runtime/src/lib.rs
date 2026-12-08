@@ -13,7 +13,9 @@ use std::{
     time::SystemTime,
 };
 
-pub use sustain_cd_import::{DiscIdentity, RawTocTrack, TocSnapshot, TocTrack};
+pub use sustain_cd_import::{
+    DISC_ID_LIBRARY_NOTICE, DiscIdentity, RawTocTrack, TocSnapshot, TocTrack,
+};
 pub use sustain_domain::{
     AnalysisSettings, Appearance, ApplicationCommand, BackgroundJobsSettings,
     BackgroundResourceUsage, Bpm, BpmRange, Calendar, CalendarDate, CdReadMode, Clock,

@@ -33,6 +33,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2
         with:
+          # docs/third-party-notices.txt lists the scripts this version puts
+          # in the site; re-check it when the pin moves.
           tool: mdbook@0.5.4
       - run: mdbook build docs --dest-dir "$GITHUB_WORKSPACE/website/docs"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-08 13:52+0100\n"
+"POT-Creation-Date: 2026-12-08 14:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -85,7 +85,7 @@ msgstr ""
 msgid "A folder cannot be moved inside itself."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:1297
+#: crates/app_runtime/src/lib.rs:1299
 #, rust-format
 msgid ""
 "A managed-library metadata edit could not finish safely. Sustain retained "
@@ -93,7 +93,7 @@ msgid ""
 "edit."
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/about_tab.rs:44
+#: crates/ui_gtk/src/preferences/about_tab.rs:50
 #, rust-format
 msgid "A music library manager and player for the Linux desktop."
 msgstr ""
@@ -164,7 +164,7 @@ msgstr ""
 msgid "Aggressive"
 msgstr ""
 
-#: crates/ui_gtk/src/carousel.rs:94
+#: crates/ui_gtk/src/carousel.rs:97
 #: crates/ui_gtk/src/duplicate_consolidation.rs:799
 #: crates/ui_gtk/src/track_info/details.rs:90
 #: crates/ui_gtk/src/track_info/multi.rs:354
@@ -326,7 +326,7 @@ msgstr ""
 msgid "Artwork is embedded in the audio file."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:1220
+#: crates/app_runtime/src/lib.rs:1222
 #, rust-format
 msgid "Artwork updated."
 msgstr ""
@@ -397,21 +397,21 @@ msgstr ""
 msgid "BPM range"
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3352
+#: crates/app_runtime/src/lib.rs:3354
 #, rust-format
 msgid ""
 "Background BPM analysis is enabled. These tracks are already queued by the "
 "global sweep."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3358
+#: crates/app_runtime/src/lib.rs:3360
 #, rust-format
 msgid ""
 "Background audio analysis is enabled. These tracks are already queued by the "
 "global sweep."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3355
+#: crates/app_runtime/src/lib.rs:3357
 #, rust-format
 msgid ""
 "Background key detection is enabled. These tracks are already queued by the "
@@ -498,6 +498,11 @@ msgstr ""
 #: crates/ui_gtk/src/status_bar.rs:402
 #, rust-format
 msgid "Cancelling..."
+msgstr ""
+
+#: crates/ui_gtk/src/carousel.rs:86 crates/ui_gtk/src/view_as.rs:59
+#, rust-format
+msgid "Carousel"
 msgstr ""
 
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:266
@@ -599,7 +604,7 @@ msgstr ""
 msgid "Close window"
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:2848
+#: crates/app_runtime/src/lib.rs:2850
 #, rust-format
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr ""
@@ -754,11 +759,6 @@ msgstr ""
 #: crates/ui_gtk/src/command_controller.rs:59
 #, rust-format
 msgid "Could not use the selected artwork: {error}."
-msgstr ""
-
-#: crates/ui_gtk/src/carousel.rs:83 crates/ui_gtk/src/view_as.rs:59
-#, rust-format
-msgid "Carousel"
 msgstr ""
 
 #. Translators: {format} is a file format name, FLAC or MP3.
@@ -950,7 +950,7 @@ msgstr ""
 msgid "Discard"
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/about_tab.rs:67
+#: crates/ui_gtk/src/preferences/about_tab.rs:76
 #, rust-format
 msgid "Documentation"
 msgstr ""
@@ -1501,9 +1501,14 @@ msgstr ""
 msgid "Library scanning is not available in this build."
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/about_tab.rs:55
+#: crates/ui_gtk/src/preferences/about_tab.rs:61
 #, rust-format
 msgid "Licensed under GPL-3.0-or-later"
+msgstr ""
+
+#: crates/ui_gtk/src/preferences/about_tab.rs:86
+#, rust-format
+msgid "Licenses"
 msgstr ""
 
 #: crates/ui_gtk/src/preferences/views_tab.rs:37
@@ -1541,7 +1546,7 @@ msgstr ""
 msgid "Lists the Statistics view in the left column's Library section."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:1071
+#: crates/app_runtime/src/lib.rs:1073
 #, rust-format
 msgid "Loading library…"
 msgstr ""
@@ -2170,7 +2175,7 @@ msgstr ""
 msgid "Playlists"
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/about_tab.rs:97
+#: crates/ui_gtk/src/preferences/about_tab.rs:111
 #, rust-format
 msgid ""
 "Playlists and listening stats live only in Sustain's database — your "
@@ -2239,56 +2244,56 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3415
+#: crates/app_runtime/src/lib.rs:3417
 #, rust-format
 msgid "Queued {count} track for BPM analysis."
 msgid_plural "Queued {count} tracks for BPM analysis."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3430
+#: crates/app_runtime/src/lib.rs:3432
 #, rust-format
 msgid "Queued {count} track for analysis."
 msgid_plural "Queued {count} tracks for analysis."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3512
+#: crates/app_runtime/src/lib.rs:3514
 #, rust-format
 msgid "Queued {count} track for artwork retrieval."
 msgid_plural "Queued {count} tracks for artwork retrieval."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3425
+#: crates/app_runtime/src/lib.rs:3427
 #, rust-format
 msgid "Queued {count} track for audio analysis."
 msgid_plural "Queued {count} tracks for audio analysis."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3420
+#: crates/app_runtime/src/lib.rs:3422
 #, rust-format
 msgid "Queued {count} track for key detection."
 msgid_plural "Queued {count} tracks for key detection."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3507
+#: crates/app_runtime/src/lib.rs:3509
 #, rust-format
 msgid "Queued {count} track for lyrics retrieval."
 msgid_plural "Queued {count} tracks for lyrics retrieval."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3522
+#: crates/app_runtime/src/lib.rs:3524
 #, rust-format
 msgid "Queued {count} track for online retrieval."
 msgid_plural "Queued {count} tracks for online retrieval."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3517
+#: crates/app_runtime/src/lib.rs:3519
 #, rust-format
 msgid "Queued {count} track for tag enrichment."
 msgid_plural "Queued {count} tracks for tag enrichment."
@@ -2410,7 +2415,7 @@ msgid ""
 "trash."
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/about_tab.rs:72
+#: crates/ui_gtk/src/preferences/about_tab.rs:81
 #, rust-format
 msgid "Report a problem"
 msgstr ""
@@ -2471,7 +2476,7 @@ msgstr ""
 msgid "Save library path and scan now"
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:2821
+#: crates/app_runtime/src/lib.rs:2823
 #, rust-format
 msgid "Saved columns could not be read; default columns are shown."
 msgstr ""
@@ -2742,12 +2747,12 @@ msgstr ""
 msgid "Smart Shuffle will choose the next track."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:2749
+#: crates/app_runtime/src/lib.rs:2751
 #, rust-format
 msgid "Smart Shuffle: failed to persist the rebuilt index."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:2735
+#: crates/app_runtime/src/lib.rs:2737
 #, rust-format
 msgid "Smart Shuffle: failed to serialise the rebuilt index."
 msgstr ""
@@ -3007,21 +3012,21 @@ msgstr ""
 msgid "That folder could not be opened; the library folder is unchanged."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:3444
+#: crates/app_runtime/src/lib.rs:3446
 #, rust-format
 msgid "That track already has BPM analysis — nothing to queue."
 msgid_plural "All {count} tracks already have BPM analysis — nothing to queue."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3459
+#: crates/app_runtime/src/lib.rs:3461
 #, rust-format
 msgid "That track already has analysis — nothing to queue."
 msgid_plural "All {count} tracks already have analysis — nothing to queue."
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3454
+#: crates/app_runtime/src/lib.rs:3456
 #, rust-format
 msgid "That track already has audio analysis — nothing to queue."
 msgid_plural ""
@@ -3029,7 +3034,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app_runtime/src/lib.rs:3449
+#: crates/app_runtime/src/lib.rs:3451
 #, rust-format
 msgid "That track already has key detection — nothing to queue."
 msgid_plural ""
@@ -3183,7 +3188,7 @@ msgstr ""
 msgid "The library database could not be updated."
 msgstr ""
 
-#: crates/app_runtime/src/lib.rs:1111
+#: crates/app_runtime/src/lib.rs:1113
 #, rust-format
 msgid "The music library could not be loaded."
 msgstr ""
@@ -3637,7 +3642,7 @@ msgstr[1] ""
 msgid "Various Artists"
 msgstr ""
 
-#: crates/ui_gtk/src/preferences/about_tab.rs:51
+#: crates/ui_gtk/src/preferences/about_tab.rs:57
 #, rust-format
 msgid "Version {version}"
 msgstr ""

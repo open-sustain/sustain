@@ -60,3 +60,72 @@ accepted = [
     "Unicode-DFS-2016",
     "Zlib",
 ]
+
+# File-level notices. Some of these crates' files carry ISC notices of their
+# own holders (Google, Intel, …), which ISC requires in every copy but which
+# no crate-level LICENSE file repeats. Each clarification lists the crate's
+# license files plus one file per distinct notice, cut from its header; the
+# checksum pins the text, so a crate update that changes it warns and drops
+# the clarification, and the regenerated inventory's diff shows it.
+
+[ring.clarify]
+license = "Apache-2.0 AND ISC"
+[[ring.clarify.files]]
+path = "LICENSE-other-bits"
+license = "ISC"
+checksum = "f025ccfb7dfb6bdfedc75ca0f67acc69e6fb4998143d834f7c2f38a29989680f"
+[[ring.clarify.files]]
+path = "crypto/poly1305/poly1305.c"
+license = "ISC"
+start = "Copyright (c) 2014, Google Inc."
+end = "PERFORMANCE OF THIS SOFTWARE."
+checksum = "ed6813e62aea0e5af661f769415dc44e1d316c37487634181661d9c2ea974391"
+[[ring.clarify.files]]
+path = "src/aead/poly1305/ffi_fallback.rs"
+license = "ISC"
+start = "Portions Copyright (c) 2014, 2015, Google Inc."
+end = "PERFORMANCE OF THIS SOFTWARE."
+checksum = "f914ea8fb1b277b8652aa73dee026bfd6afa56cf75bab016d5f995dffd82fe11"
+[[ring.clarify.files]]
+path = "crypto/fipsmodule/ec/ecp_nistz.h"
+license = "ISC"
+start = "Copyright (c) 2015, Google Inc."
+end = "PERFORMANCE OF THIS SOFTWARE."
+checksum = "a4716a1ece644e3e80c2fab29012c567f6c4edb4a5ad8ff0590e42c2c751b34f"
+[[ring.clarify.files]]
+path = "src/aead/chacha.rs"
+license = "ISC"
+start = "Portions Copyright (c) 2016, Google Inc."
+end = "PERFORMANCE OF THIS SOFTWARE."
+checksum = "dfafd9dadfdf390b9f25a6548cd235b8aeffb7dc63ea023df99e9f1d85232bb9"
+[[ring.clarify.files]]
+path = "crypto/fipsmodule/aes/aes_nohw.c"
+license = "ISC"
+start = "Copyright (c) 2019, Google Inc."
+end = "PERFORMANCE OF THIS SOFTWARE."
+checksum = "a3e1cc5cfe20882b769f280a2090cbbee3d33f844901379401b6840f7861f7ae"
+[[ring.clarify.files]]
+path = "crypto/fipsmodule/ec/ecp_nistz.c"
+license = "ISC"
+start = "Copyright (c) 2014, Intel Corporation."
+end = "PERFORMANCE OF THIS SOFTWARE."
+checksum = "4e622e20d04fd552b8b528b950c08a8125b0c7f934f20a2a1df75f8273a17773"
+
+[rustls-webpki.clarify]
+license = "ISC"
+[[rustls-webpki.clarify.files]]
+path = "LICENSE"
+license = "ISC"
+checksum = "5b698ca13897be3afdb7174256fa1574f8c6892b8bea1a66dd6469d3fe27885a"
+[[rustls-webpki.clarify.files]]
+path = "src/subject_name/mod.rs"
+license = "ISC"
+start = "Copyright 2022 Rafael Fernández López."
+end = "PERFORMANCE OF THIS SOFTWARE."
+checksum = "9fbef21ebbdf736edcdadb087f3fd76620a8fdea779691524edddbbd8d6ef1a5"
+[[rustls-webpki.clarify.files]]
+path = "src/crl/mod.rs"
+license = "ISC"
+start = "Copyright 2023 Daniel McCarney."
+end = "PERFORMANCE OF THIS SOFTWARE."
+checksum = "d68ec5cbcf80ef02f43343b35f2164c0d9fd20e9dee53251fb3315cc975247e6"

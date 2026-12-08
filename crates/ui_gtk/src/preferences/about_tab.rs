@@ -21,6 +21,12 @@ const APP_ICON_SIZE: i32 = 96;
 /// The user documentation site, built from `docs/` (see `docs/book.toml`).
 const DOCUMENTATION_URL: &str = "https://open-sustain.github.io/sustain/docs/";
 const ISSUES_URL: &str = "https://github.com/open-sustain/sustain/issues";
+/// The licenses of the third-party code this release ships, as of its tag.
+const LICENSES_URL: &str = concat!(
+    "https://github.com/open-sustain/sustain/blob/v",
+    env!("CARGO_PKG_VERSION"),
+    "/THIRD-PARTY-LICENSES.md"
+);
 
 pub(super) fn build(database_path: &Path) -> gtk::Widget {
     let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -55,6 +61,9 @@ pub(super) fn build(database_path: &Path) -> gtk::Widget {
         "Licensed under GPL-3.0-or-later",
     )));
     details.append(&centered_helper_label("© 2026 AnnoyingTechnology"));
+    if let Some(notice) = sustain_app_runtime::DISC_ID_LIBRARY_NOTICE {
+        details.append(&centered_helper_label(notice));
+    }
     content.append(&details);
 
     content.append(&build_backup_section(database_path));
@@ -73,6 +82,11 @@ pub(super) fn build(database_path: &Path) -> gtk::Widget {
     issues_button.set_tooltip_text(Some(ISSUES_URL));
     issues_button.connect_clicked(|button| launch_uri(button, ISSUES_URL));
     actions.append(&issues_button);
+
+    let licenses_button = gtk::Button::with_label(&gettext("Licenses"));
+    licenses_button.set_tooltip_text(Some(LICENSES_URL));
+    licenses_button.connect_clicked(|button| launch_uri(button, LICENSES_URL));
+    actions.append(&licenses_button);
 
     content.append(&actions);
 

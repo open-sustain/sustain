@@ -36,3 +36,13 @@ pub use error::{CdImportError, CdImportResult};
 pub use probe::{OpticalProbe, SystemOpticalProbe};
 pub use sustain_encode::EncodeProgress;
 pub use toc::{CD_FRAMES_PER_SECOND, DiscIdentity, RawTocTrack, TocSnapshot, TocTrack};
+
+/// The copyright notice of the disc-ID library this build links, which a
+/// program that displays copyright notices must show among them (LGPL-3.0
+/// §4(c)); `None` in a build without the `optical` feature, which links
+/// none.
+pub const DISC_ID_LIBRARY_NOTICE: Option<&str> = if cfg!(feature = "optical") {
+    Some("discid © 2019–2026 Philipp Wolfer, LGPL-3.0-or-later")
+} else {
+    None
+};
