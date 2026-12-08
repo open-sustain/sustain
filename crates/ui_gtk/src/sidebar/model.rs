@@ -91,6 +91,11 @@ pub(super) struct SidebarTree {
     /// The child store of each folder whose row is expanded. The tree
     /// creates one when a folder expands and drops it when it collapses.
     folder_stores: Rc<RefCell<HashMap<PlaylistFolderId, glib::WeakRef<gio::ListStore>>>>,
+    /// The folders folded shut. A folder the tree shows no row for keeps
+    /// its place here: the library loads after the window opens, so the
+    /// folders a session left folded are named before any of them has a
+    /// row.
+    folded: RefCell<HashSet<PlaylistFolderId>>,
 }
 
 impl SidebarTree {
@@ -119,6 +124,7 @@ impl SidebarTree {
             root,
             snapshot,
             folder_stores,
+            folded: RefCell::default(),
         }
     }
 
@@ -134,7 +140,15 @@ impl SidebarTree {
     }
 
     fn apply(&self, snapshot: PlaylistTree) {
-        let collapsed = self.collapsed_folders();
+        self.note_shown_folds();
+        // A deleted folder is forgotten: another can be given its id.
+        let deleted = folders_in(&self.snapshot.borrow())
+            .difference(&folders_in(&snapshot))
+            .copied()
+            .collect::<Vec<_>>();
+        for folder_id in deleted {
+            self.folded.borrow_mut().remove(&folder_id);
+        }
         *self.snapshot.borrow_mut() = snapshot;
 
         let root_items = self.snapshot.borrow().children(None).to_vec();
@@ -154,21 +168,42 @@ impl SidebarTree {
             splice_to(&store, &items);
         }
 
-        // A folder row the splice recreated comes back expanded.
-        self.collapse(&collapsed);
+        // A folder row the splice created comes expanded.
+        self.fold_rows();
     }
 
-    /// The folders whose rows show folded shut.
+    /// The folders folded shut.
     pub(super) fn collapsed_folders(&self) -> HashSet<PlaylistFolderId> {
-        (0..self.model.n_items())
-            .filter_map(|position| self.model.row(position))
-            .filter(|row| row.is_expandable() && !row.is_expanded())
-            .filter_map(|row| folder_of(&row.item()?))
-            .collect()
+        self.note_shown_folds();
+        self.folded.borrow().clone()
     }
 
-    /// Fold the rows of `folders` shut.
+    /// Fold `folders` shut, now for those with a row and as its row
+    /// appears for the others.
     pub(super) fn collapse(&self, folders: &HashSet<PlaylistFolderId>) {
+        self.folded.borrow_mut().extend(folders);
+        self.fold_rows();
+    }
+
+    /// Take each folder row the tree shows as the user left it, folded or
+    /// open.
+    fn note_shown_folds(&self) {
+        let mut folded = self.folded.borrow_mut();
+        for row in (0..self.model.n_items()).filter_map(|position| self.model.row(position)) {
+            let Some(folder_id) = row.item().and_then(|object| folder_of(&object)) else {
+                continue;
+            };
+            if row.is_expanded() {
+                folded.remove(&folder_id);
+            } else {
+                folded.insert(folder_id);
+            }
+        }
+    }
+
+    /// Fold shut the rows of the folders folded.
+    fn fold_rows(&self) {
+        let folded = self.folded.borrow();
         // Collapsing a row removes its children after it, so the walk
         // re-reads the length as it goes.
         let mut position = 0;
@@ -177,13 +212,24 @@ impl SidebarTree {
                 && row
                     .item()
                     .and_then(|object| folder_of(&object))
-                    .is_some_and(|folder_id| folders.contains(&folder_id))
+                    .is_some_and(|folder_id| folded.contains(&folder_id))
             {
                 row.set_expanded(false);
             }
             position += 1;
         }
     }
+}
+
+/// Every folder of `tree`.
+fn folders_in(tree: &PlaylistTree) -> HashSet<PlaylistFolderId> {
+    tree.depth_first()
+        .into_iter()
+        .filter_map(|node| match node.item {
+            PlaylistItem::Folder(folder_id) => Some(folder_id),
+            PlaylistItem::Playlist(_) | PlaylistItem::SmartPlaylist(_) => None,
+        })
+        .collect()
 }
 
 fn folder_of(object: &glib::Object) -> Option<PlaylistFolderId> {
@@ -328,6 +374,53 @@ mod tests {
                 Some(name)
             })
             .collect()
+    }
+
+    /// The library loads after the window opens: the folders a session
+    /// left folded are named to a tree that has no row yet, and fold as
+    /// their rows appear. A deleted folder is forgotten with its id.
+    #[test]
+    fn folders_named_before_they_have_a_row_fold_as_it_appears() {
+        crate::test_support::with_gtk(|| {
+            let mixes = folder(1, "Mixes", None, 0);
+            let other = folder(2, "Other", None, 1);
+            let loaded = |folders: &[PlaylistFolder]| {
+                PlaylistTree::new(
+                    folders,
+                    &[
+                        playlist(1, "Inside", Some(mixes.id), 0),
+                        playlist(2, "Deep", Some(other.id), 0),
+                    ],
+                    &[],
+                )
+            };
+            let tree = SidebarTree::with_snapshot(PlaylistTree::new(&[], &[], &[]));
+            tree.collapse(&HashSet::from([other.id]));
+            assert_eq!(
+                tree.collapsed_folders(),
+                HashSet::from([other.id]),
+                "closing before the library loads keeps what the session left"
+            );
+
+            tree.apply(loaded(&[mixes.clone(), other.clone()]));
+            assert_eq!(row_names(&tree), ["Mixes", "Inside", "Other"]);
+            assert_eq!(tree.collapsed_folders(), HashSet::from([other.id]));
+
+            // The user opens Other and folds Mixes.
+            let row = |position| tree.model().row(position).expect("a folder row");
+            row(2).set_expanded(true);
+            row(0).set_expanded(false);
+            assert_eq!(tree.collapsed_folders(), HashSet::from([mixes.id]));
+
+            tree.apply(loaded(std::slice::from_ref(&other)));
+            assert_eq!(tree.collapsed_folders(), HashSet::new());
+            tree.apply(loaded(&[mixes.clone(), other.clone()]));
+            assert_eq!(
+                row_names(&tree),
+                ["Mixes", "Inside", "Other", "Deep"],
+                "a folder given a deleted one's id comes open"
+            );
+        });
     }
 
     /// An update changes only the rows that differ: the rest keep their
