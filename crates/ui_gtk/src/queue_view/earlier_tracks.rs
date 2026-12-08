@@ -21,8 +21,8 @@ use sustain_app_runtime::{ApplicationCommand, PlayableId, PlaybackCommand};
 use sustain_i18n::gettext;
 
 use super::{
-    QUEUE_CONTENT_WIDTH, install_popup_openers, playable_title_and_artist, queue_row_artist_label,
-    queue_row_title_label,
+    QUEUE_CONTENT_WIDTH, hang_from_controls, install_popup_openers, playable_title_and_artist,
+    queue_row_artist_label, queue_row_title_label,
 };
 use crate::{
     PlaybackChangedCallback, SharedRuntime, backdrop_blur::BackdropBlur,
@@ -62,7 +62,7 @@ impl EarlierTracks {
         popover.set_position(gtk::PositionType::Bottom);
         popover.set_has_arrow(true);
         // Where the queue opens: from the start edge of the transport
-        // controls.
+        // controls, moved at each opening by `hang_from_controls`.
         popover.set_halign(gtk::Align::Start);
 
         let list = gtk::ListBox::new();
@@ -134,8 +134,12 @@ impl EarlierTracks {
         };
         install_popup_openers(previous_button, {
             let earlier_tracks = earlier_tracks.clone();
+            let previous_button = previous_button.downgrade();
             Rc::new(move || {
                 earlier_tracks.rebuild();
+                if let Some(previous_button) = previous_button.upgrade() {
+                    hang_from_controls(&earlier_tracks.popover, &previous_button, &previous_button);
+                }
                 earlier_tracks.popover.popup();
             })
         });

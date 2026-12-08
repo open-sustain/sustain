@@ -203,8 +203,8 @@ impl QueueView {
         popover.set_autohide(true);
         popover.set_position(gtk::PositionType::Bottom);
         popover.set_has_arrow(true);
-        // Anchored by its start edge to Next's, then moved to Previous's
-        // at each opening (#379).
+        // Anchored by its start edge to Next's, then moved to hang from
+        // the transport controls at each opening (`hang_from_controls`).
         popover.set_halign(gtk::Align::Start);
 
         let on_mutated: Rc<dyn Fn()> = {
@@ -427,15 +427,8 @@ fn install_queue_open(
             view.rebuild();
             if let (Some(next_button), Some(previous_button)) =
                 (next_button_weak.upgrade(), previous_button.upgrade())
-                && let (Some(next), Some(previous)) = (
-                    next_button.compute_bounds(&next_button),
-                    previous_button.compute_bounds(&next_button),
-                )
             {
-                popover.set_offset(
-                    start_edge_alignment_offset(&next, &previous, popover.direction()),
-                    0,
-                );
+                hang_from_controls(&popover, &next_button, &previous_button);
             }
             view.is_open.set(true);
             popover.popup();
@@ -523,22 +516,50 @@ fn install_tracks_drop(
     next_button.add_controller(drop_target);
 }
 
-/// How far to move a popover whose start edge GTK lines up with its
-/// anchor's, `anchor`, so it lines up with the first transport control's,
-/// `controls_start`, both in the anchor's coordinates: it hangs from the
-/// controls, as far from the window's edge as they are, rather than
-/// reaching past them towards it (#379). Measured at each opening, as the
-/// top bar's gaps shrink in a narrow window. GTK keeps the arrow on the
-/// anchor.
-fn start_edge_alignment_offset(
+/// How much of the gap between the transport controls and the window's
+/// edge a popover hung from them leaves before its start edge.
+const POPOVER_LEADING_GAP_KEPT: f32 = 2.0 / 3.0;
+
+/// Moves `popover`, whose start edge GTK lines up with its anchor's,
+/// `anchor`, so it hangs from the transport controls (#379), its start edge
+/// a third of the way from the first control's, `controls_start`, towards
+/// the window's: the arrow on Previous stays clear of the popover's corner.
+/// Measured at each opening, as the top bar's gaps shrink in a narrow
+/// window. GTK keeps the arrow on the anchor.
+fn hang_from_controls(popover: &gtk::Popover, anchor: &gtk::Button, controls_start: &gtk::Button) {
+    let Some(window) = anchor.root() else {
+        return;
+    };
+    if let (Some(anchor), Some(controls_start)) = (
+        anchor.compute_bounds(&window),
+        controls_start.compute_bounds(&window),
+    ) {
+        popover.set_offset(
+            popover_start_offset(
+                &anchor,
+                &controls_start,
+                window.width() as f32,
+                popover.direction(),
+            ),
+            0,
+        );
+    }
+}
+
+/// The offset [`hang_from_controls`] gives a popover, with `anchor` and
+/// `controls_start` in the coordinates of a window `window_width` wide.
+fn popover_start_offset(
     anchor: &gtk::graphene::Rect,
     controls_start: &gtk::graphene::Rect,
+    window_width: f32,
     direction: gtk::TextDirection,
 ) -> i32 {
     let offset = if direction == gtk::TextDirection::Rtl {
-        controls_start.x() + controls_start.width() - (anchor.x() + anchor.width())
+        let controls_end = controls_start.x() + controls_start.width();
+        let popover_end = window_width - (window_width - controls_end) * POPOVER_LEADING_GAP_KEPT;
+        popover_end - (anchor.x() + anchor.width())
     } else {
-        controls_start.x() - anchor.x()
+        controls_start.x() * POPOVER_LEADING_GAP_KEPT - anchor.x()
     };
     offset.round() as i32
 }
@@ -1092,8 +1113,8 @@ fn peek_queue_payload(target: &gtk::DropTarget) -> Option<PlayableId> {
 #[cfg(test)]
 mod tests {
     use super::{
-        empty_queue_text, parse_queue_payload, queue_drag_payload, queue_row_is_tinted,
-        start_edge_alignment_offset,
+        empty_queue_text, parse_queue_payload, popover_start_offset, queue_drag_payload,
+        queue_row_is_tinted,
     };
     use gtk::glib;
     use gtk::graphene::Rect;
@@ -1743,21 +1764,30 @@ mod tests {
     }
 
     #[test]
-    fn the_popover_moves_to_the_start_edge_of_the_controls() {
-        let next = Rect::new(0.0, 0.0, 42.0, 42.0);
-        // Left to right, Previous starts at its left edge, 100 before
-        // Next's.
-        let previous = Rect::new(-100.0, 0.0, 30.0, 42.0);
+    fn the_popover_starts_a_third_of_the_way_from_the_controls_to_the_window_edge() {
+        // Left to right, Previous starts 36 from the window's left edge,
+        // Next 100 after it: the popover starts 24 from the edge.
+        let previous = Rect::new(36.0, 0.0, 30.0, 42.0);
+        let next = Rect::new(136.0, 0.0, 42.0, 42.0);
         assert_eq!(
-            start_edge_alignment_offset(&next, &previous, gtk::TextDirection::Ltr),
-            -100
+            popover_start_offset(&next, &previous, 1000.0, gtk::TextDirection::Ltr),
+            -112
         );
-        // Right to left, Previous starts at its right edge, 88 after
-        // Next's.
-        let previous = Rect::new(100.0, 0.0, 30.0, 42.0);
         assert_eq!(
-            start_edge_alignment_offset(&next, &previous, gtk::TextDirection::Rtl),
-            88
+            popover_start_offset(&previous, &previous, 1000.0, gtk::TextDirection::Ltr),
+            -12
+        );
+        // Right to left, Previous ends 36 from the window's right edge:
+        // the popover ends 24 from it.
+        let previous = Rect::new(934.0, 0.0, 30.0, 42.0);
+        let next = Rect::new(800.0, 0.0, 42.0, 42.0);
+        assert_eq!(
+            popover_start_offset(&next, &previous, 1000.0, gtk::TextDirection::Rtl),
+            134
+        );
+        assert_eq!(
+            popover_start_offset(&previous, &previous, 1000.0, gtk::TextDirection::Rtl),
+            12
         );
     }
 

@@ -811,8 +811,8 @@ implicit successors.
 ### Queue popover — *Sustain-native*
 Right-clicking the transport **Next** button, or pressing it for half a
 second, opens an autohiding
-popover, its arrow on Next, its start edge lined up with the start of the
-transport controls. The popover is frosted glass, like the status bar: the
+popover, its arrow on Next, its start edge a little before the start of
+the transport controls, a third of the way to the window's edge. The popover is frosted glass, like the status bar: the
 window shows through it blurred. The list shows every curated Up Next track,
 followed by a peek at the next ten tracks from the source
 continuation; the full library playthrough remains internal rather than
