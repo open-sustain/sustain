@@ -102,6 +102,13 @@ button.now-playing-lcd-chip:focus {
     background-color: transparent;
 }
 
+/* The artwork and lyrics window casts a light shadow, the status pill's,
+   rounded as its surface is. */
+.now-playing-overlay-window.csd {
+    border-radius: 10px;
+    box-shadow: 0 6px 20px alpha(black, 0.22);
+}
+
 .now-playing-overlay-surface {
     background-color: @theme_bg_color;
     border-radius: 10px;

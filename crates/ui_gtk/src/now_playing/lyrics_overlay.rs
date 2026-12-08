@@ -41,12 +41,17 @@ fn build(
     // closes" (#163).
     let window = gtk::Window::builder()
         .title(gettext("Now Playing"))
-        .decorated(false)
         .transient_for(parent)
         .modal(false)
         .resizable(false)
         .build();
     window.add_css_class("now-playing-overlay-window");
+    // An empty titlebar, hidden, keeps GTK's frame around the window, as
+    // the main window's does (#404): the window casts the shadow `app.css`
+    // gives it, and the shadow is not part of the window.
+    let no_titlebar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    no_titlebar.set_visible(false);
+    window.set_titlebar(Some(&no_titlebar));
 
     let surface = gtk::Overlay::new();
     surface.add_css_class("now-playing-overlay-surface");
