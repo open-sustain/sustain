@@ -4,19 +4,49 @@
 use gtk::prelude::*;
 use sustain_i18n::pgettext;
 
+/// The label in front of a field.
+pub(super) fn field_label(text: &str) -> gtk::Label {
+    let label = gtk::Label::new(Some(text));
+    label.set_xalign(1.0);
+    label.set_valign(gtk::Align::Center);
+    label.add_css_class("track-info-field-label");
+    label
+}
+
+/// Attach a field taking the whole row, behind its label. Returns the
+/// label, for a field made of several widgets to name each of them.
 pub(super) fn attach_field(
     grid: &gtk::Grid,
     row: i32,
     label_text: &str,
     field: &impl IsA<gtk::Widget>,
-) {
-    let label = gtk::Label::new(Some(label_text));
-    label.set_xalign(1.0);
-    label.set_valign(gtk::Align::Center);
-    label.add_css_class("track-info-field-label");
+) -> gtk::Label {
+    let label = field_label(label_text);
     grid.attach(&label, 0, row, 1, 1);
     grid.attach(field, 1, row, 3, 1);
     labelled_by(field.upcast_ref(), &[&label]);
+    label
+}
+
+/// Attach two short fields side by side on one row, each behind its
+/// label. The second takes what the row has left. Returns the labels, for
+/// a field made of several widgets to name each of them.
+pub(super) fn attach_field_pair(
+    grid: &gtk::Grid,
+    row: i32,
+    (first_label, first): (&str, &impl IsA<gtk::Widget>),
+    (second_label, second): (&str, &impl IsA<gtk::Widget>),
+) -> [gtk::Label; 2] {
+    let first_label = field_label(first_label);
+    let second_label = field_label(second_label);
+    second.set_hexpand(true);
+    grid.attach(&first_label, 0, row, 1, 1);
+    grid.attach(first, 1, row, 1, 1);
+    grid.attach(&second_label, 2, row, 1, 1);
+    grid.attach(second, 3, row, 1, 1);
+    labelled_by(first.upcast_ref(), &[&first_label]);
+    labelled_by(second.upcast_ref(), &[&second_label]);
+    [first_label, second_label]
 }
 
 /// Name `field` for assistive technology by the label(s) shown beside it.
@@ -25,34 +55,23 @@ pub(super) fn labelled_by(field: &gtk::Widget, labels: &[&gtk::Label]) {
     field.update_relation(&[gtk::accessible::Relation::LabelledBy(&labels)]);
 }
 
-pub(super) fn attach_paired_field(
-    grid: &gtk::Grid,
-    row: i32,
-    label_text: &str,
-    first: &gtk::Entry,
-    second: &gtk::Entry,
-) {
-    let label = gtk::Label::new(Some(label_text));
-    label.set_xalign(1.0);
-    label.set_valign(gtk::Align::Center);
-    label.add_css_class("track-info-field-label");
-    grid.attach(&label, 0, row, 1, 1);
-    grid.attach(first, 1, row, 1, 1);
-
+/// A number and its total side by side, as in "3 of 12", and the
+/// word between them, which names the total together with the field's
+/// label.
+pub(super) fn number_of_total(number: &gtk::Entry, total: &gtk::Entry) -> (gtk::Box, gtk::Label) {
+    let pair = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    pair.set_halign(gtk::Align::Start);
     // Translators: between a number and its total, as in "Track [3] of [12]".
     let separator = gtk::Label::new(Some(&pgettext("number of total", "of")));
     separator.add_css_class("dim-label");
-    grid.attach(&separator, 2, row, 1, 1);
-    grid.attach(second, 3, row, 1, 1);
-    labelled_by(first.upcast_ref(), &[&label]);
-    labelled_by(second.upcast_ref(), &[&label, &separator]);
+    pair.append(number);
+    pair.append(&separator);
+    pair.append(total);
+    (pair, separator)
 }
 
 pub(super) fn attach_readonly_field(grid: &gtk::Grid, row: i32, label_text: &str, value: &str) {
-    let label = gtk::Label::new(Some(label_text));
-    label.set_xalign(1.0);
-    label.set_valign(gtk::Align::Center);
-    label.add_css_class("track-info-field-label");
+    let label = field_label(label_text);
     grid.attach(&label, 0, row, 1, 1);
 
     // Single-line ellipsize keeps the row at a known height regardless of

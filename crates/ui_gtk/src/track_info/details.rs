@@ -21,9 +21,17 @@ use crate::status_bar::grouped;
 
 use super::{
     NUMBER_ENTRY_WIDTH_CHARS, PAIR_ENTRY_WIDTH_CHARS,
-    form::{attach_field, attach_paired_field, labelled_by, number_entry, text_entry},
+    form::{
+        attach_field, attach_field_pair, field_label, labelled_by, number_entry, number_of_total,
+        text_entry,
+    },
     sorting::SortedNameEntries,
 };
+
+/// Room for a tempo to two decimals, such as 130.42.
+const BPM_ENTRY_WIDTH_CHARS: i32 = 6;
+/// Room for the longest key code, such as G#m.
+const KEY_ENTRY_WIDTH_CHARS: i32 = 5;
 
 #[derive(Clone)]
 pub(super) struct DetailsPage {
@@ -102,12 +110,20 @@ impl DetailsPage {
 
         let track_number = number_entry(initial.track_number, PAIR_ENTRY_WIDTH_CHARS);
         let track_total = number_entry(initial.track_total, PAIR_ENTRY_WIDTH_CHARS);
-        attach_paired_field(&grid, row, &gettext("Track"), &track_number, &track_total);
-        row += 1;
-
         let disc_number = number_entry(initial.disc_number, PAIR_ENTRY_WIDTH_CHARS);
         let disc_total = number_entry(initial.disc_total, PAIR_ENTRY_WIDTH_CHARS);
-        attach_paired_field(&grid, row, &gettext("Disc"), &disc_number, &disc_total);
+        let (track, track_of) = number_of_total(&track_number, &track_total);
+        let (disc, disc_of) = number_of_total(&disc_number, &disc_total);
+        let [track_label, disc_label] = attach_field_pair(
+            &grid,
+            row,
+            (&gettext("Track"), &track),
+            (&gettext("Disc"), &disc),
+        );
+        labelled_by(track_number.upcast_ref(), &[&track_label]);
+        labelled_by(track_total.upcast_ref(), &[&track_label, &track_of]);
+        labelled_by(disc_number.upcast_ref(), &[&disc_label]);
+        labelled_by(disc_total.upcast_ref(), &[&disc_label, &disc_of]);
         row += 1;
 
         let compilation = gtk::CheckButton::with_label(&gettext(
@@ -117,69 +133,83 @@ impl DetailsPage {
         grid.attach(&compilation, 1, row, 3, 1);
         row += 1;
 
-        let bpm = number_entry(initial.bpm, NUMBER_ENTRY_WIDTH_CHARS);
-        attach_field(&grid, row, &gettext("BPM"), &bpm);
-        row += 1;
-
+        // Three short fields share a row, each behind its own label.
+        let bpm = number_entry(initial.bpm, BPM_ENTRY_WIDTH_CHARS);
         let key = text_entry(initial.key.map(MusicalKey::short_code));
-        key.set_width_chars(8);
+        key.set_width_chars(KEY_ENTRY_WIDTH_CHARS);
+        key.set_max_width_chars(KEY_ENTRY_WIDTH_CHARS);
         key.set_hexpand(false);
-        attach_field(&grid, row, &pgettext("musical key", "Key"), &key);
-        row += 1;
-
+        let key_label = field_label(&pgettext("musical key", "Key"));
+        labelled_by(key.upcast_ref(), &[&key_label]);
         // The one rating this dialog edits takes the keyboard.
         let rating = RatingStars::keyboard_operable();
-        rating.set_halign(gtk::Align::Start);
+        rating.set_valign(gtk::Align::Center);
         rating.set_rating(initial_rating);
         rating.connect_rating_chosen(RatingStars::set_rating);
-        attach_field(&grid, row, &gettext("Rating"), &rating);
+        let rating_label = field_label(&gettext("Rating"));
+        labelled_by(rating.upcast_ref(), &[&rating_label]);
+        let tempo_key_and_rating = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        tempo_key_and_rating.append(&bpm);
+        tempo_key_and_rating.append(&key_label);
+        tempo_key_and_rating.append(&key);
+        tempo_key_and_rating.append(&rating_label);
+        tempo_key_and_rating.append(&rating);
+        let bpm_label = attach_field(&grid, row, &gettext("BPM"), &tempo_key_and_rating);
+        labelled_by(bpm.upcast_ref(), &[&bpm_label]);
         row += 1;
 
-        // Statistics block: counts on the left, dates underneath.
-        // The Reset button is shared across play+skip counts because
-        // they represent two halves of the same per-track listening
-        // history; resetting one half in isolation is rarely what the
-        // user wants. The labels snapshot the values at dialog open
-        // and stay frozen until the next time the dialog is reopened.
+        // The listening history: the two counts, then when each last
+        // moved. One Reset clears all four, so it closes the counts' row
+        // rather than sit beside one of them. The labels show the values
+        // as the dialog opened, or what OK will leave once Reset is
+        // pressed.
         let stats_reset = Rc::new(Cell::new(false));
 
-        let play_count_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let play_count_label = gtk::Label::new(None);
-        play_count_label.set_xalign(0.0);
-        play_count_label.set_hexpand(true);
-        play_count_label.set_text(&grouped(initial_statistics.play_count));
-        let reset_button = gtk::Button::with_label(&gettext("Reset"));
-        let reset_state = stats_reset.clone();
-        let play_label_for_reset = play_count_label.clone();
-        reset_button.connect_clicked(move |button| {
-            reset_state.set(true);
-            button.set_sensitive(false);
-            play_label_for_reset.set_text(&gettext("0 (will reset on OK)"));
-        });
-        play_count_row.append(&play_count_label);
-        play_count_row.append(&reset_button);
-        attach_field(&grid, row, &gettext("Play count"), &play_count_row);
-        row += 1;
-
-        let skip_count_label = gtk::Label::new(None);
-        skip_count_label.set_xalign(0.0);
+        let stat_label = |text: &str| {
+            let label = gtk::Label::new(Some(text));
+            label.set_xalign(0.0);
+            label
+        };
+        let play_count_label = stat_label(&grouped(initial_statistics.play_count));
+        let skip_count_label = stat_label(&grouped(initial_statistics.skip_count));
         skip_count_label.set_hexpand(true);
-        skip_count_label.set_text(&grouped(initial_statistics.skip_count));
-        attach_field(&grid, row, &gettext("Skip count"), &skip_count_label);
+        let last_played_label = stat_label(&format_stat_date(initial_statistics.last_played_at));
+        let last_skipped_label = stat_label(&format_stat_date(initial_statistics.last_skipped_at));
+
+        let reset_button = gtk::Button::with_label(&gettext("Reset"));
+        reset_button.connect_clicked({
+            let stats_reset = stats_reset.clone();
+            let counts = [play_count_label.clone(), skip_count_label.clone()];
+            let dates = [last_played_label.clone(), last_skipped_label.clone()];
+            move |button| {
+                stats_reset.set(true);
+                button.set_sensitive(false);
+                for count in &counts {
+                    count.set_text(&grouped(0));
+                }
+                for date in &dates {
+                    date.set_text(&format_stat_date(None));
+                }
+            }
+        });
+        let skip_count_and_reset = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        skip_count_and_reset.append(&skip_count_label);
+        skip_count_and_reset.append(&reset_button);
+        let [_, skip_count_title] = attach_field_pair(
+            &grid,
+            row,
+            (&gettext("Play count"), &play_count_label),
+            (&gettext("Skip count"), &skip_count_and_reset),
+        );
+        labelled_by(skip_count_label.upcast_ref(), &[&skip_count_title]);
         row += 1;
 
-        let last_played_label = gtk::Label::new(None);
-        last_played_label.set_xalign(0.0);
-        last_played_label.set_hexpand(true);
-        last_played_label.set_text(&format_stat_date(initial_statistics.last_played_at));
-        attach_field(&grid, row, &gettext("Last played"), &last_played_label);
-        row += 1;
-
-        let last_skipped_label = gtk::Label::new(None);
-        last_skipped_label.set_xalign(0.0);
-        last_skipped_label.set_hexpand(true);
-        last_skipped_label.set_text(&format_stat_date(initial_statistics.last_skipped_at));
-        attach_field(&grid, row, &gettext("Last skipped"), &last_skipped_label);
+        attach_field_pair(
+            &grid,
+            row,
+            (&gettext("Last played"), &last_played_label),
+            (&gettext("Last skipped"), &last_skipped_label),
+        );
         row += 1;
 
         let play_count_reset = stats_reset;

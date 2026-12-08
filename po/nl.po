@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-08 02:07+0100\n"
+"POT-Creation-Date: 2026-12-08 07:08+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Dutch\n"
@@ -73,11 +73,6 @@ msgstr "."
 msgctxt "list separator"
 msgid ", "
 msgstr ", "
-
-#: crates/ui_gtk/src/track_info/details.rs:157
-#, rust-format
-msgid "0 (will reset on OK)"
-msgstr "0 (wordt bij OK op nul gezet)"
 
 #: data/io.github.open_sustain.sustain.metainfo.xml:30
 msgid "5-star ratings, play count, skip count, last played, last skipped"
@@ -174,7 +169,7 @@ msgid "Aggressive"
 msgstr "Agressief"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:799
-#: crates/ui_gtk/src/track_info/details.rs:80
+#: crates/ui_gtk/src/track_info/details.rs:88
 #: crates/ui_gtk/src/track_info/multi.rs:340
 #: crates/ui_gtk/src/track_info/sorting.rs:90
 #: crates/ui_gtk/src/track_table/columns.rs:73
@@ -199,14 +194,14 @@ msgctxt "smart playlist field"
 msgid "Album Artist"
 msgstr "Albumartiest"
 
-#: crates/ui_gtk/src/track_info/details.rs:83
+#: crates/ui_gtk/src/track_info/details.rs:91
 #: crates/ui_gtk/src/track_info/multi.rs:345
 #: crates/ui_gtk/src/track_info/sorting.rs:91
 #, rust-format
 msgid "Album artist"
 msgstr "Albumartiest"
 
-#: crates/ui_gtk/src/track_info/details.rs:114
+#: crates/ui_gtk/src/track_info/details.rs:130
 #: crates/ui_gtk/src/track_info/multi.rs:403
 #, rust-format
 msgid "Album is a compilation of songs by various artists"
@@ -297,7 +292,7 @@ msgstr "Toepassing"
 
 #: crates/ui_gtk/src/cd_import_panel.rs:436
 #: crates/ui_gtk/src/duplicate_consolidation.rs:798
-#: crates/ui_gtk/src/track_info/details.rs:77
+#: crates/ui_gtk/src/track_info/details.rs:85
 #: crates/ui_gtk/src/track_info/multi.rs:338
 #: crates/ui_gtk/src/track_info/sorting.rs:89
 #: crates/ui_gtk/src/track_table/columns.rs:72
@@ -380,7 +375,7 @@ msgstr "Audio van YouTube"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:810
 #: crates/ui_gtk/src/sidebar/row_context.rs:236
 #: crates/ui_gtk/src/track_context.rs:844
-#: crates/ui_gtk/src/track_info/details.rs:121
+#: crates/ui_gtk/src/track_info/details.rs:157
 #: crates/ui_gtk/src/track_info/multi.rs:410
 #: crates/ui_gtk/src/track_table/columns.rs:77
 #, rust-format
@@ -527,7 +522,7 @@ msgstr ""
 "Werpt een breder net uit en spreidt de keuzes gelijkmatiger. Meer variatie, "
 "meer verborgen parels."
 
-#: crates/ui_gtk/src/playlists_header.rs:87
+#: crates/ui_gtk/src/playlists_header.rs:89
 #, rust-format
 msgid "Change Picture"
 msgstr "Afbeelding wijzigen"
@@ -568,7 +563,7 @@ msgstr "Bibliotheekmap kiezen"
 msgid "Choose Picture"
 msgstr "Afbeelding kiezen"
 
-#: crates/ui_gtk/src/playlists_header.rs:274
+#: crates/ui_gtk/src/playlists_header.rs:277
 #, rust-format
 msgid "Choose Picture…"
 msgstr "Afbeelding kiezen…"
@@ -603,7 +598,7 @@ msgstr "Kies het importformaat voor cd's"
 msgid "Clear"
 msgstr "Wissen"
 
-#: crates/ui_gtk/src/queue_view.rs:547
+#: crates/ui_gtk/src/queue_view.rs:550
 #, rust-format
 msgid "Clear Queue"
 msgstr "Wachtrij wissen"
@@ -637,7 +632,7 @@ msgid "Columns"
 msgstr "Kolommen"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:812
-#: crates/ui_gtk/src/track_info/details.rs:201
+#: crates/ui_gtk/src/track_info/details.rs:231
 #: crates/ui_gtk/src/track_info/multi.rs:426
 #, rust-format
 msgid "Comments"
@@ -655,7 +650,7 @@ msgid "Complete"
 msgstr "Volledig"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:801
-#: crates/ui_gtk/src/track_info/details.rs:86
+#: crates/ui_gtk/src/track_info/details.rs:94
 #: crates/ui_gtk/src/track_info/multi.rs:350
 #: crates/ui_gtk/src/track_info/sorting.rs:92
 #, rust-format
@@ -933,7 +928,7 @@ msgstr "Synchronisatieplan voor het apparaat niet beschikbaar"
 msgid "Devices"
 msgstr "Apparaten"
 
-#: crates/ui_gtk/src/track_info/details.rs:110
+#: crates/ui_gtk/src/track_info/details.rs:121
 #, rust-format
 msgid "Disc"
 msgstr "Schijf"
@@ -954,14 +949,14 @@ msgstr "Schijfnummer"
 msgid "Disc Total"
 msgstr "Aantal schijven"
 
-#: crates/ui_gtk/src/track_info/details.rs:303
+#: crates/ui_gtk/src/track_info/details.rs:333
 #: crates/ui_gtk/src/track_info/multi.rs:386
 #: crates/ui_gtk/src/track_info/multi.rs:477
 #, rust-format
 msgid "Disc number"
 msgstr "Schijfnummer"
 
-#: crates/ui_gtk/src/track_info/details.rs:306
+#: crates/ui_gtk/src/track_info/details.rs:336
 #: crates/ui_gtk/src/track_info/multi.rs:394
 #: crates/ui_gtk/src/track_info/multi.rs:482
 #, rust-format
@@ -988,7 +983,7 @@ msgstr "Downloaden en vervangen"
 msgid "Downloading replacement audio from YouTube..."
 msgstr "Vervangende audio van YouTube downloaden…"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:128
+#: crates/ui_gtk/src/preferences/views_tab.rs:131
 #, rust-format
 msgid ""
 "Draws the playing track's waveform in place of the progress bar, once audio "
@@ -1200,7 +1195,7 @@ msgid "Format used when ripping audio CDs and converting tracks."
 msgstr "Formaat voor het rippen van audio-cd's en het converteren van nummers."
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:803
-#: crates/ui_gtk/src/track_info/details.rs:96
+#: crates/ui_gtk/src/track_info/details.rs:104
 #: crates/ui_gtk/src/track_info/multi.rs:355
 #: crates/ui_gtk/src/track_table/columns.rs:74
 #, rust-format
@@ -1220,7 +1215,7 @@ msgid "Genre"
 msgstr "Genre"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:802
-#: crates/ui_gtk/src/track_info/details.rs:89
+#: crates/ui_gtk/src/track_info/details.rs:97
 #: crates/ui_gtk/src/track_info/multi.rs:353
 #, rust-format
 msgid "Grouping"
@@ -1246,7 +1241,7 @@ msgstr "Hoog volume"
 msgid "History"
 msgstr "Geschiedenis"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:46
+#: crates/ui_gtk/src/preferences/views_tab.rs:47
 #, rust-format
 msgid ""
 "How large Music, the playlists and the other song tables draw their rows."
@@ -1254,7 +1249,7 @@ msgstr ""
 "Hoe groot Muziek, de afspeellijsten en de andere nummertabellen hun rijen "
 "tekenen."
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:54
+#: crates/ui_gtk/src/preferences/views_tab.rs:56
 #, rust-format
 msgid "How large the sidebar draws its rows."
 msgstr "Hoe groot de zijbalk zijn rijen tekent."
@@ -1363,7 +1358,7 @@ msgstr[1] "Behoudt {audio} · {path} · verwijdert {removed} kopieën"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:811
 #: crates/ui_gtk/src/sidebar/row_context.rs:239
 #: crates/ui_gtk/src/track_context.rs:847
-#: crates/ui_gtk/src/track_info/details.rs:127
+#: crates/ui_gtk/src/track_info/details.rs:142
 #: crates/ui_gtk/src/track_info/multi.rs:418
 #: crates/ui_gtk/src/track_table/columns.rs:78
 #, rust-format
@@ -1391,7 +1386,7 @@ msgstr "Sneltoetsen"
 msgid "Kind"
 msgstr "Soort"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:228
+#: crates/ui_gtk/src/preferences/views_tab.rs:233
 #, rust-format
 msgctxt "list size"
 msgid "Large"
@@ -1424,12 +1419,12 @@ msgstr "Laatst overgeslagen"
 msgid "Last index rebuild: {when}"
 msgstr "Laatste herbouw van de index: {when}"
 
-#: crates/ui_gtk/src/track_info/details.rs:175
+#: crates/ui_gtk/src/track_info/details.rs:210
 #, rust-format
 msgid "Last played"
 msgstr "Laatst afgespeeld"
 
-#: crates/ui_gtk/src/track_info/details.rs:182
+#: crates/ui_gtk/src/track_info/details.rs:211
 #, rust-format
 msgid "Last skipped"
 msgstr "Laatst overgeslagen"
@@ -1569,25 +1564,25 @@ msgstr "Licht"
 msgid "Limit to"
 msgstr "Beperken tot"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:62
+#: crates/ui_gtk/src/preferences/views_tab.rs:65
 #, rust-format
 msgid "Lists the Artists view in the left column's Library section."
 msgstr ""
 "Toont de weergave Artiesten in de sectie Bibliotheek van de linkerkolom."
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:75
+#: crates/ui_gtk/src/preferences/views_tab.rs:78
 #, rust-format
 msgid "Lists the Duplicates view in the left column's Library section."
 msgstr ""
 "Toont de weergave Duplicaten in de sectie Bibliotheek van de linkerkolom."
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:101
+#: crates/ui_gtk/src/preferences/views_tab.rs:104
 #, rust-format
 msgid "Lists the History view in the left column's Library section."
 msgstr ""
 "Toont de weergave Geschiedenis in de sectie Bibliotheek van de linkerkolom."
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:88
+#: crates/ui_gtk/src/preferences/views_tab.rs:91
 #, rust-format
 msgid "Lists the Statistics view in the left column's Library section."
 msgstr ""
@@ -1712,7 +1707,7 @@ msgstr ""
 msgid "Maximum"
 msgstr "Maximum"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:227
+#: crates/ui_gtk/src/preferences/views_tab.rs:232
 #, rust-format
 msgctxt "list size"
 msgid "Medium"
@@ -1795,7 +1790,7 @@ msgid "Native light and dark themes that follow the system accent color"
 msgstr ""
 "Eigen lichte en donkere thema's die de accentkleur van het systeem volgen"
 
-#: crates/ui_gtk/src/track_info/details.rs:376
+#: crates/ui_gtk/src/track_info/details.rs:406
 #, rust-format
 msgid "Never"
 msgstr "Nooit"
@@ -1899,7 +1894,7 @@ msgstr "Er was geen vrije bestandsnaam meer over in de bibliotheekmap."
 msgid "No genres tagged yet."
 msgstr "Nog geen genres getagd."
 
-#: crates/ui_gtk/src/queue_view.rs:560
+#: crates/ui_gtk/src/queue_view.rs:564
 #, rust-format
 msgid "No manually queued track"
 msgstr "Geen handmatig toegevoegd nummer in de wachtrij"
@@ -1948,7 +1943,7 @@ msgstr ""
 msgid "No tracks carry a bitrate yet."
 msgstr "Nog geen nummers met een bitsnelheid."
 
-#: crates/ui_gtk/src/track_info/options.rs:141
+#: crates/ui_gtk/src/track_info/options.rs:145
 #, rust-format
 msgctxt "volume adjustment"
 msgid "None"
@@ -1969,7 +1964,7 @@ msgstr "Nog niets toegevoegd."
 msgid "Nothing played this year."
 msgstr "Dit jaar niets afgespeeld."
 
-#: crates/ui_gtk/src/queue_view.rs:106 crates/ui_gtk/src/queue_view.rs:564
+#: crates/ui_gtk/src/queue_view.rs:108 crates/ui_gtk/src/queue_view.rs:568
 #, rust-format
 msgid "Nothing up next"
 msgstr "Niets hierna"
@@ -2174,7 +2169,7 @@ msgstr ""
 "bestand in je bibliotheek bewaard."
 
 #: crates/ui_gtk/src/artists.rs:884 crates/ui_gtk/src/list_playback.rs:58
-#: crates/ui_gtk/src/playlists_header.rs:104 crates/ui_gtk/src/sidebar.rs:1488
+#: crates/ui_gtk/src/playlists_header.rs:107 crates/ui_gtk/src/sidebar.rs:1488
 #, rust-format
 msgctxt "playback control"
 msgid "Play"
@@ -2203,7 +2198,7 @@ msgid "Play album"
 msgstr "Album afspelen"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:383
-#: crates/ui_gtk/src/track_info/details.rs:161
+#: crates/ui_gtk/src/track_info/details.rs:201
 #, rust-format
 msgid "Play count"
 msgstr "Aantal keer afgespeeld"
@@ -2390,7 +2385,7 @@ msgid "Quit Sustain"
 msgstr "Sustain afsluiten"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:358
-#: crates/ui_gtk/src/track_info/details.rs:135
+#: crates/ui_gtk/src/track_info/details.rs:149
 #: crates/ui_gtk/src/track_table/columns.rs:82
 #, rust-format
 msgid "Rating"
@@ -2455,7 +2450,7 @@ msgstr "Uit bibliotheek verwijderen"
 msgid "Remove from Playlist"
 msgstr "Uit afspeellijst verwijderen"
 
-#: crates/ui_gtk/src/queue_view.rs:633
+#: crates/ui_gtk/src/queue_view.rs:638
 #, rust-format
 msgid "Remove from queue"
 msgstr "Uit wachtrij verwijderen"
@@ -2470,7 +2465,7 @@ msgstr "Uit afspeellijst of uit bibliotheek verwijderen"
 msgid "Remove rule"
 msgstr "Regel verwijderen"
 
-#: crates/ui_gtk/src/queue_view.rs:551
+#: crates/ui_gtk/src/queue_view.rs:555
 #, rust-format
 msgid "Remove the tracks added with Play Next and Add to Queue"
 msgstr ""
@@ -2512,7 +2507,7 @@ msgstr ""
 msgid "Report a problem"
 msgstr "Een probleem melden"
 
-#: crates/ui_gtk/src/track_info/details.rs:151
+#: crates/ui_gtk/src/track_info/details.rs:179
 #, rust-format
 msgid "Reset"
 msgstr "Herstellen"
@@ -2700,27 +2695,27 @@ msgstr "Aandeel nummers per genre in de hele bibliotheek."
 msgid "Show Album"
 msgstr "Album tonen"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:61
+#: crates/ui_gtk/src/preferences/views_tab.rs:64
 #, rust-format
 msgid "Show Artists in the sidebar"
 msgstr "Artiesten tonen in de zijbalk"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:74
+#: crates/ui_gtk/src/preferences/views_tab.rs:77
 #, rust-format
 msgid "Show Duplicates in the sidebar"
 msgstr "Duplicaten tonen in de zijbalk"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:100
+#: crates/ui_gtk/src/preferences/views_tab.rs:103
 #, rust-format
 msgid "Show History in the sidebar"
 msgstr "Geschiedenis tonen in de zijbalk"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:87
+#: crates/ui_gtk/src/preferences/views_tab.rs:90
 #, rust-format
 msgid "Show Statistics in the sidebar"
 msgstr "Statistieken tonen in de zijbalk"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:113
+#: crates/ui_gtk/src/preferences/views_tab.rs:116
 #, rust-format
 msgid "Show counts in the sidebar"
 msgstr "Aantallen tonen in de zijbalk"
@@ -2745,12 +2740,12 @@ msgstr "Zijbalk tonen of verbergen"
 msgid "Show sidebar"
 msgstr "Zijbalk tonen"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:126
+#: crates/ui_gtk/src/preferences/views_tab.rs:129
 #, rust-format
 msgid "Show the waveform in Now Playing"
 msgstr "Golfvorm tonen bij Speelt nu"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:114
+#: crates/ui_gtk/src/preferences/views_tab.rs:117
 #, rust-format
 msgid ""
 "Shows how many songs Music and each playlist hold, at the right of their "
@@ -2760,7 +2755,7 @@ msgstr ""
 
 #: crates/ui_gtk/src/artists.rs:889 crates/ui_gtk/src/list_playback.rs:59
 #: crates/ui_gtk/src/now_playing.rs:240
-#: crates/ui_gtk/src/playlists_header.rs:110 crates/ui_gtk/src/sidebar.rs:1491
+#: crates/ui_gtk/src/playlists_header.rs:113 crates/ui_gtk/src/sidebar.rs:1491
 #, rust-format
 msgctxt "playback control"
 msgid "Shuffle"
@@ -2789,7 +2784,7 @@ msgstr "Album willekeurig afspelen"
 msgid "Shuffle play"
 msgstr "Willekeurig afspelen"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:53
+#: crates/ui_gtk/src/preferences/views_tab.rs:55
 #, rust-format
 msgid "Sidebar size"
 msgstr "Grootte van de zijbalk"
@@ -2805,13 +2800,13 @@ msgctxt "smart playlist field"
 msgid "Skip Count"
 msgstr "Overgeslagen"
 
-#: crates/ui_gtk/src/track_info/details.rs:168
+#: crates/ui_gtk/src/track_info/details.rs:202
 #, rust-format
 msgid "Skip count"
 msgstr "Overgeslagen"
 
 #: crates/ui_gtk/src/track_info/multi.rs:634
-#: crates/ui_gtk/src/track_info/options.rs:49
+#: crates/ui_gtk/src/track_info/options.rs:53
 #, rust-format
 msgid "Skip when shuffling"
 msgstr "Overslaan bij willekeurig afspelen"
@@ -2822,7 +2817,7 @@ msgstr "Overslaan bij willekeurig afspelen"
 msgid "Skips"
 msgstr "Overgeslagen"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:226
+#: crates/ui_gtk/src/preferences/views_tab.rs:231
 #, rust-format
 msgctxt "list size"
 msgid "Small"
@@ -2855,7 +2850,7 @@ msgstr ""
 "nummer te gebruiken om het volgende te kiezen. Met audioanalyse ingeschakeld "
 "worden de keuzes nog beter."
 
-#: crates/ui_gtk/src/queue_view.rs:561
+#: crates/ui_gtk/src/queue_view.rs:565
 #, rust-format
 msgid "Smart Shuffle will choose the next track."
 msgstr "Smart Shuffle kiest het volgende nummer."
@@ -2936,7 +2931,7 @@ msgstr "Nummerinfo - {track}"
 msgid "Song Info metadata editor with tag mirroring to ID3, Vorbis, and MP4"
 msgstr "Metadata-editor met overname van tags naar ID3, Vorbis en MP4"
 
-#: crates/ui_gtk/src/preferences/views_tab.rs:45
+#: crates/ui_gtk/src/preferences/views_tab.rs:46
 #, rust-format
 msgid "Song list size"
 msgstr "Grootte van de nummerlijst"
@@ -2967,7 +2962,7 @@ msgctxt "Song Info page"
 msgid "Sorting"
 msgstr "Sortering"
 
-#: crates/ui_gtk/src/track_info/options.rs:46
+#: crates/ui_gtk/src/track_info/options.rs:50
 #, rust-format
 msgctxt "playback time"
 msgid "Start"
@@ -2983,7 +2978,7 @@ msgstr "Statistieken"
 msgid "Stereo"
 msgstr "Stereo"
 
-#: crates/ui_gtk/src/track_info/options.rs:48
+#: crates/ui_gtk/src/track_info/options.rs:51
 #, rust-format
 msgctxt "playback time"
 msgid "Stop"
@@ -3510,22 +3505,22 @@ msgstr "De slimme afspeellijst kon niet worden bijgewerkt."
 msgid "The smart playlist name is not valid."
 msgstr "De naam van de slimme afspeellijst is ongeldig."
 
-#: crates/ui_gtk/src/track_info/options.rs:97
+#: crates/ui_gtk/src/track_info/options.rs:101
 #, rust-format
 msgid "The start time is past the end of the song."
 msgstr "De starttijd ligt voorbij het einde van het nummer."
 
-#: crates/ui_gtk/src/track_info/options.rs:87
+#: crates/ui_gtk/src/track_info/options.rs:91
 #, rust-format
 msgid "The start time must be a time such as 1:30."
 msgstr "De starttijd moet een tijd zijn zoals 1:30."
 
-#: crates/ui_gtk/src/track_info/options.rs:91
+#: crates/ui_gtk/src/track_info/options.rs:95
 #, rust-format
 msgid "The stop time must be a time such as 1:30."
 msgstr "De stoptijd moet een tijd zijn zoals 1:30."
 
-#: crates/ui_gtk/src/track_info/options.rs:103
+#: crates/ui_gtk/src/track_info/options.rs:107
 #, rust-format
 msgid "The stop time must be after the start time."
 msgstr "De stoptijd moet na de starttijd liggen."
@@ -3694,7 +3689,7 @@ msgstr "Tijd"
 
 #: crates/ui_gtk/src/cd_import_panel.rs:427
 #: crates/ui_gtk/src/duplicate_consolidation.rs:797
-#: crates/ui_gtk/src/track_info/details.rs:74
+#: crates/ui_gtk/src/track_info/details.rs:82
 #: crates/ui_gtk/src/track_info/multi.rs:336
 #: crates/ui_gtk/src/track_info/sorting.rs:88
 #, rust-format
@@ -3739,7 +3734,7 @@ msgid_plural "Top {count} by plays."
 msgstr[0] "Top {count} op afspeelaantal."
 msgstr[1] "Top {count} op afspeelaantal."
 
-#: crates/ui_gtk/src/track_info/details.rs:105
+#: crates/ui_gtk/src/track_info/details.rs:120
 #, rust-format
 msgid "Track"
 msgstr "Nummer"
@@ -3780,7 +3775,7 @@ msgstr "Audio van nummer vervangen via YouTube."
 msgid "Track file is missing."
 msgstr "Het bestand van het nummer ontbreekt."
 
-#: crates/ui_gtk/src/track_info/details.rs:297
+#: crates/ui_gtk/src/track_info/details.rs:327
 #: crates/ui_gtk/src/track_info/multi.rs:370
 #: crates/ui_gtk/src/track_info/multi.rs:467
 #: crates/ui_gtk/src/track_table/inline_edit.rs:88
@@ -3788,7 +3783,7 @@ msgstr "Het bestand van het nummer ontbreekt."
 msgid "Track number"
 msgstr "Tracknummer"
 
-#: crates/ui_gtk/src/track_info/details.rs:300
+#: crates/ui_gtk/src/track_info/details.rs:330
 #: crates/ui_gtk/src/track_info/multi.rs:378
 #: crates/ui_gtk/src/track_info/multi.rs:472
 #, rust-format
@@ -3848,7 +3843,7 @@ msgstr "Naamloos"
 msgid "Up Next queue with Play Next and Add to Queue"
 msgstr "Wachtrij ‘Hierna’ met ‘Hierna afspelen’ en ‘Aan wachtrij toevoegen’"
 
-#: crates/ui_gtk/src/playlists_header.rs:279
+#: crates/ui_gtk/src/playlists_header.rs:281
 #, rust-format
 msgid "Use Album Artwork"
 msgstr "Albumhoes gebruiken"
@@ -3934,8 +3929,8 @@ msgid "Writing playlists…"
 msgstr "Afspeellijsten schrijven…"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:808
-#: crates/ui_gtk/src/track_info/details.rs:100
-#: crates/ui_gtk/src/track_info/details.rs:309
+#: crates/ui_gtk/src/track_info/details.rs:108
+#: crates/ui_gtk/src/track_info/details.rs:339
 #: crates/ui_gtk/src/track_info/multi.rs:362
 #: crates/ui_gtk/src/track_info/multi.rs:462
 #: crates/ui_gtk/src/track_table/columns.rs:76
@@ -4262,7 +4257,7 @@ msgid "no tracks added"
 msgstr "geen nummers toegevoegd"
 
 #. Translators: between a number and its total, as in "Track [3] of [12]".
-#: crates/ui_gtk/src/track_info/form.rs:43
+#: crates/ui_gtk/src/track_info/form.rs:65
 #, rust-format
 msgctxt "number of total"
 msgid "of"
@@ -4789,7 +4784,7 @@ msgid "{name} — {artist}"
 msgstr "{name} — {artist}"
 
 #. Translators: a volume adjustment, as in "+40%" or "-25%".
-#: crates/ui_gtk/src/track_info/options.rs:144
+#: crates/ui_gtk/src/track_info/options.rs:148
 #, rust-format
 msgctxt "volume adjustment"
 msgid "{percent}%"

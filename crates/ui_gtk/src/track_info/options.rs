@@ -10,7 +10,7 @@ use sustain_app_runtime::{
 use sustain_i18n::{gettext, pgettext, tr_format};
 
 use super::details::InvalidField;
-use super::form::{attach_field, number_entry};
+use super::form::{attach_field, attach_field_pair, number_entry};
 
 const TIME_ENTRY_WIDTH_CHARS: i32 = 9;
 
@@ -43,11 +43,15 @@ impl OptionsPage {
         }
         let start = number_entry(None::<String>, TIME_ENTRY_WIDTH_CHARS);
         start.set_placeholder_text(Some(&format_time(Duration::ZERO)));
-        attach_field(&widget, 1, &pgettext("playback time", "Start"), &start);
         let stop = number_entry(None::<String>, TIME_ENTRY_WIDTH_CHARS);
-        attach_field(&widget, 2, &pgettext("playback time", "Stop"), &stop);
+        attach_field_pair(
+            &widget,
+            1,
+            (&pgettext("playback time", "Start"), &start),
+            (&pgettext("playback time", "Stop"), &stop),
+        );
         let skip_when_shuffling = gtk::CheckButton::with_label(&gettext("Skip when shuffling"));
-        widget.attach(&skip_when_shuffling, 1, 3, 3, 1);
+        widget.attach(&skip_when_shuffling, 1, 2, 3, 1);
 
         let page = Self {
             widget,
