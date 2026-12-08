@@ -230,8 +230,6 @@ impl Carousel {
         let strip = inner
             .strip
             .get_or_init(|| Strip::new(inner.artwork_loader.clone()));
-        inner.paned.set_start_child(Some(&strip.root));
-        inner.paned.set_position(STRIP_HEIGHT);
 
         let weak = Rc::downgrade(inner);
         inner.table.connect_rows_changed({
@@ -263,6 +261,10 @@ impl Carousel {
                 }
             });
         });
+        // Placed last: on a pane already on screen the strip maps as it
+        // goes in, and its albums are grouped as it maps.
+        inner.paned.set_start_child(Some(&strip.root));
+        inner.paned.set_position(STRIP_HEIGHT);
         strip
     }
 }
@@ -480,6 +482,40 @@ mod tests {
             // not its first track by number.
             strip.stage.choose(0);
             assert_eq!(table.first_selected_track_id(), Some(id(1)));
+            window.destroy();
+        });
+    }
+
+    /// A pane already on screen shown as a carousel fills its strip at
+    /// once.
+    #[test]
+    fn a_carousel_chosen_on_screen_shows_its_albums() {
+        crate::test_support::with_gtk(|| {
+            let tracks = vec![
+                track_on(1, "Moon Safari", 1),
+                track_on(2, "Talkie Walkie", 1),
+            ];
+            let rows = tracks
+                .iter()
+                .map(|track| TrackTableRow::from_track(track, false))
+                .collect();
+            let runtime = crate::test_support::runtime_with_tracks(tracks);
+            let table = build_track_table(Vec::new(), None, None, None, None, None);
+            table.replace_rows(rows);
+            let carousel = Carousel::new(&table, runtime, crate::test_support::artwork_loader());
+            let window = gtk::Window::new();
+            window.set_child(Some(carousel.widget()));
+            window.present();
+            assert!(carousel.widget().is_mapped());
+
+            carousel.set_shown(true);
+
+            let strip = carousel.inner.strip.get().expect("a strip once shown");
+            assert_eq!(
+                carousel.inner.albums.borrow().titles,
+                ["Moon Safari", "Talkie Walkie"]
+            );
+            assert_eq!(strip.title.text(), "Moon Safari");
             window.destroy();
         });
     }
