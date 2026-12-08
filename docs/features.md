@@ -280,7 +280,9 @@ by more than one cover. Clicking a cover, the
 slider, the scroll wheel, and the arrow keys, Page Up, Page Down, Home
 and End on the strip flip through the albums, each selecting its
 album's first row in the table; selecting a row brings its album to the
-centre. The stage follows the light or dark appearance.
+centre. Double-clicking a cover flips to it and plays its whole album,
+every row of it in the table. The stage follows the light or dark
+appearance.
 
 ### Music as albums — *iTunes-adjacent*
 Music shown as albums is a full-width album-cover grid. Tiles group by album title and album artist (the track artist when no

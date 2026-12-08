@@ -35,8 +35,11 @@ use sustain_app_runtime::TrackId;
 use sustain_i18n::gettext;
 
 use crate::SharedRuntime;
-use crate::albums::{AlbumKey, AlbumViewModel, group_album_runs};
+use crate::albums::{
+    AlbumKey, AlbumViewModel, album_queue_request, group_album_runs, group_albums,
+};
 use crate::artwork_loader::ArtworkLoader;
+use crate::list_playback::{ListPlaybackAction, ListPlayer};
 use crate::track_table::TrackTable;
 use stage::{CarouselStage, Mover};
 
@@ -57,6 +60,7 @@ struct CarouselInner {
     table: TrackTable,
     runtime: SharedRuntime,
     artwork_loader: ArtworkLoader,
+    list_player: ListPlayer,
     /// The strip, built the first time it is shown: a pane never viewed
     /// as a carousel holds nothing of it, and nothing follows its table.
     strip: OnceCell<Strip>,
@@ -164,6 +168,7 @@ impl Carousel {
         table: &TrackTable,
         runtime: SharedRuntime,
         artwork_loader: ArtworkLoader,
+        list_player: ListPlayer,
     ) -> Self {
         let paned = gtk::Paned::new(gtk::Orientation::Vertical);
         paned.set_end_child(Some(&table.widget()));
@@ -178,6 +183,7 @@ impl Carousel {
                 table: table.clone(),
                 runtime,
                 artwork_loader,
+                list_player,
                 strip: OnceCell::new(),
                 albums: RefCell::new(CarouselAlbums::default()),
                 stale: Cell::new(true),
@@ -243,6 +249,10 @@ impl Carousel {
         strip.stage.connect_moved({
             let weak = weak.clone();
             move |album, mover| with(&weak, |inner| inner.moved(album, mover))
+        });
+        strip.stage.connect_activated({
+            let weak = weak.clone();
+            move |album| with(&weak, |inner| inner.activated(album))
         });
         strip.slider.connect_value_changed({
             let weak = weak.clone();
@@ -387,6 +397,36 @@ impl CarouselInner {
             self.table.select_track(track_id);
         }
     }
+
+    /// A cover on the stage was double-clicked: plays its whole album as
+    /// the table lists it, not only the cover's run, through the same
+    /// list-playback path as the Albums grid.
+    fn activated(&self, album: usize) {
+        let Some(key) = self.albums.borrow().keys.get(album).cloned() else {
+            return;
+        };
+        let queue = {
+            let runtime = self.runtime.borrow();
+            let settings = runtime.settings();
+            let tracks: Vec<_> = self
+                .table
+                .ordered_track_ids()
+                .iter()
+                .filter_map(|track_id| runtime.library_track(*track_id))
+                .collect();
+            group_albums(
+                tracks,
+                settings.library_path(),
+                settings.library.honor_sort_tags,
+            )
+            .into_iter()
+            .find(|album| album.key == key)
+            .map(|album| album_queue_request(&album))
+        };
+        if let Some(queue) = queue {
+            self.list_player.perform(queue, ListPlaybackAction::Play);
+        }
+    }
 }
 
 fn strip_label(css_class: &str) -> gtk::Label {
@@ -401,10 +441,15 @@ fn strip_label(css_class: &str) -> gtk::Label {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
     use gtk::prelude::*;
-    use sustain_app_runtime::{Track, TrackId};
+    use sustain_app_runtime::{PlayableId, PlaybackState, ShuffleMode, Track, TrackId};
 
     use super::Carousel;
+    use crate::command_controller::UiCommandController;
+    use crate::list_playback::ListPlayer;
     use crate::track_table::{TrackTableRow, build_track_table};
 
     fn track_on(id: i64, album: &str, number: u32) -> Track {
@@ -426,7 +471,12 @@ mod tests {
         crate::test_support::with_gtk(|| {
             let runtime = crate::test_support::runtime_with_tracks(Vec::new());
             let table = build_track_table(Vec::new(), None, None, None, None, None);
-            let carousel = Carousel::new(&table, runtime, crate::test_support::artwork_loader());
+            let carousel = Carousel::new(
+                &table,
+                runtime.clone(),
+                crate::test_support::artwork_loader(),
+                crate::test_support::list_player(runtime),
+            );
 
             carousel.set_shown(false);
             carousel.reload_artwork();
@@ -458,7 +508,12 @@ mod tests {
             let runtime = crate::test_support::runtime_with_tracks(tracks);
             let table = build_track_table(Vec::new(), None, None, None, None, None);
             table.replace_rows(rows);
-            let carousel = Carousel::new(&table, runtime, crate::test_support::artwork_loader());
+            let carousel = Carousel::new(
+                &table,
+                runtime.clone(),
+                crate::test_support::artwork_loader(),
+                crate::test_support::list_player(runtime),
+            );
             let window = gtk::Window::new();
             window.set_child(Some(carousel.widget()));
             carousel.set_shown(true);
@@ -514,7 +569,12 @@ mod tests {
             let runtime = crate::test_support::runtime_with_tracks(tracks);
             let table = build_track_table(Vec::new(), None, None, None, None, None);
             table.replace_rows(rows);
-            let carousel = Carousel::new(&table, runtime, crate::test_support::artwork_loader());
+            let carousel = Carousel::new(
+                &table,
+                runtime.clone(),
+                crate::test_support::artwork_loader(),
+                crate::test_support::list_player(runtime),
+            );
             let window = gtk::Window::new();
             window.set_child(Some(carousel.widget()));
             window.present();
@@ -529,6 +589,128 @@ mod tests {
             );
             assert_eq!(strip.title.text(), "Moon Safari");
             window.destroy();
+        });
+    }
+
+    /// Double-clicking a cover (side or centre) flips to it and plays its
+    /// album in album track order through `ListPlayer`; double-clicking
+    /// empty stage space does not change playback.
+    #[test]
+    fn double_clicking_a_cover_plays_its_album() {
+        crate::test_support::with_gtk(|| {
+            let root = std::env::temp_dir().join(format!(
+                "sustain-ui-test-carousel-play-{}",
+                std::process::id()
+            ));
+            let tracks = vec![
+                track_on(1, "Talkie Walkie", 2),
+                track_on(2, "Moon Safari", 2),
+                track_on(3, "Talkie Walkie", 1),
+                track_on(4, "Moon Safari", 1),
+                track_on(5, "Pocket Symphony", 1),
+            ];
+            let rows = tracks
+                .iter()
+                .map(|track| TrackTableRow::from_track(track, false))
+                .collect();
+            let runtime = crate::test_support::playable_runtime_with_tracks(&root, tracks);
+            let playback_changes = Rc::new(Cell::new(0usize));
+            let player = ListPlayer::new(
+                &Rc::new(UiCommandController::new(runtime.clone())),
+                &(Rc::new({
+                    let playback_changes = playback_changes.clone();
+                    move || playback_changes.set(playback_changes.get() + 1)
+                }) as crate::PlaybackChangedCallback),
+            );
+            let table = build_track_table(Vec::new(), None, None, None, None, None);
+            table.replace_rows(rows);
+            let carousel = Carousel::new(
+                &table,
+                runtime.clone(),
+                crate::test_support::artwork_loader(),
+                player,
+            );
+            let window = gtk::Window::new();
+            window.set_default_size(1000, 600);
+            window.set_child(Some(carousel.widget()));
+            carousel.set_shown(true);
+            window.present();
+            let strip = carousel.inner.strip.get().expect("a strip once shown");
+            let context = gtk::glib::MainContext::default();
+            for _ in 0..100 {
+                if strip.stage.width() > 0 && strip.stage.height() > 0 {
+                    break;
+                }
+                context.iteration(true);
+            }
+            assert!(strip.stage.width() > 0 && strip.stage.height() > 0);
+            let stage_geom = super::geometry::Stage {
+                width: f64::from(strip.stage.width()),
+                height: f64::from(strip.stage.height()),
+            };
+            let centre_x = stage_geom.width / 2.0;
+            let cover_size = stage_geom.cover_size();
+            let mid_y = stage_geom.floor_y() - cover_size / 2.0;
+            let right_cover_x = centre_x + 0.62 * cover_size;
+
+            // The table interleaves the albums, so each cover is a run of
+            // one row. Double-click the first side cover to the right (Moon
+            // Safari's run of track 2, index 1): the first click flips to it
+            // and selects its row, and the second press plays the whole
+            // album in its track order (track 4 then track 2), and no other.
+            strip.stage.pointer_pressed(1);
+            strip.stage.pointer_released(1, right_cover_x, mid_y);
+            assert_eq!(strip.stage.target(), 1);
+            assert_eq!(table.first_selected_track_id(), Some(id(2)));
+            assert_eq!(playback_changes.get(), 0);
+
+            strip.stage.pointer_pressed(2);
+            strip.stage.pointer_released(2, right_cover_x, mid_y);
+            assert_eq!(strip.stage.target(), 1);
+            assert_eq!(playback_changes.get(), 1);
+            {
+                let runtime = runtime.borrow();
+                assert_eq!(
+                    runtime.playback_state().playable(),
+                    Some(PlayableId::Library(id(4)))
+                );
+                assert!(matches!(
+                    runtime.playback_state(),
+                    PlaybackState::Playing { .. }
+                ));
+                assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Off);
+                let upcoming: Vec<PlayableId> = runtime
+                    .playback_queue_upcoming_preview(10)
+                    .iter()
+                    .map(|entry| entry.track_id())
+                    .collect();
+                assert_eq!(upcoming, [PlayableId::Library(id(2))]);
+            }
+
+            // Double-click the reflection below the floor line: no cover hit,
+            // playback stays on "Moon Safari".
+            let reflection_y = stage_geom.floor_y() + 10.0;
+            strip.stage.pointer_pressed(1);
+            strip.stage.pointer_released(1, centre_x, reflection_y);
+            strip.stage.pointer_pressed(2);
+            strip.stage.pointer_released(2, centre_x, reflection_y);
+            assert_eq!(playback_changes.get(), 1);
+
+            // Flip left to "Talkie Walkie" (index 0) and double-click the
+            // centre cover: plays track 3 then track 1.
+            strip.stage.choose(0);
+            strip.stage.pointer_pressed(1);
+            strip.stage.pointer_released(1, centre_x, mid_y);
+            strip.stage.pointer_pressed(2);
+            strip.stage.pointer_released(2, centre_x, mid_y);
+            assert_eq!(playback_changes.get(), 2);
+            assert_eq!(
+                runtime.borrow().playback_state().playable(),
+                Some(PlayableId::Library(id(3)))
+            );
+
+            window.destroy();
+            let _ = std::fs::remove_dir_all(root);
         });
     }
 }

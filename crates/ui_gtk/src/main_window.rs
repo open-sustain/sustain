@@ -498,8 +498,13 @@ pub(crate) fn build_main_window(
     install_queue_resort(&artist_songs_table, &command_controller, || {
         Some(PlaybackQueueSource::Artist)
     });
-    let artist_songs_carousel =
-        Carousel::new(&artist_songs_table, runtime.clone(), artwork_loader.clone());
+    let list_player = ListPlayer::new(&command_controller, &playback_changed);
+    let artist_songs_carousel = Carousel::new(
+        &artist_songs_table,
+        runtime.clone(),
+        artwork_loader.clone(),
+        list_player.clone(),
+    );
     let artists_view = ArtistsView::new(
         runtime.clone(),
         command_controller.clone(),
@@ -595,8 +600,12 @@ pub(crate) fn build_main_window(
     album_grids_holder
         .borrow_mut()
         .push(playlist_albums.clone());
-    let playlists_carousel =
-        Carousel::new(&playlists_table, runtime.clone(), artwork_loader.clone());
+    let playlists_carousel = Carousel::new(
+        &playlists_table,
+        runtime.clone(),
+        artwork_loader.clone(),
+        list_player.clone(),
+    );
     let playlists_page = PlaylistsPage::new(
         &playlists_header,
         playlists_carousel.clone(),
@@ -613,7 +622,12 @@ pub(crate) fn build_main_window(
     songs_drop_overlay.set_hexpand(true);
     songs_drop_overlay.set_vexpand(true);
     // Music shows its list's page as a carousel too, the strip shown.
-    let music_carousel = Carousel::new(&songs_table, runtime.clone(), artwork_loader.clone());
+    let music_carousel = Carousel::new(
+        &songs_table,
+        runtime.clone(),
+        artwork_loader.clone(),
+        list_player.clone(),
+    );
     music_carousel.set_shown(initial_ui_settings.music_view_as == ViewAs::Carousel);
     songs_drop_overlay.set_child(Some(music_carousel.widget()));
     songs_drop_overlay.add_overlay(&songs_drop_indicator);
@@ -713,7 +727,7 @@ pub(crate) fn build_main_window(
         &view_queues,
         &playback_changed,
     );
-    sidebar.set_list_player(ListPlayer::new(&command_controller, &playback_changed));
+    sidebar.set_list_player(list_player);
     sidebar.set_open_and_play_callback(make_open_and_play(
         &command_controller,
         &view_queues,

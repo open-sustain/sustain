@@ -45,6 +45,10 @@ const REFLECTION_SHARE: f32 = 0.45;
 /// text colour, and its icon.
 const PLACEHOLDER_FACE_OPACITY: f32 = 0.07;
 const PLACEHOLDER_ICON_OPACITY: f32 = 0.35;
+/// Logical side of the cached placeholder cover texture, sized to stay
+/// crisp at the default strip height while still sharing the same
+/// `GskTextureNode` path as album covers.
+const PLACEHOLDER_TEXTURE_SIDE: i32 = 264;
 /// How many albums Page Up and Page Down move by.
 const PAGE_STEP: usize = 10;
 
@@ -58,6 +62,7 @@ pub(super) enum Mover {
 }
 
 type MovedCallback = Box<dyn Fn(usize, Mover)>;
+type ActivatedCallback = Box<dyn Fn(usize)>;
 
 mod imp {
     use super::*;
@@ -85,8 +90,14 @@ mod imp {
         /// Counts the sets of covers, so artwork for a set replaced since
         /// it was asked for is dropped.
         pub(super) generation: Cell<u64>,
-        pub(super) placeholder: RefCell<Option<gtk::IconPaintable>>,
+        /// Cached placeholder cover texture for `(theme foreground, scale_factor)`.
+        pub(super) placeholder: RefCell<Option<(gdk::RGBA, i32, gdk::Texture)>>,
+        /// The album hit by the first press of a click sequence, so the
+        /// second press of a double-click activates that same cover even
+        /// while the stage is already gliding toward it.
+        pub(super) clicked_album: Cell<Option<usize>>,
         pub(super) moved: OnceCell<MovedCallback>,
+        pub(super) activated: OnceCell<ActivatedCallback>,
     }
 
     #[glib::object_subclass]
@@ -144,6 +155,13 @@ impl CarouselStage {
         assert!(first, "a stage tells one listener of its moves");
     }
 
+    /// Calls `activated` with the album whose cover was double-clicked.
+    /// Call once.
+    pub(super) fn connect_activated(&self, activated: impl Fn(usize) + 'static) {
+        let first = self.imp().activated.set(Box::new(activated)).is_ok();
+        assert!(first, "a stage tells one listener of its activations");
+    }
+
     /// The album the stage glides to, or rests at.
     pub(super) fn target(&self) -> usize {
         self.imp().target.get()
@@ -158,6 +176,7 @@ impl CarouselStage {
         imp.textures.borrow_mut().clear();
         imp.requested.borrow_mut().clear();
         imp.detail.replace(None);
+        imp.clicked_album.set(None);
         imp.target.set(target);
         imp.position.set(target as f64);
         self.load_near_centre();
@@ -184,8 +203,20 @@ impl CarouselStage {
         self.move_to(album, Mover::User);
     }
 
+    /// Plays `album`, as when its cover is double-clicked.
+    pub(super) fn activate(&self, album: usize) {
+        let count = self.imp().covers.borrow().len();
+        if album >= count {
+            return;
+        }
+        if let Some(activated) = self.imp().activated.get() {
+            activated(album);
+        }
+    }
+
     fn move_to(&self, album: usize, mover: Mover) {
         let imp = self.imp();
+        imp.clicked_album.set(None);
         let count = imp.covers.borrow().len();
         if count == 0 {
             return;
@@ -406,7 +437,8 @@ impl CarouselStage {
     }
 
     /// Draws the covers `placements` stands, their feet on the origin's
-    /// line, each in its own perspective.
+    /// line, each hinged on its near edge so GSK's GPU clip transform never
+    /// culls its top under partial redraws.
     fn draw_covers(
         &self,
         snapshot: &gtk::Snapshot,
@@ -419,88 +451,143 @@ impl CarouselStage {
         let position = imp.position.get();
         let textures = imp.textures.borrow();
         let detail = imp.detail.borrow();
+        let mut placeholder: Option<gdk::Texture> = None;
         for placement in placements {
             let at_rest_centre = (placement.index as f64 - position).abs() < 0.5;
-            let texture = detail
+            let artwork = detail
                 .as_ref()
                 .filter(|(album, _)| at_rest_centre && *album == placement.index)
                 .map(|(_, texture)| texture)
                 .or_else(|| textures.get(&placement.index).and_then(Option::as_ref));
+            let texture = match artwork {
+                Some(texture) => Some(texture),
+                None => {
+                    if placeholder.is_none() {
+                        placeholder = self.placeholder_texture(*colour);
+                    }
+                    placeholder.as_ref()
+                }
+            };
+            let Some(texture) = texture else {
+                continue;
+            };
+            let (face_width, face_height) = face_size(artwork, size);
+            let hinge = placement.hinge_transform(stage, f64::from(face_width));
+            let face = face_rect(face_width, face_height, hinge.angle);
             snapshot.save();
-            snapshot.translate(&graphene::Point::new(placement.x as f32, 0.0));
-            snapshot.perspective(stage.viewer_distance() as f32);
-            snapshot.translate_3d(&graphene::Point3D::new(0.0, 0.0, placement.z as f32));
-            snapshot.rotate_3d(placement.angle as f32, &graphene::Vec3::y_axis());
-            self.draw_face(snapshot, texture, &face_rect(texture, size), colour);
+            snapshot.translate(&graphene::Point::new(hinge.origin_x as f32, 0.0));
+            if (hinge.scale - 1.0).abs() > 1e-6 {
+                snapshot.scale(hinge.scale as f32, hinge.scale as f32);
+            }
+            if let Some(perspective) = hinge.perspective {
+                snapshot.perspective(perspective as f32);
+                snapshot.rotate_3d(hinge.angle as f32, &graphene::Vec3::y_axis());
+            }
+            // Plain `append_texture` (GskTextureNode) draws directly under
+            // the 3D transform with hardware scissor clipping and automatic
+            // mipmapping on downscale. `append_scaled_texture`
+            // (GskTextureScaleNode) forces a clipped offscreen render pass
+            // per cover in GTK's GPU renderer and stretches the clipped
+            // slice across the full cover quad under partial redraws and
+            // masked reflections, producing horizontal stripes.
+            snapshot.append_texture(texture, &face);
             snapshot.restore();
         }
     }
 
-    fn draw_face(
-        &self,
-        snapshot: &gtk::Snapshot,
-        texture: Option<&gdk::Texture>,
-        face: &graphene::Rect,
-        colour: &gdk::RGBA,
-    ) {
-        if let Some(texture) = texture {
-            snapshot.append_scaled_texture(texture, gsk::ScalingFilter::Trilinear, face);
-            return;
-        }
-        snapshot.append_color(&colour.with_alpha(PLACEHOLDER_FACE_OPACITY), face);
-        let icon_size = face.width() / 3.0;
-        if let Some(icon) = self.placeholder_icon(icon_size) {
-            snapshot.save();
-            snapshot.translate(&graphene::Point::new(
-                face.x() + (face.width() - icon_size) / 2.0,
-                face.y() + (face.height() - icon_size) / 2.0,
-            ));
-            icon.snapshot_symbolic(
-                snapshot,
-                f64::from(icon_size),
-                f64::from(icon_size),
-                &[colour.with_alpha(PLACEHOLDER_ICON_OPACITY)],
-            );
-            snapshot.restore();
-        }
-    }
-
-    fn placeholder_icon(&self, size: f32) -> Option<gtk::IconPaintable> {
+    /// Rasterizes the placeholder cover (tinted square + centred symbolic
+    /// icon) once per `(colour, scale_factor)` so placeholders share the
+    /// same `GskTextureNode` path as album covers; a `GskColorNode` inside
+    /// a 3D transform clamps its vertices to GSK's shrunk local clip on
+    /// partial redraws.
+    fn placeholder_texture(&self, colour: gdk::RGBA) -> Option<gdk::Texture> {
         let imp = self.imp();
-        if let Some(icon) = imp.placeholder.borrow().as_ref() {
-            return Some(icon.clone());
+        let scale = self.scale_factor().max(1);
+        if let Some((cached_colour, cached_scale, texture)) = imp.placeholder.borrow().as_ref()
+            && *cached_colour == colour
+            && *cached_scale == scale
+        {
+            return Some(texture.clone());
         }
+        let side = (PLACEHOLDER_TEXTURE_SIDE * scale) as f32;
+        let icon_side = (PLACEHOLDER_TEXTURE_SIDE / 3).max(1);
         let icon = gtk::IconTheme::for_display(&self.display()).lookup_icon(
             ALBUM_COVER_PLACEHOLDER_ICON,
             &[],
-            size.ceil() as i32,
-            self.scale_factor().max(1),
+            icon_side,
+            scale,
             gtk::TextDirection::None,
             gtk::IconLookupFlags::FORCE_SYMBOLIC,
         );
-        imp.placeholder.replace(Some(icon.clone()));
-        Some(icon)
+        let snapshot = gtk::Snapshot::new();
+        let bounds = graphene::Rect::new(0.0, 0.0, side, side);
+        snapshot.append_color(&colour.with_alpha(PLACEHOLDER_FACE_OPACITY), &bounds);
+        let icon_px = (icon_side * scale) as f32;
+        let inset = (side - icon_px) / 2.0;
+        snapshot.save();
+        snapshot.translate(&graphene::Point::new(inset, inset));
+        icon.snapshot_symbolic(
+            &snapshot,
+            f64::from(icon_px),
+            f64::from(icon_px),
+            &[colour.with_alpha(PLACEHOLDER_ICON_OPACITY)],
+        );
+        snapshot.restore();
+        let node = snapshot.to_node()?;
+        let renderer = gsk::CairoRenderer::new();
+        renderer.realize(None::<&gdk::Surface>).ok()?;
+        let texture = renderer.render_texture(&node, Some(&bounds));
+        renderer.unrealize();
+        imp.placeholder
+            .replace(Some((colour, scale, texture.clone())));
+        Some(texture)
+    }
+
+    fn cover_at(&self, x: f64, y: f64) -> Option<usize> {
+        let imp = self.imp();
+        let count = imp.covers.borrow().len();
+        geometry::cover_at(self.stage(), count, imp.position.get(), x, y)
+    }
+
+    /// Handles a primary-button press on the stage: focuses it, resets any
+    /// prior click target on the first press, and activates the album hit
+    /// by the first click on the second press of a double-click.
+    pub(super) fn pointer_pressed(&self, presses: i32) {
+        self.grab_focus();
+        if presses == 1 {
+            self.imp().clicked_album.set(None);
+        } else if presses == 2
+            && let Some(album) = self.imp().clicked_album.take()
+        {
+            self.activate(album);
+        }
+    }
+
+    /// Handles a primary-button release on the stage: on the first click,
+    /// flips to the hit cover and remembers it for a following double-click.
+    pub(super) fn pointer_released(&self, presses: i32, x: f64, y: f64) {
+        if presses != 1 {
+            return;
+        }
+        let album = self.cover_at(x, y);
+        if let Some(album) = album {
+            self.choose(album);
+        }
+        self.imp().clicked_album.set(album);
     }
 
     fn install_input(&self) {
         let click = gtk::GestureClick::new();
-        click.connect_pressed(|gesture, _presses, _x, _y| {
-            if let Some(stage) = gesture.widget() {
-                stage.grab_focus();
-            }
-        });
+        click.set_button(gdk::BUTTON_PRIMARY);
+        click.connect_pressed(glib::clone!(
+            #[weak(rename_to = stage)]
+            self,
+            move |_gesture, presses, _x, _y| stage.pointer_pressed(presses)
+        ));
         click.connect_released(glib::clone!(
             #[weak(rename_to = stage)]
             self,
-            move |_gesture, _presses, x, y| {
-                let imp = stage.imp();
-                let count = imp.covers.borrow().len();
-                if let Some(album) =
-                    geometry::cover_at(stage.stage(), count, imp.position.get(), x, y)
-                {
-                    stage.choose(album);
-                }
-            }
+            move |_gesture, presses, x, y| stage.pointer_released(presses, x, y)
         ));
         self.add_controller(click);
 
@@ -551,11 +638,10 @@ impl CarouselStage {
     }
 }
 
-/// Where a cover of side `size` draws `texture`: the whole picture, as
-/// large as fits the square, centred across the origin and standing on its
-/// line, so its reflection meets it.
-fn face_rect(texture: Option<&gdk::Texture>, size: f32) -> graphene::Rect {
-    let (width, height) = texture.map_or((size, size), |texture| {
+/// The drawn size of `texture` inside a square of side `size`, keeping its
+/// aspect ratio.
+fn face_size(texture: Option<&gdk::Texture>, size: f32) -> (f32, f32) {
+    texture.map_or((size, size), |texture| {
         let (width, height) = (texture.width() as f32, texture.height() as f32);
         if width <= 0.0 || height <= 0.0 {
             (size, size)
@@ -564,6 +650,19 @@ fn face_rect(texture: Option<&gdk::Texture>, size: f32) -> graphene::Rect {
         } else {
             (size * width / height, size)
         }
-    });
-    graphene::Rect::new(-width / 2.0, -height, width, height)
+    })
+}
+
+/// Where a cover face of `(width, height)` draws, standing on the floor
+/// line so its reflection meets it, hinged at `x = 0` on its near edge
+/// when turned (`angle != 0`) and centred across the origin when flat.
+fn face_rect(width: f32, height: f32, angle: f64) -> graphene::Rect {
+    let x = if angle > 0.0 {
+        0.0
+    } else if angle < 0.0 {
+        -width
+    } else {
+        -width / 2.0
+    };
+    graphene::Rect::new(x, -height, width, height)
 }

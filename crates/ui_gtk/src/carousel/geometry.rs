@@ -11,15 +11,21 @@
 //! position, a fraction while moving, goes.
 //!
 //! The covers stand on a floor line, their feet level. Each is seen in its
-//! own perspective, centred on its foot: every cover of a stack shows the
-//! same shape wherever it stands, its top edge slanting while its foot
+//! own perspective, centred on its near edge: every cover of a stack shows
+//! the same shape wherever it stands, its top edge slanting while its foot
 //! stays on the line, and the stage mirrored across the line is the
 //! covers' reflection.
 //!
+//! A cover is drawn hinged on that near edge (see [`HingeTransform`]): the
+//! edge stands where the cover's placement puts it, scaled to its height,
+//! and the rest of the cover turns away behind it. No point of a cover
+//! comes toward the viewer, which GTK's GPU renderer needs: it clips a
+//! partial redraw of a 3D-transformed node as if the node lay flat, and
+//! would cut off whatever comes forward of that plane.
+//!
 //! Lengths are in the stage's logical pixels; `x` runs right from the
 //! stage's centre line, `y` down from the floor line, `z` toward the
-//! viewer, the way GSK draws a cover moved across the stage, then pushed
-//! back and turned under its perspective.
+//! viewer.
 
 /// The share of the stage's height a cover's side takes; the reflections
 /// take the room below the floor line.
@@ -94,17 +100,85 @@ pub(super) struct Placement {
     pub(super) angle: f64,
 }
 
+/// How [`Placement`] is drawn on the stage without tripping GTK's 3D
+/// clip-transform culling: a turned cover is hinged on its near edge at
+/// `z = 0` and rotated backward (`z <= 0` everywhere), scaled in 2D to
+/// match its near-edge perspective height, while a flat cover is plain 2D.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct HingeTransform {
+    /// Horizontal offset from the stage's centre line to the cover's hinge
+    /// edge (or its centre when `angle == 0`).
+    pub(super) origin_x: f64,
+    /// Uniform 2D scale at the hinge edge.
+    pub(super) scale: f64,
+    /// Perspective distance from the hinge plane (`z = 0`), or `None` when
+    /// the cover faces the viewer flat (`angle == 0`).
+    pub(super) perspective: Option<f64>,
+    /// Rotation around the hinge's vertical axis, in degrees.
+    pub(super) angle: f64,
+}
+
 impl Placement {
+    /// The near-edge hinged transform for a cover face of logical `width`
+    /// on `stage`.
+    ///
+    /// Rotating a cover about its centre puts its near edge at `z > 0`
+    /// while GSK's GPU renderer transforms 2D partial-redraw clips at
+    /// `z = 0`, which causes top damage bands above the unprojected cover
+    /// height to miss the cover's local bounds and cull its top. Hinging
+    /// on the near edge keeps every point of the cover at `z <= 0`
+    /// (`w >= 1`) with zero `translate_3d`, so any screen clip that touches
+    /// the cover projects strictly inside the cover's local rectangle.
+    pub(super) fn hinge_transform(self, stage: Stage, width: f64) -> HingeTransform {
+        let vd = stage.viewer_distance();
+        if self.angle == 0.0 || width <= 0.0 || vd <= 0.0 {
+            let scale = if vd > self.z { vd / (vd - self.z) } else { 1.0 };
+            return HingeTransform {
+                origin_x: self.x,
+                scale,
+                perspective: None,
+                angle: 0.0,
+            };
+        }
+        let (sin, cos) = self.angle.to_radians().sin_cos();
+        // Near edge is the left edge (-1) when turned right (angle > 0),
+        // and the right edge (+1) when turned left (angle < 0).
+        let near_edge = -self.angle.signum();
+        let z_near = self.z - near_edge * (width / 2.0) * sin;
+        let d_prime = vd - z_near;
+        let scale = vd / d_prime;
+        let origin_x = self.x + near_edge * (width / 2.0) * cos * scale;
+        HingeTransform {
+            origin_x,
+            scale,
+            perspective: Some(d_prime),
+            angle: self.angle,
+        }
+    }
+
     /// Where the cover's edge `edge` (-1 its left, 1 its right) shows on
     /// the stage: its distance across from the centre line, and the height
-    /// it rises to above the floor, by the perspective.
+    /// it rises to above the floor, matching [`Self::hinge_transform`].
     fn projected_edge(self, stage: Stage, edge: f64) -> (f64, f64) {
         let size = stage.cover_size();
+        let hinge = self.hinge_transform(stage, size);
+        let Some(d_prime) = hinge.perspective else {
+            return (
+                hinge.origin_x + edge * (size / 2.0) * hinge.scale,
+                size * hinge.scale,
+            );
+        };
+        let near_edge = -self.angle.signum();
+        if (edge - near_edge).abs() < 1e-9 {
+            return (hinge.origin_x, size * hinge.scale);
+        }
         let (sin, cos) = self.angle.to_radians().sin_cos();
-        let across = edge * size / 2.0 * cos;
-        let z = self.z - edge * size / 2.0 * sin;
-        let scale = stage.viewer_distance() / (stage.viewer_distance() - z);
-        (self.x + across * scale, size * scale)
+        // Far edge sits `size` away from the hinge along the cover's face.
+        let local_x = -near_edge * size;
+        let z = -local_x * sin;
+        let w = 1.0 - z / d_prime;
+        let scale = hinge.scale / w;
+        (hinge.origin_x + local_x * cos * scale, size * scale)
     }
 }
 
@@ -269,5 +343,90 @@ mod tests {
         // Above every cover, and on their reflections.
         assert_eq!(cover_at(STAGE, 9, 4.0, centre_x, 1.0), None);
         assert_eq!(cover_at(STAGE, 9, 4.0, centre_x, floor_y + 10.0), None);
+    }
+
+    #[test]
+    fn hinge_transform_stays_behind_the_hinge_plane_and_is_symmetric() {
+        let size = STAGE.cover_size();
+        let placed = placements(STAGE, 7, 3.0);
+        let centre = placed.iter().find(|p| p.index == 3).expect("centre");
+        let left = placed.iter().find(|p| p.index == 2).expect("left");
+        let right = placed.iter().find(|p| p.index == 4).expect("right");
+
+        let h_centre = centre.hinge_transform(STAGE, size);
+        assert_eq!(h_centre.perspective, None);
+        assert_eq!(h_centre.angle, 0.0);
+        assert!((h_centre.scale - 1.0).abs() < 1e-9);
+        assert_eq!(h_centre.origin_x, 0.0);
+
+        let h_left = left.hinge_transform(STAGE, size);
+        let h_right = right.hinge_transform(STAGE, size);
+        assert!((h_left.origin_x + h_right.origin_x).abs() < 1e-9);
+        assert!((h_left.scale - h_right.scale).abs() < 1e-9);
+        assert_eq!(h_left.perspective, h_right.perspective);
+        assert!((h_left.angle + h_right.angle).abs() < 1e-9);
+
+        // Every turned cover has a positive perspective distance and its far
+        // edge rotates behind the hinge plane (z <= 0), keeping w >= 1 across
+        // the entire face.
+        for placement in placed.iter().filter(|p| p.angle != 0.0) {
+            let hinge = placement.hinge_transform(STAGE, size);
+            let d_prime = hinge.perspective.expect("turned cover has perspective");
+            assert!(d_prime > 0.0);
+            let far_x = if hinge.angle > 0.0 { size } else { -size };
+            let far_z = -far_x * hinge.angle.to_radians().sin();
+            assert!(far_z < 0.0, "far edge sits behind z = 0: {far_z}");
+            assert!(1.0 - far_z / d_prime > 1.0);
+        }
+    }
+
+    #[test]
+    fn hinge_transform_is_continuous_across_centre_for_portrait_faces() {
+        let width = STAGE.cover_size() * 0.6;
+        let project_edges = |placement: Placement| {
+            let hinge = placement.hinge_transform(STAGE, width);
+            let Some(d_prime) = hinge.perspective else {
+                let half = (width / 2.0) * hinge.scale;
+                return (hinge.origin_x - half, hinge.origin_x + half);
+            };
+            let (sin, cos) = hinge.angle.to_radians().sin_cos();
+            let (left_x, right_x) = if hinge.angle > 0.0 {
+                (0.0, width)
+            } else {
+                (-width, 0.0)
+            };
+            let project = |local_x: f64| {
+                let w = 1.0 + local_x * sin / d_prime;
+                hinge.origin_x + local_x * cos * (hinge.scale / w)
+            };
+            (project(left_x), project(right_x))
+        };
+
+        let at_centre = Placement {
+            index: 0,
+            x: 0.0,
+            z: 0.0,
+            angle: 0.0,
+        };
+        let slightly_right = Placement {
+            index: 0,
+            x: 0.0,
+            z: 0.0,
+            angle: 1e-4,
+        };
+        let slightly_left = Placement {
+            index: 0,
+            x: 0.0,
+            z: 0.0,
+            angle: -1e-4,
+        };
+        let (c_left, c_right) = project_edges(at_centre);
+        let (r_left, r_right) = project_edges(slightly_right);
+        let (l_left, l_right) = project_edges(slightly_left);
+
+        assert!((r_left - c_left).abs() < 1e-3);
+        assert!((r_right - c_right).abs() < 1e-3);
+        assert!((l_left - c_left).abs() < 1e-3);
+        assert!((l_right - c_right).abs() < 1e-3);
     }
 }

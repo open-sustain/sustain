@@ -174,6 +174,14 @@ fn artwork_loader_over(files: TestFiles) -> crate::artwork_loader::ArtworkLoader
     crate::artwork_loader::ArtworkLoader::new(std::sync::Arc::new(files), cache_dir)
 }
 
+/// A list player over `runtime` whose playback-changed callback does nothing.
+pub(crate) fn list_player(runtime: crate::SharedRuntime) -> crate::list_playback::ListPlayer {
+    crate::list_playback::ListPlayer::new(
+        &std::rc::Rc::new(crate::command_controller::UiCommandController::new(runtime)),
+        &(std::rc::Rc::new(|| {}) as crate::PlaybackChangedCallback),
+    )
+}
+
 /// An album grid over `source` of `runtime`'s library, its context menu
 /// on `window`, its callbacks doing nothing.
 pub(crate) fn albums_view(

@@ -1104,6 +1104,7 @@ mod tests {
                 &songs,
                 runtime.clone(),
                 crate::test_support::artwork_loader(),
+                crate::test_support::list_player(runtime.clone()),
             );
             let view = super::ArtistsView::new(
                 runtime.clone(),
@@ -1183,6 +1184,7 @@ mod tests {
                     ),
                     runtime.clone(),
                     crate::test_support::artwork_loader(),
+                    crate::test_support::list_player(runtime.clone()),
                 ),
                 None,
             );

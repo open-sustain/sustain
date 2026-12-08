@@ -147,6 +147,7 @@ mod tests {
                     &table,
                     runtime.clone(),
                     crate::test_support::artwork_loader(),
+                    crate::test_support::list_player(runtime.clone()),
                 ),
                 crate::test_support::albums_view(AlbumsSource::List, runtime, &gtk::Window::new()),
                 ViewAs::Albums,
