@@ -74,7 +74,12 @@ jobs:
           # the same reviewed toolchain declared in rust-toolchain.toml.
           toolchain: 1.95.0
           components: clippy
+      # A run on a ref given by hand (the Release workflow's `ref`) reads
+      # the cache but never saves it, so nothing it builds can reach the
+      # cache the default branch's runs restore. Same on every cache below.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ !inputs.ref }}
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   test:
@@ -102,6 +107,8 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ !inputs.ref }}
       # The sustain-ui-gtk widget-smoke tests init GTK and map widgets, which
       # brings up GTK's default GL renderer. Under xvfb's llvmpipe GL stack
       # that renderer SIGSEGVs during teardown at process exit, crashing the
@@ -134,6 +141,8 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ !inputs.ref }}
       - run: cargo doc --workspace --locked --no-deps --document-private-items
 
   # Localization catalog gate. xtask shells out to GNU gettext, and the
@@ -160,6 +169,8 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ !inputs.ref }}
       - name: Validate catalogs and template
         run: cargo run --locked -p xtask -- i18n-check
 
@@ -177,6 +188,9 @@ jobs:
         with:
           tool: cargo-deny
       - run: cargo deny --all-features check
+      # The fuzz harness has its own lockfile. It is never shipped, so only
+      # its advisories matter, not its licenses.
+      - run: cargo deny --manifest-path fuzz/Cargo.toml --all-features check advisories
 
   # Where cargo-deny gates the inbound SPDX expressions, this job gates the
   # shipped attribution file: it regenerates THIRD-PARTY-LICENSES.md from the
@@ -198,6 +212,8 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ !inputs.ref }}
       - name: Install cargo-about
         run: cargo install cargo-about --version 0.9.0 --locked --features cli
       - name: Regenerate third-party license inventory
