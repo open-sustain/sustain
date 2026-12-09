@@ -1403,11 +1403,9 @@ listview.device-sync-checklist > row {
     to { -gtk-icon-transform: rotate(1turn); }
 }
 
-/* Per-metric analysis readiness in the Pioneer export panel. Theme-aware
-   semantic colours from the same Adwaita palette as @error_color above,
-   so they read correctly in both light and dark. */
-/* A Pioneer analysis metric: its icon and a tick or the missing count,
-   tinted by the state, in the theme's success and warning colours. */
+/* A Pioneer analysis metric in the export panel: its icon and a tick in
+   neutral grey when complete, or the missing count in the theme's
+   warning colour. */
 .device-analysis-chip {
     padding: 6px 12px;
     border-radius: 10px;
@@ -1416,8 +1414,8 @@ listview.device-sync-checklist > row {
 }
 
 .device-analysis-chip.complete {
-    color: @success_color;
-    background-color: alpha(@success_color, 0.14);
+    color: alpha(@theme_fg_color, 0.7);
+    background-color: alpha(@theme_fg_color, 0.08);
 }
 
 .device-analysis-chip.missing {
