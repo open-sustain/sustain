@@ -8,7 +8,8 @@ use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf, time::Durati
 use arbitrary::{Arbitrary, Unstructured};
 use libfuzzer_sys::fuzz_target;
 use sustain_domain::{
-    PlayStatistics, Rating, Track, TrackId, TrackLocation, TrackMetadata, TrackRelativePath,
+    Bpm, KeyOrigin, MusicalKey, PlayStatistics, Rating, Track, TrackId, TrackLocation,
+    TrackMetadata, TrackRelativePath,
 };
 use sustain_library_store::{LibraryStore, SqliteLibraryStore};
 
@@ -53,11 +54,14 @@ struct SqliteFuzzInput {
     disc_total: Option<u32>,
     year: Option<i32>,
     compilation: Option<bool>,
-    bpm: Option<u32>,
+    bpm_hundredths: Option<u32>,
+    bpm_set_by_user: bool,
+    key_origin_selector: u8,
     duration_seconds: Option<u32>,
     bitrate_kbps: Option<u32>,
     sample_rate_hz: Option<u32>,
     channels: Option<u8>,
+    bit_depth: Option<u8>,
     rating: u8,
     play_count: u64,
     skip_count: u64,
@@ -90,7 +94,10 @@ fn exercise_sqlite_roundtrip(input: SqliteFuzzInput) {
         composer: decorated(input.composer, input.decoration_seed.wrapping_add(4)),
         grouping: decorated(input.grouping, input.decoration_seed.wrapping_add(5)),
         genre: decorated(input.genre, input.decoration_seed.wrapping_add(6)),
-        key: decorated(input.key, input.decoration_seed.wrapping_add(7)),
+        // Any text a tag might hold; only a key the parser accepts is kept.
+        key: input.key.as_deref().and_then(MusicalKey::parse),
+        key_origin: [KeyOrigin::Imported, KeyOrigin::Typed, KeyOrigin::Measured]
+            [usize::from(input.key_origin_selector % 3)],
         comments: decorated(input.comments, input.decoration_seed.wrapping_add(8)),
         lyrics: decorated(input.lyrics, input.decoration_seed.wrapping_add(9)),
         title_sort: decorated(input.title_sort, input.decoration_seed.wrapping_add(10)),
@@ -107,13 +114,16 @@ fn exercise_sqlite_roundtrip(input: SqliteFuzzInput) {
         disc_total: input.disc_total,
         year: input.year,
         compilation: input.compilation,
-        bpm: input.bpm,
+        bpm: input.bpm_hundredths.and_then(Bpm::from_hundredths),
+        bpm_set_by_user: input.bpm_set_by_user,
         duration: input
             .duration_seconds
             .map(|seconds| Duration::from_secs(u64::from(seconds))),
         bitrate_kbps: input.bitrate_kbps,
         sample_rate_hz: input.sample_rate_hz,
         channels: input.channels,
+        // The tag reader reads a width of 0 as unknown.
+        bit_depth: input.bit_depth.filter(|&bits| bits > 0),
     };
     let original_metadata = metadata.clone();
     metadata.normalize_text_fields();
@@ -243,7 +253,7 @@ fn assert_normalization_contract(original: &TrackMetadata, normalized: &TrackMet
     assert_text_normalized(&original.composer, &normalized.composer);
     assert_text_normalized(&original.grouping, &normalized.grouping);
     assert_text_normalized(&original.genre, &normalized.genre);
-    assert_text_normalized(&original.key, &normalized.key);
+    assert_eq!(original.key, normalized.key, "a parsed key is not text");
     assert_text_normalized(&original.comments, &normalized.comments);
     assert_text_normalized(&original.lyrics, &normalized.lyrics);
     assert_text_normalized(&original.title_sort, &normalized.title_sort);

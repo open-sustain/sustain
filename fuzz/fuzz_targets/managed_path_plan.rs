@@ -13,8 +13,8 @@ use std::{
 use arbitrary::{Arbitrary, Unstructured};
 use libfuzzer_sys::fuzz_target;
 use sustain_domain::{
-    ManagedTrackPathInput, ManagedTrackPathPlan, ManagedTrackPathPlanner, TrackMetadata,
-    TrackRelativePath,
+    ManagedTrackPathError, ManagedTrackPathInput, ManagedTrackPathPlan, ManagedTrackPathPlanner,
+    TrackMetadata, TrackRelativePath,
 };
 
 const MAX_COMPONENT_BYTES: usize = 120;
@@ -93,15 +93,13 @@ fn exercise_planner(input: PlannerFuzzInput) {
     let mut occupied_paths = BTreeSet::new();
 
     for _ in 0..collision_depth {
-        let occupied = planner
-            .plan(planner_input.clone(), &occupied_paths)
+        let occupied = first_free(&planner, planner_input.clone(), &occupied_paths)
             .expect("valid managed-path input must remain plannable");
         assert_plan_invariants(&occupied, &extension, &occupied_paths);
         assert!(occupied_paths.insert(occupied.relative_path));
     }
 
-    let plan = planner
-        .plan(planner_input.clone(), &occupied_paths)
+    let plan = first_free(&planner, planner_input.clone(), &occupied_paths)
         .expect("valid managed-path input must remain plannable");
     assert_plan_invariants(&plan, &extension, &occupied_paths);
     if collision_depth == 0 {
@@ -110,24 +108,39 @@ fn exercise_planner(input: PlannerFuzzInput) {
         assert!(plan.collision_suffix.is_some_and(|suffix| suffix >= 2));
     }
 
-    let repeated = planner
-        .plan(planner_input, &occupied_paths)
+    let repeated = first_free(&planner, planner_input, &occupied_paths)
         .expect("repeated planning must succeed");
     assert_eq!(plan, repeated, "planning must be deterministic");
 
-    let replanned = planner
-        .plan(
-            ManagedTrackPathInput {
-                metadata: &metadata,
-                source_path: plan.relative_path.as_path(),
-            },
-            &occupied_paths,
-        )
-        .expect("planning from the prior destination must succeed");
+    let replanned = first_free(
+        &planner,
+        ManagedTrackPathInput {
+            metadata: &metadata,
+            source_path: plan.relative_path.as_path(),
+        },
+        &occupied_paths,
+    )
+    .expect("planning from the prior destination must succeed");
     assert_eq!(
         plan, replanned,
         "planning must converge after a managed move"
     );
+}
+
+/// The first of the planner's candidates no other track holds, as the
+/// library's own callers pick it.
+fn first_free(
+    planner: &ManagedTrackPathPlanner,
+    input: ManagedTrackPathInput<'_>,
+    occupied_paths: &BTreeSet<TrackRelativePath>,
+) -> Result<ManagedTrackPathPlan, ManagedTrackPathError> {
+    for candidate in planner.candidates(input)? {
+        let plan = candidate?;
+        if !occupied_paths.contains(&plan.relative_path) {
+            return Ok(plan);
+        }
+    }
+    panic!("the planner ran out of candidates below the collision depth");
 }
 
 fn selected_extension(selector: u8, uppercase: bool) -> String {
