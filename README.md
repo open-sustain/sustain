@@ -14,7 +14,7 @@
 
 <p align="center">
   <img src=".github/assets/screenshot-dark-consolidate.png" alt="Sustain interface screenshot duplicates consolidation" width="49%" />
-  <img src=".github/assets/screenshot-dark-sync-pioneer-rekordbox.png" alt="Sustain interface screenshot device sync with Pioneer Rekordbox export" width="49%" />
+  <img src=".github/assets/screenshot-light-sync-pioneer-rekordbox.png" alt="Sustain interface screenshot device sync with Pioneer Rekordbox export" width="49%" />
 </p>
 
 <p align="center">
