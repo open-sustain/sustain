@@ -7,10 +7,9 @@
 //! playlist, smart playlist and folder, offer it; each remembers its own choice ([`ViewAsPane`]).
 //!
 //! One stateful action, `app.view-as`, holds the shown pane's choice. Its
-//! switch on the status bar and its items in the main menu
-//! ([`menu_section`]) are radios on the action, so they follow it on their
-//! own. Where the page shown offers no View As, the action is disabled,
-//! which hides both ([`ViewAsChoice::follow_page`]).
+//! items in the main menu ([`menu_section`]) are radios on the action, so
+//! they follow it on their own. Where the page shown offers no View As, the
+//! action is disabled, which hides them ([`ViewAsChoice::follow_page`]).
 //!
 //! A new choice goes to the window, which shows the pane as it says
 //! ([`ViewAsChoice::connect_changed`]): Music's choice names its page
@@ -33,7 +32,7 @@ use crate::{ALBUMS_VIEW, ARTISTS_VIEW, PLAYLISTS_VIEW, SONGS_VIEW};
 /// [`target`].
 pub(crate) const VIEW_AS_ACTION: &str = "view-as";
 
-/// Every choice, in the order the switch and the menu offer them.
+/// Every choice, in the order the menu offers them.
 const CHOICES: [ViewAs; 3] = [ViewAs::List, ViewAs::Albums, ViewAs::Carousel];
 
 /// The action target naming `view_as`.
@@ -51,16 +50,7 @@ fn from_target(target: &str) -> Option<ViewAs> {
         .find(|view_as| self::target(*view_as) == target)
 }
 
-/// The choice's label on the switch.
-fn label(view_as: ViewAs) -> String {
-    match view_as {
-        ViewAs::List => gettext("List"),
-        ViewAs::Albums => gettext("Albums"),
-        ViewAs::Carousel => gettext("Carousel"),
-    }
-}
-
-/// The choice's item in the main menu, and its button's tooltip.
+/// The choice's item in the main menu.
 fn menu_label(view_as: ViewAs) -> String {
     match view_as {
         ViewAs::List => gettext("View as list"),
@@ -123,7 +113,6 @@ struct ViewAsChoiceInner {
     playlists: Cell<ViewAs>,
     /// The pane the page shown shows, if it offers View As.
     shown: Cell<Option<ViewAsPane>>,
-    switch: gtk::Box,
     on_change: OnceCell<ChangedCallback>,
 }
 
@@ -170,22 +159,6 @@ impl ViewAsChoice {
         action.set_enabled(false);
         app.add_action(&action);
 
-        let switch = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        switch.add_css_class("view-as-switch");
-        switch.set_valign(gtk::Align::Center);
-        switch.update_property(&[gtk::accessible::Property::Label(&gettext("View as"))]);
-        for view_as in CHOICES {
-            let button = gtk::ToggleButton::with_label(&label(view_as));
-            button.set_action_name(Some(&format!("app.{VIEW_AS_ACTION}")));
-            button.set_action_target_value(Some(&target(view_as).to_variant()));
-            button.set_tooltip_text(Some(&menu_label(view_as)));
-            switch.append(&button);
-        }
-        action
-            .bind_property("enabled", &switch, "visible")
-            .sync_create()
-            .build();
-
         let choice = Self {
             inner: Rc::new(ViewAsChoiceInner {
                 action,
@@ -193,7 +166,6 @@ impl ViewAsChoice {
                 artists: Cell::new(artists),
                 playlists: Cell::new(playlists),
                 shown: Cell::new(None),
-                switch,
                 on_change: OnceCell::new(),
             }),
         };
@@ -215,11 +187,6 @@ impl ViewAsChoice {
                 inner.choose(pane, view_as);
             });
         choice
-    }
-
-    /// The switch, for the status bar.
-    pub(crate) fn switch(&self) -> &gtk::Box {
-        &self.inner.switch
     }
 
     /// Calls `on_change` with the pane and its new choice on each new
@@ -349,11 +316,9 @@ mod tests {
 
             choice.follow_page(Some(crate::DUPLICATES_VIEW));
             assert!(!choice.inner.action.is_enabled());
-            assert!(!choice.switch().is_visible());
 
             choice.follow_page(Some(ALBUMS_VIEW));
             assert!(choice.inner.action.is_enabled());
-            assert!(choice.switch().is_visible());
             assert_eq!(shown_choice(), Some(target(ViewAs::Albums).to_owned()));
 
             choice.follow_page(Some(PLAYLISTS_VIEW));

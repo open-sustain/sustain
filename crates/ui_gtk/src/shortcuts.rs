@@ -48,7 +48,6 @@ use super::{
         new_playlist_default_name, new_smart_playlist_default_name, unique_default_name,
     },
     smart_playlist_editor::{SmartPlaylistEditorMode, open_smart_playlist_editor},
-    status_bar::SHOW_STATUS_BAR_ACTION,
     titlebar::{Titlebar, VolumeStep},
     track_context::{TrackActionInvocation, TrackContextInvocationState},
     track_context_ops::{GetInfoCallbackContext, get_info_callback, show_in_folder_callback},
@@ -754,10 +753,6 @@ pub(crate) fn main_menu() -> gio::Menu {
     shown.append(
         Some(&gettext("Show sidebar")),
         Some(&detailed_action_name(TOGGLE_SIDEBAR)),
-    );
-    shown.append(
-        Some(&gettext("Show status bar")),
-        Some(&format!("app.{SHOW_STATUS_BAR_ACTION}")),
     );
     let application = gio::Menu::new();
     application.append_item(&settings_menu_item(&(PREFERENCES.title)(), TAB_LIBRARY));

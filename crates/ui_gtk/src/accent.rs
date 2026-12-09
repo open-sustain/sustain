@@ -190,8 +190,8 @@ fn accent_css(palette: AccentPalette) -> String {
             background-color: alpha({background}, 0.2);
         }}
 
-        /* View As (view_as.rs): the shown choice, in the accent. */
-        .view-as-switch > button:checked {{
+        /* A segmented switch (app.css): the checked choice, in the accent. */
+        .segmented-switch > button:checked {{
             background-color: {background};
             background-image: none;
             color: {foreground};

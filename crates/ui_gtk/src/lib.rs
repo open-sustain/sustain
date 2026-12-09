@@ -134,11 +134,6 @@ const DEVICES_VIEW: &str = "devices";
 const CD_IMPORT_VIEW: &str = "cd-import";
 const DUPLICATES_VIEW: &str = "duplicates";
 const HISTORY_VIEW: &str = "history";
-/// Style class for a view's main `ScrolledWindow`: the status bar floats
-/// over the bottom of the content (#316), and `app.css` ends the scrolled
-/// content with the bar's height of padding so the last row can scroll
-/// clear of it. The pill, which fades from the pointer, takes no room.
-const STATUS_BAR_INSET: &str = "status-bar-inset";
 
 /// Let `scroller` run under the top bar, which floats over the top of the
 /// content as frosted glass (#416): its scrollbar starts below the bar,

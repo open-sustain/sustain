@@ -371,60 +371,48 @@ button.preferences-tab-button:checked {
     margin-bottom: 4px;
 }
 
-/* The status bar floats over the bottom of the content, which shows
-   through it blurred (`BackdropBlur`, #316); a faint veil of the window
-   background keeps the summary legible over it. */
-.status-bar {
-    min-height: 32px;
-    background-color: alpha(@theme_bg_color, 0.6);
-    border-top: 1px solid alpha(@theme_fg_color, 0.08);
-}
-
-/* With the bar hidden, the summary and notifications float in a pill
-   (status_bar.rs, #464): 44px tall with its border, its corners
-   `PILL_CORNER_RADIUS`, 24px above the bottom edge
-   (`PILL_BOTTOM_MARGIN`). */
-.status-bar.pill {
+/* The status pill floats above the bottom of the content (status_bar.rs,
+   #464, #481), which shows through it blurred (`BackdropBlur`, #316); a
+   faint veil of the window background keeps the summary legible over it.
+   44px tall with its border, its corners `PILL_CORNER_RADIUS`, 24px above
+   the bottom edge (`PILL_BOTTOM_MARGIN`). */
+.status-pill {
     min-height: 22px;
     padding: 10px 18px;
+    background-color: alpha(@theme_bg_color, 0.6);
     border: 1px solid alpha(@theme_fg_color, 0.10);
     border-radius: 12px;
     box-shadow: 0 6px 20px alpha(black, 0.22);
 }
 
-/* View As (view_as.rs, #464) on the bar's start side, as far from its
-   start edge as from its top and bottom: a 24px track in the 32px bar.
-   The accent of the shown choice is in accent.rs. */
-.status-bar-start {
-    margin-left: 4px;
-}
-
-.view-as-switch {
+/* A row of flat toggle buttons, one of them checked, on a faint track:
+   the device's on-drive format (device_panel.rs). The accent of the
+   checked button is in accent.rs. */
+.segmented-switch {
     padding: 2px;
     border-radius: 7px;
     background-color: alpha(@theme_fg_color, 0.08);
 }
 
-.view-as-switch > button {
-    min-height: 20px;
-    padding: 0 12px;
+.segmented-switch > button {
+    min-height: 28px;
+    padding: 0 14px;
     border: none;
     border-radius: 5px;
     background: none;
     box-shadow: none;
-    font-size: 0.9em;
 }
 
-.view-as-switch > button:hover:not(:checked) {
+.segmented-switch > button:hover:not(:checked) {
     background-color: alpha(@theme_fg_color, 0.10);
 }
 
 /* The pill fades out of the pointer's way while it shows the summary. */
-.status-bar-layer {
+.status-pill-layer {
     transition: opacity 150ms ease-out;
 }
 
-.status-bar-layer.faded {
+.status-pill-layer.faded {
     opacity: 0;
 }
 
@@ -440,29 +428,6 @@ button.preferences-tab-button:checked {
    content, which the menu's own round button already does. */
 .window-end > windowcontrols.end {
     margin-left: 0;
-}
-
-/* Each view's main scroller (`STATUS_BAR_INSET`) ends its content, and
-   its scrollbar, the status bar's height short of the bottom, so the last
-   row can scroll clear of the bar. The pill keeps no such room: it fades
-   out of the way of the row under it. */
-scrolledwindow.status-bar-inset {
-    --status-bar-room: 32px;
-}
-
-.status-pill-shown scrolledwindow.status-bar-inset {
-    --status-bar-room: 0;
-}
-
-scrolledwindow.status-bar-inset > listview,
-scrolledwindow.status-bar-inset > gridview,
-scrolledwindow.status-bar-inset > columnview > listview,
-scrolledwindow.status-bar-inset > viewport > * {
-    padding-bottom: var(--status-bar-room);
-}
-
-scrolledwindow.status-bar-inset > scrollbar.vertical {
-    margin-bottom: var(--status-bar-room);
 }
 
 .topbar-search,
@@ -1094,7 +1059,7 @@ popover.queue-popover > contents {
 }
 
 /* The window shows through the popover blurred (`BackdropBlur`); the same
-   faint veil as the status bar keeps the rows legible over it. */
+   faint veil as the status pill keeps the rows legible over it. */
 .queue-popover-content {
     background-color: alpha(@theme_bg_color, 0.6);
 }
@@ -1300,6 +1265,35 @@ columnview.track-table listview row:selected .track-table-status-missing {
     border-radius: 4px;
 }
 
+/* The device's sync page (device_panel.rs, #481). Its header floats over
+   the check lists as frosted glass, like the top bar; the lists scroll
+   under it. Its content keeps the panel's 18px inset; its height is
+   pinned in code (`DEVICE_HEADER_HEIGHT`). */
+.device-sync-header {
+    padding: 18px 0 8px 0;
+    background-color: alpha(@theme_bg_color, 0.6);
+    border-bottom: 1px solid alpha(@theme_fg_color, 0.08);
+}
+
+.device-sync-header-top {
+    margin: 0 18px;
+}
+
+.device-sync-header .device-sync-section {
+    margin: 0 18px;
+}
+
+/* The on-drive format: the segmented switch, larger than the window's
+   other controls, as the page's main choice. */
+.device-sync-header .segmented-switch > button {
+    min-height: 32px;
+    padding: 0 16px;
+}
+
+.device-sync-icon {
+    color: alpha(@theme_fg_color, 0.8);
+}
+
 .device-sync-title {
     font-size: 1.55em;
     font-weight: bold;
@@ -1312,18 +1306,23 @@ columnview.track-table listview row:selected .track-table-status-missing {
     font-weight: bold;
 }
 
-/* The ticked-playlist list sits in its own faintly contrasting card. The
-   inner padding matches the panel's 18px content margin so the checklist
-   lines up with the surrounding columns. */
-.device-sync-playlist-container {
-    padding: 18px;
-    border-radius: 6px;
-    background-color: alpha(@theme_fg_color, 0.05);
+/* The two check lists share the width, split by a hairline. */
+.device-sync-artists {
+    border-left: 1px solid alpha(@theme_fg_color, 0.12);
+}
+
+.device-sync-empty {
+    padding: 6px 18px;
+}
+
+/* A ticked entry ends with how many tracks it sends. */
+.device-sync-track-count {
+    color: alpha(@theme_fg_color, 0.55);
 }
 
 /* The checklists are list views, so only their visible rows exist. Strip
    Adwaita's list chrome, its view colours included, so they read as plain
-   check rows on the card, 2px apart. Geometry is set once, on the plain
+   check rows on the page, 2px apart. Geometry is set once, on the plain
    selectors: the state selectors below outrank them, so padding set
    there would resize the row under the cursor (#304). */
 listview.device-sync-checklist,
@@ -1338,8 +1337,10 @@ listview.device-sync-checklist > row:focus {
     color: inherit;
 }
 
+/* The first row starts 6px below the header (`DEVICE_HEADER_HEIGHT`,
+   112px), and scrolls under it. */
 listview.device-sync-checklist {
-    padding: 0;
+    padding: 118px 18px 18px 18px;
 }
 
 listview.device-sync-checklist > row {
@@ -1434,8 +1435,10 @@ listview.device-sync-checklist > row {
    generous padding so the occupation bar and actions breathe. */
 .device-sync-bottom-bar {
     padding: 18px;
-    /* Clear of the status bar, which floats over the bottom of the page. */
-    margin-bottom: 28px;
+    /* Clear of the status pill, which floats 24px above the bottom of the
+       page and is 44px tall (status_bar.rs): the page's actions stay in
+       reach while it shows the selection's summary. */
+    margin-bottom: 68px;
     border-top: 1px solid alpha(@theme_fg_color, 0.15);
 }
 

@@ -24,7 +24,7 @@ use super::{
     track_context::TrackRowContextMenu,
 };
 use crate::{
-    STATUS_BAR_INSET, TITLEBAR_HEIGHT,
+    TITLEBAR_HEIGHT,
     list_playback::{ListPlaybackAction, ListPlayer},
     scroll_under_top_bar,
 };
@@ -274,7 +274,6 @@ impl AlbumsView {
         let scroller = gtk::ScrolledWindow::new();
         scroller.add_css_class("albums-view");
         scroller.add_css_class(source.grid_class());
-        scroller.add_css_class(STATUS_BAR_INSET);
         if source == AlbumsSource::Library {
             scroll_under_top_bar(&scroller);
         }

@@ -4,16 +4,17 @@
 //! The device-sync panel shown in the main content column when a device
 //! is selected in the DEVICES sidebar section (issues #23 / #24).
 //!
-//! Layout: a header whose left side identifies the device (name + mount
-//! path) and whose right corner holds the configuration options
-//! (on-drive format, per-layout settings); below it the ticked playlist
-//! and artist lists fill the remaining height in their own contrasting
-//! containers; and a fixed bottom bar carries the disk-occupation bar (how
-//! much of the device the ticked content would occupy) alongside the `Forget
-//! device` / `Sync` actions. All mutations go through the command
-//! controller; all progress flows through the runtime's notification
-//! lane, so the panel never schedules its own timers or pokes the status
-//! bar.
+//! Layout (#481): a frosted header identifies the device (its icon, name
+//! and mount path), switches its on-drive format, and shows what that
+//! format adds: the Pioneer export's analysis coverage, or the folder
+//! format's files-per-folder cap. Under it the playlist and artist check
+//! lists share the width, split by a hairline, and scroll under the
+//! header. A fixed bottom bar carries the disk-occupation bar (how much of
+//! the device the ticked content would occupy), the "Sync entire library"
+//! tick where the format allows it, and the `Forget device` / `Sync`
+//! actions. All mutations go through the command controller; all progress
+//! flows through the runtime's notification lane, so the panel never
+//! schedules its own timers or pokes the status pill.
 
 mod checklist;
 
@@ -30,8 +31,9 @@ use sustain_app_runtime::{
 use sustain_i18n::{gettext, ngettext, npgettext, pgettext, phrase_list, plural_count, tr_format};
 
 use crate::SharedRuntime;
+use crate::backdrop_blur::BackdropBlur;
 use crate::command_controller::SharedCommandController;
-use crate::sidebar::playlist_item_icon;
+use crate::sidebar::{device_kind_icon, playlist_item_icon};
 use checklist::{ChecklistEntry, checklist};
 
 /// Recomputes the status-bar track/duration/size summary for the device
@@ -42,11 +44,12 @@ type DeviceForgottenCallback = Rc<dyn Fn()>;
 #[derive(Clone)]
 pub(crate) struct DeviceSyncPanel {
     root: gtk::Box,
-    /// Header + playlist container; fills the height above the bottom bar.
+    /// The header over the check lists; fills the height above the bottom
+    /// bar.
     body: gtk::Box,
-    /// Fixed footer: occupation bar + Forget / Sync. Lives outside the
-    /// body and is re-filled in place when the selection changes.
-    bottom_bar: gtk::Box,
+    /// Fixed footer, outside the body: the occupation bar, the "Sync
+    /// entire library" tick and the actions, each in its own slot.
+    bottom_bar: BottomBar,
     /// The device currently rendered, so the status-bar summary can be
     /// computed for it while the device view is visible.
     current_device: Rc<RefCell<Option<ConnectedDevice>>>,
@@ -58,10 +61,10 @@ pub(crate) struct DeviceSyncPanel {
     /// Leaves the device view once the device it shows has been
     /// forgotten, as an unplug does.
     on_device_forgotten: Rc<RefCell<Option<DeviceForgottenCallback>>>,
-    /// The Pioneer "Analysis" readiness box, when the current view shows a
-    /// Pioneer device. Held so a background analysis completion can refill
-    /// the BPM/Key/Waveform rows in place without rebuilding the panel.
-    /// `None` for other layouts (or no device shown).
+    /// The Pioneer analysis coverage in the header, when the current view
+    /// shows a Pioneer device. Held so a background analysis completion can
+    /// refill it in place without rebuilding the panel. `None` for other
+    /// layouts (or no device shown).
     readiness_section: Rc<RefCell<Option<gtk::Box>>>,
     /// Set while an analysis-driven readiness refresh is already queued for
     /// the next idle, so a burst of per-track completions collapses into a
@@ -78,18 +81,15 @@ impl DeviceSyncPanel {
         root.set_hexpand(true);
         root.set_vexpand(true);
 
-        // The playlist container inside the body fills the leftover height
-        // and scrolls its own checklist, so the body itself does not
-        // scroll. Children carry their own 18px margins to match the
-        // bottom bar's padding.
+        // The check lists inside the body fill the leftover height and
+        // scroll themselves, so the body itself does not scroll.
         let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
         body.set_hexpand(true);
         body.set_vexpand(true);
         root.append(&body);
 
-        let bottom_bar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        bottom_bar.add_css_class("device-sync-bottom-bar");
-        root.append(&bottom_bar);
+        let bottom_bar = BottomBar::new();
+        root.append(&bottom_bar.root);
 
         Self {
             root,
@@ -227,7 +227,7 @@ impl DeviceSyncPanel {
     fn rebuild(&self, device: &ConnectedDevice) {
         Self::clear(&self.body);
         // The readiness box belongs to the view we are about to discard;
-        // `append_pioneer_readiness` re-establishes it for Pioneer layouts.
+        // `pioneer_readiness` re-establishes it for Pioneer layouts.
         self.readiness_section.replace(None);
 
         let config = self
@@ -245,65 +245,98 @@ impl DeviceSyncPanel {
                 volume_id: device.volume_id.clone(),
             });
 
-        // --- Header: device identity, full width ---
-        let header = gtk::Box::new(gtk::Orientation::Vertical, 1);
-        header.set_margin_top(18);
-        header.set_margin_start(18);
-        header.set_margin_end(18);
-        let title = gtk::Label::new(Some(&config.label));
-        title.add_css_class("device-sync-title");
-        title.set_xalign(0.0);
-        header.append(&title);
-        let mount = gtk::Label::new(Some(&device.target.location_label()));
-        mount.add_css_class("dim-label");
-        mount.set_xalign(0.0);
-        header.append(&mount);
-        self.body.append(&header);
+        let lists = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        lists.set_homogeneous(true);
+        lists.set_vexpand(true);
+        lists.append(&self.build_playlist_list(device));
+        let artists = self.build_artist_list(device);
+        artists.add_css_class("device-sync-artists");
+        lists.append(&artists);
 
-        // --- Three columns: playlists | artists | settings ---
-        let columns = gtk::Box::new(gtk::Orientation::Horizontal, 18);
-        columns.set_margin_top(12);
-        columns.set_margin_start(18);
-        columns.set_margin_end(18);
-        columns.set_margin_bottom(18);
-        columns.set_vexpand(true);
+        let header = self.build_header(device, &config);
+        let frosted_header = BackdropBlur::new(&header, &lists);
+        frosted_header.set_valign(gtk::Align::Start);
+        let page = gtk::Overlay::new();
+        page.set_child(Some(&lists));
+        page.add_overlay(&frosted_header);
+        self.body.append(&page);
 
-        let playlists_column = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        playlists_column.set_hexpand(true);
-        playlists_column.set_vexpand(true);
-        playlists_column.append(&section_label(&gettext("Playlists to sync")));
-        playlists_column.append(&self.build_playlist_container(device));
-        columns.append(&playlists_column);
+        self.bottom_bar.show_entire_library(
+            config
+                .layout
+                .holds_tracks_outside_playlists()
+                .then(|| self.entire_library_tick(device, config.sync_entire_library)),
+        );
+        self.refresh_bottom_bar(device);
+    }
 
-        let artists_column = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        artists_column.set_hexpand(true);
-        artists_column.set_vexpand(true);
-        artists_column.append(&section_label(&gettext("Artists to sync")));
-        artists_column.append(&self.build_artist_container(device));
-        columns.append(&artists_column);
+    /// The header, [`DEVICE_HEADER_HEIGHT`] tall: the device's identity at
+    /// the start, its on-drive format in the centre, what that format adds
+    /// at the end, and under them the titles of the two check lists.
+    fn build_header(
+        &self,
+        device: &ConnectedDevice,
+        config: &sustain_app_runtime::SyncDevice,
+    ) -> gtk::Box {
+        let top = gtk::CenterBox::new();
+        top.add_css_class("device-sync-header-top");
+        top.set_start_widget(Some(&device_identity(device, &config.label)));
+        top.set_center_widget(Some(&self.format_switch(device, config)));
+        match config.layout {
+            DeviceLayout::FolderPerPlaylist => top.set_end_widget(Some(
+                &self.folder_cap_choice(device, config.files_per_folder_cap),
+            )),
+            DeviceLayout::Pioneer => {
+                top.set_end_widget(Some(&self.pioneer_readiness(device)));
+            }
+            DeviceLayout::M3u | DeviceLayout::Ipod => {}
+        }
 
-        let settings_column = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        settings_column.set_valign(gtk::Align::Start);
-        settings_column.set_size_request(SETTINGS_COLUMN_WIDTH, -1);
-        settings_column.append(&section_label(&gettext("On-drive format")));
-        let format_group = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        let mut anchor: Option<gtk::CheckButton> = None;
+        let titles = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        titles.set_homogeneous(true);
+        titles.append(&section_label(&gettext("Playlists to sync")));
+        titles.append(&section_label(&gettext("Artists to sync")));
+
+        let header = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        header.add_css_class("device-sync-header");
+        header.set_height_request(DEVICE_HEADER_HEIGHT);
+        top.set_vexpand(true);
+        header.append(&top);
+        header.append(&titles);
+        header
+    }
+
+    /// The device's on-drive formats as a row of toggle buttons, the
+    /// current one checked. Choosing another saves it and rebuilds the
+    /// panel for it.
+    fn format_switch(
+        &self,
+        device: &ConnectedDevice,
+        config: &sustain_app_runtime::SyncDevice,
+    ) -> gtk::Box {
+        let switch = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        switch.add_css_class("segmented-switch");
+        switch.set_valign(gtk::Align::Center);
+        switch.update_property(&[gtk::accessible::Property::Label(&gettext(
+            "On-drive format",
+        ))]);
+        let mut anchor: Option<gtk::ToggleButton> = None;
         for &layout in DeviceLayout::offered_for(config.kind) {
-            let radio = gtk::CheckButton::with_label(layout.label());
+            let button = gtk::ToggleButton::with_label(layout.label());
             match &anchor {
-                Some(first) => radio.set_group(Some(first)),
-                None => anchor = Some(radio.clone()),
+                Some(first) => button.set_group(Some(first)),
+                None => anchor = Some(button.clone()),
             }
             // Set state before wiring the handler so this construction-time
             // activation does not dispatch a redundant command.
-            radio.set_active(layout == config.layout);
+            button.set_active(layout == config.layout);
             {
                 let panel = self.clone();
                 let device = device.clone();
-                radio.connect_toggled(move |radio| {
+                button.connect_toggled(move |button| {
                     // A group emits two toggles per switch (off + on); act
                     // only on the one that became active.
-                    if radio.is_active() {
+                    if button.is_active() {
                         if panel.command_controller.dispatch_succeeded(
                             ApplicationCommand::SetDeviceLayout {
                                 device_id: device.id.clone(),
@@ -316,139 +349,129 @@ impl DeviceSyncPanel {
                     }
                 });
             }
-            format_group.append(&radio);
+            switch.append(&button);
         }
-        settings_column.append(&format_group);
-        if config.layout.holds_tracks_outside_playlists() {
-            self.append_entire_library(&settings_column, device, config.sync_entire_library);
-        }
-        match config.layout {
-            DeviceLayout::FolderPerPlaylist => {
-                self.append_folder_cap(&settings_column, device, config.files_per_folder_cap)
-            }
-            DeviceLayout::Pioneer => self.append_pioneer_readiness(&settings_column, device),
-            DeviceLayout::M3u | DeviceLayout::Ipod => {}
-        }
-        columns.append(&settings_column);
-        self.body.append(&columns);
-
-        // --- Bottom bar (occupation + actions) ---
-        self.refresh_bottom_bar(device);
+        switch
     }
 
     /// The tick that sends every library track, as iTunes' "Entire music
     /// library" did. The ticked playlists and artists keep choosing the
     /// playlists written, so the lists stay live beside it.
-    fn append_entire_library(&self, container: &gtk::Box, device: &ConnectedDevice, current: bool) {
-        container.append(&section_label(&gettext("Library")));
+    fn entire_library_tick(&self, device: &ConnectedDevice, current: bool) -> gtk::CheckButton {
         let tick = gtk::CheckButton::with_label(&gettext("Sync entire library"));
+        tick.set_tooltip_text(Some(&gettext(
+            "Ticked playlists and artists still go as playlists.",
+        )));
         // Set state before wiring the handler so this construction-time
         // activation does not dispatch a redundant command.
         tick.set_active(current);
+        let panel = self.clone();
+        let device = device.clone();
+        tick.connect_toggled(move |tick| {
+            if panel.command_controller.dispatch_succeeded(
+                ApplicationCommand::SetDeviceSyncEntireLibrary {
+                    device_id: device.id.clone(),
+                    enabled: tick.is_active(),
+                },
+            ) {
+                panel.request_plan(&device);
+            }
+            panel.refresh_selection_derived(&device);
+            panel.fire_summary_refresh();
+        });
+        tick
+    }
+
+    /// How many files a folder holds before the folder format chunks it
+    /// into numbered subfolders.
+    fn folder_cap_choice(&self, device: &ConnectedDevice, current: FilesPerFolderCap) -> gtk::Box {
+        let caps = FilesPerFolderCap::ALL;
+        let labels = caps.map(FilesPerFolderCap::label);
+        let choice = gtk::DropDown::from_strings(&labels);
+        choice.set_valign(gtk::Align::Center);
+        // Set before wiring the handler so this construction-time choice
+        // does not dispatch a redundant command.
+        if let Some(position) = caps.iter().position(|cap| *cap == current) {
+            choice.set_selected(position as u32);
+        }
         {
             let panel = self.clone();
             let device = device.clone();
-            tick.connect_toggled(move |tick| {
+            choice.connect_selected_notify(move |choice| {
+                let Some(&cap) = caps.get(choice.selected() as usize) else {
+                    return;
+                };
                 if panel.command_controller.dispatch_succeeded(
-                    ApplicationCommand::SetDeviceSyncEntireLibrary {
+                    ApplicationCommand::SetDeviceFilesPerFolderCap {
                         device_id: device.id.clone(),
-                        enabled: tick.is_active(),
+                        cap,
                     },
                 ) {
                     panel.request_plan(&device);
+                    panel.refresh_selection_derived(&device);
                 }
-                panel.refresh_selection_derived(&device);
-                panel.fire_summary_refresh();
             });
         }
-        container.append(&tick);
-        let caption = gtk::Label::new(Some(&gettext(
-            "Ticked playlists and artists still go as playlists.",
-        )));
-        caption.set_xalign(0.0);
-        caption.set_wrap(true);
-        caption.add_css_class("dim-label");
-        container.append(&caption);
+
+        let label = gtk::Label::new(Some(&gettext("Files per folder")));
+        label.add_css_class("dim-label");
+        label.set_mnemonic_widget(Some(&choice));
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        row.set_tooltip_text(Some(&gettext("Before chunking into numbered subfolders.")));
+        row.append(&label);
+        row.append(&choice);
+        row
     }
 
-    fn append_folder_cap(
-        &self,
-        container: &gtk::Box,
-        device: &ConnectedDevice,
-        current: FilesPerFolderCap,
-    ) {
-        container.append(&section_label(&gettext("Files per folder")));
-        let caption = gtk::Label::new(Some(&gettext("Before chunking into numbered subfolders.")));
-        caption.set_xalign(0.0);
-        caption.set_wrap(true);
-        caption.add_css_class("dim-label");
-        container.append(&caption);
-
-        let cap_group = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        let mut anchor: Option<gtk::CheckButton> = None;
-        for cap in FilesPerFolderCap::ALL {
-            let radio = gtk::CheckButton::with_label(cap.label());
-            match &anchor {
-                Some(first) => radio.set_group(Some(first)),
-                None => anchor = Some(radio.clone()),
-            }
-            // Set state before wiring the handler so this construction-time
-            // activation does not dispatch a redundant command.
-            radio.set_active(cap == current);
-            {
-                let panel = self.clone();
-                let device = device.clone();
-                radio.connect_toggled(move |radio| {
-                    // A group emits two toggles per switch (off + on); act
-                    // only on the one that became active.
-                    if radio.is_active()
-                        && panel.command_controller.dispatch_succeeded(
-                            ApplicationCommand::SetDeviceFilesPerFolderCap {
-                                device_id: device.id.clone(),
-                                cap,
-                            },
-                        )
-                    {
-                        panel.request_plan(&device);
-                        panel.refresh_selection_derived(&device);
-                    }
-                });
-            }
-            cap_group.append(&radio);
-        }
-        container.append(&cap_group);
-    }
-
-    fn append_pioneer_readiness(&self, container: &gtk::Box, device: &ConnectedDevice) {
-        let section = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    /// The Pioneer export's analysis coverage, held so a background
+    /// analysis completion can refill it in place (see
+    /// [`Self::refresh_readiness`]).
+    fn pioneer_readiness(&self, device: &ConnectedDevice) -> gtk::Box {
+        let section = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        section.set_valign(gtk::Align::Center);
         self.populate_pioneer_readiness(&section, device);
-        container.append(&section);
-        // Retain the box so a background analysis completion can refill it
-        // in place (see [`refresh_readiness`]).
-        self.readiness_section.replace(Some(section));
+        self.readiness_section.replace(Some(section.clone()));
+        section
     }
 
-    /// Fill (or refill) the Pioneer "Analysis" section: a status row per
-    /// metric — BPM / Key / Waveform / Beat grid. We surface only what is complete vs
-    /// missing; a total count is noise here. The Analyse action lives in
-    /// the bottom bar (see [`Self::refresh_bottom_bar`]).
+    /// Fill (or refill) the Pioneer analysis coverage: one entry per
+    /// metric — BPM, Key, Waveform, Beat grid — two by two. We surface only
+    /// what is complete vs missing; a total count is noise here. The
+    /// Analyse action lives in the bottom bar (see
+    /// [`Self::refresh_bottom_bar`]).
     fn populate_pioneer_readiness(&self, section: &gtk::Box, device: &ConnectedDevice) {
         Self::clear(section);
         let readiness = self.runtime.borrow().device_analysis_readiness(&device.id);
-        section.append(&section_label(&gettext("Analysis")));
-        section.append(&analysis_status_row(&gettext("BPM"), readiness.missing_bpm));
-        section.append(&analysis_status_row(
-            &pgettext("musical key", "Key"),
-            readiness.missing_key,
-        ));
-        section.append(&analysis_status_row(
-            &gettext("Waveform"),
-            readiness.missing_waveform,
-        ));
-        section.append(&analysis_status_row(
-            &gettext("Beat grid"),
-            readiness.missing_beat_grid,
-        ));
+        let grid = gtk::Grid::new();
+        grid.set_row_spacing(6);
+        grid.set_column_spacing(24);
+        let metrics = [
+            (
+                "sustain-bpm-symbolic",
+                gettext("BPM"),
+                readiness.missing_bpm,
+            ),
+            (
+                "sustain-waveform-symbolic",
+                gettext("Waveform"),
+                readiness.missing_waveform,
+            ),
+            (
+                "sustain-key-symbolic",
+                pgettext("musical key", "Key"),
+                readiness.missing_key,
+            ),
+            (
+                "sustain-beat-grid-symbolic",
+                gettext("Beat grid"),
+                readiness.missing_beat_grid,
+            ),
+        ];
+        for (index, (icon, name, missing)) in metrics.into_iter().enumerate() {
+            let (column, row) = ((index % 2) as i32, (index / 2) as i32);
+            grid.attach(&analysis_status(icon, &name, missing), column, row, 1, 1);
+        }
+        section.append(&grid);
     }
 
     /// Refill every part of the view that derives from the current
@@ -490,17 +513,13 @@ impl DeviceSyncPanel {
         });
     }
 
-    fn build_playlist_container(&self, device: &ConnectedDevice) -> gtk::Box {
-        // The enclosing column owns the outer spacing; this is just the
-        // contrasting card that fills the column height.
-        let container = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        container.add_css_class("device-sync-playlist-container");
-        container.set_hexpand(true);
-        container.set_vexpand(true);
-
+    /// The playlists to sync, in the sidebar's order, each ticked one
+    /// ending with how many tracks it sends.
+    fn build_playlist_list(&self, device: &ConnectedDevice) -> gtk::Widget {
         let runtime = self.runtime.borrow();
         let selected: std::collections::HashSet<PlaylistItem> =
             runtime.device_selection(&device.id).into_iter().collect();
+        let track_counts = runtime.playlist_item_track_counts();
         // The sidebar's order, folders left out: a folder is not synced
         // itself, only the playlists in it.
         let entries: Vec<ChecklistEntry<PlaylistItem>> = runtime
@@ -512,24 +531,18 @@ impl DeviceSyncPanel {
                 key: node.item,
                 name: node.name.clone(),
                 icon: playlist_item_icon(node.item),
+                track_count: track_counts.get(&node.item).copied().unwrap_or(0),
             })
             .collect();
         drop(runtime);
 
         if entries.is_empty() {
-            let empty = gtk::Label::new(Some(&gettext(
-                "No playlists yet. Create a playlist to sync it.",
-            )));
-            empty.set_xalign(0.0);
-            empty.set_valign(gtk::Align::Start);
-            empty.add_css_class("dim-label");
-            container.append(&empty);
-            return container;
+            return empty_list(&gettext("No playlists yet. Create a playlist to sync it."));
         }
 
         let panel = self.clone();
         let device = device.clone();
-        container.append(&checklist(entries, selected, move |selection| {
+        under_header(checklist(entries, selected, move |selection| {
             if panel
                 .command_controller
                 .dispatch_succeeded(ApplicationCommand::SetDeviceSelection {
@@ -540,28 +553,29 @@ impl DeviceSyncPanel {
                 panel.request_plan(&device);
             }
             // The new selection changes occupation, the Sync action, the
-            // Pioneer readiness counts and the status-bar summary — refresh
+            // Pioneer readiness counts and the status-pill summary — refresh
             // all of them in place, never touching this checklist.
             panel.refresh_selection_derived(&device);
             panel.fire_summary_refresh();
-        }));
-        container
+        }))
     }
 
-    fn build_artist_container(&self, device: &ConnectedDevice) -> gtk::Box {
-        let container = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        container.add_css_class("device-sync-playlist-container");
-        container.set_hexpand(true);
-        container.set_vexpand(true);
-
+    /// The library's artists to sync, each ticked one ending with how
+    /// many tracks it sends.
+    fn build_artist_list(&self, device: &ConnectedDevice) -> gtk::Widget {
         let runtime = self.runtime.borrow();
         let saved = runtime.device_artist_selection(&device.id);
         let artists = runtime.distinct_artists();
+        let track_counts = runtime.artist_track_counts();
         drop(runtime);
         let selected = ticked_artists(&artists, &saved);
         let entries: Vec<ChecklistEntry<String>> = artists
             .into_iter()
             .map(|artist| ChecklistEntry {
+                track_count: track_counts
+                    .get(&CollationKey::new(&artist))
+                    .copied()
+                    .unwrap_or(0),
                 name: artist.clone(),
                 key: artist,
                 icon: ARTIST_ICON,
@@ -569,19 +583,14 @@ impl DeviceSyncPanel {
             .collect();
 
         if entries.is_empty() {
-            let empty = gtk::Label::new(Some(&gettext(
+            return empty_list(&gettext(
                 "No artists yet. Add music with artist tags to sync by artist.",
-            )));
-            empty.set_xalign(0.0);
-            empty.set_valign(gtk::Align::Start);
-            empty.add_css_class("dim-label");
-            container.append(&empty);
-            return container;
+            ));
         }
 
         let panel = self.clone();
         let device = device.clone();
-        container.append(&checklist(entries, selected, move |artists| {
+        under_header(checklist(entries, selected, move |artists| {
             if panel.command_controller.dispatch_succeeded(
                 ApplicationCommand::SetDeviceArtistSelection {
                     device_id: device.id.clone(),
@@ -592,15 +601,15 @@ impl DeviceSyncPanel {
             }
             panel.refresh_selection_derived(&device);
             panel.fire_summary_refresh();
-        }));
-        container
+        }))
     }
 
     /// (Re)fill the bottom bar from the current plan + device capacity.
     /// Safe to call from a playlist toggle: it only touches the bottom
     /// bar, never the checklist the toggle came from.
     fn refresh_bottom_bar(&self, device: &ConnectedDevice) {
-        Self::clear(&self.bottom_bar);
+        Self::clear(&self.bottom_bar.meter);
+        Self::clear(&self.bottom_bar.actions);
 
         let runtime = self.runtime.borrow();
         let plan_state = runtime.device_sync_plan_state(device);
@@ -680,10 +689,10 @@ impl DeviceSyncPanel {
                 .unwrap_or_default()
         };
         let bar = occupation_bar(segments, &text, over_capacity);
-        self.bottom_bar.append(&bar);
+        self.bottom_bar.meter.append(&bar);
 
         // --- Actions (extreme right) ---
-        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let actions = &self.bottom_bar.actions;
 
         let forget = gtk::Button::with_label(&gettext("Forget device"));
         {
@@ -701,7 +710,7 @@ impl DeviceSyncPanel {
                     return;
                 }
                 Self::clear(&panel.body);
-                Self::clear(&panel.bottom_bar);
+                panel.bottom_bar.clear();
                 // The selection is gone; the summary now reads empty.
                 panel.current_device.replace(None);
                 panel.current_device_connected.set(false);
@@ -797,29 +806,122 @@ impl DeviceSyncPanel {
             });
         }
         actions.append(&sync);
-        self.bottom_bar.append(&actions);
     }
+}
+
+/// The panel's fixed footer. The occupation meter and the actions are
+/// refilled on every selection change; the entire-library tick only when
+/// the panel is rebuilt, so ticking it never replaces it under the pointer.
+#[derive(Clone)]
+struct BottomBar {
+    root: gtk::Box,
+    meter: gtk::Box,
+    entire_library: gtk::Box,
+    actions: gtk::Box,
+}
+
+impl BottomBar {
+    fn new() -> Self {
+        let root = gtk::Box::new(gtk::Orientation::Horizontal, 18);
+        root.add_css_class("device-sync-bottom-bar");
+        let meter = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        meter.set_hexpand(true);
+        let entire_library = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        entire_library.set_valign(gtk::Align::Center);
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        root.append(&meter);
+        root.append(&entire_library);
+        root.append(&actions);
+        Self {
+            root,
+            meter,
+            entire_library,
+            actions,
+        }
+    }
+
+    /// Shows `tick`, or no entire-library tick for a format that sends
+    /// only playlists.
+    fn show_entire_library(&self, tick: Option<gtk::CheckButton>) {
+        DeviceSyncPanel::clear(&self.entire_library);
+        if let Some(tick) = tick {
+            self.entire_library.append(&tick);
+        }
+    }
+
+    fn clear(&self) {
+        DeviceSyncPanel::clear(&self.meter);
+        DeviceSyncPanel::clear(&self.entire_library);
+        DeviceSyncPanel::clear(&self.actions);
+    }
+}
+
+/// The device's icon, then its name over where it is mounted.
+fn device_identity(device: &ConnectedDevice, name: &str) -> gtk::Box {
+    let icon = gtk::Image::from_icon_name(device_kind_icon(device.kind));
+    icon.set_pixel_size(DEVICE_ICON_SIZE);
+    icon.add_css_class("device-sync-icon");
+
+    let title = gtk::Label::new(Some(name));
+    title.add_css_class("device-sync-title");
+    title.set_xalign(0.0);
+    title.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    let mount = gtk::Label::new(Some(&device.target.location_label()));
+    mount.add_css_class("dim-label");
+    mount.set_xalign(0.0);
+    mount.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+    let names = gtk::Box::new(gtk::Orientation::Vertical, 1);
+    names.set_valign(gtk::Align::Center);
+    names.append(&title);
+    names.append(&mount);
+
+    let identity = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    identity.append(&icon);
+    identity.append(&names);
+    identity
+}
+
+/// Let a check list's `scroller` run under the header: its scrollbar
+/// starts below it, and `app.css` starts its rows below it.
+fn under_header(scroller: gtk::ScrolledWindow) -> gtk::Widget {
+    scroller.vscrollbar().set_margin_top(DEVICE_HEADER_HEIGHT);
+    scroller.upcast()
+}
+
+/// What a check list with no entries says instead, clear of the header
+/// floating over it.
+fn empty_list(text: &str) -> gtk::Widget {
+    let empty = gtk::Label::new(Some(text));
+    empty.add_css_class("dim-label");
+    empty.add_css_class("device-sync-empty");
+    empty.set_xalign(0.0);
+    empty.set_valign(gtk::Align::Start);
+    empty.set_wrap(true);
+    empty.set_margin_top(DEVICE_HEADER_HEIGHT);
+    empty.upcast()
 }
 
 fn section_label(text: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(text));
     label.add_css_class("device-sync-section");
     label.set_xalign(0.0);
-    label.set_margin_top(8);
     label
 }
 
-/// One per-metric analysis-coverage row for the Pioneer export panel:
-/// the metric name, a round status badge — a green tick when complete or
-/// an amber mark when not — and the matching caption. Pioneer hardware
-/// reads BPM, key and waveforms from the export, so a gap here is a gap
+/// One metric of the Pioneer export's analysis coverage: its icon and
+/// name, a round status badge — a green tick when complete or an amber
+/// mark when not — and the matching caption. Pioneer hardware reads BPM,
+/// key, waveforms and beat grids from the export, so a gap here is a gap
 /// on the player.
-fn analysis_status_row(name: &str, missing: usize) -> gtk::Box {
+fn analysis_status(icon: &str, name: &str, missing: usize) -> gtk::Box {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+
+    let metric_icon = gtk::Image::from_icon_name(icon);
+    metric_icon.add_css_class("dim-label");
+    row.append(&metric_icon);
 
     let name_label = gtk::Label::new(Some(name));
     name_label.set_xalign(0.0);
-    name_label.set_width_chars(9);
     name_label.add_css_class("dim-label");
     row.append(&name_label);
 
@@ -861,8 +963,13 @@ fn analysis_status_row(name: &str, missing: usize) -> gtk::Box {
     row
 }
 
-/// Width of the right-hand settings column.
-const SETTINGS_COLUMN_WIDTH: i32 = 260;
+/// The height of the header floating over the check lists. `app.css`
+/// starts the lists' first rows this far down (`.device-sync-checklist`),
+/// so they rest clear of it until scrolled under it.
+const DEVICE_HEADER_HEIGHT: i32 = 112;
+
+/// The size of the device's icon in the header.
+const DEVICE_ICON_SIZE: i32 = 48;
 
 const ARTIST_ICON: &str = "avatar-default-symbolic";
 

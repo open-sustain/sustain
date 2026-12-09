@@ -41,9 +41,7 @@ use crate::status_bar::{duration_text, grouped, songs_text};
 use crate::track_context::TrackRowContextMenu;
 use crate::track_summary::TrackSummary;
 use crate::track_table::{RowSetUpdate, TrackTable, TrackTableRow};
-use crate::{
-    PlaybackChangedCallback, STATUS_BAR_INSET, SharedRuntime, TITLEBAR_HEIGHT, scroll_under_top_bar,
-};
+use crate::{PlaybackChangedCallback, SharedRuntime, TITLEBAR_HEIGHT, scroll_under_top_bar};
 use album_section::{AlbumSectionItem, ArtistAlbumSection, TWO_COLUMN_MIN_WIDTH};
 use model::{ArtistViewModel, ShownArtist, group_artists, shown_artists};
 use palettes::SectionPalettes;
@@ -191,7 +189,6 @@ impl ArtistsView {
         artist_list.add_css_class("artist-list");
         artist_list.set_single_click_activate(false);
         let artist_scroller = gtk::ScrolledWindow::new();
-        artist_scroller.add_css_class(STATUS_BAR_INSET);
         artist_scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
         scroll_under_top_bar(&artist_scroller);
         artist_scroller.set_size_request(ARTIST_LIST_MIN_WIDTH, -1);
@@ -221,7 +218,6 @@ impl ArtistsView {
         album_list.add_css_class("artist-albums");
         let album_scroller = gtk::ScrolledWindow::new();
         album_scroller.add_css_class("artist-albums-scroller");
-        album_scroller.add_css_class(STATUS_BAR_INSET);
         album_scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
         album_scroller.set_vexpand(true);
         album_scroller.set_hexpand(true);

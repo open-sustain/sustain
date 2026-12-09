@@ -4667,7 +4667,6 @@ fn runtime_saves_ui_settings_with_settings_store() {
         sidebar_show_statistics: true,
         sidebar_show_history: true,
         sidebar_show_counts: true,
-        status_bar_visible: false,
         now_playing_waveform: true,
         song_list_size: crate::ListSize::Medium,
         sidebar_size: crate::ListSize::Large,

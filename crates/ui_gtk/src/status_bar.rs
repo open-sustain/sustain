@@ -4,13 +4,10 @@
 //! The status bar: the view's summary, or the notification that takes its
 //! place while one is active, in a single slot (#464).
 //!
-//! The slot runs along the bottom of the window as a frosted bar, or, with
-//! the bar hidden from the main menu (`app.show-status-bar`), floats above
-//! the bottom edge as a frosted pill. While the pill shows the summary it
-//! fades out as the pointer comes close, so the row under it can be
-//! reached; a notification stays, as it can carry buttons. The bar's start
-//! side holds what the window puts there, View As (#464); the pill leaves
-//! it out.
+//! The slot floats above the bottom edge of the content as a frosted pill
+//! (#481). While it shows the summary it fades out as the pointer comes
+//! close, so the row under it can be reached; a notification stays, as it
+//! can carry buttons.
 
 use std::{
     cell::{Cell, OnceCell, RefCell},
@@ -18,7 +15,7 @@ use std::{
 };
 
 use gtk::prelude::*;
-use gtk::{gio, glib, graphene};
+use gtk::{glib, graphene};
 use sustain_app_runtime::{
     ApplicationRuntime, EPHEMERAL_NOTIFICATION_DURATION, NOTIFICATION_TRANSITION, Notification,
     NotificationAction, NotificationId, NotificationKind,
@@ -33,24 +30,14 @@ pub(crate) type CancelBackgroundTaskCallback = Rc<dyn Fn()>;
 /// clicked.
 pub(crate) type NotificationActionCallback = Rc<dyn Fn(&NotificationAction)>;
 
-/// The application action, stateful, that shows the status bar, or the
-/// pill in its place.
-pub(crate) const SHOW_STATUS_BAR_ACTION: &str = "show-status-bar";
-
-/// The pill's corner radius, as `app.css` draws `.status-bar.pill`.
+/// The pill's corner radius, as `app.css` draws `.status-pill`.
 const PILL_CORNER_RADIUS: f32 = 12.0;
 
-/// How far the pill floats above the window's bottom edge. `app.css` adds
-/// it to the pill's height for the room the views keep under their last
-/// row.
+/// How far the pill floats above the window's bottom edge.
 const PILL_BOTTOM_MARGIN: i32 = 24;
 
 /// How close the pointer comes to the pill before it fades out.
 const PILL_APPROACH_DISTANCE: f32 = 8.0;
-
-/// The class the content carries while the pill shows instead of the bar,
-/// so `app.css` sizes the room its views keep under their last row.
-const PILL_SHOWN_CLASS: &str = "status-pill-shown";
 
 /// The class of the pill while it has faded out of the pointer's way.
 const FADED_CLASS: &str = "faded";
@@ -72,28 +59,19 @@ pub(crate) struct StatusBar {
 }
 
 struct StatusBarInner {
-    root: gtk::CenterBox,
-    /// The bar's start side, for [`StatusBar::set_start_widget`]; the
-    /// pill leaves it out.
-    start: gtk::Box,
+    root: gtk::Box,
     summary: gtk::Label,
     lane: NotificationLane,
-    /// Where the status bar floats. Set once, by
-    /// [`StatusBar::float_over`].
+    /// Where the pill floats. Set once, by [`StatusBar::float_over`].
     mount: OnceCell<Mount>,
-    /// Whether the slot runs along the bottom as a bar, rather than
-    /// floating as a pill.
-    shown_as_bar: Cell<bool>,
     /// Whether the pointer is within reach of the pill.
     pointer_near: Cell<bool>,
 }
 
-/// The frosted surface the bar or pill is drawn on, and the content it
-/// floats over.
+/// The frosted surface the pill is drawn on.
 #[derive(Debug)]
 struct Mount {
     layer: BackdropBlur,
-    content: gtk::Widget,
 }
 
 impl StatusBar {
@@ -104,27 +82,22 @@ impl StatusBar {
         let summary = gtk::Label::new(None);
         summary.set_xalign(0.5);
 
-        let root = gtk::CenterBox::new();
-        root.add_css_class("status-bar");
-        let start = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        start.add_css_class("status-bar-start");
-        root.set_start_widget(Some(&start));
+        let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        root.add_css_class("status-pill");
         let lane = NotificationLane::new(
             &summary,
             &root,
             on_cancel_background_task,
             on_notification_action,
         );
-        root.set_center_widget(Some(&lane.widget()));
+        root.append(&lane.widget());
 
         let status_bar = Self {
             inner: Rc::new(StatusBarInner {
                 root,
-                start,
                 summary,
                 lane,
                 mount: OnceCell::new(),
-                shown_as_bar: Cell::new(true),
                 pointer_near: Cell::new(false),
             }),
         };
@@ -132,22 +105,20 @@ impl StatusBar {
         status_bar
     }
 
-    /// Floats the status bar over the bottom of `content`, frosted, as a
-    /// layer of `overlay`, the overlay over `content`. Call once.
+    /// Floats the pill over the bottom of `content`, frosted, as a layer
+    /// of `overlay`, the overlay over `content`. Call once.
     pub(crate) fn float_over(&self, overlay: &gtk::Overlay, content: &impl IsA<gtk::Widget>) {
         let layer = BackdropBlur::new(&self.inner.root, content);
-        layer.add_css_class("status-bar-layer");
+        layer.add_css_class("status-pill-layer");
+        layer.set_halign(gtk::Align::Center);
         layer.set_valign(gtk::Align::End);
+        layer.set_margin_bottom(PILL_BOTTOM_MARGIN);
+        layer.set_corner_radius(PILL_CORNER_RADIUS);
         overlay.add_overlay(&layer);
-        let mount = Mount {
-            layer,
-            content: content.clone().upcast(),
-        };
         self.inner
             .mount
-            .set(mount)
+            .set(Mount { layer })
             .expect("the status bar floats over one content");
-        self.apply_look();
 
         // Captured on the overlay, so the pointer is followed over the
         // pill too, and over the row under it once the pill lets it
@@ -156,9 +127,6 @@ impl StatusBar {
         approach.set_propagation_phase(gtk::PropagationPhase::Capture);
         let status_bar = self.clone();
         approach.connect_motion(move |approach, x, y| {
-            if status_bar.inner.shown_as_bar.get() {
-                return;
-            }
             let near = status_bar
                 .inner
                 .mount
@@ -175,64 +143,6 @@ impl StatusBar {
         overlay.add_controller(approach);
     }
 
-    /// Shows `widget` on the bar's start side, the pill leaving it out.
-    pub(crate) fn set_start_widget(&self, widget: &impl IsA<gtk::Widget>) {
-        self.inner.start.append(widget);
-    }
-
-    /// Installs `app.show-status-bar`, the main menu's Show Status Bar,
-    /// and shows the bar, or the pill, as `shown_as_bar` says. Call after
-    /// [`Self::float_over`].
-    pub(crate) fn install_show_action(&self, app: &gtk::Application, shown_as_bar: bool) {
-        self.inner.shown_as_bar.set(shown_as_bar);
-        self.apply_look();
-        let action = gio::SimpleAction::new_stateful(
-            SHOW_STATUS_BAR_ACTION,
-            None,
-            &shown_as_bar.to_variant(),
-        );
-        let status_bar = self.clone();
-        action.connect_change_state(move |action, state| {
-            let Some(shown_as_bar) = state.and_then(bool::from_variant) else {
-                return;
-            };
-            action.set_state(&shown_as_bar.to_variant());
-            status_bar.inner.shown_as_bar.set(shown_as_bar);
-            status_bar.apply_look();
-        });
-        app.add_action(&action);
-    }
-
-    /// Whether the slot runs along the bottom as a bar, rather than
-    /// floating as a pill.
-    pub(crate) fn shown_as_bar(&self) -> bool {
-        self.inner.shown_as_bar.get()
-    }
-
-    /// Draws the slot as a bar along the bottom of the window, or as a pill
-    /// floating above it, as `shown_as_bar` says.
-    fn apply_look(&self) {
-        let Some(Mount { layer, content }) = self.inner.mount.get() else {
-            return;
-        };
-        let shown_as_bar = self.inner.shown_as_bar.get();
-        self.inner.start.set_visible(shown_as_bar);
-        if shown_as_bar {
-            layer.set_halign(gtk::Align::Fill);
-            layer.set_margin_bottom(0);
-            layer.set_corner_radius(0.0);
-            self.inner.root.remove_css_class("pill");
-            content.remove_css_class(PILL_SHOWN_CLASS);
-        } else {
-            layer.set_halign(gtk::Align::Center);
-            layer.set_margin_bottom(PILL_BOTTOM_MARGIN);
-            layer.set_corner_radius(PILL_CORNER_RADIUS);
-            self.inner.root.add_css_class("pill");
-            content.add_css_class(PILL_SHOWN_CLASS);
-        }
-        self.sync_fade();
-    }
-
     fn set_pointer_near(&self, near: bool) {
         if self.inner.pointer_near.replace(near) != near {
             self.sync_fade();
@@ -246,9 +156,7 @@ impl StatusBar {
         let Some(Mount { layer, .. }) = self.inner.mount.get() else {
             return;
         };
-        let faded = !self.inner.shown_as_bar.get()
-            && self.inner.pointer_near.get()
-            && !self.inner.lane.shows_notification();
+        let faded = self.inner.pointer_near.get() && !self.inner.lane.shows_notification();
         if faded {
             layer.add_css_class(FADED_CLASS);
         } else {
@@ -439,15 +347,15 @@ struct NotificationLaneInner {
     displayed_id: Cell<Option<NotificationId>>,
     displayed_is_ephemeral: Cell<bool>,
     auto_dismiss_token: RefCell<Option<glib::SourceId>>,
-    /// Whether the pointer is over the surface the lane is drawn on, bar
-    /// or pill: an ephemeral is held while it is, so it can be read to the
-    /// end and its button reached.
+    /// Whether the pointer is over the pill the lane is drawn on: an
+    /// ephemeral is held while it is, so it can be read to the end and its
+    /// button reached.
     pointer: gtk::EventControllerMotion,
 }
 
 impl NotificationLane {
     /// The lane showing `summary` when no notification is up. The pointer
-    /// anywhere over `surface`, the bar or pill it is drawn on, holds an
+    /// anywhere over `surface`, the pill it is drawn on, holds an
     /// ephemeral.
     fn new(
         summary: &gtk::Label,

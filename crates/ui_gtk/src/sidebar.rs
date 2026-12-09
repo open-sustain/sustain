@@ -33,8 +33,8 @@ mod row_context;
 use counts::SidebarCounts;
 pub(crate) use drag_drop::{DropPosition, parse_tracks_payload, tracks_drag_payload};
 use drag_drop::{SharedDropIndicator, attach_drag_and_drop};
-pub(crate) use model::playlist_item_icon;
 use model::{SidebarTree, row_position, select_item, selected_item};
+pub(crate) use model::{device_kind_icon, playlist_item_icon};
 use row_context::{
     SidebarRowActions, attach_rename_entry_signals, attach_row_context_menu,
     attach_slow_click_rename, begin_rename,
@@ -675,12 +675,10 @@ impl PlaylistSidebar {
         for entry in entries {
             let row = match entry {
                 SidebarDeviceEntry::SyncTarget(device) => {
-                    let icon = match device.kind {
-                        DeviceKind::Android => "phone-symbolic",
-                        DeviceKind::UsbDrive => "drive-removable-media-symbolic",
-                        DeviceKind::Ipod => "multimedia-player-symbolic",
-                    };
-                    let row_parts = build_standalone_sidebar_row_parts(&device.label, icon);
+                    let row_parts = build_standalone_sidebar_row_parts(
+                        &device.label,
+                        device_kind_icon(device.kind),
+                    );
                     let row = row_parts.row;
                     let sync_badge = sidebar_transfer_badge(&gettext("Syncing"));
                     row_parts.content.append(&sync_badge);

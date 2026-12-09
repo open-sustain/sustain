@@ -63,7 +63,7 @@ Tracks behind a link that leads nowhere are left as they were.
 
 ### Background scan — *iTunes-adjacent*
 Scan runs off the GTK main thread. SQLite writes are batched and the
-database runs in WAL mode. The status bar surfaces the spinner, a Cancel
+database runs in WAL mode. The status pill surfaces the spinner, a Cancel
 button, and the final summary. Cancellation is cooperative and skips the
 missing-files sweep so the un-walked portion of the library isn't
 mis-reported as missing; so does a scan that could not read part of the
@@ -115,13 +115,13 @@ what gets copied in.
 
 Drops while another library task (scan, import, or organize) is running
 are rejected by the runtime rather than racing. Managed copies report
-completed/total progress in the status bar. Cancelling keeps files that have
+completed/total progress in the status pill. Cancelling keeps files that have
 already finished copying and records those completed tracks in the library.
 
 An import skips a file it cannot bring in (unreadable, tags it cannot read,
 a copy that fails, outside the library folder in reference mode) and carries
 on with the rest; only a failure of the library itself, such as its database
-refusing a write, stops it. At the end, the status bar counts the files left
+refusing a write, stops it. At the end, the status pill counts the files left
 out and offers a **Details…** button, which opens a list of each one with
 its folder and the reason, so they can be found and fixed. The list opens
 only when asked for. *Sustain-native*
@@ -219,7 +219,7 @@ and where the library files it in a managed one. Like a CD rip, each track
 is encoded to an unpublished staging file, tagged and verified, then
 published without overwriting anything and committed as its library row in
 one step, so an interrupted conversion leaves neither a stray file nor a
-half-made track. Progress shows in the status bar and can be cancelled
+half-made track. Progress shows in the status pill and can be cancelled
 there; tracks converted before a cancellation or a failure stay converted.
 MP3 versions carry no gapless-playback header.
 
@@ -257,15 +257,12 @@ context menu.
 ### View As — *iTunes-adjacent*
 Music shows the library, Artists the selected artist's tracks, and a
 playlist, smart playlist or folder its tracks, as a list, a track table,
-as albums, or as a carousel. A switch at the start of the status bar,
-and **View as list**, **View as albums** and **View as carousel** in
-the main menu, choose between them;
+as albums, or as a carousel. **View as list**, **View as albums** and
+**View as carousel** in the main menu choose between them;
 `Ctrl+1` and `Ctrl+2` open Music as a list and as albums. Music and
 Artists each remember their choice across launches, and the playlists
 one choice they all share. Views that show no such set of tracks, such
-as Duplicates, Statistics, History and devices, hide the switch
-and the menu items, as does the status bar shown as a pill, though the
-menu still offers them.
+as Duplicates, Statistics, History and devices, hide the menu items.
 
 ### Carousel — *iTunes-adjacent*
 Sustain's take on the Cover Flow view of iTunes 8 to 10. Shown as a
@@ -456,7 +453,7 @@ The last entry under LIBRARY lists every play, latest first, in a normal
 song table whose first column, **Date Played**, tells when each one
 happened. A song played five times is listed five times. Its rows play,
 rate, edit and open their menu like any other track list's, and Play
-starts the list from its top. The status bar sums the listed plays.
+starts the list from its top. The status pill sums the listed plays.
 
 Sustain logs every play and every skip the moment it counts them —
 when the play or skip count goes up — together with the song's title,
@@ -856,7 +853,7 @@ implicit successors.
 Right-clicking the transport **Next** button, or pressing it for half a
 second, opens an autohiding
 popover, its arrow on Next, its start edge a little before the start of
-the transport controls, a third of the way to the window's edge. The popover is frosted glass, like the status bar: the
+the transport controls, a third of the way to the window's edge. The popover is frosted glass, like the status pill: the
 window shows through it blurred. The list shows every curated Up Next track,
 followed by a peek at the next ten tracks from the source
 continuation; the full library playthrough remains internal rather than
@@ -1093,12 +1090,12 @@ and the UI want — a no-op on non-hybrid machines.
 The same pool also drains an explicit queue populated by the
 per-playlist and per-track **Analyze** submenus, so a one-off
 capability can run on a chosen set even with the global toggle off.
-Progress and final outcome surface through the status-bar
+Progress and final outcome surface through the status pill's
 notification lane.
 
 On battery the background sweep pauses: the tracks being analysed
 finish, and the rest wait for mains power, when the sweep resumes on
-its own. While tracks wait, the status bar says "Analysis paused on
+its own. While tracks wait, the status pill says "Analysis paused on
 battery." An Analyze run asked for from a playlist or a track still
 goes ahead. Sustain learns the power source from UPower, as the
 desktop's battery indicator does; without UPower it analyses as on
@@ -1419,7 +1416,7 @@ Sustain replaces the standard GTK title bar with a single top strip
 that holds the transport buttons, volume slider, now-playing tile, and
 search. The bar is intentionally taller than default GTK chrome so the
 controls are large enough to use without zooming. It floats over the top
-of the content as frosted glass, like the status bar (*Sustain-native*):
+of the content as frosted glass, like the status pill (*Sustain-native*):
 Albums, Statistics and the sidebar scroll under it blurred; the tables,
 whose column headers stay at their top, start below it. The sidebar
 scrolls as one column, its Library rows with its playlists, as the
@@ -1433,13 +1430,13 @@ fullscreen. Sustain gives every window GNOME's 15 px corners.
 ### Main menu — *Sustain-native*
 A menu button beside the window controls holds **View as list**,
 **View as albums** and **View as carousel** where the view offers
-them, **Show sidebar** and
-**Show status bar**, both checked while shown, then **Settings**,
+them, **Show sidebar**, checked while shown, then **Settings**,
 **Keyboard shortcuts**, **Help** and **About Sustain**, each with its
 shortcut where it has one.
 
-### Status bar and notifications — *iTunes-adjacent*
-The bottom of the content, right of the sidebar, shows a summary, centred: the tracks, play
+### Status pill and notifications — *iTunes-adjacent*
+A rounded pill floating above the bottom of the content, right of the
+sidebar, shows a summary, centred: the tracks, play
 duration, and size on disk of the set being shown: the library under the
 current search in Songs and Albums, the selected playlist (as filtered) in
 Playlists, and the tracks of the candidate groups in Duplicates. A
@@ -1451,19 +1448,14 @@ directly. An outcome stays up while the pointer is over it, and one that
 offers more, such as an import's list of files it left out, carries a
 button for it.
 
-With **Show status bar** checked, the default, the summary sits in a bar
-along the bottom of the content. Unchecked, it floats in a rounded pill
-above the bottom edge instead (*Sustain-native*), centred on the content
-and as wide as its text, which fades away while it shows the summary and
-the pointer comes close, so the row under it can
-be clicked or edited; a notification stays put. The choice is kept across
-launches. Bar or pill floats over the content as frosted glass, the
-content scrolling under it blurred (*Sustain-native*); under the bar,
-every view's last row still scrolls clear of it.
+The pill (*Sustain-native*) is as wide as its text and fades away while
+it shows the summary and the pointer comes close, so the row under it can
+be clicked or edited; a notification stays put. It floats over the content
+as frosted glass, the content scrolling under it blurred.
 
 ### Background task cancellation — *Sustain-native*
 While any background task (scan, import, organize) is running, the
-status bar shows a Cancel button next to its spinner. Cancellation is
+status pill shows a Cancel button next to its spinner. Cancellation is
 cooperative — the current file finishes and the worker exits cleanly.
 
 ### Light and dark appearance — *Sustain-native*
@@ -1669,10 +1661,15 @@ MPRIS and work globally without focus.
 
 A **DEVICES** section in the sidebar lists connected USB sticks, SD cards,
 classic iPods, and Android phones (over MTP). Selecting one opens its sync panel in the main content
-column: tick-lists of playlists, smart playlists, and artists to send to the
-device, the on-drive format, and a Sync button. An artist the library spells
+column. Its header shows the device's icon, name and mount point, switches its
+on-drive format, and shows what that format adds: the analysis coverage of a
+Pioneer export, or the files-per-folder cap of one folder per playlist. Under
+it, two tick-lists share the width: playlists and smart playlists on the
+left, artists on the right, scrolling under the header. A ticked entry ends
+with the number of tracks it sends. An artist the library spells
 several ways (`Daft Punk`, `DAFT PUNK`) is listed once and sends the tracks of
-every spelling. A **Sync entire library** tick (*iTunes-adjacent*)
+every spelling. The footer holds the disk-occupation meter, a **Sync entire
+library** tick, **Forget device** and **Sync**. The tick (*iTunes-adjacent*)
 sends every library track as well. Unlike iTunes' "Entire music library",
 which also sent every playlist, the ticked playlists and artists still
 choose the playlists the device gets. The tick is offered for every format
@@ -1704,7 +1701,7 @@ so the device stops listing an artist or a playlist with nothing in it. The same
 confirmation removes the `.m3u8` of a playlist that was unticked or renamed:
 Sustain records each playlist file it writes and only ever removes one it
 recorded, never a playlist file it did not write.
-Progress and the outcome flow through the status-bar notification
+Progress and the outcome flow through the status pill's notification
 lane, and while the sync runs the device's sidebar row carries the same turning
 sync badge as an Audio CD being ripped.
 
@@ -1751,7 +1748,8 @@ Four on-drive formats, chosen per device:
   with no key, genre, artist or album is exported with that field unset,
   never with a placeholder value. The panel shows how many tracks in the
   selection are missing BPM / key / waveform analysis or will reach the player
-  without a beat grid, and offers to run analysis before export. A grid is
+  without a beat grid, each with its own icon in the header, and offers to
+  run analysis before export. A grid is
   left off a track whose library BPM no longer agrees with it (a BPM typed
   to another metrical level), so the player never shows a grid that
   contradicts the track's tempo. Each track's embedded cover art is rendered to the 80×80 and
@@ -1874,7 +1872,7 @@ deterministically finishes or rolls back an interrupted one, and an existing
 library file is never overwritten. Per-track progress is shown inline in the
 track table's status column as the rip advances; the overall progress,
 cancellation, and the success / partial / failure outcome all additionally flow
-through the status-bar notification lane; library playback continues
+through the status pill's notification lane; library playback continues
 uninterrupted during a rip.
 
 ### Audio CD playback — *iso-iTunes*

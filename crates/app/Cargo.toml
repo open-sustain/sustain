@@ -107,4 +107,8 @@ assets = [
     ["../../data/icons/hicolor/scalable/apps/io.github.open_sustain.sustain.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
     ["../../data/icons/hicolor/scalable/actions/sustain-statistics-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
     ["../../data/icons/hicolor/scalable/actions/sustain-skipped-when-shuffling-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
+    ["../../data/icons/hicolor/scalable/actions/sustain-bpm-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
+    ["../../data/icons/hicolor/scalable/actions/sustain-key-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
+    ["../../data/icons/hicolor/scalable/actions/sustain-waveform-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
+    ["../../data/icons/hicolor/scalable/actions/sustain-beat-grid-symbolic.svg", "usr/share/icons/hicolor/scalable/actions/", "644"],
 ]

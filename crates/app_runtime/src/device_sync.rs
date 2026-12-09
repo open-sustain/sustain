@@ -204,6 +204,16 @@ impl ApplicationRuntime {
             .unwrap_or_default()
     }
 
+    /// How many library tracks each artist has, keyed as the artist
+    /// checklist groups spellings: ticking an artist sends this many.
+    pub fn artist_track_counts(&self) -> HashMap<CollationKey, usize> {
+        ArtistTracks::of(&self.library_tracks)
+            .0
+            .into_iter()
+            .map(|(artist, track_ids)| (artist, track_ids.len()))
+            .collect()
+    }
+
     /// The library tracks a sync of the device sends, each once: the
     /// ticked playlists' and artists', then the rest of the library if the
     /// device takes all of it. Drives the status-bar track/duration/size

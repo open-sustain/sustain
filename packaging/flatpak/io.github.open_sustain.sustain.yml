@@ -130,6 +130,10 @@ modules:
       - install -Dm644 -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/actions
           data/icons/hicolor/scalable/actions/sustain-statistics-symbolic.svg
           data/icons/hicolor/scalable/actions/sustain-skipped-when-shuffling-symbolic.svg
+          data/icons/hicolor/scalable/actions/sustain-bpm-symbolic.svg
+          data/icons/hicolor/scalable/actions/sustain-key-symbolic.svg
+          data/icons/hicolor/scalable/actions/sustain-waveform-symbolic.svg
+          data/icons/hicolor/scalable/actions/sustain-beat-grid-symbolic.svg
     sources:
       # The full repository checkout drives the build. This manifest
       # lives two levels deep under `packaging/flatpak/`, so the source

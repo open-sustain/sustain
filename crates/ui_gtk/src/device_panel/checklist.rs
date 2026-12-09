@@ -8,19 +8,22 @@
 //! for the entries on screen and reuses them as it scrolls. A row reads
 //! its entry by position, so two entries may share a name. The ticked
 //! entries live in the list's own set rather than in its rows, which come
-//! and go; a row's check follows the set when the row is bound.
+//! and go; a row's check follows the set when the row is bound. A ticked
+//! row ends with how many tracks its entry sends.
 
 use std::{cell::RefCell, collections::HashSet, hash::Hash, rc::Rc};
 
 use gtk::prelude::*;
 
-use crate::leading_icon::LeadingIcon;
+use crate::{leading_icon::LeadingIcon, status_bar::grouped};
 
-/// One entry of a check list: what ticking it selects, and how it reads.
+/// One entry of a check list: what ticking it selects, how it reads, and
+/// how many tracks it sends.
 pub(super) struct ChecklistEntry<K> {
     pub(super) key: K,
     pub(super) name: String,
     pub(super) icon: &'static str,
+    pub(super) track_count: usize,
 }
 
 struct Checklist<K> {
@@ -105,12 +108,15 @@ pub(super) fn checklist<K: Clone + Eq + Hash + 'static>(
         let Some(check) = list_item.child().and_downcast::<gtk::CheckButton>() else {
             return;
         };
-        if let Some(row) = check.child().and_downcast::<LeadingIcon>() {
-            row.set_icon_name(entry.icon);
-            if let Some(label) = row.child().and_downcast::<gtk::Label>() {
-                label.set_label(&entry.name);
-            }
+        let Some(row) = CheckRow::of(&check) else {
+            return;
+        };
+        row.name.set_icon_name(entry.icon);
+        if let Some(label) = row.name.child().and_downcast::<gtk::Label>() {
+            label.set_label(&entry.name);
         }
+        row.track_count
+            .set_label(&grouped(entry.track_count as u64));
         // Read before setting: the check's toggle handler borrows the
         // selection again.
         let ticked = checklist.ticked.borrow().contains(&entry.key);
@@ -127,8 +133,27 @@ pub(super) fn checklist<K: Clone + Eq + Hash + 'static>(
     scroller
 }
 
-/// A check button showing the entry's icon followed by its name;
-/// toggling it ticks or unticks the entry its row is bound to.
+/// The parts of a check row: the entry's icon and name, and its track
+/// count, shown while it is ticked.
+struct CheckRow {
+    name: LeadingIcon,
+    track_count: gtk::Label,
+}
+
+impl CheckRow {
+    /// The parts of `check`, a row [`check_row`] built.
+    fn of(check: &gtk::CheckButton) -> Option<Self> {
+        let content = check.child()?;
+        Some(Self {
+            name: content.first_child().and_downcast()?,
+            track_count: content.last_child().and_downcast()?,
+        })
+    }
+}
+
+/// A check button showing the entry's icon followed by its name, and
+/// its track count at the end while ticked; toggling it ticks or unticks
+/// the entry its row is bound to.
 fn check_row<K: Clone + Eq + Hash + 'static>(
     list_item: &gtk::ListItem,
     checklist: Rc<Checklist<K>>,
@@ -136,11 +161,23 @@ fn check_row<K: Clone + Eq + Hash + 'static>(
     let label = gtk::Label::new(None);
     label.set_xalign(0.0);
     label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    let name = LeadingIcon::new(&label);
+    name.set_hexpand(true);
+
+    let track_count = gtk::Label::new(None);
+    track_count.add_css_class("device-sync-track-count");
+    track_count.add_css_class("numeric");
+    track_count.set_visible(false);
+
+    let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    content.append(&name);
+    content.append(&track_count);
 
     let check = gtk::CheckButton::new();
-    check.set_child(Some(&LeadingIcon::new(&label)));
+    check.set_child(Some(&content));
     let list_item = list_item.downgrade();
     check.connect_toggled(move |check| {
+        track_count.set_visible(check.is_active());
         let Some(list_item) = list_item.upgrade() else {
             return;
         };
@@ -166,6 +203,7 @@ mod tests {
                 key,
                 name: (*name).to_owned(),
                 icon: "avatar-default-symbolic",
+                track_count: key * 10,
             })
             .collect()
     }
@@ -255,10 +293,8 @@ mod tests {
                 "{} rows built for 5,000 entries",
                 rows.len()
             );
-            let shown = rows[3]
-                .child()
-                .and_downcast::<LeadingIcon>()
-                .expect("a row leads its name with an icon");
+            let row = CheckRow::of(&rows[3]).expect("a row is a check row");
+            let shown = row.name;
             assert_eq!(
                 shown
                     .child()
@@ -272,10 +308,18 @@ mod tests {
                 Some("avatar-default-symbolic")
             );
             assert!(rows[3].is_active(), "a ticked entry shows ticked");
+            assert!(
+                row.track_count.is_visible(),
+                "a ticked entry shows its count"
+            );
+            assert_eq!(row.track_count.label(), "30");
+            let unticked = CheckRow::of(&rows[0]).expect("a row is a check row");
+            assert!(!unticked.track_count.is_visible());
             assert_eq!(changes.get(), 0, "showing the selection changes nothing");
 
             rows[0].set_active(true);
             assert_eq!(*reported.borrow(), vec![0, 3]);
+            assert!(unticked.track_count.is_visible(), "ticking shows the count");
             window.destroy();
         });
     }

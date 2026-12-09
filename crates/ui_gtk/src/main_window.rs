@@ -860,7 +860,6 @@ pub(crate) fn build_main_window(
         initial_ui_settings.artists_view_as,
         initial_ui_settings.playlists_view_as,
     );
-    status_bar.set_start_widget(view_as.switch());
     {
         let sidebar = sidebar.clone();
         let artists_view = artists_view.clone();
@@ -1073,8 +1072,8 @@ pub(crate) fn build_main_window(
     // drag handle survive untouched. Construct the controller before
     // wiring shortcuts so Ctrl+N / Ctrl+Alt+N can re-expand a
     // collapsed sidebar before arming a row rename.
-    // The status bar floats over the content column alone, so the pill
-    // centres on it and the bar ends at the sidebar.
+    // The status pill floats over the content column alone, so it centres
+    // on it rather than on the window.
     let content_column = gtk::Overlay::new();
     content_column.set_child(Some(&main_content));
     status_bar.float_over(&content_column, &main_content);
@@ -1127,13 +1126,13 @@ pub(crate) fn build_main_window(
         track_context_invocation,
     });
 
-    // The top bar floats over the top of the window, and the status bar
+    // The top bar floats over the top of the window, and the status pill
     // over the bottom of the content column, both frosted: the content
     // scrolls under them blurred (#316, #416). Albums, Statistics, the
     // Artists view's artist list and the sidebar scroll under the top bar;
-    // the other pages and the selected artist's albums start below it. Each
-    // view's main scroller carries `STATUS_BAR_INSET` so its last row can
-    // scroll clear of the status bar.
+    // the other pages and the selected artist's albums start below it. The
+    // pill keeps no room under the views' last rows: it fades out of the
+    // pointer's way.
     //
     // An empty titlebar, hidden, keeps GTK's frame around the window, so
     // the shadow, the rounded corners and the resize edges are the
@@ -1148,7 +1147,6 @@ pub(crate) fn build_main_window(
     content_layer.add_overlay(&top_bar_layer);
     // The window stays as wide as the top bar needs.
     content_layer.set_measure_overlay(&top_bar_layer, true);
-    status_bar.install_show_action(app, initial_ui_settings.status_bar_visible);
     window.set_child(Some(&content_layer));
 
     // Any debounced save scheduled within the debounce window of shutdown,
@@ -1164,7 +1162,6 @@ pub(crate) fn build_main_window(
     let view_as_for_close = view_as.clone();
     let artists_view_for_close = artists_view.clone();
     let artist_songs_table_for_close = artist_songs_table.clone();
-    let status_bar_for_close = status_bar.clone();
     let collapse_controller_for_close = collapse_controller.clone();
     // The window's views listen to the time zone while it is open.
     let time_zone_for_close = time_zone.clone();
@@ -1190,7 +1187,6 @@ pub(crate) fn build_main_window(
             &sidebar_for_close,
             &view_as_for_close,
             &artists_view_for_close,
-            &status_bar_for_close,
             &collapse_controller_for_close,
             &current_ui,
         );
@@ -1910,14 +1906,12 @@ fn install_statistics_view_activator(
     });
 }
 
-#[allow(clippy::too_many_arguments)]
 fn ui_settings_from_widgets(
     window: &gtk::ApplicationWindow,
     titlebar: &Titlebar,
     sidebar: &PlaylistSidebar,
     view_as: &ViewAsChoice,
     artists_view: &ArtistsView,
-    status_bar: &StatusBar,
     sidebar_collapse: &SidebarCollapseController,
     current: &UiSettings,
 ) -> UiSettings {
@@ -1953,7 +1947,6 @@ fn ui_settings_from_widgets(
         sidebar_show_statistics: current.sidebar_show_statistics,
         sidebar_show_history: current.sidebar_show_history,
         sidebar_show_counts: current.sidebar_show_counts,
-        status_bar_visible: status_bar.shown_as_bar(),
         now_playing_waveform: current.now_playing_waveform,
         song_list_size: current.song_list_size,
         sidebar_size: current.sidebar_size,

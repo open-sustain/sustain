@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <g fill="#2e3436">
+    <path fill-rule="evenodd" d="M 1 2 h 14 v 12 h -14 z M 2.5 3.5 v 9 h 11 v -9 z"/>
+    <path d="M 4.5 3.5 h 2.5 v 6 h -2.5 z"/>
+    <path d="M 9 3.5 h 2.5 v 6 h -2.5 z"/>
+    <path d="M 7.5 9.5 h 1 v 3 h -1 z"/>
+    <path d="M 5.25 9.5 h 1 v 3 h -1 z"/>
+    <path d="M 9.75 9.5 h 1 v 3 h -1 z"/>
+  </g>
+</svg>

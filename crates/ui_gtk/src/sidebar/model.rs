@@ -10,7 +10,7 @@ use std::{
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sustain_app_runtime::{
-    ApplicationRuntime, PlaylistFolderId, PlaylistItem, PlaylistTree, PlaylistTreeNode,
+    ApplicationRuntime, DeviceKind, PlaylistFolderId, PlaylistItem, PlaylistTree, PlaylistTreeNode,
 };
 
 /// The icon a sidebar row, or any other list of playlists, shows for `item`.
@@ -19,6 +19,16 @@ pub(crate) fn playlist_item_icon(item: PlaylistItem) -> &'static str {
         PlaylistItem::Folder(_) => "folder-symbolic",
         PlaylistItem::Playlist(_) => "view-list-symbolic",
         PlaylistItem::SmartPlaylist(_) => "emblem-system-symbolic",
+    }
+}
+
+/// The icon a sidebar row, or the device's sync page, shows for a sync
+/// target of `kind`.
+pub(crate) fn device_kind_icon(kind: DeviceKind) -> &'static str {
+    match kind {
+        DeviceKind::Android => "phone-symbolic",
+        DeviceKind::UsbDrive => "drive-removable-media-symbolic",
+        DeviceKind::Ipod => "multimedia-player-symbolic",
     }
 }
 
