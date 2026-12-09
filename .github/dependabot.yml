@@ -1,17 +1,9 @@
 version: 2
+# Only the workflows' actions. Crate updates are made by hand: a Cargo
+# pull request from Dependabot cannot pass CI, which needs
+# THIRD-PARTY-LICENSES.md regenerated with Cargo.lock, and CI's cargo-deny
+# already reports advisories and yanked crates.
 updates:
-  - package-ecosystem: cargo
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 10
-    groups:
-      patch-updates:
-        update-types: [patch]
-      minor-updates:
-        update-types: [minor]
-
   - package-ecosystem: github-actions
     directory: /
     schedule:
