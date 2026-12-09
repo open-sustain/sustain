@@ -804,10 +804,12 @@ listview.artist-list > row:hover:not(:selected) {
    that content only where the copy is opaque. The views that scroll under
    the bars, and the album list the selected artist's header blurs, are
    painted as the window is, so what scrolls under a bar is frosted over
-   even between Statistics' cards or where no cover tints an album. */
+   even between Statistics' cards, between a device's check rows, or
+   where no cover tints an album. */
 .albums-view,
 .artists-view,
 .artist-albums-scroller,
+.device-sync-lists,
 .statistics-view {
     background-color: @theme_bg_color;
 }

@@ -246,6 +246,7 @@ impl DeviceSyncPanel {
             });
 
         let lists = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        lists.add_css_class("device-sync-lists");
         lists.set_homogeneous(true);
         lists.set_vexpand(true);
         lists.append(&self.build_playlist_list(device));

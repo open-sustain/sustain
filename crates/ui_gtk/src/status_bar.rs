@@ -63,22 +63,15 @@ struct StatusBarInner {
     root: gtk::Box,
     summary: gtk::Label,
     lane: NotificationLane,
-    /// Where the pill floats. Set once, by [`StatusBar::float_over`].
-    mount: OnceCell<Mount>,
+    /// The frosted surface the pill is drawn on, an overlay child of the
+    /// content it floats over. Set once, by [`StatusBar::float_over`].
+    layer: OnceCell<BackdropBlur>,
     /// The part of the content the pill centres on while it is shown,
     /// rather than on the whole content. Set once, by
     /// [`StatusBar::centre_over`].
     centre_area: OnceCell<gtk::Widget>,
     /// Whether the pointer is within reach of the pill.
     pointer_near: Cell<bool>,
-}
-
-/// The frosted surface the pill is drawn on, and the overlay that places
-/// it.
-#[derive(Debug)]
-struct Mount {
-    layer: BackdropBlur,
-    overlay: gtk::Overlay,
 }
 
 impl StatusBar {
@@ -104,7 +97,7 @@ impl StatusBar {
                 root,
                 summary,
                 lane,
-                mount: OnceCell::new(),
+                layer: OnceCell::new(),
                 centre_area: OnceCell::new(),
                 pointer_near: Cell::new(false),
             }),
@@ -128,11 +121,8 @@ impl StatusBar {
             inner.upgrade()?.centred_position(overlay, child)
         });
         self.inner
-            .mount
-            .set(Mount {
-                layer,
-                overlay: overlay.clone(),
-            })
+            .layer
+            .set(layer)
             .expect("the status bar floats over one content");
 
         // Captured on the overlay, so the pointer is followed over the
@@ -144,9 +134,9 @@ impl StatusBar {
         approach.connect_motion(move |approach, x, y| {
             let near = status_bar
                 .inner
-                .mount
+                .layer
                 .get()
-                .and_then(|mount| mount.layer.compute_bounds(&approach.widget()?))
+                .and_then(|layer| layer.compute_bounds(&approach.widget()?))
                 .is_some_and(|pill| {
                     pill.inset_r(-PILL_APPROACH_DISTANCE, -PILL_APPROACH_DISTANCE)
                         .contains_point(&graphene::Point::new(x as f32, y as f32))
@@ -172,8 +162,8 @@ impl StatusBar {
 
     /// Places the pill anew, after the area it centres on moved.
     pub(crate) fn relayout(&self) {
-        if let Some(mount) = self.inner.mount.get() {
-            mount.overlay.queue_allocate();
+        if let Some(overlay) = self.inner.layer.get().and_then(|layer| layer.parent()) {
+            overlay.queue_allocate();
         }
     }
 
@@ -187,7 +177,7 @@ impl StatusBar {
     /// and the pointer is near, and lets clicks through to what is under
     /// it; brings it back otherwise.
     fn sync_fade(&self) {
-        let Some(Mount { layer, .. }) = self.inner.mount.get() else {
+        let Some(layer) = self.inner.layer.get() else {
             return;
         };
         let faded = self.inner.pointer_near.get() && !self.inner.lane.shows_notification();
@@ -241,7 +231,8 @@ impl StatusBar {
 
 impl StatusBarInner {
     /// Where `child`, if it is the pill, sits in `overlay`: centred on the
-    /// centre area while that is shown, above the bottom edge. `None`
+    /// centre area while that is shown, above the bottom edge, and moved
+    /// within the content as far as it must be to fit there whole. `None`
     /// leaves the overlay to place it, centred on the whole content. The
     /// overlay allocates its content first, so the area's bounds are
     /// current.
@@ -250,17 +241,18 @@ impl StatusBarInner {
         overlay: &gtk::Overlay,
         child: &gtk::Widget,
     ) -> Option<gdk::Rectangle> {
-        let layer = &self.mount.get()?.layer;
+        let layer = self.layer.get()?;
         if child != layer.upcast_ref::<gtk::Widget>() {
             return None;
         }
         let area = self.centre_area.get().filter(|area| area.is_mapped())?;
         let bounds = area.compute_bounds(overlay)?;
         let (_, natural_width, _, _) = layer.measure(gtk::Orientation::Horizontal, -1);
-        let width = natural_width.min(bounds.width() as i32);
+        let width = natural_width.min(overlay.width());
         // The height takes in the pill's margin above the bottom edge.
         let (_, height, _, _) = layer.measure(gtk::Orientation::Vertical, width);
-        let x = bounds.x() as i32 + (bounds.width() as i32 - width) / 2;
+        let centred = bounds.x() as i32 + (bounds.width() as i32 - width) / 2;
+        let x = centred.clamp(0, overlay.width() - width);
         Some(gdk::Rectangle::new(
             x,
             overlay.height() - height,
@@ -793,7 +785,7 @@ mod tests {
                 while Instant::now() < deadline {
                     context.iteration(false);
                 }
-                let layer = &status_bar.inner.mount.get().expect("the pill floats").layer;
+                let layer = &status_bar.inner.layer.get().expect("the pill floats");
                 let bounds = layer.compute_bounds(&overlay).expect("the pill is placed");
                 (bounds.x() + bounds.width() / 2.0).round() as i32
             };
