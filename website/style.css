@@ -326,64 +326,92 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 .card-link span { color: var(--muted); }
 
 /* ───────────────── Features ───────────────── */
+/* Open entries rather than boxes: an icon, a title, a line or two. Each
+   icon is an SVG in assets/icons/ used as a mask, so it takes the accent
+   in both light and dark. */
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 2.4rem 2.2rem;
 }
-.feature-grid article {
-  background: var(--surface);
-  border: 1px solid var(--border);
+.feature h3 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+.feature p { margin: 0; color: var(--muted); font-size: 0.98rem; }
+.feature-icon {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-bottom: 0.9rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.feature-icon::before {
+  width: 1.6rem;
+  height: 1.6rem;
+  background: var(--accent-2);
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+  content: "";
+}
+
+/* The two features Sustain stands out for lead the section, side by side. */
+.feature-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 1.2rem;
+  margin-bottom: 3.2rem;
+}
+.feature--highlight {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 1.2rem;
+  padding: 1.5rem 1.6rem;
   border-radius: var(--radius);
-  padding: 1.3rem 1.4rem;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface) 70%);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
 }
-.feature-grid h3 { margin: 0 0 0.45rem; font-size: 1.12rem; }
-.feature-grid p { margin: 0; color: var(--muted); font-size: 0.98rem; }
-.feature-standout {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent) inset;
-}
+.feature--highlight .feature-icon { grid-row: span 2; margin: 0; }
+.feature--highlight h3 { font-size: 1.2rem; }
 
 /* ───────────────── What you don't get ───────────────── */
-.limit-grid {
+/* Two lists side by side: what may come, and what won't. */
+.limit-columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 1.5rem 3rem;
 }
-.limit {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1.3rem 1.4rem;
-}
-.limit-head {
+.limit-heading {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.7rem;
-  margin: 0 0 0.45rem;
-}
-.limit-head h3 { margin: 0; font-size: 1.12rem; }
-.limit p { margin: 0; color: var(--muted); font-size: 0.98rem; }
-
-/* Status chip: neutral by default (a "maybe"); red = never. */
-.tag {
-  flex: none;
-  font-size: 0.7rem;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1.1rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  white-space: nowrap;
-  padding: 0.18rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
   color: var(--muted);
-  background: var(--surface-2);
 }
-.tag--no {
-  color: var(--nope);
-  border-color: color-mix(in srgb, var(--nope) 45%, var(--border));
-  background: color-mix(in srgb, var(--nope) 12%, transparent);
+.limit-heading::before {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--muted);
+  content: "";
+}
+.limit-column--no .limit-heading { color: var(--nope); }
+.limit-column--no .limit-heading::before { background: var(--nope); }
+.limit-list { margin: 0; }
+.limit-list dt {
+  font-weight: 600;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+.limit-list dt:first-child { border-top: none; padding-top: 0; }
+.limit-list dd {
+  margin: 0.15rem 0 0.9rem;
+  color: var(--muted);
+  font-size: 0.96rem;
 }
 
 /* ───────────────── Screenshots ───────────────── */

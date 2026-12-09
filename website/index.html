@@ -170,78 +170,94 @@
         Everything the good old library workflow had, and a few things it never did.
       </p>
 
+      <div class="feature-highlights">
+        <article class="feature feature--highlight">
+          <span class="feature-icon" style="--icon: url(assets/icons/cdj-export.svg)" aria-hidden="true"></span>
+          <h3>CDJ / XDJ Rekordbox export</h3>
+          <p>Writes a real Pioneer Rekordbox database to thumbdrives (BPM, key, beat grids, waveforms, cover art) so CDJ/XDJ hardware reads it natively. To our knowledge, the only Linux app that does this.</p>
+        </article>
+        <article class="feature feature--highlight">
+          <span class="feature-icon" style="--icon: url(assets/icons/performance.svg)" aria-hidden="true"></span>
+          <h3>No Electron. Built for big libraries.</h3>
+          <p>Rust, GTK4 and GStreamer: no Electron, no web wrapper, no half-gigabyte of Chromium. Designed and tested for 10,000-track libraries: instant search, smooth scrolling and a fast cold start.</p>
+        </article>
+      </div>
+
       <div class="feature-grid">
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/songs-table.svg)" aria-hidden="true"></span>
           <h3>The dense Songs table</h3>
-          <p>A full-width, sortable track table with multi-select, inline star ratings, in-place cell editing and customizable columns. The dense default view you land in.</p>
+          <p>A full-width, sortable track table with multi-select, inline star ratings, in-place cell editing and customizable columns, filtered instantly as you type in the search field.</p>
         </article>
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/albums-grid.svg)" aria-hidden="true"></span>
           <h3>The Albums artwork grid</h3>
-          <p>The cover-art wall iTunes was loved for: a full-width grid of album covers, grouped by album. Click a cover to play that album on its own.</p>
+          <p>The cover-art wall iTunes was loved for: a full-width grid of album covers. Click a cover to play that album on its own.</p>
         </article>
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/local-files.svg)" aria-hidden="true"></span>
           <h3>Local-first, your files</h3>
           <p>Index your folder in place and never move a file, or let Sustain keep it tidied by artist and album.</p>
         </article>
-        <article>
-          <h3>Consolidate duplicates</h3>
-          <p>When waveforms are available, Sustain compares them to tell duplicate copies apart from different performances and edits. Preview and merge verified copies in a batch while preserving listening history and playlist membership. For individual merges, you can still choose which audio, artwork and tags to keep.</p>
-        </article>
-        <article>
-          <h3>Play and rip CDs</h3>
-          <p>Play an audio CD straight from the drive, or rip it to your library in MP3 or lossless FLAC with a choice of error correction levels. Track names and cover art are fetched when available.</p>
-        </article>
-        <article>
-          <h3>Now Playing waveform</h3>
-          <p>Show the track's waveform in place of the usual progress bar. The display is optional, and the played portion takes its color from the cover art.</p>
-        </article>
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/playlists.svg)" aria-hidden="true"></span>
           <h3>Playlists &amp; smart playlists</h3>
-          <p>Ordinary playlists, iTunes-style rule-based smart playlists, and folders to nest them. Queue tracks on the fly with <em>Play Next</em> and <em>Add to Queue</em>, then right-click the Next button to see and reorder what's coming up.</p>
+          <p>Ordinary playlists, iTunes-style rule-based smart playlists, and folders to nest them. Queue tracks with <em>Play Next</em> and <em>Add to Queue</em>, then right-click Next to see and reorder what's coming up.</p>
         </article>
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/ratings.svg)" aria-hidden="true"></span>
           <h3>Ratings &amp; listening history</h3>
-          <p>5-star ratings, play counts, skip counts, last-played and last-skipped, kept in your own library, fed to the smart-playlist engine.</p>
+          <p>5-star ratings, play counts, skip counts, last-played and last-skipped, kept in your own library and fed to the smart-playlist engine.</p>
         </article>
-        <article>
-          <h3>Library statistics</h3>
-          <p>See your track count, total duration and disk usage. Explore bitrate and release decades, see when tracks joined your library, and find your most-played and most-liked genres.</p>
-        </article>
-        <article>
-          <h3>Instant search &amp; columns</h3>
-          <p>Real-time filtering across the whole library, with sortable, reorderable, resizable columns. Built to stay fast well past 10,000 tracks.</p>
-        </article>
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/keyboard.svg)" aria-hidden="true"></span>
           <h3>Muscle memory</h3>
-          <p>The shortcuts you're used to are preserved. Ctrl+F jumps to search, Ctrl+I opens Song Info, Space plays and pauses, and the rest show up in the GNOME shortcuts overlay. Your media keys work too.</p>
+          <p>Ctrl+F jumps to search, Ctrl+I opens Song Info, Space plays and pauses, and the rest show up in the GNOME shortcuts overlay. Your media keys work too.</p>
         </article>
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/statistics.svg)" aria-hidden="true"></span>
+          <h3>Library statistics</h3>
+          <p>Track count, total duration and disk usage; bitrates and release decades, when tracks joined your library, and your most-played and most-liked genres.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/duplicates.svg)" aria-hidden="true"></span>
+          <h3>Consolidate duplicates</h3>
+          <p>Waveforms tell duplicate copies apart from different performances and edits. Merge verified copies in a batch, keeping listening history and playlist membership, or pick the audio, artwork and tags to keep one by one.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/cd.svg)" aria-hidden="true"></span>
+          <h3>Play and rip CDs</h3>
+          <p>Play an audio CD straight from the drive, or rip it to MP3 or lossless FLAC with a choice of error correction. Track names and cover art are fetched when available.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/waveform.svg)" aria-hidden="true"></span>
+          <h3>Now Playing waveform</h3>
+          <p>Optionally show the track's waveform in place of the progress bar, the played portion tinted from the cover art.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/bpm-key.svg)" aria-hidden="true"></span>
           <h3>BPM &amp; musical-key detection</h3>
-          <p>Sustain can analyze each track to estimate its tempo and musical key, then exposes both to tempo- and harmony-aware smart-playlist rules, computed locally.</p>
+          <p>Each track's tempo and musical key, estimated locally and available to tempo- and harmony-aware smart-playlist rules.</p>
         </article>
-        <article>
-          <h3>Fill in what's missing</h3>
-          <p>Decades of gems curation can leave gaps. Optional background retrieval backfills missing artwork, ID3 tags and lyrics from MusicBrainz, Cover Art Archive, Deezer, the iTunes Search API and LRClib (only the gaps, only if you ask).</p>
-        </article>
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/enhanced-shuffle.svg)" aria-hidden="true"></span>
           <h3>Enhanced Shuffle</h3>
-          <p>A third shuffle mode tries to keep you in the mood by matching the next track to the one playing. It uses all available attributes and audio analysis when enabled.</p>
+          <p>A third shuffle mode that keeps you in the mood, matching the next track to the one playing with every attribute and the audio analysis.</p>
         </article>
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/fill-missing.svg)" aria-hidden="true"></span>
+          <h3>Fill in what's missing</h3>
+          <p>Optional retrieval backfills missing artwork, tags and lyrics from MusicBrainz, Cover Art Archive, Deezer, the iTunes Search API and LRClib. Only the gaps, only if you ask.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/sync-usb.svg)" aria-hidden="true"></span>
           <h3>Sync to USB, SD &amp; Android</h3>
-          <p>Driving a young-timer with an SD-card or USB head unit? Sync playlists to a stick, a card, or an Android phone over MTP, just like you used to sync an iPod, incrementally, only what changed. A deduplicated <code>.m3u8</code> tree, or one folder per playlist.</p>
+          <p>Sync playlists to a stick, a card or an Android phone over MTP, the way you synced an iPod: incrementally, only what changed. A deduplicated <code>.m3u8</code> tree, or one folder per playlist.</p>
         </article>
-        <article class="feature-standout">
-          <h3>CDJ / XDJ Rekordbox export</h3>
-          <p>Writes a real Pioneer Rekordbox database to thumbdrives (BPM, key, beat grids, waveforms, cover-art) so CDJ/XDJ hardware reads it natively. To our knowledge, the only Linux app that does this.</p>
-        </article>
-        <article>
+        <article class="feature">
+          <span class="feature-icon" style="--icon: url(assets/icons/light-dark.svg)" aria-hidden="true"></span>
           <h3>Native light &amp; dark</h3>
-          <p>Respects your system light/dark mode and accent color out of the box. No bespoke theme picker fighting your desktop.</p>
-        </article>
-        <article class="feature-standout">
-          <h3>No Electron. Built for big libraries.</h3>
-          <p>Rust, GTK4 and GStreamer (no Electron, no web wrapper, no half-gigabyte of Chromium). Designed and tested for 10,000-track libraries: instant search, smooth scrolling, and a cold start in 100ms.</p>
+          <p>Follows your system's light or dark mode and accent color out of the box. No bespoke theme picker fighting your desktop.</p>
         </article>
       </div>
     </section>
@@ -250,54 +266,38 @@
     <section id="limits" class="limits">
       <h2>What you don't get</h2>
       <p class="section-lede">
-        A few of these may happen if enough people actually want them.
+        Some of these may come if enough people want them. Others won't.
       </p>
 
-      <div class="limit-grid">
-        <article class="limit">
-          <div class="limit-head"><h3>Podcasts</h3><span class="tag">Maybe</span></div>
-          <p>Podcasts are just RSS feeds, and iTunes' podcast view was genuinely nice, so this could come later.</p>
-        </article>
-
-        <article class="limit">
-          <div class="limit-head"><h3>Internet radio</h3><span class="tag">Maybe</span></div>
-          <p>It's technically feasible and depends on a need for it.</p>
-        </article>
-
-        <article class="limit">
-          <div class="limit-head"><h3>Sync iPods, iPhones &amp; iPads</h3><span class="tag">Maybe</span></div>
-          <p>The DRM and intellectual-property side is a minefield. Open-source tooling already talks to these devices, so it could technically arrive.</p>
-        </article>
-
-        <article class="limit">
-          <div class="limit-head"><h3>Network casting</h3><span class="tag">Maybe</span></div>
-          <p>This could come for open, documented protocols like DLNA/UPnP (AirPlay is Apple-proprietary).</p>
-        </article>
-
-        <article class="limit">
-          <div class="limit-head"><h3>A visualizer</h3><span class="tag">Maybe</span></div>
-          <p>It's a self-contained feature but would require careful research to match what existed.</p>
-        </article>
-
-        <article class="limit">
-          <div class="limit-head"><h3>A built-in equalizer</h3><span class="tag tag--no">Hard no</span></div>
-          <p>On Linux that belongs further down the audio chain: PipeWire with EasyEffects.</p>
-        </article>
-
-        <article class="limit">
-          <div class="limit-head"><h3>Video, TV &amp; movies</h3><span class="tag tag--no">Hard no</span></div>
-          <p>Sustain is a music app. Stuffing videos in iTunes was likely an iDevices related move. It makes no sense if Sustain doesn't support iDevices</p>
-        </article>
-
-        <article class="limit">
-          <div class="limit-head"><h3>Apple Music &amp; DRM'd audio</h3><span class="tag tag--no">Hard no</span></div>
-          <p>Your music is precious, and it should stay under your control, not vanish from your shelf because two executives in a glass tower fell out over a licensing deal.</p>
-        </article>
-
-        <article class="limit">
-          <div class="limit-head"><h3>CD burning</h3><span class="tag tag--no">Hard no</span></div>
-          <p>At this point, burning CD is probably best classified as a kink.</p>
-        </article>
+      <div class="limit-columns">
+        <div class="limit-column">
+          <h3 class="limit-heading">Maybe, one day</h3>
+          <dl class="limit-list">
+            <dt>Podcasts</dt>
+            <dd>They are just RSS feeds, and iTunes' podcast view was genuinely nice.</dd>
+            <dt>Internet radio</dt>
+            <dd>Technically easy; it depends on whether people want it.</dd>
+            <dt>iPod, iPhone &amp; iPad sync</dt>
+            <dd>A DRM and intellectual-property minefield, though open-source tooling already talks to these devices.</dd>
+            <dt>Network casting</dt>
+            <dd>Possible for open, documented protocols like DLNA/UPnP. AirPlay is Apple-proprietary.</dd>
+            <dt>A visualizer</dt>
+            <dd>Self-contained, but it would take careful research to match what existed.</dd>
+          </dl>
+        </div>
+        <div class="limit-column limit-column--no">
+          <h3 class="limit-heading">Not planned</h3>
+          <dl class="limit-list">
+            <dt>A built-in equalizer</dt>
+            <dd>On Linux it belongs further down the audio chain: PipeWire with EasyEffects.</dd>
+            <dt>Video, TV &amp; movies</dt>
+            <dd>Sustain is a music app. Video in iTunes served the iDevices, which Sustain doesn't sync.</dd>
+            <dt>Apple Music &amp; DRM'd audio</dt>
+            <dd>Your music should stay yours, not vanish from your shelf because two companies fell out over a licensing deal.</dd>
+            <dt>CD burning</dt>
+            <dd>At this point, burning CDs is best classified as a kink.</dd>
+          </dl>
+        </div>
       </div>
     </section>
 

@@ -10,6 +10,7 @@ website/
 ├── style.css           # all styling (light + dark via prefers-color-scheme)
 ├── fullscreen-shot.py  # turns a window capture into a fullscreen one
 └── assets/             # logo, icon, screenshots (each .png paired with a .webp)
+    └── icons/          # feature icons: 24px stroke SVGs, used as CSS masks
 ```
 
 ## Screenshots
