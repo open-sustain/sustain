@@ -15,6 +15,7 @@ cd "$REPO_ROOT"
 
 WORKSPACE_CARGO="Cargo.toml"
 METAINFO="data/io.github.open_sustain.sustain.metainfo.xml"
+LOCKFILES="Cargo.lock fuzz/Cargo.lock"
 
 # ----------------------------------------------------------------------------
 # Output helpers.
@@ -223,7 +224,7 @@ printf '\n'
 printf 'Plan:\n'
 printf '  1. Bump version: %s%s%s -> %s%s%s\n' "$C_DIM" "$CURRENT" "$C_OFF" "$C_GRN" "$NEW" "$C_OFF"
 printf '  2. Update %s (workspace.package.version)\n' "$WORKSPACE_CARGO"
-printf '  3. Refresh Cargo.lock\n'
+printf '  3. Refresh Cargo.lock and fuzz/Cargo.lock\n'
 printf '  4. Prepend <release version="%s" date="%s" type="%s" /> in %s\n' "$NEW" "$TODAY" "$RELEASE_TYPE" "$METAINFO"
 printf '  5. git commit -m "Release: bump workspace to %s"\n' "$NEW"
 printf '  6. git tag -a %s\n' "$TAG"
@@ -266,19 +267,23 @@ awk -v ver="$NEW" -v date="$TODAY" -v type="$RELEASE_TYPE" '
 ' "$METAINFO" > "$METAINFO.tmp"
 mv "$METAINFO.tmp" "$METAINFO"
 
-note "refreshing Cargo.lock..."
-# `cargo update --workspace` rewrites the workspace-member entries in
-# Cargo.lock to match the new Cargo.toml versions. Offline first so the
-# common case stays fast and air-gappable; fall back to a networked run
-# if the offline cache is missing anything.
-if ! cargo update --workspace --offline >/dev/null 2>&1; then
-  cargo update --workspace
-fi
+note "refreshing $LOCKFILES..."
+# `cargo update --workspace` rewrites the workspace-member entries in a
+# lockfile to match the new Cargo.toml versions. The fuzz harness is a
+# workspace of its own whose lockfile records the same crates, reached by
+# path, so it is refreshed too. Offline first so the common case stays
+# fast and air-gappable; fall back to a networked run if the offline cache
+# is missing anything.
+for manifest in Cargo.toml fuzz/Cargo.toml; do
+  if ! cargo update --manifest-path "$manifest" --workspace --offline >/dev/null 2>&1; then
+    cargo update --manifest-path "$manifest" --workspace
+  fi
+done
 
 # ----------------------------------------------------------------------------
 # Show the diff and confirm again before any commit/tag/push happens.
 
-git add "$WORKSPACE_CARGO" Cargo.lock "$METAINFO"
+git add "$WORKSPACE_CARGO" $LOCKFILES "$METAINFO"
 
 printf '\n'
 note "staged diff:"
@@ -289,7 +294,7 @@ printf '\n'
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
   note "dry-run complete; reverting edits."
-  git restore --staged --worktree -- "$WORKSPACE_CARGO" Cargo.lock "$METAINFO"
+  git restore --staged --worktree -- "$WORKSPACE_CARGO" $LOCKFILES "$METAINFO"
   ok "dry-run done. Nothing was committed."
   exit 0
 fi
@@ -297,7 +302,7 @@ fi
 read -r -p "Commit, tag, and push? [y/N] " REPLY
 if [[ ! "$REPLY" =~ ^[yY]([eE][sS])?$ ]]; then
   note "aborted; reverting edits."
-  git restore --staged --worktree -- "$WORKSPACE_CARGO" Cargo.lock "$METAINFO"
+  git restore --staged --worktree -- "$WORKSPACE_CARGO" $LOCKFILES "$METAINFO"
   die "release aborted at confirmation"
 fi
 

@@ -45,7 +45,8 @@ release.
    - prepends a `<release version=… date=… type=…/>` entry inside
      `<releases>` in `data/io.github.open_sustain.sustain.metainfo.xml`
      (keeping previous entries as release history)
-   - refreshes `Cargo.lock`
+   - refreshes `Cargo.lock` and `fuzz/Cargo.lock`, which records the same
+     workspace crates
 6. Shows the staged diff and asks for a final confirmation.
 7. Commits as `Release: bump workspace to X.Y.Z`, tags `vX.Y.Z`, and
    pushes the commit and then the tag to `origin`.
