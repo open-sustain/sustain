@@ -1743,7 +1743,7 @@ Four on-drive formats, chosen per device:
   folder. An optional per-folder file cap (64 / 128 / 256 / 512, off by default)
   splits oversized playlists into numbered subfolders. For folder-navigating car
   stereos.
-- **Pioneer (Rekordbox / XDJ)** — a full Rekordbox export that Pioneer CDJ/XDJ
+- **Rekordbox®** — a full Rekordbox export that Pioneer CDJ/XDJ
   hardware (and Rekordbox itself) reads directly off the USB, not just copied
   audio. Sustain writes Pioneer's on-device database
   (`PIONEER/rekordbox/export.pdb`) plus per-track ANLZ analysis files

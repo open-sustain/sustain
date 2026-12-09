@@ -196,7 +196,7 @@ impl DeviceLayout {
         match self {
             Self::M3u => "Playlists as .m3u8",
             Self::FolderPerPlaylist => "One folder per playlist",
-            Self::Pioneer => "Pioneer (Rekordbox / XDJ)",
+            Self::Pioneer => "Rekordbox®",
             Self::Ipod => "iPod (beta)",
         }
     }
