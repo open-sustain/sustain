@@ -61,6 +61,8 @@ pub(super) struct DetailsPage {
     skip_count_label: gtk::Label,
     last_played_label: gtk::Label,
     last_skipped_label: gtk::Label,
+    /// Looks online for the tags the form leaves empty (#482).
+    pub(super) retrieve_button: gtk::Button,
 }
 
 impl DetailsPage {
@@ -249,6 +251,14 @@ impl DetailsPage {
 
         widget.append(&grid);
 
+        let retrieve_button = gtk::Button::with_label(&gettext("Retrieve Tags"));
+        retrieve_button.set_tooltip_text(Some(&gettext(
+            "Look online for the tags left empty, and fill them in before anything is saved",
+        )));
+        retrieve_button.set_halign(gtk::Align::Center);
+        retrieve_button.set_margin_top(4);
+        widget.append(&retrieve_button);
+
         Self {
             widget,
             title,
@@ -275,6 +285,7 @@ impl DetailsPage {
             skip_count_label,
             last_played_label,
             last_skipped_label,
+            retrieve_button,
         }
     }
 
@@ -372,6 +383,30 @@ impl DetailsPage {
         })
     }
 
+    /// The track as the form shows it: `initial` with the tab's edits.
+    pub(super) fn form_metadata(
+        &self,
+        initial: &TrackMetadata,
+    ) -> Result<TrackMetadata, InvalidField> {
+        let mut metadata = initial.clone();
+        metadata.apply_change(&self.metadata_diff(initial)?);
+        Ok(metadata)
+    }
+
+    /// Fill in the fields `found` has a value for, among those the form
+    /// leaves empty: a field typed into while the lookup ran keeps what
+    /// was typed. Saved on OK, like any edit.
+    pub(super) fn fill_empty(&self, found: &MetadataChange) {
+        fill_text(&self.title, &found.title);
+        fill_text(&self.artist, &found.artist);
+        fill_text(&self.album, &found.album);
+        fill_text(&self.genre, &found.genre);
+        fill_number(&self.year, &found.year);
+        fill_number(&self.track_number, &found.track_number);
+        fill_number(&self.track_total, &found.track_total);
+        fill_number(&self.disc_number, &found.disc_number);
+    }
+
     /// The entries holding the names the Sorting tab sorts.
     pub(super) fn sorted_name_entries(&self) -> SortedNameEntries<'_> {
         SortedNameEntries {
@@ -422,6 +457,22 @@ fn set_optional_number<T: ToString>(entry: &gtk::Entry, value: Option<T>) {
     entry.set_text(&value.map(|value| value.to_string()).unwrap_or_default());
 }
 
+fn fill_text(entry: &gtk::Entry, found: &FieldChange<String>) {
+    if let FieldChange::Set(value) = found
+        && entry.text().trim().is_empty()
+    {
+        entry.set_text(value);
+    }
+}
+
+fn fill_number<T: ToString>(entry: &gtk::Entry, found: &FieldChange<T>) {
+    if let FieldChange::Set(value) = found
+        && entry.text().trim().is_empty()
+    {
+        entry.set_text(&value.to_string());
+    }
+}
+
 fn format_stat_date(value: Option<std::time::SystemTime>) -> String {
     value
         .and_then(format_system_time_short)
@@ -431,7 +482,7 @@ fn format_stat_date(value: Option<std::time::SystemTime>) -> String {
 #[cfg(test)]
 mod tests {
     use gtk::prelude::*;
-    use sustain_app_runtime::{FieldChange, PlayStatistics, Rating, TrackMetadata};
+    use sustain_app_runtime::{FieldChange, MetadataChange, PlayStatistics, Rating, TrackMetadata};
 
     use super::DetailsPage;
 
@@ -482,6 +533,42 @@ mod tests {
                 .expect("a well-formed year is accepted");
             assert_eq!(change.year, FieldChange::Set(2005));
             assert_eq!(change.title, FieldChange::Set("Edited".to_owned()));
+        });
+    }
+
+    #[test]
+    fn retrieved_tags_fill_only_the_empty_fields() {
+        crate::test_support::with_gtk(|| {
+            let initial = TrackMetadata {
+                title: Some("Kept".to_owned()),
+                ..TrackMetadata::default()
+            };
+            let page = DetailsPage::new(
+                &initial,
+                Rating::unrated(),
+                &PlayStatistics::default(),
+                Vec::new(),
+            );
+            page.artist.set_text("Typed meanwhile");
+
+            page.fill_empty(&MetadataChange {
+                title: FieldChange::Set("Found title".to_owned()),
+                artist: FieldChange::Set("Found artist".to_owned()),
+                genre: FieldChange::Set("House".to_owned()),
+                year: FieldChange::Set(1998),
+                ..MetadataChange::default()
+            });
+
+            assert_eq!(page.title.text(), "Kept");
+            assert_eq!(page.artist.text(), "Typed meanwhile");
+            assert_eq!(page.genre.text(), "House");
+            assert_eq!(page.year.text(), "1998");
+            let form = page
+                .form_metadata(&initial)
+                .ok()
+                .expect("the filled form is valid");
+            assert_eq!(form.genre.as_deref(), Some("House"));
+            assert_eq!(form.year, Some(1998));
         });
     }
 }

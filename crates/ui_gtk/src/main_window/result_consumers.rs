@@ -486,7 +486,7 @@ pub(super) fn install_smart_shuffle_launch_rebuild(runtime: &SharedRuntime) {
 }
 
 /// Drains [`ArtworkFetchResult`](sustain_app_runtime::ArtworkFetchResult)s
-/// posted by the background artwork fetcher.
+/// posted by the candidate fetcher.
 ///
 /// On a successful fetch, the bytes are decoded off the GTK thread, then
 /// the cover is accepted and primed into the loader's in-memory cache (so

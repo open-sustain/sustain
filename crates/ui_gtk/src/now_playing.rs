@@ -548,7 +548,7 @@ impl NowPlayingView {
         }
         if !command_controller.dispatch_succeeded(ApplicationCommand::FetchArtwork { track_id }) {
             // Dispatch already surfaced the error through the
-            // notification lane (e.g. ArtworkFetchingUnavailable).
+            // notification lane (e.g. OnlineRetrievalUnavailable).
             // Leave the tile in the missing state so the user can
             // retry once whatever blocked the call is resolved.
             return false;

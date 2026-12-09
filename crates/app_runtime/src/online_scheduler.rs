@@ -59,7 +59,7 @@ use std::{
 
 use sustain_artwork::validate_encoded_artwork;
 use sustain_domain::{
-    FieldChange, MetadataChange, OnlineSettings, SyncedLyrics, Track, TrackId,
+    FieldChange, MetadataChange, OnlineSettings, SyncedLyrics, Track, TrackId, TrackMetadata,
     normalize_search_text,
 };
 use sustain_library_store::{LibraryStore, OnlineCapabilities, OnlineContext};
@@ -68,7 +68,7 @@ use sustain_metadata_remote::{
     TrackMatchRelease, TrackMatchSource, TrackQuery,
 };
 
-use crate::artwork_fetcher::query_from_metadata;
+use crate::candidate_fetcher::query_from_metadata;
 use crate::metadata_writer::MetadataWriteHandle;
 
 /// How long the worker sleeps between two consecutive tracks. The
@@ -1063,13 +1063,66 @@ fn effective_capabilities(settings: &OnlineSettings) -> OnlineCapabilities {
     }
 }
 
-/// Non-destructive tag enrichment: identify the track through
-/// MusicBrainz and fill in metadata fields that are currently empty.
-/// Never overwrites existing data — per the persistence policy in
-/// AGENTS.md, the library wins, and Sustain itself never re-imports
-/// from external sources. Successful identifications are cached into
-/// `cached_match` so the artwork attempt that runs next does not
-/// need to re-identify the same track.
+/// The tag fields a track lacks, which a match may fill. The positional
+/// fields need an album to align against, so they count only when the
+/// album is set.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct MissingTags {
+    title: bool,
+    artist: bool,
+    album: bool,
+    year: bool,
+    genre: bool,
+    positional: bool,
+}
+
+impl MissingTags {
+    pub(crate) fn of(metadata: &TrackMetadata) -> Self {
+        Self {
+            title: metadata.title.is_none(),
+            artist: metadata.artist.is_none(),
+            album: metadata.album.is_none(),
+            year: metadata.year.is_none(),
+            genre: metadata
+                .genre
+                .as_deref()
+                .is_none_or(|value| value.trim().is_empty()),
+            positional: metadata.album.is_some()
+                && (metadata.track_number.is_none()
+                    || metadata.track_total.is_none()
+                    || metadata.disc_number.is_none()),
+        }
+    }
+
+    /// Whether any field is missing: a lookup for none would fill nothing.
+    pub(crate) fn any(self) -> bool {
+        self.title || self.artist || self.album || self.year || self.genre || self.positional
+    }
+}
+
+/// Identify the recording `query` describes, for the tags `missing` asks
+/// for. The lookup-only fields (year, genre) are absent from a text-search
+/// match until enriched, so the match is promoted only when one of them is
+/// missing (issue #44). AcoustID matches already carry these fields from
+/// identification, so they never need the second lookup.
+pub(crate) fn identify_for_tags(
+    query: &TrackQuery,
+    remote_service: &dyn RemoteMetadataService,
+    missing: MissingTags,
+) -> Result<Option<TrackMatch>, RemoteError> {
+    let Some(matched) = remote_service.identify_track(query)? else {
+        return Ok(None);
+    };
+    if (missing.year || missing.genre) && matched.source == TrackMatchSource::MusicBrainzTags {
+        return remote_service.enrich_match(&matched).map(Some);
+    }
+    Ok(Some(matched))
+}
+
+/// What `matched` fills of the tags `metadata` lacks. Never overwrites
+/// existing data — per the persistence policy in AGENTS.md, the library
+/// wins. `genre_bias` holds the library's genres once read; they are read
+/// through `genre_track_counts` only when the genre is missing.
 ///
 /// Field-by-field policy:
 ///
@@ -1097,6 +1150,91 @@ fn effective_capabilities(settings: &OnlineSettings) -> OnlineCapabilities {
 ///   matched releases' titles — otherwise the values are skipped
 ///   entirely. Leaving them empty is strictly better than writing
 ///   a guess.
+pub(crate) fn missing_tags_fill(
+    metadata: &TrackMetadata,
+    matched: &TrackMatch,
+    genre_bias: &mut Option<LibraryGenres>,
+    genre_track_counts: impl FnOnce() -> Vec<(String, u64)>,
+) -> MetadataChange {
+    let missing = MissingTags::of(metadata);
+    let mut change = MetadataChange::default();
+
+    if missing.title
+        && let Some(value) = matched.title.as_deref()
+        && !value.trim().is_empty()
+    {
+        change.title = FieldChange::Set(value.to_owned());
+    }
+    if missing.artist
+        && let Some(value) = matched.artist.as_deref()
+        && !value.trim().is_empty()
+    {
+        change.artist = FieldChange::Set(value.to_owned());
+    }
+    if missing.year
+        && let Some(year) = matched.first_release_year
+    {
+        change.year = FieldChange::Set(year);
+    }
+    if missing.genre {
+        // A worker batch reads the library's genres at most once, through
+        // `genre_bias`: dozens of genre-needing tracks share one query, and
+        // a list one batch stale is harmless. A failed query degrades to
+        // "no library bias": the genre is still picked on votes alone.
+        let library_genres =
+            genre_bias.get_or_insert_with(|| LibraryGenres::of(genre_track_counts()));
+        if let Some(name) = select_genre(&matched.genres, library_genres) {
+            change.genre = FieldChange::Set(name);
+        }
+    }
+    if missing.album
+        && let Some(release) = matched.releases.first()
+        && let Some(title) = release.title.as_deref()
+        && !title.trim().is_empty()
+    {
+        change.album = FieldChange::Set(title.to_owned());
+    }
+    if missing.positional
+        && let Some(existing_album) = metadata.album.as_deref()
+        && let Some(release) = find_release_matching_album(&matched.releases, existing_album)
+    {
+        if metadata.track_number.is_none()
+            && let Some(value) = release.track_number
+        {
+            change.track_number = FieldChange::Set(value);
+        }
+        if metadata.track_total.is_none()
+            && let Some(value) = release.track_total
+        {
+            change.track_total = FieldChange::Set(value);
+        }
+        if metadata.disc_number.is_none()
+            && let Some(value) = release.disc_number
+        {
+            change.disc_number = FieldChange::Set(value);
+        }
+    }
+    change
+}
+
+/// Whether `change`, a [`missing_tags_fill`], fills nothing.
+pub(crate) fn fills_nothing(change: &MetadataChange) -> bool {
+    matches!(change.title, FieldChange::Unchanged)
+        && matches!(change.artist, FieldChange::Unchanged)
+        && matches!(change.album, FieldChange::Unchanged)
+        && matches!(change.year, FieldChange::Unchanged)
+        && matches!(change.genre, FieldChange::Unchanged)
+        && matches!(change.track_number, FieldChange::Unchanged)
+        && matches!(change.track_total, FieldChange::Unchanged)
+        && matches!(change.disc_number, FieldChange::Unchanged)
+}
+
+/// Non-destructive tag enrichment: identify the track through
+/// MusicBrainz and fill in the metadata fields that are currently empty,
+/// as [`missing_tags_fill`] says. Sustain itself never re-imports from
+/// external sources. Successful identifications are cached into
+/// `cached_match` so the artwork attempt that runs next does not need to
+/// re-identify the same track.
 #[allow(clippy::too_many_arguments)]
 fn attempt_tags(
     track: &Track,
@@ -1108,28 +1246,14 @@ fn attempt_tags(
     cached_match: &mut Option<TrackMatch>,
     genre_bias: &mut Option<LibraryGenres>,
 ) -> AttemptOutcome {
-    // Gate-shaped check: don't talk to the network if there is
-    // nothing we are allowed to fill. The positional fields require
-    // an existing album to align against, so they only count toward
-    // "we have work to do" when the album is already set.
-    let need_title = track.metadata.title.is_none();
-    let need_artist = track.metadata.artist.is_none();
-    let need_album = track.metadata.album.is_none();
-    let need_year = track.metadata.year.is_none();
-    let need_genre = track
-        .metadata
-        .genre
-        .as_deref()
-        .is_none_or(|value| value.trim().is_empty());
-    let need_positional = track.metadata.album.is_some()
-        && (track.metadata.track_number.is_none()
-            || track.metadata.track_total.is_none()
-            || track.metadata.disc_number.is_none());
-    if !(need_title || need_artist || need_album || need_year || need_genre || need_positional) {
+    // Don't talk to the network if there is nothing we are allowed to
+    // fill.
+    let missing = MissingTags::of(&track.metadata);
+    if !missing.any() {
         return AttemptOutcome::NoMatch;
     }
 
-    let matched = match remote_service.identify_track(query) {
+    let matched = match identify_for_tags(query, remote_service, missing) {
         Ok(Some(value)) => value,
         Ok(None) => return AttemptOutcome::NoMatch,
         Err(error) => {
@@ -1138,94 +1262,12 @@ fn attempt_tags(
         }
     };
 
-    // The lookup-only fields (year, genre) are absent from a text-search
-    // match until enriched; promote the match only when one is actually
-    // needed (issue #44). AcoustID matches already carry these fields from
-    // identification, so they never need the second lookup.
-    let matched =
-        if (need_year || need_genre) && matched.source == TrackMatchSource::MusicBrainzTags {
-            match remote_service.enrich_match(&matched) {
-                Ok(enriched) => enriched,
-                Err(error) => {
-                    eprintln!("Sustain: track enrichment failed: {error}");
-                    return attempt_outcome_for_remote_error(&error);
-                }
-            }
-        } else {
-            matched
-        };
-
-    let mut change = MetadataChange::default();
-
-    if need_title
-        && let Some(value) = matched.title.as_deref()
-        && !value.trim().is_empty()
-    {
-        change.title = FieldChange::Set(value.to_owned());
-    }
-    if need_artist
-        && let Some(value) = matched.artist.as_deref()
-        && !value.trim().is_empty()
-    {
-        change.artist = FieldChange::Set(value.to_owned());
-    }
-    if need_year && let Some(year) = matched.first_release_year {
-        change.year = FieldChange::Set(year);
-    }
-    if need_genre {
-        // Library-aware genre selection. The bias list is resolved at
-        // most once per worker batch through the `genre_bias` memo —
-        // dozens of genre-needing tracks share one genre_track_counts()
-        // query, and a list one batch stale is harmless. A failed query
-        // degrades gracefully to "no library bias" for the rest of the
-        // batch: the worker still gets to pick a genre based on votes
-        // alone, rather than silently skipping the whole track.
-        let library_genres = genre_bias.get_or_insert_with(|| {
-            LibraryGenres::of(library_store.genre_track_counts().unwrap_or_default())
-        });
-        if let Some(name) = select_genre(&matched.genres, library_genres) {
-            change.genre = FieldChange::Set(name);
-        }
-    }
-    if need_album
-        && let Some(release) = matched.releases.first()
-        && let Some(title) = release.title.as_deref()
-        && !title.trim().is_empty()
-    {
-        change.album = FieldChange::Set(title.to_owned());
-    }
-    if need_positional
-        && let Some(existing_album) = track.metadata.album.as_deref()
-        && let Some(release) = find_release_matching_album(&matched.releases, existing_album)
-    {
-        if track.metadata.track_number.is_none()
-            && let Some(value) = release.track_number
-        {
-            change.track_number = FieldChange::Set(value);
-        }
-        if track.metadata.track_total.is_none()
-            && let Some(value) = release.track_total
-        {
-            change.track_total = FieldChange::Set(value);
-        }
-        if track.metadata.disc_number.is_none()
-            && let Some(value) = release.disc_number
-        {
-            change.disc_number = FieldChange::Set(value);
-        }
-    }
-
+    let change = missing_tags_fill(&track.metadata, &matched, genre_bias, || {
+        library_store.genre_track_counts().unwrap_or_default()
+    });
     *cached_match = Some(matched);
 
-    if matches!(change.title, FieldChange::Unchanged)
-        && matches!(change.artist, FieldChange::Unchanged)
-        && matches!(change.album, FieldChange::Unchanged)
-        && matches!(change.year, FieldChange::Unchanged)
-        && matches!(change.genre, FieldChange::Unchanged)
-        && matches!(change.track_number, FieldChange::Unchanged)
-        && matches!(change.track_total, FieldChange::Unchanged)
-        && matches!(change.disc_number, FieldChange::Unchanged)
-    {
+    if fills_nothing(&change) {
         // Identification succeeded but every field it could fill was
         // already present (or the match carried no data for it).
         // No write, but still "attempted" — the SQL stamp keeps us
@@ -1295,7 +1337,7 @@ fn select_genre(
 /// equally, so enrichment converges on one spelling instead of feeding
 /// a minority one.
 #[derive(Debug, Default)]
-struct LibraryGenres {
+pub(crate) struct LibraryGenres {
     spelling_by_normalized: std::collections::HashMap<String, String>,
 }
 

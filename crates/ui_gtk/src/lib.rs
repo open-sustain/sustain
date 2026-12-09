@@ -227,28 +227,28 @@ pub fn run(
     }
     sustain_profiler::profile_mark!(run_profile, "metadata writer started");
 
-    // Start the artwork fetcher and install its result sink. The
+    // Start the candidate fetcher and install its result sink. The
     // fetcher only runs when a remote metadata service was installed
     // by the app entry; otherwise this is a no-op and any
-    // `FetchArtwork` command returns `ArtworkFetchingUnavailable` at
+    // `FetchArtwork` command returns `OnlineRetrievalUnavailable` at
     // dispatch time. The matching receiver is wired into the main
     // window below so successful fetches drive a `SetArtwork`
     // follow-up on the GTK main thread.
     let (fetch_result_tx, fetch_result_rx) =
         async_channel::unbounded::<sustain_app_runtime::ArtworkFetchResult>();
     runtime.set_artwork_fetch_result_sink(fetch_result_tx);
-    sustain_profiler::profile_mark!(run_profile, "artwork fetcher start requested");
-    if let Err(error) = runtime.start_artwork_fetcher() {
+    sustain_profiler::profile_mark!(run_profile, "candidate fetcher start requested");
+    if let Err(error) = runtime.start_candidate_fetcher() {
         // The only legitimate failure here is "no remote metadata
         // service installed", which is a normal state for builds
         // without networking enabled. Log and continue; the click-
-        // to-fetch affordance simply stays inert.
+        // to-fetch affordances simply stay inert.
         eprintln!(
-            "Sustain: remote artwork retrieval disabled ({error:?}); the missing-artwork tile will not be clickable."
+            "Sustain: online retrieval disabled ({error:?}); the missing-artwork tile and the Song Info Retrieve buttons stay inert."
         );
     }
 
-    sustain_profiler::profile_mark!(run_profile, "artwork fetcher started");
+    sustain_profiler::profile_mark!(run_profile, "candidate fetcher started");
 
     let (youtube_audio_result_tx, youtube_audio_result_rx) =
         async_channel::unbounded::<sustain_app_runtime::YoutubeAudioDownloadResult>();
@@ -285,7 +285,7 @@ pub fn run(
     // Start the paced background analysis scheduler. The progress sink
     // is installed before `start_analysis_scheduler` so the worker's
     // first Idle/Tick has somewhere to land. As with the metadata
-    // writer and artwork fetcher, the scheduler only runs when the
+    // writer and candidate fetcher, the scheduler only runs when the
     // user has toggled at least one analysis capability on in
     // Preferences — at startup with all tickboxes off, the worker
     // emits one Idle and blocks until a settings change.
@@ -451,7 +451,7 @@ pub fn run(
     runtime_guard.shutdown_device_sync_scheduler();
     runtime_guard.shutdown_analysis_scheduler();
     runtime_guard.shutdown_online_scheduler();
-    runtime_guard.shutdown_artwork_fetcher();
+    runtime_guard.shutdown_candidate_fetcher();
     runtime_guard.shutdown_youtube_audio_downloader();
     runtime_guard.shutdown_metadata_writer();
     exit_code

@@ -67,6 +67,10 @@ pub enum NotificationCategory {
     LibraryHydration,
     ManagedLibraryFilesystem,
     ArtworkFetch,
+    /// A Song Info lookup of the track's missing tags (#482).
+    TagsFetch,
+    /// A Song Info lookup of the track's lyrics (#482).
+    LyricsFetch,
     MetadataWrite,
     YoutubeAudioReplacement,
     /// Playback transport failures that happen asynchronously after the
@@ -1165,8 +1169,8 @@ pub fn runtime_error_text(error: &ApplicationRuntimeError) -> String {
         ApplicationRuntimeError::TrackTrashFailed => {
             gettext("The track could not be moved to trash.")
         }
-        ApplicationRuntimeError::ArtworkFetchingUnavailable => {
-            gettext("Remote artwork retrieval is not available in this build.")
+        ApplicationRuntimeError::OnlineRetrievalUnavailable => {
+            gettext("Online retrieval is not available in this build.")
         }
         ApplicationRuntimeError::FetchedArtworkSuperseded => {
             gettext("The fetched cover was not used: the track's artwork changed meanwhile.")

@@ -1111,6 +1111,11 @@ iTunes's Get Info, under a name that says what it shows. A multi-tab editor (Det
 edits title, artist, album, album artist, composer, grouping, genre,
 year, track number/total, disc number/total, compilation flag, BPM,
 key, and comments, plus the 5-star rating and a play-count reset button.
+`Retrieve Tags` looks the track up online, as the form shows it, and fills
+in the title, artist, album, genre, year, track and disc numbers that are
+still empty: a field with a value keeps it, as with the background tag
+retrieval. What it fills is written on OK, like a typed edit, and Cancel
+leaves the track as it was.
 The Genre field autocompletes against the genres already in the library
 (type to filter, Down/Up to highlight, Enter or click to accept) so a
 track is tagged with an existing spelling rather than a near-duplicate
@@ -1131,7 +1136,10 @@ cover, written on OK like a chosen or pasted image, and `Discard` brings
 back what the tab showed. A cover neither taken nor discarded is not
 written. The Lyrics tab edits the plain lyrics text: changing
 or clearing it saves like any other field and is mirrored to the file's
-lyrics tag. (Now Playing's lyrics face only displays them.) The Options
+lyrics tag. `Retrieve Lyrics` looks the plain lyrics up online and shows
+them in place of the text, written on OK like a typed edit; it retrieves
+plain lyrics only, not synced ones. Either Retrieve fills nothing when
+the form is edited while it looks. (Now Playing's lyrics face only displays them.) The Options
 tab holds how the track plays (see *Playback options of a track*). The Sorting
 tab holds the names the track is sorted by in place of its title, artist,
 album, album artist and composer. A field holds an override only: left

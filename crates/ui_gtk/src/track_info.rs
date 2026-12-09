@@ -28,6 +28,7 @@ mod lyrics;
 mod multi;
 mod multi_artwork;
 mod options;
+mod retrieve;
 mod sorting;
 
 use artwork::{ArtworkPage, set_frame_texture};
@@ -211,6 +212,7 @@ pub(crate) fn open_track_info_dialog(
         sorting,
         file: file_page,
     });
+    retrieve::connect_retrieve_buttons(&pages, &cursor, command_controller);
     refresh_navigation_buttons(runtime, &cursor, &previous, &next);
 
     let navigate = {
@@ -357,6 +359,20 @@ struct DialogPages {
 }
 
 impl DialogPages {
+    /// The track as the Details and Lyrics tabs show it, edits included,
+    /// or the first Details field whose text is not a value it accepts.
+    fn form_metadata(
+        &self,
+        cursor: &DialogCursor,
+    ) -> Result<sustain_app_runtime::TrackMetadata, details::InvalidField> {
+        let mut metadata = self.details.form_metadata(&cursor.baseline_metadata)?;
+        metadata.apply_change(&MetadataChange {
+            lyrics: self.lyrics.lyrics_diff(&cursor.baseline_metadata),
+            ..MetadataChange::default()
+        });
+        Ok(metadata)
+    }
+
     /// Return the user to `invalid`, a field of the tab named `page`
     /// holding text it cannot take, and say what it takes.
     fn refuse(

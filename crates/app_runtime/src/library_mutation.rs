@@ -11,7 +11,7 @@ use std::{
 use sustain_artwork::validate_encoded_artwork;
 use sustain_domain::{
     LibraryManagementMode, MetadataChange, PlayableId, PlaybackCommand, Rating, Track, TrackId,
-    TrackLocation, TrackRelativePath,
+    TrackLocation, TrackMetadata, TrackRelativePath,
 };
 use sustain_i18n::gettext;
 use sustain_metadata::audio_format_from_path;
@@ -19,7 +19,7 @@ use sustain_metadata::audio_format_from_path;
 use crate::{
     ApplicationRuntime, ApplicationRuntimeError, ApplicationRuntimeResult, ArtworkFetchResult,
     ManagedMetadataRetargetResult, MissingTrackRelocationResult,
-    artwork_fetcher::{ArtworkFetchRequest, query_from_metadata},
+    candidate_fetcher::{CandidateCompletion, CandidateRequest, query_from_metadata},
     file_presence::{FilePresence, probe_file_presence, probe_library_file_presence},
     freedesktop_trash,
     managed_library::{
@@ -384,7 +384,7 @@ impl ApplicationRuntime {
     }
 
     /// Submit a remote artwork fetch for `track_id`. Returns
-    /// `Err(ArtworkFetchingUnavailable)` if no remote service is
+    /// `Err(OnlineRetrievalUnavailable)` if no remote service is
     /// installed or the fetcher worker was never started — both are
     /// build-time conditions, not runtime ones, so the UI can decide
     /// up front whether to expose the click-to-fetch affordance.
@@ -418,20 +418,57 @@ impl ApplicationRuntime {
     pub fn fetch_artwork_candidate(
         &self,
         track_id: TrackId,
-        completion: Box<dyn FnOnce(crate::ArtworkFetchOutcome) + Send + 'static>,
+        completion: CandidateCompletion<crate::ArtworkFetchOutcome>,
     ) -> ApplicationRuntimeResult<()> {
         self.ensure_no_background_library_task()?;
         let track = self
             .library_track(track_id)
             .filter(|track| !track.location.is_missing())
             .ok_or(ApplicationRuntimeError::TrackUnavailable)?;
-        let fetcher = self
-            .artwork_fetcher()
-            .ok_or(ApplicationRuntimeError::ArtworkFetchingUnavailable)?;
-        fetcher.submit(ArtworkFetchRequest {
+        self.submit_candidate_request(CandidateRequest::Artwork {
             query: query_from_metadata(&track.metadata),
             completion,
-        });
+        })
+    }
+
+    /// Look online for the tags `metadata` lacks, without setting them.
+    /// `metadata` is what Song Info shows, unsaved edits included;
+    /// `completion` is given what the lookup found, on the fetcher's
+    /// thread, for Song Info to fill into its empty fields (#482).
+    pub fn fetch_tags_candidate(
+        &self,
+        metadata: TrackMetadata,
+        completion: CandidateCompletion<crate::TagsFetchOutcome>,
+    ) -> ApplicationRuntimeResult<()> {
+        let library_store = self
+            .library_store
+            .clone()
+            .ok_or(ApplicationRuntimeError::LibraryServicesUnavailable)?;
+        self.submit_candidate_request(CandidateRequest::Tags {
+            metadata: Box::new(metadata),
+            library_store,
+            completion,
+        })
+    }
+
+    /// Look online for the lyrics of the track `metadata` describes,
+    /// without setting them. `completion` is given what the lookup found,
+    /// on the fetcher's thread, for Song Info to show (#482).
+    pub fn fetch_lyrics_candidate(
+        &self,
+        metadata: &TrackMetadata,
+        completion: CandidateCompletion<crate::LyricsFetchOutcome>,
+    ) -> ApplicationRuntimeResult<()> {
+        self.submit_candidate_request(CandidateRequest::Lyrics {
+            query: query_from_metadata(metadata),
+            completion,
+        })
+    }
+
+    fn submit_candidate_request(&self, request: CandidateRequest) -> ApplicationRuntimeResult<()> {
+        self.candidate_fetcher()
+            .ok_or(ApplicationRuntimeError::OnlineRetrievalUnavailable)?
+            .submit(request);
         Ok(())
     }
 

@@ -99,8 +99,8 @@ pub(crate) fn track_artist_name(track: &Track) -> Option<&str> {
         .filter(|artist| !artist.is_empty())
 }
 
-pub(crate) mod artwork_fetcher;
 mod audio_cd_playback;
+pub(crate) mod candidate_fetcher;
 mod cd_import;
 mod commands;
 mod device_plan_scheduler;
@@ -169,7 +169,10 @@ pub use sustain_smart_shuffle::{
     SmartShuffleIndex,
 };
 
-pub use artwork_fetcher::{ArtworkFetchOutcome, ArtworkFetchResult};
+pub use candidate_fetcher::{
+    ArtworkFetchOutcome, ArtworkFetchResult, CandidateCompletion, LyricsFetchOutcome,
+    TagsFetchOutcome,
+};
 pub use force_backfill::{ForceBackfillOutcome, ForceBackfillProgress, ForceBackfillSummary};
 pub use library_hydration::LibraryHydrationSnapshot;
 pub use library_scan::run_library_scan_task;
@@ -198,7 +201,7 @@ pub type ApplicationRuntimeResult<T> = Result<T, ApplicationRuntimeError>;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ApplicationRuntimeError {
-    ArtworkFetchingUnavailable,
+    OnlineRetrievalUnavailable,
     /// A fetched cover arrived after the track's artwork was set or
     /// cleared by other means, so it was not applied.
     FetchedArtworkSuperseded,
@@ -563,7 +566,7 @@ pub struct ApplicationRuntime {
     youtube_audio_replacement_notification_ids: BTreeMap<TrackId, NotificationId>,
     pending_youtube_audio_replacements: BTreeMap<TrackId, usize>,
     remote_metadata_service: Option<Arc<dyn RemoteMetadataService>>,
-    artwork_fetcher: Option<artwork_fetcher::ArtworkFetcher>,
+    candidate_fetcher: Option<candidate_fetcher::CandidateFetcher>,
     artwork_fetch_result_sink: Option<async_channel::Sender<ArtworkFetchResult>>,
     /// Each track's artwork revision this session, bumped by every set or
     /// clear; a track absent here is at the default revision.
@@ -873,7 +876,7 @@ impl ApplicationRuntime {
             youtube_audio_replacement_notification_ids: BTreeMap::new(),
             pending_youtube_audio_replacements: BTreeMap::new(),
             remote_metadata_service: None,
-            artwork_fetcher: None,
+            candidate_fetcher: None,
             artwork_fetch_result_sink: None,
             artwork_revisions: BTreeMap::new(),
             analysis_scheduler: None,
@@ -1412,11 +1415,10 @@ impl ApplicationRuntime {
     }
 
     /// Install a networked metadata service. The service is consumed
-    /// by the artwork fetcher (and, in time, by tag-backfill and
-    /// fingerprint-identification pipelines). Calling this without
-    /// also calling [`Self::start_artwork_fetcher`] simply stores
+    /// by the candidate fetcher and the online scheduler. Calling this
+    /// without also calling [`Self::start_candidate_fetcher`] simply stores
     /// the handle; submissions return
-    /// [`ApplicationRuntimeError::ArtworkFetchingUnavailable`] until
+    /// [`ApplicationRuntimeError::OnlineRetrievalUnavailable`] until
     /// the worker is started.
     pub fn set_remote_metadata_service(&mut self, service: Arc<dyn RemoteMetadataService>) {
         self.remote_metadata_service = Some(service);
@@ -1426,17 +1428,17 @@ impl ApplicationRuntime {
         self.remote_metadata_service.clone()
     }
 
-    /// Spin up the artwork-fetcher worker against the previously
+    /// Spin up the candidate-fetcher worker against the previously
     /// installed remote metadata service. Returns
-    /// [`ApplicationRuntimeError::ArtworkFetchingUnavailable`] if no
+    /// [`ApplicationRuntimeError::OnlineRetrievalUnavailable`] if no
     /// service has been set — that state is legitimate (a build
     /// without a remote service still has to start).
-    pub fn start_artwork_fetcher(&mut self) -> ApplicationRuntimeResult<()> {
+    pub fn start_candidate_fetcher(&mut self) -> ApplicationRuntimeResult<()> {
         let service = self
             .remote_metadata_service
             .clone()
-            .ok_or(ApplicationRuntimeError::ArtworkFetchingUnavailable)?;
-        self.artwork_fetcher = Some(artwork_fetcher::ArtworkFetcher::start(service));
+            .ok_or(ApplicationRuntimeError::OnlineRetrievalUnavailable)?;
+        self.candidate_fetcher = Some(candidate_fetcher::CandidateFetcher::start(service));
         Ok(())
     }
 
@@ -1453,8 +1455,8 @@ impl ApplicationRuntime {
 
     /// Drop the fetcher's sender and join its worker. Safe at app
     /// shutdown; idempotent across multiple calls.
-    pub fn shutdown_artwork_fetcher(&mut self) {
-        if let Some(fetcher) = self.artwork_fetcher.take() {
+    pub fn shutdown_candidate_fetcher(&mut self) {
+        if let Some(fetcher) = self.candidate_fetcher.take() {
             fetcher.shutdown();
         }
     }
@@ -1793,7 +1795,7 @@ impl ApplicationRuntime {
         let remote_service = self
             .remote_metadata_service
             .clone()
-            .ok_or(ApplicationRuntimeError::ArtworkFetchingUnavailable)?;
+            .ok_or(ApplicationRuntimeError::OnlineRetrievalUnavailable)?;
 
         let clock: online_scheduler::UnixClockFn = Arc::new(|| {
             std::time::SystemTime::now()
@@ -1944,8 +1946,8 @@ impl ApplicationRuntime {
         self.online_scheduler.as_ref()
     }
 
-    pub(crate) fn artwork_fetcher(&self) -> Option<&artwork_fetcher::ArtworkFetcher> {
-        self.artwork_fetcher.as_ref()
+    pub(crate) fn candidate_fetcher(&self) -> Option<&candidate_fetcher::CandidateFetcher> {
+        self.candidate_fetcher.as_ref()
     }
 
     pub(crate) fn artwork_fetch_result_sink(
