@@ -539,9 +539,10 @@ Deleting a playlist does not remove its tracks from the library.
 ### Playlist folders — *iso-iTunes*
 Playlists and folders can be nested inside folders. Sidebar drag-and-drop
 moves entries between folders. Every sidebar playlist, smart playlist, and
-folder has a right-click **Rename** (inline) and **Delete**; deleting a
-folder asks for confirmation and removes every playlist, smart playlist,
-and folder inside it, while the tracks stay in the library. A single click
+folder has a right-click **Rename** (inline) and **Delete**, which asks
+for confirmation; the `Delete` key on the selected row does the same.
+Deleting a folder removes every playlist, smart playlist, and folder
+inside it, while the tracks stay in the library. A single click
 on the name of the **already-selected** row also renames it, as a click on
 a selected song's cell edits it; a double-click still plays. A new
 playlist or folder opens on its name, ready to type. The folders left

@@ -39,6 +39,19 @@ pub(super) fn selected_item(selection: &gtk::SingleSelection) -> Option<Playlist
     playlist_item_of(&row.item()?)
 }
 
+/// The selected row's item, with its name.
+pub(super) fn selected_node(selection: &gtk::SingleSelection) -> Option<PlaylistTreeNode> {
+    let object = selection
+        .selected_item()
+        .and_downcast::<gtk::TreeListRow>()?
+        .item()?;
+    let boxed = object.downcast_ref::<glib::BoxedAnyObject>()?;
+    boxed
+        .try_borrow::<PlaylistTreeNode>()
+        .ok()
+        .map(|node| node.clone())
+}
+
 pub(super) fn select_item(selection: &gtk::SingleSelection, target: PlaylistItem) -> bool {
     let position = row_position(selection, target);
     selection.set_selected(position.unwrap_or(gtk::INVALID_LIST_POSITION));

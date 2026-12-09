@@ -33,11 +33,11 @@ mod row_context;
 use counts::SidebarCounts;
 pub(crate) use drag_drop::{DropPosition, parse_tracks_payload, tracks_drag_payload};
 use drag_drop::{SharedDropIndicator, attach_drag_and_drop};
-use model::{SidebarTree, row_position, select_item, selected_item};
+use model::{SidebarTree, row_position, select_item, selected_item, selected_node};
 pub(crate) use model::{device_kind_icon, playlist_item_icon};
 use row_context::{
     SidebarRowActions, attach_rename_entry_signals, attach_row_context_menu,
-    attach_slow_click_rename, begin_rename,
+    attach_slow_click_rename, begin_rename, confirm_and_delete,
 };
 
 pub(crate) type SidebarSelectionChangedCallback = Rc<dyn Fn(Option<SidebarSelection>)>;
@@ -330,6 +330,7 @@ impl PlaylistSidebar {
             }
         });
 
+        install_delete_key(&list_view, &selection, &on_delete);
         root.append(&list_view);
 
         // The whole column scrolls as one, Library rows included, under the
@@ -1265,6 +1266,44 @@ fn connect_section_toggle(
     set_collapsed
 }
 
+/// Delete on the selected playlist, smart playlist or folder offers to
+/// delete it, as its menu's Delete does. A rename's entry keeps the key.
+fn install_delete_key(
+    list_view: &gtk::ListView,
+    selection: &gtk::SingleSelection,
+    on_delete: &DeleteCallbackHolder,
+) {
+    let keys = gtk::EventControllerKey::new();
+    let selection = selection.clone();
+    let on_delete = on_delete.clone();
+    keys.connect_key_pressed(move |controller, key, _code, modifiers| {
+        if !matches!(key, gdk::Key::Delete | gdk::Key::KP_Delete)
+            || modifiers.intersects(
+                gdk::ModifierType::CONTROL_MASK
+                    | gdk::ModifierType::SHIFT_MASK
+                    | gdk::ModifierType::ALT_MASK,
+            )
+        {
+            return glib::Propagation::Proceed;
+        }
+        let Some(list) = controller.widget() else {
+            return glib::Propagation::Proceed;
+        };
+        let renaming = list
+            .root()
+            .and_then(|root| root.focus())
+            .is_some_and(|focus| focus.is::<gtk::Text>());
+        match selected_node(&selection) {
+            Some(node) if !renaming => {
+                confirm_and_delete(&list, node.item, node.name, on_delete.clone());
+                glib::Propagation::Stop
+            }
+            _ => glib::Propagation::Proceed,
+        }
+    });
+    list_view.add_controller(keys);
+}
+
 /// Toggle the `.selected` highlight on a single Library row.
 fn set_row_selected(row: &gtk::Box, selected: bool) {
     if selected {
@@ -1864,6 +1903,66 @@ mod tests {
                     "play".to_owned()
                 ]
             );
+        });
+    }
+
+    /// Delete on the selected playlist asks to delete it, as its menu's
+    /// Delete does; with a modifier it is left to others.
+    #[test]
+    fn delete_on_a_playlist_asks_to_delete_it() {
+        use gtk::{gdk, glib, glib::translate::IntoGlib};
+        crate::test_support::with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(Vec::new());
+            runtime
+                .borrow_mut()
+                .handle_command(sustain_app_runtime::ApplicationCommand::CreatePlaylist {
+                    name: "Mix".to_owned(),
+                    parent_folder_id: None,
+                })
+                .expect("create the playlist");
+            let sidebar = PlaylistSidebar::new(runtime, false);
+            let window = gtk::Window::new();
+            window.set_child(Some(&sidebar.widget()));
+            window.present();
+            sidebar.select_item(PlaylistItem::Playlist(
+                PlaylistId::new(1).expect("positive id"),
+            ));
+            let controllers = sidebar.list_view.observe_controllers();
+            let keys = (0..controllers.n_items())
+                .find_map(|index| {
+                    controllers
+                        .item(index)
+                        .and_downcast::<gtk::EventControllerKey>()
+                })
+                .expect("the list handles keys");
+            let press = |modifiers: gdk::ModifierType| {
+                keys.emit_by_name::<bool>(
+                    "key-pressed",
+                    &[&gdk::Key::Delete.into_glib(), &0u32, &modifiers],
+                )
+            };
+            let other_windows = || {
+                gtk::Window::list_toplevels()
+                    .into_iter()
+                    .filter(|toplevel| *toplevel != window)
+                    .count()
+            };
+            let before = other_windows();
+
+            assert!(
+                !press(gdk::ModifierType::SHIFT_MASK),
+                "Shift+Delete is not it"
+            );
+            assert!(press(gdk::ModifierType::empty()), "Delete is handled");
+            let context = glib::MainContext::default();
+            while context.iteration(false) {}
+
+            assert_eq!(other_windows(), before + 1, "the confirmation is shown");
+            for toplevel in gtk::Window::list_toplevels() {
+                if let Ok(toplevel) = toplevel.downcast::<gtk::Window>() {
+                    toplevel.destroy();
+                }
+            }
         });
     }
 

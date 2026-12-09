@@ -603,7 +603,8 @@ fn focus_within_list(widget: &gtk::Widget) -> bool {
         .is_some_and(|focus| focus == list || focus.is_ancestor(&list))
 }
 
-fn confirm_and_delete(
+/// Ask before deleting `item`, then hand it to the delete callback.
+pub(super) fn confirm_and_delete(
     anchor: &gtk::Widget,
     item: PlaylistItem,
     current_name: String,
