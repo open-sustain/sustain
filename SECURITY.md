@@ -7,9 +7,8 @@ Please report security issues privately, through GitHub's
 not in a public issue. Include the Sustain version, how the problem can be
 reproduced, and what it lets an attacker do.
 
-Sustain is maintained by one person in their spare time. A report is
-acknowledged as soon as practical, and a confirmed issue is fixed in the next
-release.
+Sustain is maintained by one person in their spare time. Reports are
+handled on a best-effort basis.
 
 ## Supported versions
 
