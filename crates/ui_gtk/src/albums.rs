@@ -713,6 +713,40 @@ impl AlbumsView {
         self.sync_detail_row_for_selection(previous_detail_tile_row, &album_key);
     }
 
+    /// Close the open album, if any: its detail row goes, and the grid is
+    /// plain again.
+    fn close_album(&self) {
+        let Some(album_key) = self.selected_album.borrow().clone() else {
+            return;
+        };
+        let detail_tile_row = self.tile_row_index_for_album(&album_key);
+        let tile_row = self.tile_list_position_for_album_with_detail(&album_key, detail_tile_row);
+        self.selected_album.borrow_mut().take();
+        // The tile row comes before its detail row, so removing the detail
+        // leaves its position as it was.
+        if let Some(row_position) = tile_row {
+            self.refresh_row_widget(row_position, AlbumRowRefresh::Normal);
+        }
+        if let Some(detail_tile_row) = detail_tile_row {
+            let removed_position = detail_position_for_tile_row(detail_tile_row);
+            remove_row_store_item(&self.row_store, removed_position);
+            self.shift_realized_rows_for_removal(removed_position);
+        }
+        self.row_model_generation
+            .set(self.row_model_generation.get().wrapping_add(1));
+        self.measured_detail_height.set(0);
+        self.update_visible_rows();
+    }
+
+    /// Open `album_key`, or close it if it is the open album (#483).
+    fn toggle_album(&self, album_key: AlbumKey) {
+        if self.selected_album.borrow().as_ref() == Some(&album_key) {
+            self.close_album();
+        } else {
+            self.select_album(album_key);
+        }
+    }
+
     fn refresh_selected_row(&self) {
         let selected_album = self.selected_album.borrow().clone();
         if let Some(album_key) = selected_album.as_ref() {
@@ -1646,13 +1680,22 @@ impl AlbumTileSlot {
         container.append(&button);
 
         let bound_album_key = Rc::new(RefCell::new(None::<AlbumKey>));
+        // Whether the click under way plays the album: the second click of
+        // a double-click, or Enter. It opens the album and never closes it,
+        // so the album a double-click opened stays open as it plays.
+        let click_plays = Rc::new(Cell::new(false));
         let bound_album_key_for_click = bound_album_key.clone();
         let view_for_click = view.clone();
+        let click_plays_for_click = click_plays.clone();
         button.connect_clicked(move |_| {
             let Some(album_key) = bound_album_key_for_click.borrow().clone() else {
                 return;
             };
-            view_for_click.select_album(album_key);
+            if click_plays_for_click.replace(false) {
+                view_for_click.select_album(album_key);
+            } else {
+                view_for_click.toggle_album(album_key);
+            }
         });
         let play_album = {
             let bound_album_key = bound_album_key.clone();
@@ -1669,14 +1712,17 @@ impl AlbumTileSlot {
         double_click.set_button(gtk::gdk::BUTTON_PRIMARY);
         double_click.set_propagation_phase(gtk::PropagationPhase::Capture);
         let play_on_double_click = play_album.clone();
+        let click_plays_on_press = click_plays.clone();
         double_click.connect_pressed(move |_, n_press, _, _| {
+            click_plays_on_press.set(n_press >= 2);
             if n_press == 2 {
                 play_on_double_click();
             }
         });
         button.add_controller(double_click);
         // Enter does what a double-click does: it plays the album, and the
-        // button, activated by the same key, opens it. Space only opens it.
+        // button, activated by the same key, opens it. Space opens or closes
+        // it, as a click does.
         let enter = gtk::EventControllerKey::new();
         enter.set_propagation_phase(gtk::PropagationPhase::Capture);
         enter.connect_key_pressed(move |_, key, _, modifiers| {
@@ -1685,6 +1731,7 @@ impl AlbumTileSlot {
                 gtk::gdk::Key::Return | gtk::gdk::Key::KP_Enter | gtk::gdk::Key::ISO_Enter
             ) && (modifiers & gtk::accelerator_get_default_mod_mask()).is_empty()
             {
+                click_plays.set(true);
                 play_album();
             }
             glib::Propagation::Proceed
@@ -2693,6 +2740,56 @@ mod tests {
                 "the regrouped grid shows its rows"
             );
 
+            window.destroy();
+        });
+    }
+
+    /// Clicking an album's cover opens it, and clicking it again closes it,
+    /// leaving the plain grid (#483).
+    #[test]
+    fn a_second_click_on_the_open_album_closes_it() {
+        crate::test_support::with_gtk(|| {
+            let tracks = (1..=6)
+                .map(|id| {
+                    let mut track = crate::test_support::track(id, &format!("Song {id}"));
+                    track.metadata.album = Some(format!("Album {id}"));
+                    track
+                })
+                .collect();
+            let runtime = crate::test_support::runtime_with_tracks(tracks);
+            let window = gtk::Window::new();
+            window.set_default_size(1200, 600);
+            let view =
+                crate::test_support::albums_view(super::AlbumsSource::Library, runtime, &window);
+            window.set_child(Some(&view.widget()));
+            window.present();
+            view.set_shown(true);
+            let first_tile = || {
+                crate::test_support::descendants(view.widget().upcast_ref())
+                    .into_iter()
+                    .filter(|widget| widget.has_css_class("album-tile") && widget.is_visible())
+                    .find_map(|widget| widget.downcast::<gtk::Button>().ok())
+            };
+            for _ in 0..500 {
+                pump_gtk();
+                if first_tile().is_some() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let tile = first_tile().expect("the grid shows its covers");
+            let rows = view.row_store.n_items();
+
+            tile.emit_clicked();
+            assert!(view.selected_album.borrow().is_some(), "a click opens it");
+            assert_eq!(view.row_store.n_items(), rows + 1, "with its detail row");
+
+            tile.emit_clicked();
+            assert!(
+                view.selected_album.borrow().is_none(),
+                "a second click closes it"
+            );
+            assert_eq!(view.row_store.n_items(), rows, "and its detail row goes");
             window.destroy();
         });
     }
