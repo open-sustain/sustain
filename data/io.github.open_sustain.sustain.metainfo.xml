@@ -77,6 +77,7 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.11.0-beta.1" date="2026-12-09" type="development" />
     <release version="0.11.0-alpha.17" date="2026-12-09" type="development" />
     <release version="0.11.0-alpha.16" date="2026-12-08" type="development" />
     <release version="0.11.0-alpha.15" date="2026-12-08" type="development" />
