@@ -72,6 +72,10 @@ struct StatusBarInner {
     centre_area: OnceCell<gtk::Widget>,
     /// Whether the pointer is within reach of the pill.
     pointer_near: Cell<bool>,
+    /// Whether the view shown has a summary. A view without one, such as
+    /// Statistics, shows the pill only while a notification takes its
+    /// place.
+    has_summary: Cell<bool>,
 }
 
 impl StatusBar {
@@ -100,9 +104,10 @@ impl StatusBar {
                 layer: OnceCell::new(),
                 centre_area: OnceCell::new(),
                 pointer_near: Cell::new(false),
+                has_summary: Cell::new(true),
             }),
         };
-        status_bar.update_summary(TrackSummary::default());
+        status_bar.update_summary(Some(TrackSummary::default()));
         status_bar
     }
 
@@ -175,11 +180,13 @@ impl StatusBar {
 
     /// Fades the pill out of the pointer's way while it shows the summary
     /// and the pointer is near, and lets clicks through to what is under
-    /// it; brings it back otherwise.
+    /// it; brings it back otherwise. Hides it while it has nothing to show:
+    /// no notification, in a view without a summary.
     fn sync_fade(&self) {
         let Some(layer) = self.inner.layer.get() else {
             return;
         };
+        layer.set_visible(self.inner.has_summary.get() || self.inner.lane.shows_notification());
         let faded = self.inner.pointer_near.get() && !self.inner.lane.shows_notification();
         if faded {
             layer.add_css_class(FADED_CLASS);
@@ -189,12 +196,18 @@ impl StatusBar {
         layer.set_can_target(!faded);
     }
 
-    pub(crate) fn update_summary(&self, summary: TrackSummary) {
-        self.inner.summary.set_text(&library_status_text(
-            summary.track_count,
-            summary.duration_seconds,
-            summary.size_bytes,
-        ));
+    /// Shows `summary`, the shown view's; `None` for a view without one,
+    /// where the pill shows only while a notification does.
+    pub(crate) fn update_summary(&self, summary: Option<TrackSummary>) {
+        if let Some(summary) = summary {
+            self.inner.summary.set_text(&library_status_text(
+                summary.track_count,
+                summary.duration_seconds,
+                summary.size_bytes,
+            ));
+        }
+        self.inner.has_summary.set(summary.is_some());
+        self.sync_fade();
     }
 
     /// Subscribe to notification mutations on the runtime so the lane
@@ -755,6 +768,43 @@ mod tests {
             runtime.borrow_mut().dismiss_notification(id);
             while context.iteration(false) {}
             assert_eq!(lane.visible_child_name().as_deref(), Some(SUMMARY_PAGE));
+        });
+    }
+
+    /// In a view without a summary the pill shows only while a
+    /// notification does.
+    #[test]
+    fn a_view_without_a_summary_shows_the_pill_only_for_a_notification() {
+        with_gtk(|| {
+            let status_bar = StatusBar::new(Rc::new(|| {}), Rc::new(|_| {}));
+            let runtime = runtime_with_tracks(Vec::new());
+            status_bar.attach_to_runtime(&runtime);
+            let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            let overlay = gtk::Overlay::new();
+            overlay.set_child(Some(&content));
+            status_bar.float_over(&overlay, &content);
+            let layer = status_bar.inner.layer.get().expect("the pill floats");
+            let context = glib::MainContext::default();
+            assert!(layer.is_visible(), "a summary shows");
+
+            status_bar.update_summary(None);
+            assert!(!layer.is_visible(), "no summary, no notification");
+
+            let id = runtime.borrow_mut().push_persistent_notification(
+                NotificationCategory::LibraryImport,
+                NotificationSeverity::Info,
+                "Importing".to_owned(),
+                false,
+            );
+            while context.iteration(false) {}
+            assert!(layer.is_visible(), "the notification shows");
+
+            runtime.borrow_mut().dismiss_notification(id);
+            while context.iteration(false) {}
+            assert!(!layer.is_visible(), "hidden again once it goes");
+
+            status_bar.update_summary(Some(TrackSummary::default()));
+            assert!(layer.is_visible(), "a view with a summary shows it");
         });
     }
 

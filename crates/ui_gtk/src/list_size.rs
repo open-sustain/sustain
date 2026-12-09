@@ -62,16 +62,16 @@ impl SidebarRowSize {
     const fn of(size: ListSize) -> Self {
         match size {
             ListSize::Small => Self {
-                font_scale: "0.92",
-                vertical_padding_px: 2,
+                font_scale: "0.96",
+                vertical_padding_px: 3,
             },
             ListSize::Medium => Self {
-                font_scale: "1",
-                vertical_padding_px: 5,
+                font_scale: "1.05",
+                vertical_padding_px: 6,
             },
             ListSize::Large => Self {
-                font_scale: "1.1",
-                vertical_padding_px: 9,
+                font_scale: "1.14",
+                vertical_padding_px: 10,
             },
         }
     }
@@ -141,6 +141,11 @@ fn list_size_css(song_list: ListSize, sidebar: ListSize) -> String {
         .playlist-sidebar-row {{
             padding-top: {sidebar_padding}px;
             padding-bottom: {sidebar_padding}px;
+        }}
+
+        /* The Artists list is that view's sidebar and reads at its size. */
+        listview.artist-list {{
+            font-size: {sidebar_font}em;
         }}
         "#,
         song_font = song_row.font_scale,

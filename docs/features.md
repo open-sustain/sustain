@@ -1454,7 +1454,9 @@ current search in Songs and Albums, the selected artist's tracks in
 Artists (every listed artist's while none is selected), the selected
 playlist (as filtered) in Playlists, and the tracks of the candidate groups
 in Duplicates. On Artists the pill centres on the selected artist's side of
-the view, right of the artist list. A
+the view, right of the artist list. Statistics and Sync show no summary,
+since they say what they count themselves; the pill appears there only
+while a notification is up. A
 notification takes the summary's place while it is up, and gives it back
 when it goes. Every background-task update, command outcome, and async
 tag-write result flows through it via `NotificationCenter`, which owns
@@ -1488,7 +1490,8 @@ Two choices in the Views tab of Settings set how large the lists draw
 their rows, each **Small**, **Medium** or **Large**. **Song list size**
 covers the song tables: Music, the playlists, Duplicates, History and
 the tracks of an audio CD. It starts at Small, the dense list. **Sidebar
-size** covers the sidebar and starts at Medium. A larger size enlarges
+size** covers the sidebar and the names in the Artists list, and starts
+at Medium. A larger size enlarges
 the text a little and the room around it more, so a list gets easier to
 read and to hit without the text taking over. A choice applies at once
 and is remembered. The track lists inside an album, in Albums and
@@ -1763,8 +1766,10 @@ Four on-drive formats, chosen per device:
   with no key, genre, artist or album is exported with that field unset,
   never with a placeholder value. The panel shows how many tracks in the
   selection are missing BPM / key / waveform analysis or will reach the player
-  without a beat grid, each with its own icon in the header, and offers to
-  run analysis before export. A grid is
+  without a beat grid, each as a chip in the header: its icon and a tick,
+  tinted as complete, or its icon and the number of tracks missing it,
+  tinted as a warning; hovering a chip says which it is. It offers to run
+  analysis before export. A grid is
   left off a track whose library BPM no longer agrees with it (a BPM typed
   to another metrical level), so the player never shows a grid that
   contradicts the track's tempo. Each track's embedded cover art is rendered to the 80×80 and

@@ -468,7 +468,7 @@ fn rebuild_playlists_view(
     refresh_context.reevaluation_alarm.set(changes_at);
     let summary = TrackSummary::of_rows(&rows);
     refresh_context.playlists_header.set_state(header_state);
-    refresh_context.status_bar.update_summary(summary);
+    refresh_context.status_bar.update_summary(Some(summary));
     refresh_context
         .page
         .albums()

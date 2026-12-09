@@ -34,6 +34,7 @@ use crate::SharedRuntime;
 use crate::backdrop_blur::BackdropBlur;
 use crate::command_controller::SharedCommandController;
 use crate::sidebar::{device_kind_icon, playlist_item_icon};
+use crate::status_bar::grouped;
 use checklist::{ChecklistEntry, checklist};
 
 /// Recomputes the status-bar track/duration/size summary for the device
@@ -108,13 +109,6 @@ impl DeviceSyncPanel {
 
     pub(crate) fn widget(&self) -> &gtk::Box {
         &self.root
-    }
-
-    /// Shared handle to the currently-rendered device, so the status-bar
-    /// summary callback can resolve its selected tracks while the device
-    /// view is visible.
-    pub(crate) fn current_device_cell(&self) -> Rc<RefCell<Option<ConnectedDevice>>> {
-        self.current_device.clone()
     }
 
     /// The device the panel is currently rendering, if any — so the main
@@ -435,17 +429,15 @@ impl DeviceSyncPanel {
         section
     }
 
-    /// Fill (or refill) the Pioneer analysis coverage: one entry per
-    /// metric — BPM, Key, Waveform, Beat grid — two by two. We surface only
-    /// what is complete vs missing; a total count is noise here. The
-    /// Analyse action lives in the bottom bar (see
-    /// [`Self::refresh_bottom_bar`]).
+    /// Fill (or refill) the Pioneer analysis coverage: one chip per
+    /// metric — BPM, Key, Waveform, Beat grid — in a row, whose colour says
+    /// whether the metric is complete or how many tracks lack it, and whose
+    /// tooltip says it in words. A total count is noise here. The Analyse
+    /// action lives in the bottom bar (see [`Self::refresh_bottom_bar`]).
     fn populate_pioneer_readiness(&self, section: &gtk::Box, device: &ConnectedDevice) {
         Self::clear(section);
         let readiness = self.runtime.borrow().device_analysis_readiness(&device.id);
-        let grid = gtk::Grid::new();
-        grid.set_row_spacing(6);
-        grid.set_column_spacing(24);
+        let chips = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let metrics = [
             (
                 "sustain-bpm-symbolic",
@@ -453,14 +445,14 @@ impl DeviceSyncPanel {
                 readiness.missing_bpm,
             ),
             (
-                "sustain-waveform-symbolic",
-                gettext("Waveform"),
-                readiness.missing_waveform,
-            ),
-            (
                 "sustain-key-symbolic",
                 pgettext("musical key", "Key"),
                 readiness.missing_key,
+            ),
+            (
+                "sustain-waveform-symbolic",
+                gettext("Waveform"),
+                readiness.missing_waveform,
             ),
             (
                 "sustain-beat-grid-symbolic",
@@ -468,11 +460,10 @@ impl DeviceSyncPanel {
                 readiness.missing_beat_grid,
             ),
         ];
-        for (index, (icon, name, missing)) in metrics.into_iter().enumerate() {
-            let (column, row) = ((index % 2) as i32, (index / 2) as i32);
-            grid.attach(&analysis_status(icon, &name, missing), column, row, 1, 1);
+        for (icon, name, missing) in metrics {
+            chips.append(&analysis_chip(icon, &name, missing));
         }
-        section.append(&grid);
+        section.append(&chips);
     }
 
     /// Refill every part of the view that derives from the current
@@ -914,54 +905,44 @@ fn section_label(text: &str) -> gtk::Label {
 /// mark when not — and the matching caption. Pioneer hardware reads BPM,
 /// key, waveforms and beat grids from the export, so a gap here is a gap
 /// on the player.
-fn analysis_status(icon: &str, name: &str, missing: usize) -> gtk::Box {
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+/// One metric's analysis coverage: its icon, then a tick once every
+/// track has it, or the count of tracks without it, tinted to match. The
+/// tooltip says it in words, as does the chip to a screen reader.
+fn analysis_chip(icon: &str, name: &str, missing: usize) -> gtk::Box {
+    let chip = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    chip.add_css_class("device-analysis-chip");
+    chip.set_valign(gtk::Align::Center);
 
     let metric_icon = gtk::Image::from_icon_name(icon);
-    metric_icon.add_css_class("dim-label");
-    row.append(&metric_icon);
+    metric_icon.set_pixel_size(ANALYSIS_CHIP_ICON_SIZE);
+    chip.append(&metric_icon);
 
-    let name_label = gtk::Label::new(Some(name));
-    name_label.set_xalign(0.0);
-    name_label.add_css_class("dim-label");
-    row.append(&name_label);
-
-    let (icon, badge_class, text, text_class) = if missing == 0 {
-        (
-            "object-select-symbolic",
-            "ok",
-            gettext("Complete"),
-            "device-analysis-ok",
-        )
+    let state = if missing == 0 {
+        chip.add_css_class("complete");
+        let tick = gtk::Image::from_icon_name("object-select-symbolic");
+        tick.set_pixel_size(ANALYSIS_CHIP_ICON_SIZE);
+        chip.append(&tick);
+        tr_format!(gettext("{metric}: complete"), metric = name)
     } else {
-        (
-            "emblem-important-symbolic",
-            "warn",
-            tr_format!(
-                npgettext(
-                    "count of tracks",
-                    "{count} missing",
-                    "{count} missing",
-                    plural_count(missing)
-                ),
-                count = missing
+        chip.add_css_class("missing");
+        let count = gtk::Label::new(Some(&grouped(missing as u64)));
+        count.add_css_class("numeric");
+        chip.append(&count);
+        tr_format!(
+            npgettext(
+                "analysis coverage",
+                "{metric}: {count} track missing",
+                "{metric}: {count} tracks missing",
+                plural_count(missing)
             ),
-            "device-analysis-warn",
+            metric = name,
+            count = grouped(missing as u64)
         )
     };
-
-    let badge = gtk::Image::from_icon_name(icon);
-    badge.set_pixel_size(12);
-    badge.add_css_class("device-analysis-badge");
-    badge.add_css_class(badge_class);
-    row.append(&badge);
-
-    let status = gtk::Label::new(Some(&text));
-    status.set_xalign(0.0);
-    status.add_css_class(text_class);
-    row.append(&status);
-
-    row
+    chip.set_tooltip_text(Some(&state));
+    chip.set_accessible_role(gtk::AccessibleRole::Img);
+    chip.update_property(&[gtk::accessible::Property::Label(&state)]);
+    chip
 }
 
 /// The height of the header floating over the check lists. `app.css`
@@ -971,6 +952,9 @@ const DEVICE_HEADER_HEIGHT: i32 = 112;
 
 /// The size of the device's icon in the header.
 const DEVICE_ICON_SIZE: i32 = 48;
+
+/// The size of an analysis chip's icons.
+const ANALYSIS_CHIP_ICON_SIZE: i32 = 20;
 
 const ARTIST_ICON: &str = "avatar-default-symbolic";
 

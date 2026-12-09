@@ -761,7 +761,6 @@ pub(crate) fn build_main_window(
         &albums_view,
         &artists_view,
         &current_search_text,
-        device_panel.current_device_cell(),
     );
     device_panel.set_summary_refresh(visible_summary_refresh.clone());
     device_panel.set_device_forgotten_callback({
@@ -2049,7 +2048,6 @@ fn visible_summary_refresh_callback(
     albums_view: &AlbumsView,
     artists_view: &ArtistsView,
     current_search_text: &Rc<RefCell<String>>,
-    current_device: Rc<RefCell<Option<ConnectedDevice>>>,
 ) -> VisibleSummaryRefreshCallback {
     let runtime = runtime.clone();
     let content_stack = content_stack.clone();
@@ -2065,43 +2063,36 @@ fn visible_summary_refresh_callback(
 
     Rc::new(move || {
         let summary = match content_stack.visible_child_name().as_deref() {
-            // The device's selected (deduplicated) tracks, not whatever
-            // table was last shown.
-            Some(DEVICES_VIEW) => {
-                let runtime = runtime.borrow();
-                current_device
-                    .borrow()
-                    .as_ref()
-                    .map(|device| {
-                        TrackSummary::of_tracks(&runtime.device_selected_tracks(&device.id))
-                    })
-                    .unwrap_or_default()
-            }
+            // Statistics and a device's sync page say what they sum
+            // themselves: a summary in the pill would only cover them.
+            Some(STATISTICS_VIEW | DEVICES_VIEW) => None,
             // A visible table is current: it shows exactly what to sum.
-            Some(SONGS_VIEW) => songs_table.summary(),
+            Some(SONGS_VIEW) => Some(songs_table.summary()),
             // The playlist header sums the same rows.
             Some(PLAYLISTS_VIEW) => {
                 let summary = playlists_table.summary();
                 playlists_header.set_summary(summary);
-                summary
+                Some(summary)
             }
             // The duplicate groups, which the search does not filter.
-            Some(DUPLICATES_VIEW) => duplicates_view.summary(),
+            Some(DUPLICATES_VIEW) => Some(duplicates_view.summary()),
             // The logged plays, which the search does not filter.
-            Some(HISTORY_VIEW) => history_view.summary(),
+            Some(HISTORY_VIEW) => Some(history_view.summary()),
             // The albums the grid admits, which its own filter decides.
-            Some(ALBUMS_VIEW) => albums_view.summary(),
+            Some(ALBUMS_VIEW) => Some(albums_view.summary()),
             // The selected artist's tracks, or those of every artist the list
             // shows under the search while none is selected.
-            Some(ARTISTS_VIEW) => artists_view.summary(),
+            Some(ARTISTS_VIEW) => Some(artists_view.summary()),
             // The other library pages: the library under the current
             // search, summed without building its rows.
             _ => {
                 let runtime = runtime.borrow();
                 let normalized = normalize_query(&current_search_text.borrow());
-                TrackSummary::of_tracks(runtime.library_tracks().iter().filter(|track| {
-                    normalized.is_empty() || runtime.search_matches(track.id, &normalized)
-                }))
+                Some(TrackSummary::of_tracks(
+                    runtime.library_tracks().iter().filter(|track| {
+                        normalized.is_empty() || runtime.search_matches(track.id, &normalized)
+                    }),
+                ))
             }
         };
         status_bar.update_summary(summary);

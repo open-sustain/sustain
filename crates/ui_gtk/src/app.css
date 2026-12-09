@@ -781,8 +781,8 @@ gridview.artist-albums {
 /* The thumbnail sits as far from the row's left edge as from its top and
    bottom. */
 listview.artist-list > row {
-    margin: 1px 8px;
-    padding: 4px 8px 4px 4px;
+    margin: 2px 8px;
+    padding: 6px 8px 6px 6px;
     border-radius: 6px;
 }
 
@@ -883,12 +883,12 @@ listview.artist-list > row:hover:not(:selected) {
 /* Shared chrome for every selectable sidebar row — standalone rows under
    Library/Devices and every playlist/folder/smart-playlist row under Playlists.
    The accent selection painted by accent.rs fills this frame: a pill with
-   rounded ends, inset from both sides of the sidebar, a pixel clear of
+   rounded ends, inset from both sides of the sidebar, two pixels clear of
    the rows above and below. */
 /* The room above and below a row follows the Sidebar size preference:
    `list_size.rs` writes it. */
 .playlist-sidebar-row {
-    margin: 1px 8px;
+    margin: 2px 8px;
     padding-left: 8px;
     padding-right: 8px;
     border-radius: 6px;
@@ -1406,41 +1406,29 @@ listview.device-sync-checklist > row {
 /* Per-metric analysis readiness in the Pioneer export panel. Theme-aware
    semantic colours from the same Adwaita palette as @error_color above,
    so they read correctly in both light and dark. */
-.device-analysis-ok {
+/* A Pioneer analysis metric: its icon and a tick or the missing count,
+   tinted by the state, in the theme's success and warning colours. */
+.device-analysis-chip {
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 1.15em;
+    font-weight: bold;
+}
+
+.device-analysis-chip.complete {
     color: @success_color;
+    background-color: alpha(@success_color, 0.14);
 }
 
-.device-analysis-warn {
+.device-analysis-chip.missing {
     color: @warning_color;
-}
-
-/* The round status badge: a filled success/warning disc with the symbolic
-   tick / mark recoloured to the badge's base so it reads on the fill in
-   both themes. */
-.device-analysis-badge {
-    border-radius: 9999px;
-    min-width: 14px;
-    min-height: 14px;
-    padding: 2px;
-    color: @theme_base_color;
-}
-
-.device-analysis-badge.ok {
-    background-color: @success_color;
-}
-
-.device-analysis-badge.warn {
-    background-color: @warning_color;
+    background-color: alpha(@warning_color, 0.16);
 }
 
 /* Fixed footer: no fill of its own, just a darker separator above it and
    generous padding so the occupation bar and actions breathe. */
 .device-sync-bottom-bar {
     padding: 18px;
-    /* Clear of the status pill, which floats 24px above the bottom of the
-       page and is 44px tall (status_bar.rs): the page's actions stay in
-       reach while it shows the selection's summary. */
-    margin-bottom: 68px;
     border-top: 1px solid alpha(@theme_fg_color, 0.15);
 }
 
