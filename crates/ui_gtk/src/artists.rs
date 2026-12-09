@@ -17,7 +17,7 @@ mod album_section;
 mod model;
 mod palettes;
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
@@ -35,6 +35,7 @@ use crate::carousel::Carousel;
 use crate::cell_registry::{BindingRegistry, CellBinding};
 use crate::command_controller::SharedCommandController;
 use crate::list_playback::{ListPlaybackAction, ListPlayer};
+use crate::main_window::VisibleSummaryRefreshCallback;
 use crate::missing_track::LocateMissingTrackCallback;
 use crate::playlists_header::header_icon_button;
 use crate::status_bar::{duration_text, grouped, songs_text};
@@ -130,6 +131,9 @@ struct Inner {
     /// The queue the selected artist's tracks play in, which every album
     /// section shown holds.
     artist_queue: RefCell<Option<Rc<PlaybackQueueRequest>>>,
+    /// Recomputes the status pill's summary, which follows the selected
+    /// artist. Set once, by [`ArtistsView::set_summary_refresh`].
+    summary_refresh: OnceCell<VisibleSummaryRefreshCallback>,
 }
 
 struct SectionBinding {
@@ -286,6 +290,7 @@ impl ArtistsView {
                 layout_sync_queued: Cell::new(false),
                 playing_track_id: Cell::new(None),
                 artist_queue: RefCell::new(None),
+                summary_refresh: OnceCell::new(),
             }),
         };
         view.inner
@@ -564,6 +569,9 @@ impl ArtistsView {
             }
         }
         self.fill_songs(RowSetUpdate::Replace);
+        if let Some(refresh) = inner.summary_refresh.get() {
+            refresh();
+        }
     }
 
     /// Bring the albums holding `track_ids` up to date in place, after
@@ -689,17 +697,37 @@ impl ArtistsView {
         self.inner.songs.set_playing_track_id(playing_track_id);
     }
 
-    /// The tracks of the albums the view shows under the current search.
+    /// The tracks the view shows under the current search: the selected
+    /// artist's, or every listed artist's while none is selected.
     pub(crate) fn summary(&self) -> TrackSummary {
         let runtime = self.inner.runtime.borrow();
         let artists = self.inner.artists.borrow();
         let shown = self.inner.shown.borrow();
+        let summed = match shown.get(self.inner.artist_selection.selected() as usize) {
+            Some(selected) => std::slice::from_ref(selected),
+            None => shown.as_slice(),
+        };
         TrackSummary::of_tracks(
-            shown
+            summed
                 .iter()
                 .flat_map(|shown| shown.track_ids(&artists))
                 .filter_map(|track_id| runtime.library_track(track_id)),
         )
+    }
+
+    /// Install what recomputes the status pill's summary, which the view
+    /// calls when the selected artist changes. Call once.
+    pub(crate) fn set_summary_refresh(&self, refresh: VisibleSummaryRefreshCallback) {
+        assert!(
+            self.inner.summary_refresh.set(refresh).is_ok(),
+            "the Artists view refreshes one summary"
+        );
+    }
+
+    /// The selected artist's side of the view, right of the artist list,
+    /// which the status pill centres on.
+    pub(crate) fn detail(&self) -> &gtk::Stack {
+        &self.inner.detail
     }
 
     /// What Play starts with nothing loaded: the selected artist, in the
@@ -1060,14 +1088,86 @@ fn show_thumbnail(thumbnail: &gtk::Image, texture: Option<gdk::Texture>) {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use gtk::prelude::*;
 
-    use super::{TWO_COLUMN_MIN_WIDTH, columns_for_width};
+    use super::{TWO_COLUMN_MIN_WIDTH, TrackTable, columns_for_width};
 
     #[test]
     fn tracks_split_over_two_columns_only_where_both_fit() {
         assert_eq!(columns_for_width(TWO_COLUMN_MIN_WIDTH - 1), 1);
         assert_eq!(columns_for_width(TWO_COLUMN_MIN_WIDTH), 2);
+    }
+
+    /// An Artists view over `tracks`, in a window of its own, with the
+    /// table it shows the selected artist's songs in.
+    fn artists_view(
+        tracks: Vec<sustain_app_runtime::Track>,
+    ) -> (super::ArtistsView, gtk::Window, TrackTable) {
+        let runtime = crate::test_support::runtime_with_tracks(tracks);
+        let window = gtk::Window::new();
+        let songs = crate::track_table::build_track_table(Vec::new(), None, None, None, None, None);
+        let songs_carousel = crate::carousel::Carousel::new(
+            &songs,
+            runtime.clone(),
+            crate::test_support::artwork_loader(),
+            crate::test_support::list_player(runtime.clone()),
+        );
+        let view = super::ArtistsView::new(
+            runtime.clone(),
+            std::rc::Rc::new(crate::command_controller::UiCommandController::new(runtime)),
+            std::rc::Rc::new(|| {}),
+            crate::track_context::TrackRowContextMenu::new(
+                crate::track_context::TrackContextActionSet::new(Vec::new()),
+                window.clone(),
+                crate::track_context::TrackContextInvocationState::default(),
+            ),
+            std::rc::Rc::new(|_, _| {}),
+            crate::test_support::artwork_loader(),
+            songs_carousel,
+            None,
+        );
+        (view, window, songs)
+    }
+
+    /// The status pill sums the selected artist's tracks, and every listed
+    /// artist's while none is selected; selecting an artist refreshes it
+    /// (#480).
+    #[test]
+    fn the_summary_is_the_selected_artist_s() {
+        crate::test_support::with_gtk(|| {
+            let tracks = [(1, "Air"), (2, "Air"), (3, "Muse")]
+                .into_iter()
+                .map(|(id, artist)| {
+                    let mut track = crate::test_support::track(id, &format!("Song {id}"));
+                    track.metadata.artist = Some(artist.to_owned());
+                    track
+                })
+                .collect();
+            let (view, window, _) = artists_view(tracks);
+            let refreshes = std::rc::Rc::new(Cell::new(0));
+            {
+                let refreshes = refreshes.clone();
+                view.set_summary_refresh(std::rc::Rc::new(move || {
+                    refreshes.set(refreshes.get() + 1);
+                }));
+            }
+            view.set_shown(true);
+            assert_eq!(view.summary().track_count, 3, "every artist, none selected");
+
+            let before = refreshes.get();
+            view.inner.artist_selection.set_selected(0);
+            assert!(
+                refreshes.get() > before,
+                "a selection refreshes the summary"
+            );
+            assert_eq!(view.summary().track_count, 2, "Air's two songs");
+
+            view.inner.artist_selection.set_selected(1);
+            assert_eq!(view.summary().track_count, 1, "Muse's one song");
+            window.destroy();
+        });
     }
 
     /// Shown as a list, the artist page holds a table of the selected
@@ -1091,30 +1191,7 @@ mod tests {
                 track
             })
             .collect();
-            let runtime = crate::test_support::runtime_with_tracks(tracks);
-            let window = gtk::Window::new();
-            let songs =
-                crate::track_table::build_track_table(Vec::new(), None, None, None, None, None);
-            let songs_carousel = crate::carousel::Carousel::new(
-                &songs,
-                runtime.clone(),
-                crate::test_support::artwork_loader(),
-                crate::test_support::list_player(runtime.clone()),
-            );
-            let view = super::ArtistsView::new(
-                runtime.clone(),
-                std::rc::Rc::new(crate::command_controller::UiCommandController::new(runtime)),
-                std::rc::Rc::new(|| {}),
-                crate::track_context::TrackRowContextMenu::new(
-                    crate::track_context::TrackContextActionSet::new(Vec::new()),
-                    window.clone(),
-                    crate::track_context::TrackContextInvocationState::default(),
-                ),
-                std::rc::Rc::new(|_, _| {}),
-                crate::test_support::artwork_loader(),
-                songs_carousel,
-                None,
-            );
+            let (view, window, songs) = artists_view(tracks);
             let id = |id| sustain_app_runtime::TrackId::new(id).expect("positive id");
             view.set_shown(true);
             view.inner.artist_selection.set_selected(0);

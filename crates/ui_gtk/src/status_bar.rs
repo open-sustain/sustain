@@ -5,9 +5,10 @@
 //! place while one is active, in a single slot (#464).
 //!
 //! The slot floats above the bottom edge of the content as a frosted pill
-//! (#481). While it shows the summary it fades out as the pointer comes
-//! close, so the row under it can be reached; a notification stays, as it
-//! can carry buttons.
+//! (#481), centred on it, or on the part of it the summary describes while
+//! that part is shown ([`StatusBar::centre_over`]). While it shows the
+//! summary it fades out as the pointer comes close, so the row under it can
+//! be reached; a notification stays, as it can carry buttons.
 
 use std::{
     cell::{Cell, OnceCell, RefCell},
@@ -15,7 +16,7 @@ use std::{
 };
 
 use gtk::prelude::*;
-use gtk::{glib, graphene};
+use gtk::{gdk, glib, graphene};
 use sustain_app_runtime::{
     ApplicationRuntime, EPHEMERAL_NOTIFICATION_DURATION, NOTIFICATION_TRANSITION, Notification,
     NotificationAction, NotificationId, NotificationKind,
@@ -64,14 +65,20 @@ struct StatusBarInner {
     lane: NotificationLane,
     /// Where the pill floats. Set once, by [`StatusBar::float_over`].
     mount: OnceCell<Mount>,
+    /// The part of the content the pill centres on while it is shown,
+    /// rather than on the whole content. Set once, by
+    /// [`StatusBar::centre_over`].
+    centre_area: OnceCell<gtk::Widget>,
     /// Whether the pointer is within reach of the pill.
     pointer_near: Cell<bool>,
 }
 
-/// The frosted surface the pill is drawn on.
+/// The frosted surface the pill is drawn on, and the overlay that places
+/// it.
 #[derive(Debug)]
 struct Mount {
     layer: BackdropBlur,
+    overlay: gtk::Overlay,
 }
 
 impl StatusBar {
@@ -98,6 +105,7 @@ impl StatusBar {
                 summary,
                 lane,
                 mount: OnceCell::new(),
+                centre_area: OnceCell::new(),
                 pointer_near: Cell::new(false),
             }),
         };
@@ -115,9 +123,16 @@ impl StatusBar {
         layer.set_margin_bottom(PILL_BOTTOM_MARGIN);
         layer.set_corner_radius(PILL_CORNER_RADIUS);
         overlay.add_overlay(&layer);
+        let inner = Rc::downgrade(&self.inner);
+        overlay.connect_get_child_position(move |overlay, child| {
+            inner.upgrade()?.centred_position(overlay, child)
+        });
         self.inner
             .mount
-            .set(Mount { layer })
+            .set(Mount {
+                layer,
+                overlay: overlay.clone(),
+            })
             .expect("the status bar floats over one content");
 
         // Captured on the overlay, so the pointer is followed over the
@@ -141,6 +156,25 @@ impl StatusBar {
         let status_bar = self.clone();
         approach.connect_leave(move |_| status_bar.set_pointer_near(false));
         overlay.add_controller(approach);
+    }
+
+    /// Centres the pill on `area`, a part of the content, while `area` is
+    /// shown, and on the whole content otherwise. Call
+    /// [`Self::relayout`] when `area` moves within the content without the
+    /// content changing size. Call once, after [`Self::float_over`].
+    pub(crate) fn centre_over(&self, area: &impl IsA<gtk::Widget>) {
+        self.inner
+            .centre_area
+            .set(area.clone().upcast())
+            .expect("the pill centres over one area");
+        self.relayout();
+    }
+
+    /// Places the pill anew, after the area it centres on moved.
+    pub(crate) fn relayout(&self) {
+        if let Some(mount) = self.inner.mount.get() {
+            mount.overlay.queue_allocate();
+        }
     }
 
     fn set_pointer_near(&self, near: bool) {
@@ -202,6 +236,37 @@ impl StatusBar {
     fn refresh_from(&self, runtime: &ApplicationRuntime) {
         self.inner.lane.refresh(read_lane_input(runtime));
         self.sync_fade();
+    }
+}
+
+impl StatusBarInner {
+    /// Where `child`, if it is the pill, sits in `overlay`: centred on the
+    /// centre area while that is shown, above the bottom edge. `None`
+    /// leaves the overlay to place it, centred on the whole content. The
+    /// overlay allocates its content first, so the area's bounds are
+    /// current.
+    fn centred_position(
+        &self,
+        overlay: &gtk::Overlay,
+        child: &gtk::Widget,
+    ) -> Option<gdk::Rectangle> {
+        let layer = &self.mount.get()?.layer;
+        if child != layer.upcast_ref::<gtk::Widget>() {
+            return None;
+        }
+        let area = self.centre_area.get().filter(|area| area.is_mapped())?;
+        let bounds = area.compute_bounds(overlay)?;
+        let (_, natural_width, _, _) = layer.measure(gtk::Orientation::Horizontal, -1);
+        let width = natural_width.min(bounds.width() as i32);
+        // The height takes in the pill's margin above the bottom edge.
+        let (_, height, _, _) = layer.measure(gtk::Orientation::Vertical, width);
+        let x = bounds.x() as i32 + (bounds.width() as i32 - width) / 2;
+        Some(gdk::Rectangle::new(
+            x,
+            overlay.height() - height,
+            width,
+            height,
+        ))
     }
 }
 
@@ -698,6 +763,58 @@ mod tests {
             runtime.borrow_mut().dismiss_notification(id);
             while context.iteration(false) {}
             assert_eq!(lane.visible_child_name().as_deref(), Some(SUMMARY_PAGE));
+        });
+    }
+
+    /// The pill centres on the area it is told to while that area is shown,
+    /// and on the whole content while it is not (#480).
+    #[test]
+    fn the_pill_centres_on_its_area_while_it_is_shown() {
+        with_gtk(|| {
+            let status_bar = StatusBar::new(Rc::new(|| {}), Rc::new(|_| {}));
+            let list = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            list.set_size_request(300, -1);
+            let area = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            area.set_hexpand(true);
+            let content = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            content.append(&list);
+            content.append(&area);
+            let overlay = gtk::Overlay::new();
+            overlay.set_child(Some(&content));
+            status_bar.float_over(&overlay, &content);
+            status_bar.centre_over(&area);
+            let window = gtk::Window::new();
+            window.set_default_size(1000, 400);
+            window.set_child(Some(&overlay));
+            window.present();
+            let pill_centre = || {
+                let context = glib::MainContext::default();
+                let deadline = Instant::now() + Duration::from_millis(500);
+                while Instant::now() < deadline {
+                    context.iteration(false);
+                }
+                let layer = &status_bar.inner.mount.get().expect("the pill floats").layer;
+                let bounds = layer.compute_bounds(&overlay).expect("the pill is placed");
+                (bounds.x() + bounds.width() / 2.0).round() as i32
+            };
+
+            // Within a pixel: an odd width leaves half a pixel to round.
+            let centre = pill_centre();
+            let width = overlay.width();
+            let area_centre = 300 + (width - 300) / 2;
+            assert!(
+                (centre - area_centre).abs() <= 1,
+                "centred on the area: {centre}, not {area_centre}"
+            );
+
+            area.set_visible(false);
+            let centre = pill_centre();
+            assert!(
+                (centre - width / 2).abs() <= 1,
+                "centred on the content: {centre}, not {}",
+                width / 2
+            );
+            window.destroy();
         });
     }
 

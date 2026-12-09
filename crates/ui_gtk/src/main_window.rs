@@ -770,6 +770,7 @@ pub(crate) fn build_main_window(
     });
     duplicates_view.set_summary_refresh(visible_summary_refresh.clone());
     history_view.set_summary_refresh(visible_summary_refresh.clone());
+    artists_view.set_summary_refresh(visible_summary_refresh.clone());
     let library_views_refresh = library_views_refresh_callback(
         &runtime,
         &albums_view,
@@ -1077,6 +1078,16 @@ pub(crate) fn build_main_window(
     let content_column = gtk::Overlay::new();
     content_column.set_child(Some(&main_content));
     status_bar.float_over(&content_column, &main_content);
+    // On Artists, the summary is the selected artist's, so the pill
+    // centres on their side of the view, and follows the artist list's
+    // edge as it is dragged.
+    status_bar.centre_over(artists_view.detail());
+    {
+        let status_bar = status_bar.clone();
+        artists_view
+            .widget()
+            .connect_position_notify(move |_| status_bar.relayout());
+    }
     let content_area = build_content_area(&sidebar_widget, &content_column);
     let collapse_controller = SidebarCollapseController::new(
         content_area.clone(),
@@ -2080,7 +2091,8 @@ fn visible_summary_refresh_callback(
             Some(HISTORY_VIEW) => history_view.summary(),
             // The albums the grid admits, which its own filter decides.
             Some(ALBUMS_VIEW) => albums_view.summary(),
-            // The albums of the artists the list shows under the search.
+            // The selected artist's tracks, or those of every artist the list
+            // shows under the search while none is selected.
             Some(ARTISTS_VIEW) => artists_view.summary(),
             // The other library pages: the library under the current
             // search, summed without building its rows.

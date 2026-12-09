@@ -1438,8 +1438,11 @@ shortcut where it has one.
 A rounded pill floating above the bottom of the content, right of the
 sidebar, shows a summary, centred: the tracks, play
 duration, and size on disk of the set being shown: the library under the
-current search in Songs and Albums, the selected playlist (as filtered) in
-Playlists, and the tracks of the candidate groups in Duplicates. A
+current search in Songs and Albums, the selected artist's tracks in
+Artists (every listed artist's while none is selected), the selected
+playlist (as filtered) in Playlists, and the tracks of the candidate groups
+in Duplicates. On Artists the pill centres on the selected artist's side of
+the view, right of the artist list. A
 notification takes the summary's place while it is up, and gives it back
 when it goes. Every background-task update, command outcome, and async
 tag-write result flows through it via `NotificationCenter`, which owns
