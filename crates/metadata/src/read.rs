@@ -88,7 +88,9 @@ fn initial_tags(
         .or(properties.audio_bitrate())
         .or(properties.overall_bitrate());
     metadata.sample_rate_hz = properties.sample_rate();
-    metadata.bit_depth = properties.bit_depth();
+    // A header can claim a width of 0, or one lofty's `u8` wraps to 0 (an
+    // AIFF of 256 bits): no width the library can hold, so none is known.
+    metadata.bit_depth = properties.bit_depth().filter(|&bits| bits > 0);
     metadata.channels = properties.channels();
     if backfill_title_from_filename {
         metadata.ensure_title_from_filename(path);

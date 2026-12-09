@@ -412,6 +412,25 @@ fn read_initial_tags_reports_the_audio_properties_of_aiff_and_aiff_c() {
     fs::remove_dir_all(root).expect("remove test directory");
 }
 
+/// A header whose sample width reads as 0 leaves the width unknown, so
+/// the track can still be added: the library holds no width of 0.
+#[test]
+fn read_initial_tags_reads_a_zero_sample_width_as_unknown() {
+    let root = unique_test_directory();
+    fs::create_dir_all(&root).expect("create test directory");
+    let aiff = root.join("wrapped-width.aiff");
+    fs::write(&aiff, pcm_aiff(AiffForm::Aiff, 44_100, 256, 1, &[])).expect("write aiff");
+
+    let metadata = LoftyMetadataService
+        .read_initial_tags(&aiff)
+        .expect("read aiff")
+        .metadata;
+    assert_eq!(metadata.bit_depth, None);
+    assert_eq!(metadata.sample_rate_hz, Some(44_100));
+
+    fs::remove_dir_all(root).expect("remove test directory");
+}
+
 #[test]
 fn read_initial_tags_falls_back_to_aiff_text_chunks_without_an_id3_chunk() {
     let root = unique_test_directory();
