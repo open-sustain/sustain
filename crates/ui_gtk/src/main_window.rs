@@ -664,7 +664,7 @@ pub(crate) fn build_main_window(
     install_albums_view_activator(&content_stack, &albums_view);
     install_artists_view_activator(&content_stack, &artists_view);
     install_duplicates_view(&content_stack, &sidebar, &duplicates_view);
-    install_history_view(&content_stack, &sidebar, &history_view);
+    install_history_view(&window, &content_stack, &sidebar, &history_view);
     install_statistics_view_activator(&content_stack, &statistics_view);
     install_devices_section(DevicesSectionContext {
         content_stack: &content_stack,
@@ -1846,10 +1846,13 @@ fn install_duplicates_view(
 }
 
 fn install_history_view(
+    window: &gtk::ApplicationWindow,
     content_stack: &ContentStack,
     sidebar: &PlaylistSidebar,
     history_view: &HistoryView,
 ) {
+    // The main menu reaches the view's Clear and Purge through the window.
+    window.insert_action_group(crate::history::ACTION_GROUP, Some(history_view.actions()));
     let content_stack_for_sidebar = content_stack.clone();
     sidebar.set_history_selected_callback(Rc::new(move || {
         content_stack_for_sidebar.set_visible_child_name(HISTORY_VIEW);

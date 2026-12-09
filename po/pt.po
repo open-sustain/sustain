@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-09 11:41+0100\n"
+"POT-Creation-Date: 2026-12-09 12:03+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Portuguese\n"
@@ -605,10 +605,10 @@ msgstr "Escolher pasta"
 msgid "Choose the CD import format"
 msgstr "Escolher o formato de importação de CD"
 
-#: crates/ui_gtk/src/history.rs:91
+#: crates/ui_gtk/src/history.rs:50
 #, rust-format
-msgid "Clear"
-msgstr "Limpar"
+msgid "Clear History"
+msgstr "Limpar histórico"
 
 #: crates/ui_gtk/src/queue_view.rs:575
 #, rust-format
@@ -880,11 +880,6 @@ msgstr "Eliminar lista de reprodução"
 msgid "Delete Smart Playlist"
 msgstr "Eliminar lista inteligente"
 
-#: crates/ui_gtk/src/history.rs:98
-#, rust-format
-msgid "Delete the listening history, retrospectives included"
-msgstr "Elimina o histórico de audição, incluindo as retrospetivas"
-
 #: crates/ui_gtk/src/track_info.rs:115
 #, rust-format
 msgid "Details"
@@ -1121,15 +1116,10 @@ msgstr ""
 msgid "Error correction used when ripping audio CDs."
 msgstr "Correção de erros usada ao extrair CD de áudio."
 
-#: crates/ui_gtk/src/history.rs:308
+#: crates/ui_gtk/src/history.rs:279
 #, rust-format
-msgid ""
-"Every logged play and skip is deleted, cleared ones included. No year's "
-"retrospective can be made from them anymore."
-msgstr ""
-"Todas as reproduções e saltos registados são eliminados, incluindo os "
-"limpos. Deixa de ser possível criar qualquer retrospetiva anual a partir "
-"deles."
+msgid "Every logged play and skip is deleted, cleared ones included."
+msgstr "Todas as reproduções e saltos registados são eliminados, incluindo os limpos."
 
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:172
 #, rust-format
@@ -1288,12 +1278,6 @@ msgstr "Agrupamento"
 #, rust-format
 msgid "Help"
 msgstr "Ajuda"
-
-#: crates/ui_gtk/src/history.rs:93
-#, rust-format
-msgid "Hide these plays; the year retrospectives still count them"
-msgstr ""
-"Oculta estas reproduções; as retrospetivas anuais continuam a contá-las"
 
 #: crates/ui_gtk/src/titlebar.rs:78
 #, rust-format
@@ -2015,11 +1999,6 @@ msgstr "Sem listas de reprodução."
 msgid "No plays recorded yet."
 msgstr "Ainda não há reproduções registadas."
 
-#: crates/ui_gtk/src/history.rs:81
-#, rust-format
-msgid "No plays since the history was last cleared."
-msgstr "Nenhuma reprodução desde a última limpeza do histórico."
-
 #: crates/ui_gtk/src/statistics.rs:413
 #, rust-format
 msgid "No ratings recorded yet."
@@ -2063,11 +2042,6 @@ msgstr "Espaço insuficiente — são necessários {needed}, livres {free}"
 #, rust-format
 msgid "Nothing added yet."
 msgstr "Ainda não foi adicionado nada."
-
-#: crates/ui_gtk/src/retrospective.rs:138
-#, rust-format
-msgid "Nothing played this year."
-msgstr "Nada foi ouvido este ano."
 
 #: crates/ui_gtk/src/queue_view.rs:111 crates/ui_gtk/src/queue_view.rs:593
 #, rust-format
@@ -2162,11 +2136,6 @@ msgstr ""
 #, rust-format
 msgid "Open Duplicates to scan the library."
 msgstr "Abra Duplicados para analisar a biblioteca."
-
-#: crates/ui_gtk/src/history.rs:88
-#, rust-format
-msgid "Open a year's most played songs, artists and albums"
-msgstr "Abre as músicas, artistas e álbuns mais ouvidos de um ano"
 
 #: crates/ui_gtk/src/track_info.rs:137
 #, rust-format
@@ -2408,20 +2377,20 @@ msgstr "Faixa anterior (Ctrl+[)"
 msgid "Previous, right-click to display the earlier tracks"
 msgstr "Anterior; clique direito para mostrar as faixas anteriores"
 
-#: crates/ui_gtk/src/history.rs:310
+#: crates/ui_gtk/src/history.rs:281
 #, rust-format
 msgid "Purge"
 msgstr "Eliminar"
 
-#: crates/ui_gtk/src/history.rs:306
+#: crates/ui_gtk/src/history.rs:51
+#, rust-format
+msgid "Purge History…"
+msgstr "Eliminar histórico…"
+
+#: crates/ui_gtk/src/history.rs:277
 #, rust-format
 msgid "Purge the listening history?"
 msgstr "Eliminar o histórico de audição?"
-
-#: crates/ui_gtk/src/history.rs:95
-#, rust-format
-msgid "Purge…"
-msgstr "Eliminar…"
 
 #: crates/ui_gtk/src/statistics.rs:355
 #, rust-format
@@ -2646,11 +2615,6 @@ msgstr "A obter dados online ({completed}/{total})…"
 #, rust-format
 msgid "Retrieving tags…"
 msgstr "A obter etiquetas…"
-
-#: crates/ui_gtk/src/history.rs:86
-#, rust-format
-msgid "Retrospective"
-msgstr "Retrospetiva"
 
 #: crates/ui_gtk/src/shortcuts.rs:140
 #, rust-format
@@ -3786,28 +3750,6 @@ msgstr "Top 5 por total de reproduções."
 msgid "Top 5 by total rating points across rated tracks."
 msgstr "Top 5 por total de pontos de classificação das faixas classificadas."
 
-#: crates/ui_gtk/src/retrospective.rs:83
-#, rust-format
-msgid "Top albums"
-msgstr "Álbuns mais ouvidos"
-
-#: crates/ui_gtk/src/retrospective.rs:74
-#, rust-format
-msgid "Top artists"
-msgstr "Artistas mais ouvidos"
-
-#: crates/ui_gtk/src/retrospective.rs:64
-#, rust-format
-msgid "Top songs"
-msgstr "Músicas mais ouvidas"
-
-#: crates/ui_gtk/src/retrospective.rs:57
-#, rust-format
-msgid "Top {count} by plays."
-msgid_plural "Top {count} by plays."
-msgstr[0] "Os {count} mais ouvidos."
-msgstr[1] "Os {count} mais ouvidos."
-
 #: crates/ui_gtk/src/track_info/details.rs:130
 #, rust-format
 msgid "Track"
@@ -4180,13 +4122,6 @@ msgstr "não foi possível medir a capacidade do dispositivo: {error}"
 msgid "device configuration is unavailable"
 msgstr "a configuração do dispositivo está indisponível"
 
-#: crates/ui_gtk/src/retrospective.rs:41
-#, rust-format
-msgid "different song"
-msgid_plural "different songs"
-msgstr[0] "música diferente"
-msgstr[1] "músicas diferentes"
-
 #: crates/ui_gtk/src/smart_playlist_editor/model.rs:156
 #, rust-format
 msgctxt "smart playlist operator"
@@ -4355,11 +4290,6 @@ msgctxt "number of total"
 msgid "of"
 msgstr "de"
 
-#: crates/ui_gtk/src/retrospective.rs:36
-#, rust-format
-msgid "of listening"
-msgstr "de audição"
-
 #: crates/ui_gtk/src/statistics.rs:562
 #, rust-format
 msgid "of music"
@@ -4375,7 +4305,7 @@ msgstr "das seguintes regras:"
 msgid "on disk"
 msgstr "no disco"
 
-#: crates/ui_gtk/src/retrospective.rs:29 crates/ui_gtk/src/statistics.rs:566
+#: crates/ui_gtk/src/statistics.rs:566
 #, rust-format
 msgid "play"
 msgid_plural "plays"
@@ -4387,13 +4317,6 @@ msgstr[1] "reproduções"
 msgctxt "smart playlist limit"
 msgid "random"
 msgstr "aleatória"
-
-#: crates/ui_gtk/src/retrospective.rs:49
-#, rust-format
-msgid "skip"
-msgid_plural "skips"
-msgstr[0] "salto"
-msgstr[1] "saltos"
 
 #: crates/ui_gtk/src/smart_playlist_editor.rs:406
 #, rust-format
@@ -4883,11 +4806,6 @@ msgid_plural "{metric}: {count} tracks missing"
 msgstr[0] "{metric}: falta {count} faixa"
 msgstr[1] "{metric}: faltam {count} faixas"
 
-#: crates/ui_gtk/src/retrospective.rs:146
-#, rust-format
-msgid "{name} — {artist}"
-msgstr "{name} — {artist}"
-
 #. Translators: a volume adjustment, as in "+40%" or "-25%".
 #: crates/ui_gtk/src/track_info/options.rs:148
 #, rust-format
@@ -4912,11 +4830,6 @@ msgstr "{size} MB"
 #, rust-format
 msgid "{used} of {total}"
 msgstr "{used} de {total}"
-
-#: crates/ui_gtk/src/retrospective.rs:100
-#, rust-format
-msgid "{year} Retrospective"
-msgstr "Retrospetiva de {year}"
 
 #. Translators: a decade, as in "1990s".
 #: crates/ui_gtk/src/statistics.rs:423

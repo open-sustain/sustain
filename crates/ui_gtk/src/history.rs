@@ -2,12 +2,12 @@
 // Copyright (C) 2026 AnnoyingTechnology
 
 //! The History view: every play since the history was last cleared,
-//! latest first, in a song table that also shows when each played; and
-//! the controls to clear the history, purge it, or open a year's
-//! retrospective.
+//! latest first, in a song table that also shows when each played. Its
+//! Clear and Purge actions sit in the main menu, shown while the view is
+//! ([`menu_section`]).
 //!
-//! The view lists plays only; skips are logged for the retrospectives.
-//! An entry whose track left the library shows what it recorded of it.
+//! The view lists plays only; skips are logged too. An entry whose track
+//! left the library shows what it recorded of it.
 
 use std::{
     cell::{Cell, RefCell},
@@ -15,11 +15,11 @@ use std::{
     rc::Rc,
 };
 
+use gtk::gio;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 use sustain_app_runtime::{
     ApplicationCommand, ApplicationRuntime, ListeningEvent, ListeningEventKind,
-    ListeningHistoryScope, TrackId, YearRetrospective, listening_years,
+    ListeningHistoryScope, TrackId,
 };
 use sustain_i18n::gettext;
 
@@ -28,8 +28,6 @@ use crate::{
     command_controller::SharedCommandController,
     confirmation::show_confirmation_alert,
     main_window::VisibleSummaryRefreshCallback,
-    retrospective::open_retrospective_window,
-    statistics::local_year,
     track_context::TrackRowContextMenu,
     track_summary::TrackSummary,
     track_table::{
@@ -38,8 +36,26 @@ use crate::{
     },
 };
 
-const ACTION_GROUP: &str = "history";
-const RETROSPECTIVE_ACTION: &str = "retrospective";
+/// The window's action group holding the view's actions.
+pub(crate) const ACTION_GROUP: &str = "history";
+const CLEAR_ACTION: &str = "clear";
+const PURGE_ACTION: &str = "purge";
+
+/// The main menu's Clear and Purge items. Their actions are enabled only
+/// while the view is shown and has something to clear or purge, and the
+/// items are hidden otherwise.
+pub(crate) fn menu_section() -> gio::Menu {
+    let section = gio::Menu::new();
+    for (label, action) in [
+        (gettext("Clear History"), CLEAR_ACTION),
+        (gettext("Purge History\u{2026}"), PURGE_ACTION),
+    ] {
+        let item = gio::MenuItem::new(Some(&label), Some(&format!("{ACTION_GROUP}.{action}")));
+        item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant()));
+        section.append_item(&item);
+    }
+    section
+}
 
 #[derive(Clone)]
 pub(crate) struct HistoryView {
@@ -51,10 +67,9 @@ pub(crate) struct HistoryView {
     inline_edit: BeginEditCallback,
     runtime: SharedRuntime,
     command_controller: SharedCommandController,
-    status: gtk::Label,
-    retrospectives: gtk::MenuButton,
-    clear: gtk::Button,
-    purge: gtk::Button,
+    actions: gio::SimpleActionGroup,
+    clear: gio::SimpleAction,
+    purge: gio::SimpleAction,
     active: Rc<Cell<bool>>,
     on_summary_refresh: Rc<RefCell<Option<VisibleSummaryRefreshCallback>>>,
 }
@@ -72,40 +87,13 @@ impl HistoryView {
         root.set_hexpand(true);
         root.set_vexpand(true);
 
-        let header = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        header.set_margin_top(8);
-        header.set_margin_end(10);
-        header.set_margin_bottom(8);
-        header.set_margin_start(10);
-        let status = gtk::Label::new(Some(&gettext(
-            "No plays since the history was last cleared.",
-        )));
-        status.add_css_class("dim-label");
-        status.set_xalign(0.0);
-        let retrospectives = gtk::MenuButton::builder()
-            .label(gettext("Retrospective"))
-            .tooltip_text(gettext(
-                "Open a year's most played songs, artists and albums",
-            ))
-            .build();
-        let clear = gtk::Button::with_label(&gettext("Clear"));
-        clear.set_tooltip_text(Some(&gettext(
-            "Hide these plays; the year retrospectives still count them",
-        )));
-        let purge = gtk::Button::with_label(&gettext("Purge\u{2026}"));
-        purge.add_css_class("destructive-action");
-        purge.set_tooltip_text(Some(&gettext(
-            "Delete the listening history, retrospectives included",
-        )));
-        let controls = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        controls.set_hexpand(true);
-        controls.set_halign(gtk::Align::End);
-        controls.append(&retrospectives);
-        controls.append(&clear);
-        controls.append(&purge);
-        header.append(&status);
-        header.append(&controls);
-        root.append(&header);
+        let actions = gio::SimpleActionGroup::new();
+        let clear = gio::SimpleAction::new(CLEAR_ACTION, None);
+        let purge = gio::SimpleAction::new(PURGE_ACTION, None);
+        for action in [&clear, &purge] {
+            action.set_enabled(false);
+            actions.add_action(action);
+        }
 
         let view = Self {
             root,
@@ -116,33 +104,20 @@ impl HistoryView {
             inline_edit,
             runtime,
             command_controller,
-            status,
-            retrospectives,
+            actions,
             clear,
             purge,
             active: Rc::new(Cell::new(false)),
             on_summary_refresh: Rc::new(RefCell::new(None)),
         };
 
-        let actions = gio::SimpleActionGroup::new();
-        let open_retrospective =
-            gio::SimpleAction::new(RETROSPECTIVE_ACTION, Some(glib::VariantTy::INT32));
-        let view_for_retrospective = view.clone();
-        open_retrospective.connect_activate(move |_, year| {
-            if let Some(year) = year.and_then(i32::from_variant) {
-                view_for_retrospective.open_retrospective(year);
-            }
-        });
-        actions.add_action(&open_retrospective);
-        view.root.insert_action_group(ACTION_GROUP, Some(&actions));
-
         let view_for_clear = view.clone();
-        view.clear.connect_clicked(move |_| {
+        view.clear.connect_activate(move |_, _| {
             view_for_clear.run(ApplicationCommand::ClearListeningHistory);
         });
         let view_for_purge = view.clone();
         view.purge
-            .connect_clicked(move |_| view_for_purge.confirm_purge());
+            .connect_activate(move |_, _| view_for_purge.confirm_purge());
         view
     }
 
@@ -150,10 +125,19 @@ impl HistoryView {
         self.root.clone()
     }
 
+    /// The Clear and Purge actions, for the window to hold under
+    /// [`ACTION_GROUP`].
+    pub(crate) fn actions(&self) -> &gio::SimpleActionGroup {
+        &self.actions
+    }
+
     pub(crate) fn set_active(&self, active: bool) {
         let was_active = self.active.replace(active);
         if active && !was_active {
             self.reload();
+        } else if !active {
+            self.clear.set_enabled(false);
+            self.purge.set_enabled(false);
         }
     }
 
@@ -255,34 +239,21 @@ impl HistoryView {
             let runtime = self.runtime.borrow();
             runtime.play_times().and_then(|play_times| {
                 let shown = runtime.listening_history(ListeningHistoryScope::Shown)?;
-                Ok((
-                    play_rows(&runtime, &shown),
-                    listening_years(&play_times, local_year),
-                ))
+                Ok((play_rows(&runtime, &shown), !play_times.is_empty()))
             })
         };
-        let (rows, years) = match loaded {
+        let (rows, logged) = match loaded {
             Ok(loaded) => loaded,
             Err(error) => {
                 self.command_controller.report_command_error(&error);
                 return;
             }
         };
-        let plays = rows.len();
+        let shown_plays = !rows.is_empty();
         table.show_rows(rows, RowSetUpdate::Replace);
-        // The status bar counts the plays; this says why there are none.
-        self.status.set_visible(plays == 0);
-        self.clear.set_sensitive(plays > 0);
-        self.purge.set_sensitive(!years.is_empty());
-        self.retrospectives.set_sensitive(!years.is_empty());
-        let menu = gio::Menu::new();
-        for year in years {
-            menu.append(
-                Some(&year.to_string()),
-                Some(&format!("{ACTION_GROUP}.{RETROSPECTIVE_ACTION}({year})")),
-            );
-        }
-        self.retrospectives.set_menu_model(Some(&menu));
+        // Cleared plays are still logged, and still purged.
+        self.clear.set_enabled(shown_plays);
+        self.purge.set_enabled(logged);
         let refresh = self.on_summary_refresh.borrow().clone();
         if let Some(refresh) = refresh {
             refresh();
@@ -304,30 +275,10 @@ impl HistoryView {
         show_confirmation_alert(
             &window,
             &gettext("Purge the listening history?"),
-            &gettext(
-                "Every logged play and skip is deleted, cleared ones included. No year's retrospective can be made from them anymore.",
-            ),
+            &gettext("Every logged play and skip is deleted, cleared ones included."),
             &gettext("Purge"),
             move || view.run(ApplicationCommand::PurgeListeningHistory),
         );
-    }
-
-    fn open_retrospective(&self, year: i32) {
-        let Some(window) = self.root.root().and_downcast::<gtk::Window>() else {
-            return;
-        };
-        let events = match self
-            .runtime
-            .borrow()
-            .listening_history(ListeningHistoryScope::All)
-        {
-            Ok(events) => events,
-            Err(error) => {
-                self.command_controller.report_command_error(&error);
-                return;
-            }
-        };
-        open_retrospective_window(&window, &YearRetrospective::of(&events, year, local_year));
     }
 }
 
@@ -376,7 +327,7 @@ mod tests {
     }
 
     #[test]
-    fn the_history_lists_plays_latest_first_and_clear_keeps_the_retrospectives() {
+    fn the_history_lists_plays_latest_first_and_clear_leaves_them_to_purge() {
         test_support::with_gtk(|| {
             let root = std::env::temp_dir()
                 .join(format!("sustain-ui-test-history-{}", std::process::id()));
@@ -430,19 +381,24 @@ mod tests {
             view.set_active(true);
             assert_eq!(view.ordered_track_ids(), [id(1), id(2), id(1)]);
             assert_eq!(view.summary().track_count, 4, "the departed play is listed");
-            assert!(!view.status.is_visible());
-            assert!(view.retrospectives.is_sensitive());
+            assert!(view.clear.is_enabled() && view.purge.is_enabled());
+            view.set_active(false);
+            assert!(
+                !view.clear.is_enabled() && !view.purge.is_enabled(),
+                "the menu offers neither outside the view"
+            );
+            view.set_active(true);
 
             view.run(ApplicationCommand::ClearListeningHistory);
             assert!(view.ordered_track_ids().is_empty());
-            assert!(view.status.is_visible() && !view.clear.is_sensitive());
+            assert!(!view.clear.is_enabled());
             assert!(
-                view.retrospectives.is_sensitive() && view.purge.is_sensitive(),
-                "the cleared plays still make a retrospective"
+                view.purge.is_enabled(),
+                "the cleared plays are still logged"
             );
 
             view.run(ApplicationCommand::PurgeListeningHistory);
-            assert!(!view.retrospectives.is_sensitive() && !view.purge.is_sensitive());
+            assert!(!view.purge.is_enabled());
             let _ = std::fs::remove_dir_all(root);
         });
     }

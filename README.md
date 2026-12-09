@@ -90,7 +90,7 @@ See the [documentation](https://open-sustain.github.io/sustain/docs/) for the fu
 - Up Next queue with `Play Next` and `Add to Queue` (*iso-iTunes*), surfaced as a right-click Next-button popover with two-line artwork rows, drag-to-reorder, evict, and a bounded continuation peek (*Sustain-native*); a right-click on Previous lists the tracks before the current one, to go back to any of them (*Sustain-native*)
 - Real-time search, sortable and customizable columns (*iso-iTunes*)
 - Library-wide Statistics screen: genre and bitrate distributions with slash-delimited genre splitting, most-played and most-liked genres, release-year and year-added histograms (*Sustain-native*)
-- Listening history of every play, with dates, that outlives removed tracks (*iTunes-adjacent*), and a year retrospective of the most played songs, artists and albums (*Sustain-native*)
+- Listening history of every play, with dates, that outlives removed tracks (*iTunes-adjacent*)
 - Deferred duplicate detection and journaled consolidation with independent audio, metadata, and artwork choices (*iTunes-adjacent*)
 - Waveform-verified duplicate detection that tells recordings and edits apart, with a previewed batch merge of verified copies (*Sustain-native*)
 - Optional low-bitrate track replacement from a pasted YouTube URL via installed `yt-dlp` and FFmpeg tools in Debian installs (*Sustain-native*)

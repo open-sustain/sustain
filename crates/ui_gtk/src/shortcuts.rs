@@ -745,8 +745,8 @@ pub(crate) fn register_preferences_accelerator(app: &gtk::Application) {
     );
 }
 
-/// The main menu, next to the window controls (#464): View As, what the
-/// window shows, then Settings, the shortcuts, Help and About. The menu shows each
+/// The main menu, next to the window controls (#464): View As, History's
+/// Clear and Purge, what the window shows, then Settings, the shortcuts, Help and About. The menu shows each
 /// entry's accelerator from the application.
 pub(crate) fn main_menu() -> gio::Menu {
     let shown = gio::Menu::new();
@@ -765,6 +765,7 @@ pub(crate) fn main_menu() -> gio::Menu {
     application.append_item(&settings_menu_item(&gettext("About Sustain"), TAB_ABOUT));
     let menu = gio::Menu::new();
     menu.append_section(None, &view_as::menu_section());
+    menu.append_section(None, &crate::history::menu_section());
     menu.append_section(None, &shown);
     menu.append_section(None, &application);
     menu

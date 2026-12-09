@@ -63,7 +63,6 @@ mod playlists_page;
 mod preferences;
 mod queue_view;
 mod rating_stars;
-mod retrospective;
 mod shortcuts;
 mod shuffle_icon;
 mod sidebar;

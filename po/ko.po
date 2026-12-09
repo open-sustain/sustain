@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-09 11:41+0100\n"
+"POT-Creation-Date: 2026-12-09 12:03+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Korean\n"
@@ -594,10 +594,10 @@ msgstr "폴더 선택"
 msgid "Choose the CD import format"
 msgstr "CD 가져오기 형식 선택"
 
-#: crates/ui_gtk/src/history.rs:91
+#: crates/ui_gtk/src/history.rs:50
 #, rust-format
-msgid "Clear"
-msgstr "지우기"
+msgid "Clear History"
+msgstr "기록 지우기"
 
 #: crates/ui_gtk/src/queue_view.rs:575
 #, rust-format
@@ -860,11 +860,6 @@ msgstr "재생 목록 삭제"
 msgid "Delete Smart Playlist"
 msgstr "스마트 재생 목록 삭제"
 
-#: crates/ui_gtk/src/history.rs:98
-#, rust-format
-msgid "Delete the listening history, retrospectives included"
-msgstr "연간 회고를 포함해 청취 기록을 삭제합니다"
-
 #: crates/ui_gtk/src/track_info.rs:115
 #, rust-format
 msgid "Details"
@@ -1095,14 +1090,10 @@ msgstr "향상된 임의 재생: 재구성한 색인을 직렬화하지 못했�
 msgid "Error correction used when ripping audio CDs."
 msgstr "오디오 CD를 리핑할 때 사용할 오류 수정 수준입니다."
 
-#: crates/ui_gtk/src/history.rs:308
+#: crates/ui_gtk/src/history.rs:279
 #, rust-format
-msgid ""
-"Every logged play and skip is deleted, cleared ones included. No year's "
-"retrospective can be made from them anymore."
-msgstr ""
-"지운 항목을 포함해 기록된 모든 재생과 건너뜀이 삭제됩니다. 더 이상 이 기록으"
-"로 연간 회고를 만들 수 없습니다."
+msgid "Every logged play and skip is deleted, cleared ones included."
+msgstr "지운 항목을 포함해 기록된 모든 재생과 건너뛰기가 삭제됩니다."
 
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:172
 #, rust-format
@@ -1257,11 +1248,6 @@ msgstr "그룹"
 #, rust-format
 msgid "Help"
 msgstr "도움말"
-
-#: crates/ui_gtk/src/history.rs:93
-#, rust-format
-msgid "Hide these plays; the year retrospectives still count them"
-msgstr "이 재생 기록을 숨깁니다. 연간 회고에는 계속 포함됩니다"
 
 #: crates/ui_gtk/src/titlebar.rs:78
 #, rust-format
@@ -1953,11 +1939,6 @@ msgstr "재생 목록 없음."
 msgid "No plays recorded yet."
 msgstr "아직 재생 기록이 없습니다."
 
-#: crates/ui_gtk/src/history.rs:81
-#, rust-format
-msgid "No plays since the history was last cleared."
-msgstr "기록을 마지막으로 지운 뒤 재생한 항목이 없습니다."
-
 #: crates/ui_gtk/src/statistics.rs:413
 #, rust-format
 msgid "No ratings recorded yet."
@@ -2001,11 +1982,6 @@ msgstr "공간 부족 — {needed} 필요, {free} 남음"
 #, rust-format
 msgid "Nothing added yet."
 msgstr "아직 추가된 항목이 없습니다."
-
-#: crates/ui_gtk/src/retrospective.rs:138
-#, rust-format
-msgid "Nothing played this year."
-msgstr "올해 재생한 항목이 없습니다."
 
 #: crates/ui_gtk/src/queue_view.rs:111 crates/ui_gtk/src/queue_view.rs:593
 #, rust-format
@@ -2098,11 +2074,6 @@ msgstr ""
 #, rust-format
 msgid "Open Duplicates to scan the library."
 msgstr "보관함을 검사하려면 중복 항목을 여십시오."
-
-#: crates/ui_gtk/src/history.rs:88
-#, rust-format
-msgid "Open a year's most played songs, artists and albums"
-msgstr "한 해 동안 가장 많이 재생한 노래, 아티스트, 앨범을 엽니다"
 
 #: crates/ui_gtk/src/track_info.rs:137
 #, rust-format
@@ -2331,20 +2302,20 @@ msgstr "이전 트랙(Ctrl+[)"
 msgid "Previous, right-click to display the earlier tracks"
 msgstr "이전 곡, 오른쪽 클릭하면 이전 트랙 표시"
 
-#: crates/ui_gtk/src/history.rs:310
+#: crates/ui_gtk/src/history.rs:281
 #, rust-format
 msgid "Purge"
 msgstr "삭제"
 
-#: crates/ui_gtk/src/history.rs:306
+#: crates/ui_gtk/src/history.rs:51
+#, rust-format
+msgid "Purge History…"
+msgstr "기록 완전 삭제…"
+
+#: crates/ui_gtk/src/history.rs:277
 #, rust-format
 msgid "Purge the listening history?"
 msgstr "청취 기록을 삭제하시겠습니까?"
-
-#: crates/ui_gtk/src/history.rs:95
-#, rust-format
-msgid "Purge…"
-msgstr "삭제…"
 
 #: crates/ui_gtk/src/statistics.rs:355
 #, rust-format
@@ -2558,11 +2529,6 @@ msgstr "온라인 데이터 가져오는 중({completed}/{total})…"
 #, rust-format
 msgid "Retrieving tags…"
 msgstr "태그를 가져오는 중…"
-
-#: crates/ui_gtk/src/history.rs:86
-#, rust-format
-msgid "Retrospective"
-msgstr "연간 회고"
 
 #: crates/ui_gtk/src/shortcuts.rs:140
 #, rust-format
@@ -3650,27 +3616,6 @@ msgstr "총 재생 횟수 기준 상위 5개입니다."
 msgid "Top 5 by total rating points across rated tracks."
 msgstr "별점이 매겨진 트랙의 별점 합계 기준 상위 5개입니다."
 
-#: crates/ui_gtk/src/retrospective.rs:83
-#, rust-format
-msgid "Top albums"
-msgstr "인기 앨범"
-
-#: crates/ui_gtk/src/retrospective.rs:74
-#, rust-format
-msgid "Top artists"
-msgstr "인기 아티스트"
-
-#: crates/ui_gtk/src/retrospective.rs:64
-#, rust-format
-msgid "Top songs"
-msgstr "인기 노래"
-
-#: crates/ui_gtk/src/retrospective.rs:57
-#, rust-format
-msgid "Top {count} by plays."
-msgid_plural "Top {count} by plays."
-msgstr[0] "재생 횟수 상위 {count}개."
-
 #: crates/ui_gtk/src/track_info/details.rs:130
 #, rust-format
 msgid "Track"
@@ -4036,12 +3981,6 @@ msgstr "기기 용량을 확인하지 못했습니다: {error}"
 msgid "device configuration is unavailable"
 msgstr "기기 설정을 사용할 수 없습니다"
 
-#: crates/ui_gtk/src/retrospective.rs:41
-#, rust-format
-msgid "different song"
-msgid_plural "different songs"
-msgstr[0] "서로 다른 노래"
-
 #: crates/ui_gtk/src/smart_playlist_editor/model.rs:156
 #, rust-format
 msgctxt "smart playlist operator"
@@ -4210,11 +4149,6 @@ msgctxt "number of total"
 msgid "of"
 msgstr "/"
 
-#: crates/ui_gtk/src/retrospective.rs:36
-#, rust-format
-msgid "of listening"
-msgstr "청취 시간"
-
 #: crates/ui_gtk/src/statistics.rs:562
 #, rust-format
 msgid "of music"
@@ -4230,7 +4164,7 @@ msgstr "일치:"
 msgid "on disk"
 msgstr "디스크 사용량"
 
-#: crates/ui_gtk/src/retrospective.rs:29 crates/ui_gtk/src/statistics.rs:566
+#: crates/ui_gtk/src/statistics.rs:566
 #, rust-format
 msgid "play"
 msgid_plural "plays"
@@ -4241,12 +4175,6 @@ msgstr[0] "회 재생"
 msgctxt "smart playlist limit"
 msgid "random"
 msgstr "무작위"
-
-#: crates/ui_gtk/src/retrospective.rs:49
-#, rust-format
-msgid "skip"
-msgid_plural "skips"
-msgstr[0] "회 건너뜀"
 
 #: crates/ui_gtk/src/smart_playlist_editor.rs:406
 #, rust-format
@@ -4683,11 +4611,6 @@ msgid "{metric}: {count} track missing"
 msgid_plural "{metric}: {count} tracks missing"
 msgstr[0] "{metric}: {count}곡 누락"
 
-#: crates/ui_gtk/src/retrospective.rs:146
-#, rust-format
-msgid "{name} — {artist}"
-msgstr "{name} — {artist}"
-
 #. Translators: a volume adjustment, as in "+40%" or "-25%".
 #: crates/ui_gtk/src/track_info/options.rs:148
 #, rust-format
@@ -4712,11 +4635,6 @@ msgstr "{size}MB"
 #, rust-format
 msgid "{used} of {total}"
 msgstr "{used} / {total}"
-
-#: crates/ui_gtk/src/retrospective.rs:100
-#, rust-format
-msgid "{year} Retrospective"
-msgstr "{year}년 회고"
 
 #. Translators: a decade, as in "1990s".
 #: crates/ui_gtk/src/statistics.rs:423

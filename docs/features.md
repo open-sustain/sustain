@@ -462,20 +462,14 @@ artists, album and duration as they were then. A song removed from the
 library therefore stays in the history, shown with what was logged of
 it; merging duplicates moves the merged copy's plays to the track that
 remains. The log starts with the version that ships it: plays counted
-before cannot be rebuilt. Skips are logged but not listed; they count in
-the retrospectives.
+before cannot be rebuilt. Skips are logged but not listed.
 
-- **Clear** hides the listed plays. They are not deleted: the
-  retrospectives still count them.
-- **Purge…** deletes the whole log, cleared plays included, after a
-  confirmation warning that no retrospective can be made from them
-  anymore.
+While History is shown, the main menu offers:
 
-### Year retrospective — *Sustain-native*
-**Retrospective** in the History view opens a year — any year the log
-holds a play in — in its own window: the year's plays, listening time,
-how many different songs played and how many skips, then its ten most
-played songs, artists and albums. A retrospective counts cleared plays.
+- **Clear History** hides the listed plays. They are not deleted:
+  they stay in the log.
+- **Purge History…** deletes the whole log, cleared plays included,
+  after a confirmation.
 
 ### Playlists — *iso-iTunes*
 Selecting any row under the PLAYLISTS section opens that playlist's
