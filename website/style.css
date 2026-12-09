@@ -332,16 +332,23 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 2.4rem 2.2rem;
+  gap: 2rem 2.2rem;
 }
-.feature h3 { margin: 0 0 0.4rem; font-size: 1.1rem; }
-.feature p { margin: 0; color: var(--muted); font-size: 0.98rem; }
+/* The icon and the title share a row; the text runs below both. */
+.feature {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  align-content: start;
+  column-gap: 0.85rem;
+}
+.feature h3 { margin: 0; font-size: 1.1rem; }
+.feature p { grid-column: 1 / -1; margin: 0.6rem 0 0; color: var(--muted); font-size: 0.98rem; }
 .feature-icon {
   display: grid;
   place-items: center;
-  width: 2.9rem;
-  height: 2.9rem;
-  margin-bottom: 0.9rem;
+  width: 2.6rem;
+  height: 2.6rem;
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 13%, transparent);
 }
@@ -362,8 +369,7 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
   margin-bottom: 3.2rem;
 }
 .feature--highlight {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  align-items: start;
   column-gap: 1.2rem;
   padding: 1.5rem 1.6rem;
   border-radius: var(--radius);
@@ -371,8 +377,9 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
     color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface) 70%);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
 }
-.feature--highlight .feature-icon { grid-row: span 2; margin: 0; }
-.feature--highlight h3 { font-size: 1.2rem; }
+.feature--highlight .feature-icon { grid-row: span 2; }
+.feature--highlight h3 { align-self: center; font-size: 1.2rem; }
+.feature--highlight p { grid-column: 2; margin-top: 0.4rem; }
 
 /* ───────────────── What you don't get ───────────────── */
 /* Two lists side by side: what may come, and what won't. */
