@@ -57,7 +57,9 @@ The Release workflow handles the rest: build .deb (amd64 + arm64),
 verify install on Ubuntu 25.10 + 26.04, build Flatpak bundle, create
 the GitHub release with auto-generated commit-based notes, and attach
 all artifacts. An `alpha` or `beta` release is published as a GitHub
-pre-release, so "Latest" stays on the newest stable release.
+pre-release, so "Latest" stays on the newest stable release. Older
+releases of the same track then become drafts, so the releases page
+shows only the newest stable, alpha and beta; their tags and files stay.
 
 ## Version computation
 

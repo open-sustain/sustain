@@ -386,3 +386,32 @@ jobs:
           # pre-release, so GitHub's "Latest" stays on the newest stable
           # release and only testers who seek a pre-release get one.
           prerelease: ${{ contains(inputs.ref || github.ref_name, '-') }}
+
+      - name: Hide older releases of the same track
+        # The releases page shows only the newest stable, alpha and beta.
+        # Older releases of this tag's track become drafts: they keep
+        # their notes, files and tag, and can be published again by hand.
+        # Only older releases are hidden, so re-running the workflow for
+        # an old tag never hides a newer one.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          track_of() {
+            case "$1" in
+              *-*) suffix=${1#*-}; echo "${suffix%%.*}" ;;
+              *) echo stable ;;
+            esac
+          }
+          track=$(track_of "$TAG")
+          gh release list --limit 1000 --exclude-drafts --json tagName --jq '.[].tagName' |
+            while read -r other; do
+              [ "$other" != "$TAG" ] || continue
+              [ "$(track_of "$other")" = "$track" ] || continue
+              oldest=$(printf '%s\n%s\n' "$other" "$TAG" | sort -V | head -n 1)
+              [ "$oldest" = "$other" ] || continue
+              gh release edit "$other" --draft=true
+              echo "Hid $other"
+            done
