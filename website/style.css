@@ -423,10 +423,16 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 
 /* ───────────────── Screenshots ───────────────── */
 .shot { margin: 0 0 1.6rem; }
+/* A screenshot is a window capture with its own rounded corners and
+   shadow on a transparent margin, so it takes no frame of its own. */
 .shot img {
   width: 100%;
   height: auto;
   display: block;
+}
+/* A capture cropped to its content, square and opaque to the edge, is
+   framed so it does not melt into the page. */
+.shot--cropped img {
   border-radius: var(--radius);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
