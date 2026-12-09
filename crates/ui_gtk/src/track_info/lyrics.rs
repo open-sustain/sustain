@@ -9,9 +9,10 @@ use crate::metadata_diff::text_diff_preserve_newlines;
 
 #[derive(Clone)]
 pub(super) struct LyricsPage {
-    pub(super) widget: gtk::Box,
+    pub(super) widget: gtk::ScrolledWindow,
     view: gtk::TextView,
-    /// Looks the lyrics up online (#482).
+    /// Looks the lyrics up online (#482). The dialog shows it in its
+    /// bottom bar while the tab is shown.
     pub(super) retrieve_button: gtk::Button,
 }
 
@@ -29,24 +30,19 @@ impl LyricsPage {
             view.buffer().set_text(text);
         }
 
-        let scroller = gtk::ScrolledWindow::new();
-        scroller.add_css_class("track-info-lyrics");
-        scroller.set_hexpand(true);
-        scroller.set_vexpand(true);
-        scroller.set_min_content_height(280);
-        scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
-        scroller.set_child(Some(&view));
+        let widget = gtk::ScrolledWindow::new();
+        widget.add_css_class("track-info-lyrics");
+        widget.set_margin_top(10);
+        widget.set_hexpand(true);
+        widget.set_vexpand(true);
+        widget.set_min_content_height(280);
+        widget.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+        widget.set_child(Some(&view));
 
         let retrieve_button = gtk::Button::with_label(&gettext("Retrieve Lyrics"));
         retrieve_button.set_tooltip_text(Some(&gettext(
             "Look for the lyrics online, and show them before anything is replaced",
         )));
-        retrieve_button.set_halign(gtk::Align::Center);
-
-        let widget = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        widget.set_margin_top(10);
-        widget.append(&scroller);
-        widget.append(&retrieve_button);
 
         Self {
             widget,

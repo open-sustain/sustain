@@ -104,6 +104,9 @@ impl ArtworkChangePublisher {
 
 pub(super) struct ArtworkPage {
     pub(super) widget: gtk::Box,
+    /// Looks the cover up online (#470). The dialog shows it in its bottom
+    /// bar while the tab is shown.
+    pub(super) retrieve_button: gtk::Button,
     editor: Rc<ArtworkEditor>,
     /// Advanced by every change of track, so the artwork still loading for
     /// the last one is not shown for this one.
@@ -165,8 +168,7 @@ impl ArtworkPage {
         remove_button.add_css_class("destructive-action");
         buttons.attach(&add_button, 0, 0, 1, 1);
         buttons.attach(&paste_button, 1, 0, 1, 1);
-        buttons.attach(&retrieve_button, 0, 1, 1, 1);
-        buttons.attach(&remove_button, 1, 1, 1, 1);
+        buttons.attach(&remove_button, 2, 0, 1, 1);
         page.append(&buttons);
 
         // Shown in place of the buttons above while a cover found online
@@ -240,7 +242,9 @@ impl ArtworkPage {
                 let is_candidate = matches!(view, ArtworkView::Candidate { .. });
                 buttons.set_visible(!is_candidate);
                 candidate_buttons.set_visible(is_candidate);
-                retrieve_button.set_sensitive(!retrieving);
+                // A cover found online waits to be taken or left before
+                // another is looked for.
+                retrieve_button.set_sensitive(!retrieving && !is_candidate);
             })
         };
 
@@ -288,6 +292,7 @@ impl ArtworkPage {
 
         let page = Self {
             widget: page,
+            retrieve_button,
             editor,
             load_generation: Rc::new(Cell::new(0)),
             artwork_loader: artwork_loader.clone(),

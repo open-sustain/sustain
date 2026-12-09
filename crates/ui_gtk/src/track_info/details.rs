@@ -61,7 +61,8 @@ pub(super) struct DetailsPage {
     skip_count_label: gtk::Label,
     last_played_label: gtk::Label,
     last_skipped_label: gtk::Label,
-    /// Looks online for the tags the form leaves empty (#482).
+    /// Looks online for the tags the form leaves empty (#482). The dialog
+    /// shows it in its bottom bar while the tab is shown.
     pub(super) retrieve_button: gtk::Button,
 }
 
@@ -255,9 +256,6 @@ impl DetailsPage {
         retrieve_button.set_tooltip_text(Some(&gettext(
             "Look online for the tags left empty, and fill them in before anything is saved",
         )));
-        retrieve_button.set_halign(gtk::Align::Center);
-        retrieve_button.set_margin_top(4);
-        widget.append(&retrieve_button);
 
         Self {
             widget,

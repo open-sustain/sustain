@@ -48,6 +48,8 @@ const NUMBER_ENTRY_WIDTH_CHARS: i32 = 5;
 const PAIR_ENTRY_WIDTH_CHARS: i32 = 4;
 /// Stack name of the Artwork tab, where Ctrl+V pastes the artwork.
 const DETAILS_PAGE: &str = "details";
+const LYRICS_PAGE: &str = "lyrics";
+const FILE_PAGE: &str = "file";
 const ARTWORK_PAGE: &str = "artwork";
 const OPTIONS_PAGE: &str = "options";
 
@@ -126,7 +128,7 @@ pub(crate) fn open_track_info_dialog(
     stack.add_titled(&artwork.widget, Some(ARTWORK_PAGE), &gettext("Artwork"));
 
     let lyrics = LyricsPage::new(&initial.track.metadata);
-    stack.add_titled(&lyrics.widget, Some("lyrics"), &gettext("Lyrics"));
+    stack.add_titled(&lyrics.widget, Some(LYRICS_PAGE), &gettext("Lyrics"));
 
     let options = OptionsPage::new(&initial.playback_options, initial.track.metadata.duration);
     stack.add_titled(
@@ -149,7 +151,7 @@ pub(crate) fn open_track_info_dialog(
     let file_page = FilePage::new(runtime, &initial.track, initial.absolute_path.as_deref());
     stack.add_titled(
         &file_page.widget,
-        Some("file"),
+        Some(FILE_PAGE),
         &pgettext("Song Info page", "File"),
     );
 
@@ -176,6 +178,15 @@ pub(crate) fn open_track_info_dialog(
     let next = navigation_button("go-next-symbolic", &gettext("Next track (Ctrl+])"));
     buttons.append(&previous);
     buttons.append(&next);
+    buttons.append(&page_actions(
+        &stack,
+        &[
+            (DETAILS_PAGE, &details.retrieve_button),
+            (ARTWORK_PAGE, &artwork.retrieve_button),
+            (LYRICS_PAGE, &lyrics.retrieve_button),
+            (FILE_PAGE, &file_page.show_in_folder),
+        ],
+    ));
     let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     spacer.set_hexpand(true);
     buttons.append(&spacer);
@@ -297,6 +308,37 @@ pub(crate) fn open_track_info_dialog(
     });
 
     window.present();
+}
+
+/// The bottom bar's slot for the action of the tab shown: each of
+/// `actions` while its tab is shown, nothing for a tab without one. The
+/// actions take no row of their tabs.
+fn page_actions(stack: &gtk::Stack, actions: &[(&str, &gtk::Button)]) -> gtk::Stack {
+    const NO_ACTION: &str = "none";
+    let slot = gtk::Stack::new();
+    slot.set_hhomogeneous(false);
+    slot.set_margin_start(8);
+    slot.add_named(
+        &gtk::Box::new(gtk::Orientation::Horizontal, 0),
+        Some(NO_ACTION),
+    );
+    for (page, action) in actions {
+        slot.add_named(*action, Some(page));
+    }
+    let follow = move |stack: &gtk::Stack, slot: &gtk::Stack| {
+        let page = stack
+            .visible_child_name()
+            .filter(|page| slot.child_by_name(page).is_some());
+        slot.set_visible_child_name(page.as_deref().unwrap_or(NO_ACTION));
+    };
+    follow(stack, &slot);
+    let slot_for_pages = slot.downgrade();
+    stack.connect_visible_child_name_notify(move |stack| {
+        if let Some(slot) = slot_for_pages.upgrade() {
+            follow(stack, &slot);
+        }
+    });
+    slot
 }
 
 struct DialogCursor {
@@ -794,6 +836,25 @@ mod tests {
 
             window.destroy();
             parent.destroy();
+        });
+    }
+
+    #[test]
+    fn the_bottom_bar_holds_the_action_of_the_tab_shown() {
+        crate::test_support::with_gtk(|| {
+            let pages = gtk::Stack::new();
+            for page in ["with", "without"] {
+                pages.add_named(&gtk::Box::new(gtk::Orientation::Vertical, 0), Some(page));
+            }
+            let action = gtk::Button::with_label("Act");
+
+            let slot = super::page_actions(&pages, &[("with", &action)]);
+            assert_eq!(slot.visible_child().as_ref(), Some(action.upcast_ref()));
+
+            pages.set_visible_child_name("without");
+            assert_ne!(slot.visible_child().as_ref(), Some(action.upcast_ref()));
+            pages.set_visible_child_name("with");
+            assert_eq!(slot.visible_child().as_ref(), Some(action.upcast_ref()));
         });
     }
 

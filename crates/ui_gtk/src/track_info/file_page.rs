@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-use std::{fs, path::Path};
+use std::{
+    cell::RefCell,
+    fs,
+    path::{Path, PathBuf},
+    rc::Rc,
+};
 
 use gtk::prelude::*;
 use sustain_app_runtime::Track;
@@ -22,7 +27,11 @@ const LOCATION_LINES: i32 = 4;
 
 pub(super) struct FilePage {
     pub(super) widget: gtk::Box,
-    runtime: SharedRuntime,
+    /// Shows the file in its folder. The dialog shows it in its bottom bar
+    /// while the tab is shown; without a file to show, it is dimmed.
+    pub(super) show_in_folder: gtk::Button,
+    /// The file the button shows, the shown track's.
+    shown_path: Rc<RefCell<Option<PathBuf>>>,
 }
 
 impl FilePage {
@@ -34,9 +43,24 @@ impl FilePage {
         let widget = gtk::Box::new(gtk::Orientation::Vertical, 6);
         widget.add_css_class("track-info-file");
         widget.set_margin_top(10);
+        let shown_path: Rc<RefCell<Option<PathBuf>>> = Rc::default();
+        let show_in_folder = gtk::Button::with_label(&gettext("Show in Folder"));
+        show_in_folder.connect_clicked({
+            let runtime = runtime.clone();
+            let shown_path = shown_path.clone();
+            move |button| {
+                let path = shown_path.borrow().clone();
+                if let (Some(path), Some(window)) =
+                    (path, button.root().and_downcast::<gtk::Window>())
+                {
+                    show_path_in_folder(&runtime, &window, &path);
+                }
+            }
+        });
         let page = Self {
             widget,
-            runtime: runtime.clone(),
+            show_in_folder,
+            shown_path,
         };
         page.reload(track, absolute_path);
         page
@@ -46,12 +70,14 @@ impl FilePage {
         while let Some(child) = self.widget.first_child() {
             self.widget.remove(&child);
         }
-        self.widget
-            .append(&build_grid(&self.runtime, track, absolute_path));
+        self.widget.append(&build_grid(track, absolute_path));
+        self.show_in_folder.set_sensitive(absolute_path.is_some());
+        self.shown_path
+            .replace(absolute_path.map(Path::to_path_buf));
     }
 }
 
-fn build_grid(runtime: &SharedRuntime, track: &Track, absolute_path: Option<&Path>) -> gtk::Grid {
+fn build_grid(track: &Track, absolute_path: Option<&Path>) -> gtk::Grid {
     let grid = gtk::Grid::new();
     grid.set_row_spacing(6);
     grid.set_column_spacing(10);
@@ -114,15 +140,13 @@ fn build_grid(runtime: &SharedRuntime, track: &Track, absolute_path: Option<&Pat
     row += 1;
 
     // A location is far longer than the other values: it takes the lines
-    // it needs under them, and the button that shows its folder.
+    // it needs under them.
     let location = location_value(absolute_path);
     let location_label = field_label(&gettext("Location"));
     location_label.set_valign(gtk::Align::Start);
     grid.attach(&location_label, 0, row, 1, 1);
     grid.attach(&location, 1, row, 3, 1);
     labelled_by(location.upcast_ref(), &[&location_label]);
-    row += 1;
-    grid.attach(&show_in_folder_button(runtime, absolute_path), 1, row, 3, 1);
 
     grid
 }
@@ -145,23 +169,4 @@ fn location_value(absolute_path: Option<&Path>) -> gtk::Label {
     location.set_max_width_chars(1);
     location.set_tooltip_text(Some(&text));
     location
-}
-
-/// Shows the file in its folder. Without a file to show, the button
-/// stays in place, dimmed.
-fn show_in_folder_button(runtime: &SharedRuntime, absolute_path: Option<&Path>) -> gtk::Button {
-    let button = gtk::Button::with_label(&gettext("Show in Folder"));
-    button.set_halign(gtk::Align::Start);
-    button.set_margin_top(4);
-    button.set_sensitive(absolute_path.is_some());
-    if let Some(path) = absolute_path {
-        let runtime = runtime.clone();
-        let path = path.to_path_buf();
-        button.connect_clicked(move |button| {
-            if let Some(window) = button.root().and_downcast::<gtk::Window>() {
-                show_path_in_folder(&runtime, &window, &path);
-            }
-        });
-    }
-    button
 }

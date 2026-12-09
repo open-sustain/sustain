@@ -1111,6 +1111,9 @@ iTunes's Get Info, under a name that says what it shows. A multi-tab editor (Det
 edits title, artist, album, album artist, composer, grouping, genre,
 year, track number/total, disc number/total, compilation flag, BPM,
 key, and comments, plus the 5-star rating and a play-count reset button.
+Each tab's own action sits in the dialog's bottom bar, beside Previous
+and Next, while the tab is shown: `Retrieve Tags` on Details, `Retrieve
+Artwork` on Artwork, `Retrieve Lyrics` on Lyrics, `Show in Folder` on File.
 `Retrieve Tags` looks the track up online, as the form shows it, and fills
 in the title, artist, album, genre, year, track and disc numbers that are
 still empty: a field with a value keeps it, as with the background tag
@@ -1124,8 +1127,8 @@ A genre the library already spells several ways is offered once, under
 the spelling most tracks use.
 The File tab shows the file kind, duration, size on disk, bit rate,
 sample rate, channels, modification date, and location. The location is
-written in full, over as many lines as it takes, above a **Show in
-Folder** button that opens its folder in the file manager.
+written in full, over as many lines as it takes, and **Show in Folder**
+opens its folder in the file manager.
 The Artwork tab shows the embedded cover (or a missing-art placeholder)
 with add, paste, and remove actions. Paste (also `Ctrl+V` on that tab)
 takes an image copied from another application, or an image file copied
