@@ -3338,7 +3338,7 @@ Applies to:
 - [find-msvc-tools 0.1.9](https://github.com/rust-lang/cc-rs)
 - [flate2 1.1.11](https://github.com/rust-lang/flate2-rs)
 - [form_urlencoded 1.2.3](https://github.com/servo/rust-url)
-- [futures-lite 2.6.1](https://github.com/smol-rs/futures-lite)
+- [futures-lite 2.7.0](https://github.com/smol-rs/futures-lite)
 - [glob 0.3.3](https://github.com/rust-lang/glob)
 - [gstreamer 0.24.5](https://gitlab.freedesktop.org/gstreamer/gstreamer-rs)
 - [hashbrown 0.17.1](https://github.com/rust-lang/hashbrown)
@@ -4026,7 +4026,7 @@ Applies to:
 - [hmac 0.13.0](https://github.com/RustCrypto/MACs)
 - [hybrid-array 0.4.12](https://github.com/RustCrypto/hybrid-array)
 - [sha1 0.11.0](https://github.com/RustCrypto/hashes)
-- [sha2 0.11.1](https://github.com/RustCrypto/hashes)
+- [sha2 0.11.3](https://github.com/RustCrypto/hashes)
 
 ```text
                               Apache License
@@ -6244,9 +6244,9 @@ DEALINGS IN THE SOFTWARE.
 
 Applies to:
 
-- [zbus 6.4.0](https://github.com/z-galaxy/zbus/)
-- [zbus_macros 6.5.0](https://github.com/z-galaxy/zbus/)
-- [zbus_utils 6.1.0](https://github.com/z-galaxy/zbus/)
+- [zbus 6.6.0](https://github.com/z-galaxy/zbus/)
+- [zbus_macros 6.6.0](https://github.com/z-galaxy/zbus/)
+- [zbus_utils 6.2.0](https://github.com/z-galaxy/zbus/)
 
 ```text
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
