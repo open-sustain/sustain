@@ -69,6 +69,7 @@ mod sidebar;
 mod sidebar_context;
 mod slow_click;
 mod smart_playlist_editor;
+mod spinner;
 mod statistics;
 mod status_bar;
 mod suggestion_entry;

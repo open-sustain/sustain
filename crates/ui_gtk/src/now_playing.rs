@@ -78,7 +78,6 @@ pub(crate) struct NowPlayingView {
     /// content swaps in and out.
     artwork_inner_stack: gtk::Stack,
     artwork_image: gtk::Image,
-    artwork_spinner: gtk::Spinner,
     lyrics_chip: gtk::Button,
     artwork_loader: ArtworkLoader,
     /// Last absolute path passed to the artwork loader, used to avoid
@@ -176,8 +175,7 @@ impl NowPlayingView {
         artwork_missing_icon.set_halign(gtk::Align::Center);
         artwork_missing_icon.set_valign(gtk::Align::Center);
 
-        let artwork_spinner = gtk::Spinner::new();
-        artwork_spinner.add_css_class("now-playing-artwork-spinner");
+        let artwork_spinner = crate::spinner::activity_spinner(16);
         artwork_spinner.set_halign(gtk::Align::Center);
         artwork_spinner.set_valign(gtk::Align::Center);
 
@@ -303,7 +301,6 @@ impl NowPlayingView {
             artwork_box,
             artwork_inner_stack,
             artwork_image,
-            artwork_spinner,
             lyrics_chip,
             artwork_loader,
             artwork_path,
@@ -480,8 +477,6 @@ impl NowPlayingView {
     /// take clicks when `clickable`.
     fn set_artwork_inner_page(&self, name: &'static str, clickable: bool) {
         self.artwork_inner_stack.set_visible_child_name(name);
-        self.artwork_spinner
-            .set_spinning(name == ARTWORK_INNER_STACK_FETCHING);
         if clickable && (name == ARTWORK_INNER_STACK_MISSING || name == ARTWORK_INNER_STACK_PRESENT)
         {
             self.artwork_box.add_css_class(ARTWORK_CLICKABLE_CLASS);

@@ -177,19 +177,6 @@ fn accent_css(palette: AccentPalette) -> String {
             color: {foreground};
         }}
 
-        /* A notification's buttons, flat, in the accent. */
-        button.flat.task-status-button {{
-            color: {background};
-        }}
-
-        button.flat.task-status-button:hover {{
-            background-color: alpha({background}, 0.12);
-        }}
-
-        button.flat.task-status-button:active {{
-            background-color: alpha({background}, 0.2);
-        }}
-
         /* A segmented switch (app.css): the checked choice, in the accent. */
         .segmented-switch > button:checked {{
             background-color: {background};

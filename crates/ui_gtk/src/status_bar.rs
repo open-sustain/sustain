@@ -24,7 +24,7 @@ use sustain_app_runtime::{
 use sustain_i18n::{gettext, ngettext, npgettext, pgettext, phrase_list, plural_count, tr_format};
 
 use super::SharedRuntime;
-use crate::{backdrop_blur::BackdropBlur, track_summary::TrackSummary};
+use crate::{backdrop_blur::BackdropBlur, spinner::activity_spinner, track_summary::TrackSummary};
 
 pub(crate) type CancelBackgroundTaskCallback = Rc<dyn Fn()>;
 /// Carries out the action a notification offers, when its button is
@@ -85,6 +85,7 @@ impl StatusBar {
     ) -> Self {
         let summary = gtk::Label::new(None);
         summary.set_xalign(0.5);
+        summary.add_css_class("status-pill-summary");
 
         let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         root.add_css_class("status-pill");
@@ -293,7 +294,7 @@ fn read_lane_input(runtime: &ApplicationRuntime) -> NotificationLaneInput {
 /// frame clock.
 struct NotificationSlot {
     container: gtk::Box,
-    spinner: gtk::Spinner,
+    spinner: gtk::Image,
     label: gtk::Label,
     action_button: gtk::Button,
     /// The action of the notification the slot shows, for its button.
@@ -304,7 +305,7 @@ struct NotificationSlot {
 impl NotificationSlot {
     fn new(on_cancel: CancelBackgroundTaskCallback, on_action: NotificationActionCallback) -> Self {
         let container = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        container.set_valign(gtk::Align::Center);
+        container.add_css_class("notification-slot");
         container.set_halign(gtk::Align::Center);
         // Status role carries an implicit polite live-region semantic in
         // the GTK4 accessibility model, so screen readers announce each
@@ -312,9 +313,7 @@ impl NotificationSlot {
         // The summary beside the slots is not announced on each change.
         container.set_accessible_role(gtk::AccessibleRole::Status);
 
-        let spinner = gtk::Spinner::new();
-        spinner.add_css_class("task-status-spinner");
-        spinner.set_size_request(14, 14);
+        let spinner = activity_spinner(14);
         spinner.set_visible(false);
 
         // A body can carry a path or a diagnostic of any length: it is
@@ -327,9 +326,7 @@ impl NotificationSlot {
         label.set_max_width_chars(80);
 
         let cancel = gtk::Button::with_label(&gettext("Cancel"));
-        cancel.add_css_class("flat");
         cancel.add_css_class("task-status-button");
-        cancel.set_valign(gtk::Align::Center);
         cancel.set_visible(false);
         cancel.set_tooltip_text(Some(&gettext("Cancel")));
         let cancel_for_click = cancel.clone();
@@ -341,9 +338,8 @@ impl NotificationSlot {
         });
 
         let action_button = gtk::Button::new();
-        action_button.add_css_class("flat");
+        action_button.add_css_class("suggested-action");
         action_button.add_css_class("task-status-button");
-        action_button.set_valign(gtk::Align::Center);
         action_button.set_visible(false);
         let action = Rc::new(RefCell::new(None::<NotificationAction>));
         let action_for_click = action.clone();
@@ -385,7 +381,6 @@ impl NotificationSlot {
         self.label.set_tooltip_text(Some(&label_text));
 
         self.spinner.set_visible(is_persistent);
-        self.spinner.set_spinning(is_persistent);
 
         match &notification.action {
             Some(action) => self.action_button.set_label(&action.label()),
@@ -395,6 +390,14 @@ impl NotificationSlot {
             .set_visible(notification.action.is_some());
         self.action.replace(notification.action.clone());
 
+        // One button is in the accent: the action, or Cancel on its own.
+        if notification.action.is_some() {
+            self.cancel.remove_css_class("suggested-action");
+            self.cancel.add_css_class("flat");
+        } else {
+            self.cancel.remove_css_class("flat");
+            self.cancel.add_css_class("suggested-action");
+        }
         self.cancel.set_visible(cancellable);
         self.cancel.set_sensitive(cancellable && !cancelling);
     }

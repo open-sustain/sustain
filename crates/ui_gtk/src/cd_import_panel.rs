@@ -47,6 +47,7 @@ use sustain_app_runtime::{
 use sustain_i18n::{gettext, tr_format};
 
 use crate::cell_registry::{BindingRegistry, CellBinding};
+use crate::spinner::activity_spinner;
 use crate::table_cell::TableCell;
 use crate::track_table::{EditSession, EditableField, EmptyRowPainter, InlineEditController};
 use crate::{SharedRuntime, TITLEBAR_HEIGHT};
@@ -186,12 +187,12 @@ impl CdTextBindings {
 /// pruned lazily on walks (see `cell_registry`).
 struct CdStatusBinding {
     list_item: glib::WeakRef<gtk::ListItem>,
-    spinner: glib::WeakRef<gtk::Spinner>,
+    spinner: glib::WeakRef<gtk::Image>,
     icon: glib::WeakRef<gtk::Image>,
 }
 
 impl CellBinding for CdStatusBinding {
-    type Live = (gtk::ListItem, gtk::Spinner, gtk::Image);
+    type Live = (gtk::ListItem, gtk::Image, gtk::Image);
 
     fn upgrade(&self) -> Option<Self::Live> {
         Some((
@@ -242,7 +243,7 @@ pub(crate) struct CdImportPanel {
     /// never grow the header.
     artwork_picture: gtk::Picture,
     artwork_icon: gtk::Image,
-    artwork_spinner: gtk::Spinner,
+    artwork_spinner: gtk::Image,
     title_label: gtk::Label,
     subtitle_label: gtk::Label,
     release_selector: gtk::DropDown,
@@ -904,11 +905,9 @@ impl CdImportPanel {
         self.artwork_picture.set_visible(false);
         self.artwork_icon.set_visible(false);
         self.artwork_spinner.set_visible(true);
-        self.artwork_spinner.start();
     }
 
     fn set_artwork_placeholder(&self) {
-        self.artwork_spinner.stop();
         self.artwork_spinner.set_visible(false);
         self.artwork_picture.set_paintable(None::<&gdk::Texture>);
         self.artwork_picture.set_visible(false);
@@ -916,7 +915,6 @@ impl CdImportPanel {
     }
 
     fn set_artwork_texture(&self, texture: &gdk::Texture) {
-        self.artwork_spinner.stop();
         self.artwork_spinner.set_visible(false);
         self.artwork_icon.set_visible(false);
         self.artwork_picture.set_paintable(Some(texture));
@@ -985,11 +983,10 @@ fn build_cd_status_factory(bindings: CdStatusBindings) -> gtk::SignalListItemFac
         };
         let cell = new_cell(list_item);
 
-        let spinner = gtk::Spinner::new();
+        let spinner = activity_spinner(STATUS_ICON_SIZE);
         spinner.set_halign(gtk::Align::Center);
         spinner.set_valign(gtk::Align::Center);
         spinner.set_hexpand(true);
-        spinner.set_size_request(STATUS_ICON_SIZE, STATUS_ICON_SIZE);
         spinner.set_visible(false);
 
         let icon = gtk::Image::from_icon_name(DONE_ICON);
@@ -1016,7 +1013,6 @@ fn build_cd_status_factory(bindings: CdStatusBindings) -> gtk::SignalListItemFac
         let Some((spinner, _icon)) = status_widgets_of(item) else {
             return;
         };
-        spinner.stop();
         spinner.set_visible(false);
     });
 
@@ -1255,13 +1251,13 @@ fn build_cd_filler_factory() -> gtk::SignalListItemFactory {
 }
 
 /// The (spinner, icon) of a status cell from its list item, if realized.
-fn status_widgets_of(item: &glib::Object) -> Option<(gtk::Spinner, gtk::Image)> {
+fn status_widgets_of(item: &glib::Object) -> Option<(gtk::Image, gtk::Image)> {
     let cell = item
         .downcast_ref::<gtk::ListItem>()?
         .child()?
         .downcast::<TableCell>()
         .ok()?;
-    let spinner = cell.first_child()?.downcast::<gtk::Spinner>().ok()?;
+    let spinner = cell.first_child()?.downcast::<gtk::Image>().ok()?;
     let icon = spinner.next_sibling()?.downcast::<gtk::Image>().ok()?;
     Some((spinner, icon))
 }
@@ -1269,29 +1265,25 @@ fn status_widgets_of(item: &glib::Object) -> Option<(gtk::Spinner, gtk::Image)> 
 /// Render a status cell: the speaker on the playing track, otherwise the
 /// track's rip status.
 fn render_cd_status(
-    spinner: &gtk::Spinner,
+    spinner: &gtk::Image,
     icon: &gtk::Image,
     (status, playing): (CdRipStatus, bool),
 ) {
     if playing {
-        spinner.stop();
         spinner.set_visible(false);
         show_cd_status_icon(icon, PLAYING_ICON, &[PLAYING_ICON_CLASS]);
         return;
     }
     match status {
         CdRipStatus::Pending => {
-            spinner.stop();
             spinner.set_visible(false);
             icon.set_visible(false);
         }
         CdRipStatus::Ripping => {
             icon.set_visible(false);
             spinner.set_visible(true);
-            spinner.start();
         }
         CdRipStatus::Done => {
-            spinner.stop();
             spinner.set_visible(false);
             // Filled green check disc, identical to the Smart Shuffle
             // "ready" badge: the round fill comes from
@@ -1379,7 +1371,7 @@ fn list_item_cd_row<R>(list_item: &gtk::ListItem, f: impl FnOnce(&CdRow) -> R) -
 /// solely from the square `size_request`, and every layer is excluded from
 /// measurement (`set_measure_overlay(false)`) so an asynchronously loaded
 /// cover can never grow the header.
-fn build_artwork() -> (gtk::Overlay, gtk::Picture, gtk::Image, gtk::Spinner) {
+fn build_artwork() -> (gtk::Overlay, gtk::Picture, gtk::Image, gtk::Image) {
     let artwork = gtk::Overlay::new();
     artwork.add_css_class("cd-import-artwork");
     artwork.set_size_request(ARTWORK_SIZE, ARTWORK_SIZE);
@@ -1407,10 +1399,9 @@ fn build_artwork() -> (gtk::Overlay, gtk::Picture, gtk::Image, gtk::Spinner) {
     artwork.add_overlay(&icon);
     artwork.set_measure_overlay(&icon, false);
 
-    let spinner = gtk::Spinner::new();
+    let spinner = activity_spinner(ARTWORK_SIZE / 2);
     spinner.set_halign(gtk::Align::Center);
     spinner.set_valign(gtk::Align::Center);
-    spinner.set_size_request(ARTWORK_SIZE / 2, ARTWORK_SIZE / 2);
     spinner.set_visible(false);
     artwork.add_overlay(&spinner);
     artwork.set_measure_overlay(&spinner, false);

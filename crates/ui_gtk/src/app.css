@@ -375,10 +375,10 @@ button.preferences-tab-button:checked {
    #464, #481), which shows through it blurred (`BackdropBlur`, #316); a
    faint veil of the window background keeps the summary legible over it.
    44px tall with its border, its corners `PILL_CORNER_RADIUS`, 24px above
-   the bottom edge (`PILL_BOTTOM_MARGIN`). */
+   the bottom edge (`PILL_BOTTOM_MARGIN`). The padding is its content's:
+   text keeps 18px from the pill's ends, a button sits closer (below). */
 .status-pill {
-    min-height: 22px;
-    padding: 10px 18px;
+    min-height: 42px;
     background-color: alpha(@theme_bg_color, 0.6);
     border: 1px solid alpha(@theme_fg_color, 0.10);
     border-radius: 12px;
@@ -453,18 +453,42 @@ button.preferences-tab-button:checked {
 }
 
 
-.task-status-spinner {
-    min-height: 14px;
-    min-width: 14px;
+/* The activity spinner (spinner.rs) turns for as long as it is shown. */
+.activity-spinner {
+    animation: activity-spinner-turn 1s linear infinite;
 }
 
-/* The buttons a notification carries, Cancel or the action it offers:
-   flat, as in Glister's notification pill. Their accent colour comes from
-   accent.rs. */
-button.flat.task-status-button {
-    padding: 2px 8px;
+@keyframes activity-spinner-turn {
+    to { -gtk-icon-transform: rotate(1turn); }
+}
+
+.status-pill-summary {
+    margin: 0 18px;
+}
+
+.notification-slot > :first-child {
+    margin-left: 18px;
+}
+
+.notification-slot > label:last-child {
+    margin-right: 18px;
+}
+
+/* The buttons a notification carries, Cancel or the action it offers, at
+   the pill's end: 5px inside its border above, below and at the end, so
+   6px inside its 12px corners, which their own 6px corners are concentric
+   with. One is filled with the accent (`suggested-action`, accent.rs); a
+   second one beside it is flat. */
+button.task-status-button {
+    margin: 5px 0;
+    padding: 0 12px;
     min-height: 0;
+    border-radius: 6px;
     font-weight: bold;
+}
+
+button.task-status-button:last-child {
+    margin-right: 5px;
 }
 
 /* The inner `listview.playlist-sidebar-list` is not given an explicit
