@@ -88,7 +88,8 @@ impl ApplicationRuntime {
     }
 
     /// Whether `track` can be converted: its file is there, and is not in
-    /// the conversion's format already.
+    /// the conversion's format already. A FLAC deeper than the FLAC
+    /// profile's 16 bits is not: it can be converted down to them.
     pub fn can_convert_track(&self, track: &Track) -> bool {
         self.audio_file_encoder.is_some()
             && !track.location.is_missing()
@@ -229,15 +230,20 @@ impl ApplicationRuntime {
     }
 }
 
-/// Whether `track`'s file is in `profile`'s format already, as its
-/// extension says.
+/// Whether `track`'s file is in `profile`'s format already: of its
+/// extension, and no deeper than the bit depth it writes.
 fn is_in_format(track: &Track, profile: EncodingProfile) -> bool {
-    track
+    let has_extension = track
         .location
         .path()
         .extension()
         .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case(profile.file_extension()))
+        .is_some_and(|extension| extension.eq_ignore_ascii_case(profile.file_extension()));
+    let is_deeper = matches!(
+        (track.metadata.bit_depth, profile.bit_depth()),
+        (Some(bits), Some(written)) if bits > written
+    );
+    has_extension && !is_deeper
 }
 
 /// Convert every track of `task`, in order, stopping at the first failure

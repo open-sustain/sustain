@@ -12,10 +12,10 @@ use gtk::prelude::*;
 use sustain_app_runtime::Track;
 use sustain_i18n::gettext;
 
-use crate::{SharedRuntime, track_context_ops::show_path_in_folder};
+use crate::{SharedRuntime, track_context_ops::show_path_in_folder, util::bit_depth_text};
 
 use super::{
-    form::{attach_field, attach_field_pair, field_label, labelled_by, readonly_value},
+    form::{attach_field_pair, field_label, labelled_by, readonly_value},
     format::{
         format_channels, format_duration_label, format_kind, format_modified, format_optional_unit,
         format_sample_rate, format_size_label,
@@ -122,20 +122,31 @@ fn build_grid(track: &Track, absolute_path: Option<&Path>) -> gtk::Grid {
             &readonly_value(&format_sample_rate(track.metadata.sample_rate_hz)),
         ),
         (
-            &gettext("Channels"),
-            &readonly_value(&format_channels(track.metadata.channels)),
+            &gettext("Bit depth"),
+            &readonly_value(
+                &track
+                    .metadata
+                    .bit_depth
+                    .map_or_else(|| String::from("\u{2014}"), bit_depth_text),
+            ),
         ),
     );
     row += 1;
-    attach_field(
+    attach_field_pair(
         &grid,
         row,
-        &gettext("Date modified"),
-        &readonly_value(&format_modified(
-            file_metadata
-                .as_ref()
-                .and_then(|metadata| metadata.modified().ok()),
-        )),
+        (
+            &gettext("Channels"),
+            &readonly_value(&format_channels(track.metadata.channels)),
+        ),
+        (
+            &gettext("Date modified"),
+            &readonly_value(&format_modified(
+                file_metadata
+                    .as_ref()
+                    .and_then(|metadata| metadata.modified().ok()),
+            )),
+        ),
     );
     row += 1;
 

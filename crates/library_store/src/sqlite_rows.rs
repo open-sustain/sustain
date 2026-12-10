@@ -427,6 +427,7 @@ fn number_field_name(field: SmartPlaylistNumberField) -> &'static str {
         SmartPlaylistNumberField::Year => "Year",
         SmartPlaylistNumberField::DurationSeconds => "DurationSeconds",
         SmartPlaylistNumberField::BitrateKbps => "BitrateKbps",
+        SmartPlaylistNumberField::BitDepth => "BitDepth",
         SmartPlaylistNumberField::Bpm => "Bpm",
     }
 }
@@ -440,6 +441,7 @@ fn number_field_from_name(name: &str) -> StoreResult<SmartPlaylistNumberField> {
         "Year" => Ok(SmartPlaylistNumberField::Year),
         "DurationSeconds" => Ok(SmartPlaylistNumberField::DurationSeconds),
         "BitrateKbps" => Ok(SmartPlaylistNumberField::BitrateKbps),
+        "BitDepth" => Ok(SmartPlaylistNumberField::BitDepth),
         "Bpm" => Ok(SmartPlaylistNumberField::Bpm),
         other => Err(StoreError::InvalidStoredEnum(other.to_owned())),
     }

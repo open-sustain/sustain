@@ -183,6 +183,7 @@ pub enum SmartPlaylistNumberField {
     Year,
     DurationSeconds,
     BitrateKbps,
+    BitDepth,
     Bpm,
 }
 

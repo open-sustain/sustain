@@ -40,6 +40,7 @@ pub(super) const EDITOR_FIELDS: &[EditorField] = &[
     EditorField::Number(SmartPlaylistNumberField::DiscNumber),
     EditorField::Number(SmartPlaylistNumberField::DurationSeconds),
     EditorField::Number(SmartPlaylistNumberField::BitrateKbps),
+    EditorField::Number(SmartPlaylistNumberField::BitDepth),
     EditorField::Number(SmartPlaylistNumberField::Bpm),
     EditorField::Date(SmartPlaylistDateField::DateAdded),
     EditorField::Date(SmartPlaylistDateField::LastPlayed),
@@ -97,6 +98,9 @@ impl EditorField {
             }
             EditorField::Number(SmartPlaylistNumberField::BitrateKbps) => {
                 pgettext("smart playlist field", "Bitrate (kbps)")
+            }
+            EditorField::Number(SmartPlaylistNumberField::BitDepth) => {
+                pgettext("smart playlist field", "Bit Depth")
             }
             EditorField::Number(SmartPlaylistNumberField::Bpm) => {
                 pgettext("smart playlist field", "BPM")

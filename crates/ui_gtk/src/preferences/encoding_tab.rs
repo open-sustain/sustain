@@ -37,7 +37,7 @@ pub(super) fn build(command_controller: SharedCommandController) -> gtk::Widget 
         append_three_stop_slider(
             &content,
             &gettext("Encoding format"),
-            ["MP3 (256)", "MP3 (320)", &gettext("FLAC (Lossless)")],
+            ["MP3 (256)", "MP3 (320)", &gettext("FLAC (16-bit)")],
             &gettext("Format used when ripping audio CDs and converting tracks."),
             profile_to_value(encoding.profile),
             0,

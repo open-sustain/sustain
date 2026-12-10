@@ -433,8 +433,10 @@ pub struct BackgroundJobsSettings {
 ///
 /// A closed enum so an invalid format/bitrate combination can never be
 /// represented: there is no "MP3 at an arbitrary bitrate" state to leak
-/// into the encoder. FLAC is the lossless default; the two MP3 profiles
-/// are constant-bitrate-targeted at exactly 256 or 320 kbps.
+/// into the encoder. FLAC is the default, at the 16 bits of a CD: it holds
+/// a CD rip without loss, and a deeper source dithered down to them. The
+/// two MP3 profiles are constant-bitrate-targeted at exactly 256 or 320
+/// kbps.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum EncodingProfile {
     #[default]
@@ -465,8 +467,17 @@ impl EncodingProfile {
         }
     }
 
+    /// The bit depth of the files the FLAC profile writes, or `None` for
+    /// the MP3 profiles, whose format has no sample width.
+    pub const fn bit_depth(self) -> Option<u8> {
+        match self {
+            Self::Flac => Some(16),
+            Self::Mp3Cbr256 | Self::Mp3Cbr320 => None,
+        }
+    }
+
     /// The targeted constant bitrate in kbps for the MP3 profiles, or
-    /// `None` for the lossless FLAC profile.
+    /// `None` for the FLAC profile.
     pub const fn mp3_bitrate_kbps(self) -> Option<u32> {
         match self {
             Self::Flac => None,
@@ -710,6 +721,8 @@ mod tests {
     fn cd_encoding_profile_reports_extension_and_bitrate() {
         assert_eq!(EncodingProfile::Flac.file_extension(), "flac");
         assert_eq!(EncodingProfile::Flac.mp3_bitrate_kbps(), None);
+        assert_eq!(EncodingProfile::Flac.bit_depth(), Some(16));
+        assert_eq!(EncodingProfile::Mp3Cbr320.bit_depth(), None);
         assert_eq!(EncodingProfile::Mp3Cbr256.file_extension(), "mp3");
         assert_eq!(EncodingProfile::Mp3Cbr256.mp3_bitrate_kbps(), Some(256));
         assert_eq!(EncodingProfile::Mp3Cbr320.file_extension(), "mp3");

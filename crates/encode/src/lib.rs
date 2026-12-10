@@ -50,6 +50,9 @@ pub enum EncoderProperty {
 pub struct EncoderElement {
     pub factory: &'static str,
     pub properties: Vec<EncoderProperty>,
+    /// The raw sample format the encoder is fed, where the profile fixes
+    /// the bit depth of its files; `None` leaves it to the encoder.
+    pub sample_format: Option<&'static str>,
 }
 
 pub const CONVERT_FACTORY: &str = "audioconvert";
@@ -59,7 +62,9 @@ pub const SINK_FACTORY: &str = "filesink";
 /// The encoder element selection for a profile.
 ///
 /// FLAC uses `flacenc` at its normal lossless settings (compression level
-/// is file-size/CPU only and is not a user setting). The MP3 profiles use
+/// is file-size/CPU only and is not a user setting), fed 16-bit samples:
+/// a deeper source is dithered down to them by the chain's converter, and
+/// a CD's pass through as they are. The MP3 profiles use
 /// `lamemp3enc` targeting a constant bitrate of exactly 256 or 320 kbps —
 /// `target=bitrate`, `cbr=true`, and the explicit `bitrate`.
 pub fn encoder_element(profile: EncodingProfile) -> EncoderElement {
@@ -67,6 +72,7 @@ pub fn encoder_element(profile: EncodingProfile) -> EncoderElement {
         EncodingProfile::Flac => EncoderElement {
             factory: "flacenc",
             properties: Vec::new(),
+            sample_format: Some("S16LE"),
         },
         EncodingProfile::Mp3Cbr256 | EncodingProfile::Mp3Cbr320 => {
             let bitrate = profile
@@ -79,6 +85,7 @@ pub fn encoder_element(profile: EncodingProfile) -> EncoderElement {
                     EncoderProperty::Int("bitrate", bitrate as i32),
                     EncoderProperty::Bool("cbr", true),
                 ],
+                sample_format: None,
             }
         }
     }
@@ -114,10 +121,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn flac_profile_uses_flacenc_with_no_extra_properties() {
+    fn flac_profile_uses_flacenc_fed_sixteen_bit_samples() {
         let element = encoder_element(EncodingProfile::Flac);
         assert_eq!(element.factory, "flacenc");
         assert!(element.properties.is_empty());
+        assert_eq!(element.sample_format, Some("S16LE"));
     }
 
     #[test]
@@ -128,6 +136,7 @@ mod tests {
         ] {
             let element = encoder_element(profile);
             assert_eq!(element.factory, "lamemp3enc");
+            assert_eq!(element.sample_format, None);
             assert_eq!(
                 element.properties,
                 vec![

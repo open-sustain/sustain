@@ -41,8 +41,9 @@ pub fn make(factory: &str) -> EncodeResult<gst::Element> {
 
 /// The chain after the source, in order — convert, resample, the
 /// profile's encoder, and a sink writing `destination` — added to
-/// `pipeline` and linked. Returns the chain's first element, for the
-/// source to link to.
+/// `pipeline` and linked, the encoder fed the profile's sample format
+/// where it fixes one. Returns the chain's first element, for the source
+/// to link to.
 pub fn add_encoding_chain(
     pipeline: &gst::Pipeline,
     profile: EncodingProfile,
@@ -56,11 +57,20 @@ pub fn add_encoding_chain(
     let sink = make(SINK_FACTORY)?;
     sink.set_property("location", path_to_gst_string(destination)?);
 
-    let chain = [&convert, &resample, &encoder, &sink];
     pipeline
-        .add_many(chain)
+        .add_many([&convert, &resample, &encoder, &sink])
         .map_err(|_| EncodeError::PipelineBuildFailed)?;
-    gst::Element::link_many(chain).map_err(|_| EncodeError::PipelineBuildFailed)?;
+    let encoder_input = match element.sample_format {
+        Some(format) => gst::Caps::builder("audio/x-raw")
+            .field("format", format)
+            .build(),
+        None => gst::Caps::new_any(),
+    };
+    convert
+        .link(&resample)
+        .and_then(|()| resample.link_filtered(&encoder, &encoder_input))
+        .and_then(|()| encoder.link(&sink))
+        .map_err(|_| EncodeError::PipelineBuildFailed)?;
     Ok(convert)
 }
 

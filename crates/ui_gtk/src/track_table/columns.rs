@@ -10,6 +10,7 @@ use sustain_i18n::{gettext, pgettext};
 use super::inline_edit::EditableField;
 use super::row::TrackTableRow;
 use crate::date_format::format_system_time_short;
+use crate::util::bit_depth_text;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum TrackTableColumn {
@@ -22,6 +23,7 @@ pub(super) enum TrackTableColumn {
     Bpm,
     MusicKey,
     Bitrate,
+    BitDepth,
     FileType,
     Duration,
     Rating,
@@ -46,6 +48,7 @@ pub(super) const TRACK_TABLE_COLUMNS: &[TrackTableColumn] = &[
     TrackTableColumn::Bpm,
     TrackTableColumn::MusicKey,
     TrackTableColumn::Bitrate,
+    TrackTableColumn::BitDepth,
     TrackTableColumn::FileType,
     TrackTableColumn::Duration,
     TrackTableColumn::Rating,
@@ -77,6 +80,7 @@ impl TrackTableColumn {
             Self::Bpm => gettext("BPM"),
             Self::MusicKey => pgettext("musical key", "Key"),
             Self::Bitrate => gettext("Bitrate"),
+            Self::BitDepth => gettext("Bit Depth"),
             Self::FileType => pgettext("file type column", "Type"),
             Self::Duration => gettext("Duration"),
             Self::Rating => gettext("Rating"),
@@ -101,6 +105,7 @@ impl TrackTableColumn {
             Self::Bpm => "bpm",
             Self::MusicKey => "music_key",
             Self::Bitrate => "bitrate",
+            Self::BitDepth => "bit_depth",
             Self::FileType => "file_type",
             Self::Duration => "duration",
             Self::Rating => "rating",
@@ -125,6 +130,7 @@ impl TrackTableColumn {
             Self::Bpm => 72,
             Self::MusicKey => 64,
             Self::Bitrate => 90,
+            Self::BitDepth => 86,
             Self::FileType => 72,
             Self::Duration => 86,
             Self::Rating => 94,
@@ -148,15 +154,16 @@ impl TrackTableColumn {
         // off by default. The user surfaces them through the column
         // selector menu like any other optional column. Music Key is
         // a niche analysis output most listeners don't think in terms
-        // of, so it ships off by default too.
+        // of, so it ships off by default too, as does Bit Depth, which
+        // only lossless files have.
         !matches!(
             self,
-            Self::Skips | Self::LastSkipped | Self::MusicKey | Self::Lyrics
+            Self::Skips | Self::LastSkipped | Self::MusicKey | Self::Lyrics | Self::BitDepth
         )
     }
 
     /// The metadata field this column edits inline, or `None` for columns
-    /// that are derived, statistical, or otherwise read-only (Bitrate,
+    /// that are derived, statistical, or otherwise read-only (Bitrate, Bit Depth,
     /// Type, Duration, Rating — which has its own star widget — Plays,
     /// Skips, Last Played, Last Skipped, Date Added).
     pub(super) fn editable_field(self) -> Option<EditableField> {
@@ -170,6 +177,7 @@ impl TrackTableColumn {
             Self::MusicKey => Some(EditableField::Key),
             Self::TrackNumber => Some(EditableField::TrackNumber),
             Self::Bitrate
+            | Self::BitDepth
             | Self::FileType
             | Self::Lyrics
             | Self::Duration
@@ -199,6 +207,7 @@ impl TrackTableColumn {
             Self::Year
             | Self::Bpm
             | Self::Bitrate
+            | Self::BitDepth
             | Self::Duration
             | Self::Rating
             | Self::Plays
@@ -221,6 +230,7 @@ impl TrackTableColumn {
                 .bitrate_kbps
                 .map(|bitrate| format!("{bitrate} kbps"))
                 .unwrap_or_default(),
+            Self::BitDepth => row.bit_depth.map(bit_depth_text).unwrap_or_default(),
             Self::FileType => row.file_type.label().to_owned(),
             Self::Duration => track_duration_text(row.duration_seconds),
             Self::Rating => row.rating.to_string(),
@@ -251,6 +261,7 @@ impl TrackTableColumn {
                 compare_optional_text(left.music_key.as_deref(), right.music_key.as_deref())
             }
             Self::Bitrate => left.bitrate_kbps.cmp(&right.bitrate_kbps),
+            Self::BitDepth => left.bit_depth.cmp(&right.bit_depth),
             Self::FileType => left.file_type.label().cmp(right.file_type.label()),
             Self::Duration => left.duration_seconds.cmp(&right.duration_seconds),
             Self::Rating => left.rating.cmp(&right.rating),
@@ -312,6 +323,7 @@ mod tests {
                 "BPM",
                 "Key",
                 "Bitrate",
+                "Bit Depth",
                 "Type",
                 "Duration",
                 "Rating",
@@ -344,6 +356,7 @@ mod tests {
                 "bpm",
                 "music_key",
                 "bitrate",
+                "bit_depth",
                 "file_type",
                 "duration",
                 "rating",

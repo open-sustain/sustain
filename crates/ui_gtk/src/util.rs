@@ -4,7 +4,7 @@
 //! Small leaf helpers shared across the GTK view models.
 
 use sustain_app_runtime::{Track, TrackMetadata};
-use sustain_i18n::gettext;
+use sustain_i18n::{gettext, tr_format};
 
 /// Returns the trimmed text of an optional string field, or `None` when the
 /// value is absent or blank once trimmed. Used by the view models to fall back
@@ -41,4 +41,14 @@ pub(crate) fn display_title(track: &Track) -> String {
 /// now-playing tile which leaves the line empty.
 pub(crate) fn display_artist(metadata: &TrackMetadata) -> String {
     non_empty_text(&metadata.artist).unwrap_or_else(|| gettext("Unknown Artist"))
+}
+
+/// "24-bit": the sample width of a lossless track, as the Songs table and
+/// Song Info show it.
+pub(crate) fn bit_depth_text(bits: u8) -> String {
+    tr_format!(
+        // Translators: the bit depth of an audio file, as in "24-bit".
+        gettext("{bits}-bit"),
+        bits = bits
+    )
 }

@@ -205,7 +205,10 @@ The row context menu's **Create FLAC Version** (or **Create MP3 Version**)
 converts the selected tracks into the format chosen in the **Encoding**
 Settings tab: FLAC, MP3 256 kbps, or MP3 320 kbps. It is offered for
 tracks whose file is present and not in that format already, so a WAV or
-AIFF can be replaced by a FLAC. The original stays in the library. The new
+AIFF can be replaced by a FLAC. A FLAC version is 16-bit, like a CD: a
+deeper source is dithered down to 16 bits at its own sample rate, and a
+24-bit FLAC is offered a FLAC version for that reason. The original stays
+in the library. The new
 version is a new track that inherits everything the library knows of the
 original: its metadata, rating, play and skip counts, the dates it was added
 and last played, its synced lyrics and its artwork. It also takes the
@@ -1121,7 +1124,8 @@ that would splinter listening stats and smart-playlist membership.
 A genre the library already spells several ways is offered once, under
 the spelling most tracks use.
 The File tab shows the file kind, duration, size on disk, bit rate,
-sample rate, channels, modification date, and location. The location is
+sample rate, bit depth (of a lossless file), channels, modification date,
+and location. The location is
 written in full, over as many lines as it takes, and **Show in Folder**
 opens its folder in the file manager.
 The Artwork tab shows the embedded cover (or a missing-art placeholder)
@@ -1405,7 +1409,9 @@ Column visibility, order, and width are user-customizable via the
 column header menu and the resize handles. Double-clicking a column's
 divider fits the column to its widest value and its heading, up to a
 limit, without sorting by it. Layout is persisted in
-SQLite. Skips, Last Skipped, Music Key, and Lyrics ship hidden by default.
+SQLite. Skips, Last Skipped, Music Key, Lyrics, and Bit Depth ship hidden
+by default. Bit Depth shows the sample width of a lossless file, such as
+**24-bit**, and is empty for a lossy one.
 The sortable Lyrics column displays **Yes** or **No** according to whether
 the track has non-blank plain lyrics.
 
@@ -1866,7 +1872,7 @@ the UI thread and never block the main loop; the first probe happens only after
 startup so cold start is unaffected.
 
 Encoding is configured in the **Encoding** Settings tab. The **Encoding
-format**, shared with **Create FLAC/MP3 Version**, offers three profiles — **FLAC** (lossless, the default), **MP3 256
+format**, shared with **Create FLAC/MP3 Version**, offers three profiles — **FLAC** (16-bit, which holds a CD without loss; the default), **MP3 256
 kbps**, and **MP3 320 kbps**. A second **CD read accuracy** control trades speed
 against error correction: **Fast** (raw read at full drive speed), **Balanced**
 (`cdparanoia` jitter correction — fragment + overlap — at full speed, the

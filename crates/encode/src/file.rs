@@ -132,6 +132,61 @@ mod tests {
         let _ = std::fs::remove_dir_all(&directory);
     }
 
+    /// A second of 24-bit mono silence, as a WAV file.
+    fn wav_24_bit() -> Vec<u8> {
+        const SAMPLE_RATE: u32 = 44_100;
+        const BYTES_PER_SAMPLE: u32 = 3;
+        let data_len = SAMPLE_RATE * BYTES_PER_SAMPLE;
+        let mut wav = Vec::new();
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&(36 + data_len).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        wav.extend_from_slice(&1u16.to_le_bytes()); // mono
+        wav.extend_from_slice(&SAMPLE_RATE.to_le_bytes());
+        wav.extend_from_slice(&(SAMPLE_RATE * BYTES_PER_SAMPLE).to_le_bytes());
+        wav.extend_from_slice(&(BYTES_PER_SAMPLE as u16).to_le_bytes());
+        wav.extend_from_slice(&24u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&data_len.to_le_bytes());
+        wav.resize(wav.len() + data_len as usize, 0);
+        wav
+    }
+
+    /// The FLAC profile writes 16-bit files, whatever the source's depth
+    /// (#486).
+    #[test]
+    fn a_24_bit_file_encodes_to_16_bit_flac() {
+        let encoder = GStreamerFileEncoder;
+        if encoder.ensure_available(EncodingProfile::Flac).is_err() {
+            return;
+        }
+        let directory =
+            std::env::temp_dir().join(format!("sustain_encode_24bit_{}", std::process::id()));
+        std::fs::create_dir_all(&directory).expect("create test directory");
+        let source = directory.join("deep.wav");
+        std::fs::write(&source, wav_24_bit()).expect("write source");
+        let destination = directory.join("deep.flac");
+        encoder
+            .encode_file(
+                &source,
+                EncodingProfile::Flac,
+                &destination,
+                &mut |_| {},
+                &|| false,
+            )
+            .expect("encode the 24-bit file");
+        let bytes = std::fs::read(&destination).expect("read the encoded file");
+        assert!(bytes.starts_with(b"fLaC"));
+        // STREAMINFO follows the marker and its own 4-byte header; its
+        // bits per sample, less one, are the 5 bits from bit 107.
+        let stream_info = &bytes[8..];
+        let bits_per_sample = (((stream_info[12] & 0x01) << 4) | (stream_info[13] >> 4)) + 1;
+        assert_eq!(bits_per_sample, 16);
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
     #[test]
     fn a_file_without_audio_fails_instead_of_hanging() {
         let encoder = GStreamerFileEncoder;

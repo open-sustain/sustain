@@ -19,7 +19,7 @@ use sustain_encode::{
 use sustain_library_store::{LibraryStore, SqliteLibraryStore};
 use sustain_metadata::{LoftyMetadataService, MetadataService};
 
-use super::{TrackConversionResult, TrackConversionTask, run_track_conversion_task};
+use super::{TrackConversionResult, TrackConversionTask, is_in_format, run_track_conversion_task};
 use crate::managed_library::ManagedLibraryFilesystemValidator;
 
 const SINE_WAV: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../metadata/testdata/sine.wav");
@@ -198,6 +198,31 @@ fn a_converted_track_inherits_the_original_and_takes_its_playlist_places() {
         ["Song 2.flac", "Song.flac", "Song.wav"],
         "the original stays, and neither staging nor journal is left"
     );
+}
+
+/// A FLAC deeper than the 16 bits the FLAC profile writes can be converted
+/// down to them; one within them is in the format already (#486).
+#[test]
+fn a_flac_deeper_than_sixteen_bits_is_not_in_the_flac_format_already() {
+    let flac = |bit_depth| Track {
+        location: TrackLocation::available(
+            TrackRelativePath::new("Artist/Song.flac").expect("path"),
+        ),
+        metadata: TrackMetadata {
+            bit_depth,
+            ..TrackMetadata::default()
+        },
+        ..Library::new().original.clone()
+    };
+
+    assert!(!is_in_format(&flac(Some(24)), EncodingProfile::Flac));
+    assert!(is_in_format(&flac(Some(16)), EncodingProfile::Flac));
+    assert!(is_in_format(&flac(None), EncodingProfile::Flac));
+    assert!(!is_in_format(&flac(Some(24)), EncodingProfile::Mp3Cbr320));
+    assert!(!is_in_format(
+        &Library::new().original,
+        EncodingProfile::Flac
+    ));
 }
 
 /// Fails every encode after writing part of the file, as GStreamer leaves

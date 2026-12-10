@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-09 12:03+0100\n"
+"POT-Creation-Date: 2026-12-10 15:25+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: German\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:623
+#: crates/ui_gtk/src/sidebar/row_context.rs:624
 #, rust-format
 msgid ""
 "\"{current_name}\" will be deleted along with every playlist, smart "
@@ -26,7 +26,7 @@ msgstr ""
 "intelligenten Wiedergabelisten und Ordnern gelöscht. Dies kann nicht "
 "rückgängig gemacht werden."
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:635
+#: crates/ui_gtk/src/sidebar/row_context.rs:636
 #, rust-format
 msgid ""
 "\"{current_name}\" will be removed from the sidebar. The tracks it currently "
@@ -35,7 +35,7 @@ msgstr ""
 "„{current_name}“ wird aus der Seitenleiste entfernt. Die Titel, die sie "
 "derzeit erfasst, bleiben in Ihrer Mediathek."
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:629
+#: crates/ui_gtk/src/sidebar/row_context.rs:630
 #, rust-format
 msgid ""
 "\"{current_name}\" will be removed from the sidebar. The tracks themselves "
@@ -44,12 +44,12 @@ msgstr ""
 "„{current_name}“ wird aus der Seitenleiste entfernt. Die Titel selbst "
 "bleiben in Ihrer Mediathek."
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:422
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:426
 #, rust-format
 msgid "\"{offending}\" is not a valid date (use YYYY-MM-DD)."
 msgstr "„{offending}“ ist kein gültiges Datum (Format JJJJ-MM-TT)."
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:416
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:420
 #, rust-format
 msgid "\"{offending}\" is not a valid rating (0 to 5)."
 msgstr "„{offending}“ ist keine gültige Bewertung (0 bis 5)."
@@ -61,7 +61,7 @@ msgstr "(leer)"
 
 #. Translators: groups the thousands of a large number, as in "49,295".
 #. Use your language's separator, such as "." or a narrow no-break space.
-#: crates/ui_gtk/src/status_bar.rs:673
+#: crates/ui_gtk/src/status_bar.rs:676
 #, rust-format
 msgctxt "thousands separator"
 msgid ","
@@ -114,7 +114,7 @@ msgstr "Eine Musikverwaltung und ein Musikplayer für den Linux-Desktop."
 msgid "A smart playlist needs at least one rule."
 msgstr "Eine intelligente Wiedergabeliste benötigt mindestens eine Regel."
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:413
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:417
 #, rust-format
 msgid "A text rule needs a value."
 msgstr "Eine Textregel benötigt einen Wert."
@@ -180,12 +180,12 @@ msgstr "Aggressiv"
 #: crates/ui_gtk/src/track_info/details.rs:93
 #: crates/ui_gtk/src/track_info/multi.rs:354
 #: crates/ui_gtk/src/track_info/sorting.rs:90
-#: crates/ui_gtk/src/track_table/columns.rs:73
+#: crates/ui_gtk/src/track_table/columns.rs:76
 #, rust-format
 msgid "Album"
 msgstr "Album"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:62
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:63
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Album"
@@ -196,7 +196,7 @@ msgstr "Album"
 msgid "Album Artist"
 msgstr "Albuminterpret"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:59
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:60
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Album Artist"
@@ -298,17 +298,17 @@ msgctxt "shortcuts group"
 msgid "Application"
 msgstr "Anwendung"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:435
+#: crates/ui_gtk/src/cd_import_panel.rs:436
 #: crates/ui_gtk/src/duplicate_consolidation.rs:798
 #: crates/ui_gtk/src/track_info/details.rs:90
 #: crates/ui_gtk/src/track_info/multi.rs:352
 #: crates/ui_gtk/src/track_info/sorting.rs:89
-#: crates/ui_gtk/src/track_table/columns.rs:72
+#: crates/ui_gtk/src/track_table/columns.rs:75
 #, rust-format
 msgid "Artist"
 msgstr "Interpret"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:56
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:57
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Artist"
@@ -353,7 +353,7 @@ msgid "Audio"
 msgstr "Audio"
 
 #: crates/app_runtime/src/cd_import/plan.rs:57
-#: crates/ui_gtk/src/cd_import_panel.rs:56 crates/ui_gtk/src/sidebar.rs:719
+#: crates/ui_gtk/src/cd_import_panel.rs:57 crates/ui_gtk/src/sidebar.rs:720
 #, rust-format
 msgid "Audio CD"
 msgstr "Audio-CD"
@@ -385,12 +385,12 @@ msgstr "Audio von YouTube"
 #: crates/ui_gtk/src/track_context.rs:844
 #: crates/ui_gtk/src/track_info/details.rs:167
 #: crates/ui_gtk/src/track_info/multi.rs:424
-#: crates/ui_gtk/src/track_table/columns.rs:77
+#: crates/ui_gtk/src/track_table/columns.rs:80
 #, rust-format
 msgid "BPM"
 msgstr "BPM"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:102
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:106
 #, rust-format
 msgctxt "smart playlist field"
 msgid "BPM"
@@ -461,17 +461,33 @@ msgstr "Beatgrid"
 msgid "Before chunking into numbered subfolders."
 msgstr "Bevor sie auf nummerierte Unterordner verteilt werden."
 
+#: crates/ui_gtk/src/track_table/columns.rs:83
+#, rust-format
+msgid "Bit Depth"
+msgstr "Bittiefe"
+
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:103
+#, rust-format
+msgctxt "smart playlist field"
+msgid "Bit Depth"
+msgstr "Bittiefe"
+
+#: crates/ui_gtk/src/track_info/file_page.rs:125
+#, rust-format
+msgid "Bit depth"
+msgstr "Bittiefe"
+
 #: crates/ui_gtk/src/track_info/file_page.rs:112
 #, rust-format
 msgid "Bit rate"
 msgstr "Bitrate"
 
-#: crates/ui_gtk/src/track_table/columns.rs:79
+#: crates/ui_gtk/src/track_table/columns.rs:82
 #, rust-format
 msgid "Bitrate"
 msgstr "Bitrate"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:99
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:100
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Bitrate (kbps)"
@@ -508,7 +524,7 @@ msgstr "Synchronisierungsplan für das Gerät wird berechnet …"
 #: crates/ui_gtk/src/duplicate_consolidation.rs:218
 #: crates/ui_gtk/src/missing_track.rs:141
 #: crates/ui_gtk/src/smart_playlist_editor.rs:455
-#: crates/ui_gtk/src/status_bar.rs:329 crates/ui_gtk/src/status_bar.rs:334
+#: crates/ui_gtk/src/status_bar.rs:328 crates/ui_gtk/src/status_bar.rs:331
 #: crates/ui_gtk/src/track_info/multi.rs:92 crates/ui_gtk/src/track_info.rs:193
 #: crates/ui_gtk/src/verified_duplicates.rs:76
 #: crates/ui_gtk/src/youtube_audio_replacement.rs:75
@@ -516,7 +532,7 @@ msgstr "Synchronisierungsplan für das Gerät wird berechnet …"
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: crates/ui_gtk/src/status_bar.rs:380
+#: crates/ui_gtk/src/status_bar.rs:376
 #, rust-format
 msgid "Cancelling..."
 msgstr "Wird abgebrochen …"
@@ -550,7 +566,7 @@ msgstr "Wiederholmodus wechseln"
 msgid "Change the shuffle mode"
 msgstr "Zufallsmodus wechseln"
 
-#: crates/ui_gtk/src/track_info/file_page.rs:125
+#: crates/ui_gtk/src/track_info/file_page.rs:139
 #, rust-format
 msgid "Channels"
 msgstr "Kanäle"
@@ -601,7 +617,7 @@ msgstr "Wählen Sie eine unterstützte Audiodatei."
 msgid "Choose folder"
 msgstr "Ordner auswählen"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:310
+#: crates/ui_gtk/src/cd_import_panel.rs:311
 #, rust-format
 msgid "Choose the CD import format"
 msgstr "CD-Importformat auswählen"
@@ -660,7 +676,7 @@ msgstr "Zusammenstellung"
 msgid "Composer"
 msgstr "Komponist"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:68
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:69
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Composer"
@@ -811,18 +827,18 @@ msgstr[1] "{converted} {format}-Versionen erstellt."
 msgid "Dark"
 msgstr "Dunkel"
 
-#: crates/ui_gtk/src/track_table/columns.rs:87
+#: crates/ui_gtk/src/track_table/columns.rs:91
 #, rust-format
 msgid "Date Added"
 msgstr "Hinzugefügt am"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:105
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:109
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Date Added"
 msgstr "Hinzugefügt am"
 
-#: crates/ui_gtk/src/track_table/columns.rs:89
+#: crates/ui_gtk/src/track_table/columns.rs:93
 #, rust-format
 msgid "Date Played"
 msgstr "Gespielt am"
@@ -840,7 +856,7 @@ msgid "Date added must be a date such as 31/12/2005, or 31/12/2005 18:30."
 msgstr ""
 "„Hinzugefügt am“ muss ein Datum wie 31/12/2005 oder 31/12/2005 18:30 sein."
 
-#: crates/ui_gtk/src/track_info/file_page.rs:133
+#: crates/ui_gtk/src/track_info/file_page.rs:143
 #, rust-format
 msgid "Date modified"
 msgstr "Geändert am"
@@ -859,7 +875,7 @@ msgstr ""
 "daher werden beide damit aktiviert und gesperrt. Der aufwendigste Durchlauf; "
 "er läuft im Hintergrund für Titel, denen er fehlt."
 
-#: crates/ui_gtk/src/sidebar/row_context.rs:621
+#: crates/ui_gtk/src/sidebar/row_context.rs:622
 #, rust-format
 msgid "Delete Folder"
 msgstr "Ordner löschen"
@@ -870,13 +886,13 @@ msgid "Delete Folder…"
 msgstr "Ordner löschen …"
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:374
-#: crates/ui_gtk/src/sidebar/row_context.rs:627
+#: crates/ui_gtk/src/sidebar/row_context.rs:628
 #, rust-format
 msgid "Delete Playlist"
 msgstr "Wiedergabeliste löschen"
 
 #: crates/ui_gtk/src/sidebar/row_context.rs:375
-#: crates/ui_gtk/src/sidebar/row_context.rs:633
+#: crates/ui_gtk/src/sidebar/row_context.rs:634
 #, rust-format
 msgid "Delete Smart Playlist"
 msgstr "Intelligente Wiedergabeliste löschen"
@@ -955,7 +971,7 @@ msgstr "CD"
 msgid "Disc Number"
 msgstr "CD-Nummer"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:93
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:94
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Disc Number"
@@ -1030,12 +1046,12 @@ msgid "Duplicates"
 msgstr "Duplikate"
 
 #: crates/ui_gtk/src/track_info/file_page.rs:97
-#: crates/ui_gtk/src/track_table/columns.rs:81
+#: crates/ui_gtk/src/track_table/columns.rs:85
 #, rust-format
 msgid "Duration"
 msgstr "Dauer"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:96
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:97
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Duration (seconds)"
@@ -1051,7 +1067,7 @@ msgstr "Jeder Titel behält sein eigenes Cover."
 msgid "Edit…"
 msgstr "Bearbeiten …"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:319 crates/ui_gtk/src/sidebar.rs:1092
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1093
 #, rust-format
 msgid "Eject"
 msgstr "Auswerfen"
@@ -1061,7 +1077,7 @@ msgstr "Auswerfen"
 msgid "Encoding"
 msgstr "Kodierung"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:308
+#: crates/ui_gtk/src/cd_import_panel.rs:309
 #, rust-format
 msgid "Encoding Settings"
 msgstr "Kodierungseinstellungen"
@@ -1117,10 +1133,12 @@ msgstr ""
 msgid "Error correction used when ripping audio CDs."
 msgstr "Fehlerkorrektur beim Rippen von Audio-CDs."
 
-#: crates/ui_gtk/src/history.rs:279
+#: crates/ui_gtk/src/history.rs:278
 #, rust-format
 msgid "Every logged play and skip is deleted, cleared ones included."
-msgstr "Jede protokollierte Wiedergabe und jedes Überspringen wird gelöscht, auch geleerte."
+msgstr ""
+"Jede protokollierte Wiedergabe und jedes Überspringen wird gelöscht, auch "
+"geleerte."
 
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:172
 #, rust-format
@@ -1129,8 +1147,8 @@ msgstr "Entdeckung"
 
 #: crates/ui_gtk/src/preferences/encoding_tab.rs:40
 #, rust-format
-msgid "FLAC (Lossless)"
-msgstr "FLAC (verlustfrei)"
+msgid "FLAC (16-bit)"
+msgstr "FLAC (16 Bit)"
 
 #: crates/ui_gtk/src/track_info/format.rs:24
 #, rust-format
@@ -1155,7 +1173,7 @@ msgstr ""
 msgid "Features:"
 msgstr "Funktionen:"
 
-#: crates/ui_gtk/src/now_playing.rs:489
+#: crates/ui_gtk/src/now_playing.rs:484
 #, rust-format
 msgid "Fetch artwork"
 msgstr "Cover abrufen"
@@ -1175,7 +1193,7 @@ msgstr "Fehlende Liedtexte abrufen"
 msgid "Fetch missing tags"
 msgstr "Fehlende Tags abrufen"
 
-#: crates/ui_gtk/src/now_playing.rs:565
+#: crates/ui_gtk/src/now_playing.rs:560
 #: crates/ui_gtk/src/track_info/artwork.rs:565
 #, rust-format
 msgid "Fetching artwork…"
@@ -1187,13 +1205,13 @@ msgctxt "Song Info page"
 msgid "File"
 msgstr "Datei"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:116
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:120
 #, rust-format
 msgctxt "smart playlist field"
 msgid "File"
 msgstr "Datei"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:74
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:75
 #, rust-format
 msgctxt "smart playlist field"
 msgid "File Name"
@@ -1249,12 +1267,12 @@ msgstr "Format zum Rippen von Audio-CDs und zum Konvertieren von Titeln."
 #: crates/ui_gtk/src/duplicate_consolidation.rs:803
 #: crates/ui_gtk/src/track_info/details.rs:117
 #: crates/ui_gtk/src/track_info/multi.rs:369
-#: crates/ui_gtk/src/track_table/columns.rs:74
+#: crates/ui_gtk/src/track_table/columns.rs:77
 #, rust-format
 msgid "Genre"
 msgstr "Genre"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:71
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:72
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Genre"
@@ -1306,7 +1324,7 @@ msgstr "Wie groß die Seitenleiste ihre Zeilen zeichnet."
 msgid "Images"
 msgstr "Bilder"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:321
+#: crates/ui_gtk/src/cd_import_panel.rs:322
 #, rust-format
 msgid "Import CD"
 msgstr "CD importieren"
@@ -1337,7 +1355,7 @@ msgid_plural "Imported {imported} tracks from CD."
 msgstr[0] "{imported} Titel von CD importiert."
 msgstr[1] "{imported} Titel von CD importiert."
 
-#: crates/ui_gtk/src/sidebar.rs:723
+#: crates/ui_gtk/src/sidebar.rs:724
 #, rust-format
 msgid "Importing"
 msgstr "Import läuft"
@@ -1408,7 +1426,7 @@ msgstr[1] "Behält {audio} · {path} · entfernt {removed} Kopien"
 #: crates/ui_gtk/src/track_context.rs:847
 #: crates/ui_gtk/src/track_info/details.rs:152
 #: crates/ui_gtk/src/track_info/multi.rs:432
-#: crates/ui_gtk/src/track_table/columns.rs:78
+#: crates/ui_gtk/src/track_table/columns.rs:81
 #, rust-format
 msgctxt "musical key"
 msgid "Key"
@@ -1440,23 +1458,23 @@ msgctxt "list size"
 msgid "Large"
 msgstr "Groß"
 
-#: crates/ui_gtk/src/track_table/columns.rs:85
+#: crates/ui_gtk/src/track_table/columns.rs:89
 #, rust-format
 msgid "Last Played"
 msgstr "Zuletzt gespielt"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:108
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:112
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Last Played"
 msgstr "Zuletzt gespielt"
 
-#: crates/ui_gtk/src/track_table/columns.rs:86
+#: crates/ui_gtk/src/track_table/columns.rs:90
 #, rust-format
 msgid "Last Skipped"
 msgstr "Zuletzt übersprungen"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:111
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:115
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Last Skipped"
@@ -1661,7 +1679,7 @@ msgid_plural "Locate them too?"
 msgstr[0] "Auch diesen suchen?"
 msgstr[1] "Auch diese suchen?"
 
-#: crates/ui_gtk/src/track_info/file_page.rs:145
+#: crates/ui_gtk/src/track_info/file_page.rs:156
 #, rust-format
 msgid "Location"
 msgstr "Speicherort"
@@ -1713,15 +1731,15 @@ msgid "Low volume"
 msgstr "Geringe Lautstärke"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:813
-#: crates/ui_gtk/src/now_playing.rs:224
+#: crates/ui_gtk/src/now_playing.rs:222
 #: crates/ui_gtk/src/sidebar/row_context.rs:304
 #: crates/ui_gtk/src/track_context.rs:884 crates/ui_gtk/src/track_info.rs:131
-#: crates/ui_gtk/src/track_table/columns.rs:75
+#: crates/ui_gtk/src/track_table/columns.rs:78
 #, rust-format
 msgid "Lyrics"
 msgstr "Liedtext"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:114
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:118
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Lyrics"
@@ -1840,7 +1858,7 @@ msgstr "In den Papierkorb verschieben"
 msgid "Music"
 msgstr "Musik"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:77
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:78
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Music Key"
@@ -1923,7 +1941,7 @@ msgstr "Als Nächstes, Rechtsklick zeigt die Warteschlange"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:839
 #: crates/ui_gtk/src/smart_playlist_editor.rs:109
-#: crates/ui_gtk/src/track_table/columns.rs:273
+#: crates/ui_gtk/src/track_table/columns.rs:284
 #, rust-format
 msgid "No"
 msgstr "Nein"
@@ -2248,7 +2266,7 @@ msgstr ""
 "eine einzige zusammengeführte Datei in Ihrer Mediathek erhalten."
 
 #: crates/ui_gtk/src/artists.rs:1015 crates/ui_gtk/src/list_playback.rs:58
-#: crates/ui_gtk/src/playlists_header.rs:106 crates/ui_gtk/src/sidebar.rs:1468
+#: crates/ui_gtk/src/playlists_header.rs:106 crates/ui_gtk/src/sidebar.rs:1507
 #, rust-format
 msgctxt "playback control"
 msgid "Play"
@@ -2259,7 +2277,7 @@ msgstr "Wiedergabe"
 msgid "Play / pause"
 msgstr "Wiedergabe / Pause"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:84
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:85
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Play Count"
@@ -2348,7 +2366,7 @@ msgid "Playlists, smart playlists, and playlist folders"
 msgstr ""
 "Wiedergabelisten, intelligente Wiedergabelisten und Wiedergabelisten-Ordner"
 
-#: crates/ui_gtk/src/track_table/columns.rs:83
+#: crates/ui_gtk/src/track_table/columns.rs:87
 #, rust-format
 msgid "Plays"
 msgstr "Wiedergaben"
@@ -2382,7 +2400,7 @@ msgstr "Vorheriger Titel (Strg+[)"
 msgid "Previous, right-click to display the earlier tracks"
 msgstr "Zurück, Rechtsklick zeigt die früheren Titel"
 
-#: crates/ui_gtk/src/history.rs:281
+#: crates/ui_gtk/src/history.rs:279
 #, rust-format
 msgid "Purge"
 msgstr "Löschen"
@@ -2465,12 +2483,12 @@ msgstr "Sustain beenden"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:358
 #: crates/ui_gtk/src/track_info/details.rs:159
-#: crates/ui_gtk/src/track_table/columns.rs:82
+#: crates/ui_gtk/src/track_table/columns.rs:86
 #, rust-format
 msgid "Rating"
 msgstr "Bewertung"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:79
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:80
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Rating"
@@ -2557,7 +2575,7 @@ msgstr "Titel werden entfernt ({completed}/{total}) …"
 msgid "Rename"
 msgstr "Umbenennen"
 
-#: crates/ui_gtk/src/now_playing.rs:250
+#: crates/ui_gtk/src/now_playing.rs:248
 #, rust-format
 msgctxt "playback control"
 msgid "Repeat"
@@ -2809,7 +2827,7 @@ msgstr "Anzahlen in der Seitenleiste zeigen"
 msgid "Show in Folder"
 msgstr "Im Ordner zeigen"
 
-#: crates/ui_gtk/src/now_playing.rs:226
+#: crates/ui_gtk/src/now_playing.rs:224
 #, rust-format
 msgid "Show lyrics"
 msgstr "Liedtext zeigen"
@@ -2839,8 +2857,8 @@ msgstr ""
 "enthalten."
 
 #: crates/ui_gtk/src/artists.rs:1020 crates/ui_gtk/src/list_playback.rs:59
-#: crates/ui_gtk/src/now_playing.rs:240
-#: crates/ui_gtk/src/playlists_header.rs:112 crates/ui_gtk/src/sidebar.rs:1471
+#: crates/ui_gtk/src/now_playing.rs:238
+#: crates/ui_gtk/src/playlists_header.rs:112 crates/ui_gtk/src/sidebar.rs:1510
 #, rust-format
 msgctxt "playback control"
 msgid "Shuffle"
@@ -2879,7 +2897,7 @@ msgstr "Größe der Seitenleiste"
 msgid "Size"
 msgstr "Größe"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:87
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:88
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Skip Count"
@@ -2902,7 +2920,7 @@ msgid "Skipped when shuffling"
 msgstr "Bei Zufallswiedergabe übersprungen"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:395
-#: crates/ui_gtk/src/track_table/columns.rs:84
+#: crates/ui_gtk/src/track_table/columns.rs:88
 #, rust-format
 msgid "Skips"
 msgstr "Übersprünge"
@@ -3154,7 +3172,7 @@ msgstr "Synchronisierung unvollständig: {changes}; {unplayable}."
 msgid "Sync stopped: {changes}."
 msgstr "Synchronisierung angehalten: {changes}."
 
-#: crates/ui_gtk/src/sidebar.rs:683
+#: crates/ui_gtk/src/sidebar.rs:684
 #, rust-format
 msgid "Syncing"
 msgstr "Synchronisierung läuft"
@@ -3425,7 +3443,7 @@ msgstr "Die Musikmediathek konnte nicht geladen werden."
 msgid "The music library is still loading."
 msgstr "Die Musikmediathek wird noch geladen."
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:426
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:430
 #, rust-format
 msgid "The number of days must be at least 1."
 msgstr "Die Anzahl der Tage muss mindestens 1 sein."
@@ -3655,7 +3673,7 @@ msgstr ""
 "Diese Namen werden nicht verwendet, solange „Nach Sortier-Tags sortieren“ in "
 "den Mediathek-Einstellungen aus ist."
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:411
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:415
 #, rust-format
 msgid "This combination of field and operator is not supported."
 msgstr "Diese Kombination aus Feld und Operator wird nicht unterstützt."
@@ -3750,12 +3768,12 @@ msgstr ""
 "Markierte Wiedergabelisten und Interpreten werden weiterhin als "
 "Wiedergabelisten übertragen."
 
-#: crates/ui_gtk/src/cd_import_panel.rs:444
+#: crates/ui_gtk/src/cd_import_panel.rs:445
 #, rust-format
 msgid "Time"
 msgstr "Zeit"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:426
+#: crates/ui_gtk/src/cd_import_panel.rs:427
 #: crates/ui_gtk/src/duplicate_consolidation.rs:797
 #: crates/ui_gtk/src/track_info/details.rs:87
 #: crates/ui_gtk/src/track_info/multi.rs:350
@@ -3764,7 +3782,7 @@ msgstr "Zeit"
 msgid "Title"
 msgstr "Titel"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:65
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:66
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Title"
@@ -3785,12 +3803,12 @@ msgstr "Top 5 nach Summe der Bewertungspunkte bewerteter Titel."
 msgid "Track"
 msgstr "Titelnummer"
 
-#: crates/ui_gtk/src/track_table/columns.rs:88
+#: crates/ui_gtk/src/track_table/columns.rs:92
 #, rust-format
 msgid "Track #"
 msgstr "Nr."
 
-#: crates/ui_gtk/src/track_table/columns.rs:71
+#: crates/ui_gtk/src/track_table/columns.rs:74
 #, rust-format
 msgid "Track Name"
 msgstr "Titelname"
@@ -3800,7 +3818,7 @@ msgstr "Titelname"
 msgid "Track Number"
 msgstr "Titelnummer"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:90
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:91
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Track Number"
@@ -3837,7 +3855,7 @@ msgid "Track total"
 msgstr "Titel gesamt"
 
 #: crates/app_runtime/src/cd_import/plan.rs:44
-#: crates/ui_gtk/src/cd_import_panel.rs:1521
+#: crates/ui_gtk/src/cd_import_panel.rs:1512
 #: crates/ui_gtk/src/duplicate_consolidation.rs:448
 #, rust-format
 msgid "Track {number}"
@@ -3851,7 +3869,7 @@ msgstr ""
 "Zwei Mediathek-Modi: Dateien an ihrem Ort lassen oder die Mediathek auf dem "
 "Datenträger organisiert halten"
 
-#: crates/ui_gtk/src/track_table/columns.rs:80
+#: crates/ui_gtk/src/track_table/columns.rs:84
 #, rust-format
 msgctxt "file type column"
 msgid "Type"
@@ -3870,7 +3888,7 @@ msgstr "Unbekanntes Album"
 
 #: crates/app_runtime/src/cd_import/plan.rs:53
 #: crates/ui_gtk/src/albums/model.rs:482
-#: crates/ui_gtk/src/cd_import_panel.rs:61 crates/ui_gtk/src/util.rs:43
+#: crates/ui_gtk/src/cd_import_panel.rs:62 crates/ui_gtk/src/util.rs:43
 #, rust-format
 msgid "Unknown Artist"
 msgstr "Unbekannter Interpret"
@@ -3995,13 +4013,13 @@ msgstr "Wiedergabelisten werden geschrieben …"
 #: crates/ui_gtk/src/track_info/details.rs:370
 #: crates/ui_gtk/src/track_info/multi.rs:376
 #: crates/ui_gtk/src/track_info/multi.rs:490
-#: crates/ui_gtk/src/track_table/columns.rs:76
+#: crates/ui_gtk/src/track_table/columns.rs:79
 #: crates/ui_gtk/src/track_table/inline_edit.rs:82
 #, rust-format
 msgid "Year"
 msgstr "Jahr"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:81
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:82
 #, rust-format
 msgctxt "smart playlist field"
 msgid "Year"
@@ -4014,7 +4032,7 @@ msgstr "Jahr hinzugefügt"
 
 #: crates/ui_gtk/src/duplicate_consolidation.rs:839
 #: crates/ui_gtk/src/smart_playlist_editor.rs:108
-#: crates/ui_gtk/src/track_table/columns.rs:273
+#: crates/ui_gtk/src/track_table/columns.rs:284
 #, rust-format
 msgid "Yes"
 msgstr "Ja"
@@ -4043,36 +4061,36 @@ msgstr "Ihre Einstellungen konnten nicht geladen werden."
 msgid "Your settings could not be saved."
 msgstr "Ihre Einstellungen konnten nicht gespeichert werden."
 
-#: crates/ui_gtk/src/now_playing.rs:491
+#: crates/ui_gtk/src/now_playing.rs:486
 #, rust-format
 msgid "Zoom artwork"
 msgstr "Cover vergrößern"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:340
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:344
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "album"
 msgstr "Album"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:289
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:293
 #, rust-format
 msgctxt "smart playlist match"
 msgid "all"
 msgstr "allen"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:290
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:294
 #, rust-format
 msgctxt "smart playlist match"
 msgid "any"
 msgstr "einer der"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:339
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:343
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "artist"
 msgstr "Interpret"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:155
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:159
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "contains"
@@ -4151,153 +4169,153 @@ msgstr "Gerätekapazität konnte nicht ermittelt werden: {error}"
 msgid "device configuration is unavailable"
 msgstr "Gerätekonfiguration ist nicht verfügbar"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:156
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:160
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "does not contain"
 msgstr "enthält nicht"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:160
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:164
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "ends with"
 msgstr "endet mit"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:341
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:345
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "genre"
 msgstr "Genre"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:333
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:337
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "highest rating"
 msgstr "höchste Bewertung"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:157
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:163
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:181
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:161
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:167
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:185
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is"
 msgstr "ist"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:176
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:180
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is after"
 msgstr "ist nach"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:175
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:179
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is before"
 msgstr "ist vor"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:161
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:173
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:179
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:165
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:177
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:183
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is empty"
 msgstr "ist leer"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:165
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:169
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is greater than"
 msgstr "ist größer als"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:167
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:171
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is greater than or equal to"
 msgstr "ist größer als oder gleich"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:177
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:181
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is in the last"
 msgstr "liegt in den letzten"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:169
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:173
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is less than"
 msgstr "ist kleiner als"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:171
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:175
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is less than or equal to"
 msgstr "ist kleiner als oder gleich"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:182
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:186
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is missing"
 msgstr "fehlt"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:158
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:164
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:162
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:168
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is not"
 msgstr "ist nicht"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:178
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:182
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is not in the last"
 msgstr "liegt nicht in den letzten"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:162
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:174
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:180
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:183
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:166
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:178
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:184
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:187
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "is present"
 msgstr "ist vorhanden"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:330
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:334
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "least often played"
 msgstr "am seltensten gespielt"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:318
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:322
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "least recently added"
 msgstr "am längsten hinzugefügt"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:324
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:328
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "least recently played"
 msgstr "am längsten nicht gespielt"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:336
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:340
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "lowest rating"
 msgstr "niedrigste Bewertung"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:327
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:331
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "most often played"
 msgstr "am häufigsten gespielt"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:315
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:319
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "most recently added"
 msgstr "zuletzt hinzugefügt"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:321
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:325
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "most recently played"
@@ -4341,7 +4359,7 @@ msgid_plural "plays"
 msgstr[0] "Wiedergabe"
 msgstr[1] "Wiedergaben"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:313
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:317
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "random"
@@ -4352,7 +4370,7 @@ msgstr "zufällig"
 msgid "songs, selected by"
 msgstr "Titel, Auswahl:"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:159
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:163
 #, rust-format
 msgctxt "smart playlist operator"
 msgid "starts with"
@@ -4370,7 +4388,7 @@ msgstr "die CD im Laufwerk wurde während des Imports gewechselt"
 msgid "the library is not open"
 msgstr "die Mediathek ist nicht geöffnet"
 
-#: crates/ui_gtk/src/smart_playlist_editor/model.rs:338
+#: crates/ui_gtk/src/smart_playlist_editor/model.rs:342
 #, rust-format
 msgctxt "smart playlist limit"
 msgid "title"
@@ -4422,6 +4440,12 @@ msgstr ""
 #, rust-format
 msgid "{analyzed}; {not_analyzed}."
 msgstr "{analyzed}; {not_analyzed}."
+
+#. Translators: the bit depth of an audio file, as in "24-bit".
+#: crates/ui_gtk/src/util.rs:51
+#, rust-format
+msgid "{bits}-bit"
+msgstr "{bits} Bit"
 
 #. Translators: {changes} is a list such as "3 tracks added,
 #. 1 duplicate file skipped", made a sentence of its own.
@@ -4494,7 +4518,7 @@ msgid_plural "{count} copied"
 msgstr[0] "{count} kopiert"
 msgstr[1] "{count} kopiert"
 
-#: crates/ui_gtk/src/status_bar.rs:634
+#: crates/ui_gtk/src/status_bar.rs:637
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
@@ -4588,14 +4612,14 @@ msgstr[1] ""
 "{count} Dateien konnten nicht importiert werden. Der übrige Import wurde "
 "fortgesetzt."
 
-#: crates/ui_gtk/src/status_bar.rs:639
+#: crates/ui_gtk/src/status_bar.rs:642
 #, rust-format
 msgid "{count} hour"
 msgid_plural "{count} hours"
 msgstr[0] "{count} Stunde"
 msgstr[1] "{count} Stunden"
 
-#: crates/ui_gtk/src/status_bar.rs:646
+#: crates/ui_gtk/src/status_bar.rs:649
 #, rust-format
 msgid "{count} minute"
 msgid_plural "{count} minutes"
@@ -4694,7 +4718,7 @@ msgid_plural "{count} removed"
 msgstr[0] "{count} entfernt"
 msgstr[1] "{count} entfernt"
 
-#: crates/ui_gtk/src/status_bar.rs:621
+#: crates/ui_gtk/src/status_bar.rs:624
 #, rust-format
 msgctxt "count of songs"
 msgid "{count} song"
@@ -4846,13 +4870,13 @@ msgid "{percent}%"
 msgstr "{percent} %"
 
 #. Translators: a size in gigabytes; use your language's unit symbol.
-#: crates/ui_gtk/src/status_bar.rs:661
+#: crates/ui_gtk/src/status_bar.rs:664
 #, rust-format
 msgid "{size} GB"
 msgstr "{size} GB"
 
 #. Translators: a size in megabytes; use your language's unit symbol.
-#: crates/ui_gtk/src/status_bar.rs:664
+#: crates/ui_gtk/src/status_bar.rs:667
 #, rust-format
 msgid "{size} MB"
 msgstr "{size} MB"
