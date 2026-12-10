@@ -43,6 +43,24 @@ pub(super) fn save_converted_track(
             params![track.id.get(), original.get()],
         )
         .map_err(StoreError::from)?;
+    // What was looked up online for the original was looked up for this
+    // track: the same recording, in another format.
+    transaction
+        .execute(
+            r#"
+            INSERT INTO track_online_status (
+                track_id,
+                artwork_attempted_at_unix, tags_attempted_at_unix, lyrics_attempted_at_unix,
+                artwork_provider_version, tags_provider_version, lyrics_provider_version
+            )
+            SELECT ?1,
+                artwork_attempted_at_unix, tags_attempted_at_unix, lyrics_attempted_at_unix,
+                artwork_provider_version, tags_provider_version, lyrics_provider_version
+            FROM track_online_status WHERE track_id = ?2
+            "#,
+            params![track.id.get(), original.get()],
+        )
+        .map_err(StoreError::from)?;
     transaction.commit().map_err(StoreError::from)
 }
 

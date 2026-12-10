@@ -560,6 +560,14 @@ fn a_converted_track_takes_the_originals_playlist_places_lyrics_and_playback_opt
     store
         .save_track_playback_options(&[(track_id(1), options)])
         .expect("save options");
+    let everything = OnlineCapabilities {
+        artwork: true,
+        tags: true,
+        lyrics: true,
+    };
+    store
+        .record_online_attempt(track_id(1), everything, online_ctx(1_700_000_000))
+        .expect("record the original's lookup");
 
     let mut converted = track(3, "a.flac");
     converted.rating = Rating::new(4).expect("rating");
@@ -577,6 +585,11 @@ fn a_converted_track_takes_the_originals_playlist_places_lyrics_and_playback_opt
     );
 
     assert_eq!(store.track(track_id(3)), Ok(Some(converted)));
+    assert_eq!(
+        store.tracks_needing_online(everything, 1, 10),
+        Ok(vec![track_id(2)]),
+        "what was looked up online for the original is not looked up again"
+    );
     assert!(
         store.track(track_id(1)).expect("load").is_some(),
         "the original stays"
