@@ -478,12 +478,15 @@ button.preferences-tab-button:checked {
    the pill's end: 5px inside its border above, below and at the end, so
    6px inside its 12px corners, which their own 6px corners are concentric
    with. One is filled with the accent (`suggested-action`, accent.rs); a
-   second one beside it is flat. */
+   second one beside it is flat. Neither has a border: the fill alone
+   draws the button. */
 button.task-status-button {
     margin: 5px 0;
     padding: 0 12px;
     min-height: 0;
+    border: none;
     border-radius: 6px;
+    box-shadow: none;
     font-weight: bold;
 }
 
