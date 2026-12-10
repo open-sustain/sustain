@@ -431,8 +431,8 @@ impl DeviceSyncPanel {
 
     /// Fill (or refill) the Pioneer analysis coverage: one chip per
     /// metric — BPM, Key, Waveform, Beat grid — in a row, whose colour says
-    /// whether the metric is complete or how many tracks lack it, and whose
-    /// tooltip says it in words. A total count is noise here. The Analyse
+    /// whether the metric is complete, whose count says how many tracks
+    /// lack it, and whose tooltip says it in words. A total count is noise here. The Analyse
     /// action lives in the bottom bar (see [`Self::refresh_bottom_bar`]).
     fn populate_pioneer_readiness(&self, section: &gtk::Box, device: &ConnectedDevice) {
         Self::clear(section);
@@ -900,14 +900,12 @@ fn section_label(text: &str) -> gtk::Label {
     label
 }
 
-/// One metric of the Pioneer export's analysis coverage: its icon and
-/// name, a round status badge — a green tick when complete or an amber
-/// mark when not — and the matching caption. Pioneer hardware reads BPM,
-/// key, waveforms and beat grids from the export, so a gap here is a gap
-/// on the player.
-/// One metric's analysis coverage: its icon, then a tick once every
-/// track has it, or the count of tracks without it, tinted to match. The
-/// tooltip says it in words, as does the chip to a screen reader.
+/// One metric of the Pioneer export's analysis coverage, as an outlined
+/// badge: its icon, then a tick once every track has it, in the accent, or
+/// the count of tracks without it, in grey. The tooltip says it in words,
+/// as does the chip to a screen reader. Pioneer hardware reads BPM, key,
+/// waveforms and beat grids from the export, so a gap here is a gap on the
+/// player.
 fn analysis_chip(icon: &str, name: &str, missing: usize) -> gtk::Box {
     let chip = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     chip.add_css_class("device-analysis-chip");

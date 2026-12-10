@@ -177,6 +177,12 @@ fn accent_css(palette: AccentPalette) -> String {
             color: {foreground};
         }}
 
+        /* A complete analysis badge (app.css): outlined, in the accent. */
+        .device-analysis-chip.complete {{
+            color: {background};
+            border-color: {background};
+        }}
+
         /* A segmented switch (app.css): the checked choice, in the accent. */
         .segmented-switch > button:checked {{
             background-color: {background};

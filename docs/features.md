@@ -1767,9 +1767,9 @@ Four on-drive formats, chosen per device:
   with no key, genre, artist or album is exported with that field unset,
   never with a placeholder value. The panel shows how many tracks in the
   selection are missing BPM / key / waveform analysis or will reach the player
-  without a beat grid, each as a chip in the header: its icon and a tick,
-  in neutral grey when complete, or its icon and the number of tracks missing it,
-  tinted as a warning; hovering a chip says which it is. It offers to run
+  without a beat grid, each as an outlined badge in the header: its icon and a
+  tick, in the accent colour when complete, or its icon and the number of tracks
+  missing it, in grey; hovering a badge says which it is. It offers to run
   analysis before export. A grid is
   left off a track whose library BPM no longer agrees with it (a BPM typed
   to another metrical level), so the player never shows a grid that
