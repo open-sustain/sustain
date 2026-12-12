@@ -92,6 +92,15 @@ mod imp {
             )
         }
 
+        /// The child's wish to expand is the widget's own, as for any
+        /// container; a plain `gtk::Widget` subclass does not inherit it.
+        fn compute_expand(&self, hexpand: &mut bool, vexpand: &mut bool) {
+            if let Some(child) = self.child.borrow().as_ref() {
+                *hexpand = child.compute_expand(gtk::Orientation::Horizontal);
+                *vexpand = child.compute_expand(gtk::Orientation::Vertical);
+            }
+        }
+
         fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
             let Some(child) = self.child.borrow().clone() else {
                 return;

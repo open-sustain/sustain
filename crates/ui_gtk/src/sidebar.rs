@@ -2121,6 +2121,65 @@ mod tests {
         });
     }
 
+    /// A playlist's count stays at the right end of its row however wide
+    /// the sidebar is, rather than following the end of the name.
+    #[test]
+    fn playlist_count_sits_at_the_right_end_of_a_wide_row() {
+        crate::test_support::with_gtk(|| {
+            let factory = build_row_factory(
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                super::SidebarCounts::new(
+                    crate::test_support::runtime_with_tracks(Vec::new()),
+                    true,
+                ),
+            );
+            let store = gio::ListStore::new::<glib::BoxedAnyObject>();
+            store.append(&glib::BoxedAnyObject::new(PlaylistTreeNode {
+                name: "Short".to_owned(),
+                item: PlaylistItem::Playlist(PlaylistId::new(1).expect("positive id")),
+            }));
+            let tree = gtk::TreeListModel::new(store, false, false, |_| None);
+            let list_view =
+                gtk::ListView::new(Some(gtk::NoSelection::new(Some(tree))), Some(factory));
+            let window = gtk::Window::new();
+            window.set_default_size(600, 200);
+            window.set_child(Some(&list_view));
+            window.present();
+            drain_main_context();
+
+            let expander = list_view
+                .first_child()
+                .and_then(|item| item.first_child())
+                .and_downcast::<gtk::TreeExpander>()
+                .expect("the row's expander");
+            let row = expander.child().expect("the row");
+            let count = row
+                .first_child()
+                .and_then(|content| content.last_child())
+                .expect("the count label");
+            let right_end = |widget: &gtk::Widget| {
+                let bounds = widget.compute_bounds(&expander).expect("bounds");
+                bounds.x() + bounds.width()
+            };
+            assert!(
+                row.width() > 400,
+                "the row spans the sidebar, not just its name"
+            );
+            assert_eq!(right_end(&count), right_end(&row));
+            window.destroy();
+        });
+    }
+
     /// A row's widgets must go with the row. The rename entry, the drag
     /// source, the drop target, and the context-menu gesture are wired
     /// once per row and none of them may hold the row or its list item,
