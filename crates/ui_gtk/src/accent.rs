@@ -141,7 +141,8 @@ fn accent_css(palette: AccentPalette) -> String {
             opacity: 1;
         }}
 
-        .track-table-status-playing {{
+        .track-table-status-playing,
+        .song-progress-waveform {{
             color: {background};
         }}
 

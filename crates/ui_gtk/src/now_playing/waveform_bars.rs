@@ -4,7 +4,7 @@
 //! The playing track's waveform, drawn as the Now Playing progress (#41).
 //!
 //! Small vertical bars, rounded on top like the seek tick, one per few
-//! pixels: the bars already played take the color of the cover, the rest
+//! pixels: the bars already played use the cover or desktop accent. The rest
 //! stay a neutral gray. The bars come from the preview waveform the audio
 //! analysis stored, so showing it costs no analysis of its own.
 
@@ -18,10 +18,7 @@ const BAR_RADIUS: f64 = 1.0;
 /// The height a silent stretch keeps, so the bars still read as one line.
 const MIN_BAR_HEIGHT: f64 = 1.0;
 
-/// The opacity of the theme's foreground for the bars already played
-/// when the cover gives no color, and for the bars still to play: the
-/// opacities of the progress bar's fill and trough.
-const PLAYED_ALPHA: f32 = 0.48;
+/// Match the progress bar trough.
 const UNPLAYED_ALPHA: f32 = 0.18;
 
 /// The loudness span, in decibels below the track's peak, the bars
@@ -106,13 +103,6 @@ fn decibels(amplitude: u8) -> f64 {
 /// How many bars fit in `width` pixels.
 pub(super) fn bar_count(width: f64) -> usize {
     ((width + BAR_GAP) / (BAR_WIDTH + BAR_GAP)).floor().max(0.0) as usize
-}
-
-/// The color of the bars already played: the cover's, as the Now Playing
-/// view brings it within reach of the chrome, or the theme's foreground as
-/// the progress bar fills.
-pub(super) fn played_color(cover: Option<gdk::RGBA>, foreground: gdk::RGBA) -> gdk::RGBA {
-    cover.unwrap_or_else(|| foreground.with_alpha(PLAYED_ALPHA))
 }
 
 pub(super) fn unplayed_color(foreground: gdk::RGBA) -> gdk::RGBA {

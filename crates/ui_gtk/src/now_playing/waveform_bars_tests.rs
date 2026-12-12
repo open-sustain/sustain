@@ -3,7 +3,7 @@
 
 use gtk::gdk;
 
-use super::{bar_count, bar_levels, played_color, unplayed_color};
+use super::{bar_count, bar_levels, unplayed_color};
 
 const WHITE: gdk::RGBA = gdk::RGBA::new(1.0, 1.0, 1.0, 1.0);
 
@@ -73,15 +73,7 @@ fn bars_fill_the_width_with_their_gaps() {
 }
 
 #[test]
-fn played_bars_take_the_cover_color() {
-    let red = gdk::RGBA::new(0.8, 0.1, 0.1, 1.0);
-
-    assert_eq!(played_color(Some(red), WHITE), red);
-}
-
-#[test]
-fn without_a_cover_the_bars_are_shaded_like_the_progress_bar() {
-    assert_eq!(played_color(None, WHITE), WHITE.with_alpha(0.48));
+fn unplayed_bars_match_the_progress_trough() {
     assert_eq!(unplayed_color(WHITE), WHITE.with_alpha(0.18));
 }
 

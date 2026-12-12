@@ -76,9 +76,11 @@ impl ArtworkPalette {
     /// near-white in a light theme and near-black in a dark one, and a
     /// colour whose luminance sits between [`CHROME_MIN_LUMINANCE`] and
     /// [`CHROME_MAX_LUMINANCE`] keeps at least 2:1 against both. The hue
-    /// is kept.
-    pub(crate) fn chrome_rgba(self) -> gdk::RGBA {
-        within_luminance(self.accent, CHROME_MIN_LUMINANCE, CHROME_MAX_LUMINANCE).rgba()
+    /// is kept. A neutral accent would blend into the unplayed bars,
+    /// so leave those covers to the desktop accent.
+    pub(crate) fn waveform_rgba(self) -> Option<gdk::RGBA> {
+        let color = within_luminance(self.accent, CHROME_MIN_LUMINANCE, CHROME_MAX_LUMINANCE);
+        (color.chroma() >= ACCENT_MIN_CHROMA).then(|| color.rgba())
     }
 
     pub(crate) fn from_components(components: ArtworkPaletteComponents) -> Self {
@@ -666,6 +668,22 @@ mod tests {
         assert_eq!(RgbColor::new(0, 255, 0).hue_bin(), 12);
         assert_eq!(RgbColor::new(0, 0, 255).hue_bin(), 24);
         assert_eq!(RgbColor::new(128, 128, 128).hue_bin(), 0);
+    }
+
+    #[test]
+    fn waveform_rejects_neutral_accents_after_adjusting_for_the_chrome() {
+        for color in [
+            RgbColor::new(14, 14, 14),
+            RgbColor::new(32, 29, 24),
+            RgbColor::new(235, 235, 235),
+        ] {
+            assert_eq!(ArtworkPalette::from_background(color).waveform_rgba(), None);
+        }
+        let red = RgbColor::new(220, 50, 40);
+        assert_eq!(
+            ArtworkPalette::from_background(red).waveform_rgba(),
+            Some(red.rgba())
+        );
     }
 
     #[test]

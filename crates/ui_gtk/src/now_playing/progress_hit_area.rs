@@ -94,6 +94,7 @@ impl ProgressHitArea {
         });
         install_waveform_draw(
             &waveform,
+            &overlay,
             waveform_amplitudes.clone(),
             cover_color.clone(),
             position_fraction.clone(),
@@ -198,10 +199,12 @@ impl ProgressHitArea {
 
 fn install_waveform_draw(
     waveform: &gtk::DrawingArea,
+    overlay: &gtk::Overlay,
     amplitudes: Rc<RefCell<Option<Vec<u8>>>>,
     cover_color: Rc<Cell<Option<gdk::RGBA>>>,
     position_fraction: Rc<Cell<f64>>,
 ) {
+    let overlay = overlay.downgrade();
     waveform.set_draw_func(move |area, context, width, height| {
         let amplitudes = amplitudes.borrow();
         let Some(amplitudes) = amplitudes.as_deref() else {
@@ -212,14 +215,19 @@ fn install_waveform_draw(
         if width <= 0.0 || height <= 0.0 {
             return;
         }
-        let foreground = area.color();
+        // The waveform's CSS color follows the desktop accent. Its
+        // overlay supplies the normal foreground for the neutral bars.
+        let Some(overlay) = overlay.upgrade() else {
+            return;
+        };
+        let foreground = overlay.color();
         waveform_bars::draw(
             context,
             &waveform_bars::bar_levels(amplitudes, waveform_bars::bar_count(width)),
             position_fraction.get(),
             width,
             height,
-            waveform_bars::played_color(cover_color.get(), foreground),
+            cover_color.get().unwrap_or_else(|| area.color()),
             waveform_bars::unplayed_color(foreground),
         );
     });

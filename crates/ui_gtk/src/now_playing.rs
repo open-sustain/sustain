@@ -686,7 +686,7 @@ impl NowPlayingView {
         self.artwork_fill
             .set_color(palette.map(ArtworkPalette::background_rgba));
         self.hit_area
-            .set_cover_color(palette.map(ArtworkPalette::chrome_rgba));
+            .set_cover_color(palette.and_then(ArtworkPalette::waveform_rgba));
     }
 
     /// Show the waveform of `track_id` as the progress when the Views
