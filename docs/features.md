@@ -333,10 +333,17 @@ the table's order. Settings can hide the entry.
 
 ### Duplicates — *iTunes-adjacent*
 The Duplicates entry under LIBRARY runs a deferred, off-thread scan and
-shows only candidate groups. Loose matching folds case, diacritics, and
-whitespace for artist + title, and still keeps apart two tracks whose
-durations differ by more than 30%, or where only one is marked live (the
-word "live" in its title or album). A **Strict matching** toggle also
+shows only candidate groups. Tracks are compared by main artist and
+title, so copies tagged by different sources still meet. Matching ignores
+case, diacritics, spacing and punctuation. It looks only at the first
+credited artist, before a comma, "&", "feat.", "ft.", "vs." or "x", and
+drops a leading "The". From the title it drops guest credits, a leftover
+track number ("08-") and an "Original Mix", "Original Version" or
+"Album Version" label; "Title - Remix" reads like "Title (Remix)". Other
+remix and edit names still count, so an extended mix and a radio edit stay
+apart. Loose matching still keeps apart two tracks whose durations differ
+by more than 30%, or where only one is marked live (the word "live" in its
+title or album). A **Strict matching** toggle also
 requires the same album and a duration within two seconds; two tracks
 that both lack a duration pass that check. Groups stay adjacent and
 visually banded.

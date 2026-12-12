@@ -331,7 +331,7 @@ pub struct DuplicateGroup {
     pub same_recording: bool,
 }
 
-/// Group `tracks` into suggested duplicates: same normalised artist and
+/// Group `tracks` into suggested duplicates: same normalised main artist and
 /// title, compatible durations and live markers, no clearly different
 /// acoustics, and no pair the audio shows to be a different recording.
 /// Every pair inside a group satisfies all of that; a match never extends
@@ -344,12 +344,11 @@ pub fn duplicate_groups(
 ) -> Vec<DuplicateGroup> {
     let mut loose_groups: BTreeMap<(String, String), Vec<&Track>> = BTreeMap::new();
     for track in tracks {
-        let title = normalized_duplicate_text(track.metadata.title.as_deref().unwrap_or_default());
+        let title = duplicate_title_key(track.metadata.title.as_deref().unwrap_or_default());
         if title.is_empty() {
             continue;
         }
-        let artist =
-            normalized_duplicate_text(track.metadata.artist.as_deref().unwrap_or_default());
+        let artist = duplicate_artist_key(track.metadata.artist.as_deref().unwrap_or_default());
         loose_groups.entry((artist, title)).or_default().push(track);
     }
 
@@ -664,6 +663,72 @@ fn acoustics_are_clearly_different(
     differences >= 2
 }
 
+fn featured_artist_marker(word: &str) -> bool {
+    matches!(word.trim_end_matches('.'), "feat" | "ft" | "featuring")
+}
+
+fn duplicate_artist_key(value: &str) -> String {
+    let artist = normalized_duplicate_text(value);
+    let first = artist.split([',', '&']).next().unwrap_or_default().trim();
+    // Only an interior word separates credits (e.g. X Ambassadors).
+    let mut words = first.split_whitespace().peekable();
+    let mut main = words.next().unwrap_or_default().to_owned();
+    while let Some(word) = words.next() {
+        if words.peek().is_some()
+            && (featured_artist_marker(word) || matches!(word, "vs" | "vs." | "x"))
+        {
+            break;
+        }
+        main.push(' ');
+        main.push_str(word);
+    }
+    main.strip_prefix("the ").unwrap_or(&main).to_owned()
+}
+
+fn duplicate_title_key(value: &str) -> String {
+    let title = normalized_duplicate_text(value);
+    // A leftover track number ("08-Title", "08 - Title") is dropped; a
+    // title that merely starts with digits and a dash ("24-7") is kept.
+    let title = match title.split_once('-') {
+        Some((number, rest))
+            if number.trim_end().len() == 2
+                && number.trim_end().bytes().all(|b| b.is_ascii_digit())
+                && rest.trim_start().starts_with(char::is_alphabetic) =>
+        {
+            rest.trim_start()
+        }
+        _ => &title,
+    };
+
+    // Bound a guest credit to its clause so a following remix still counts.
+    let mut key = String::new();
+    for clause in title
+        .split(['(', ')', '[', ']'])
+        .flat_map(|part| part.split(" - "))
+    {
+        let clause = clause.trim();
+        if !key.is_empty()
+            && matches!(
+                clause,
+                "original mix" | "original version" | "album version"
+            )
+        {
+            continue;
+        }
+        for word in clause.split_whitespace() {
+            if featured_artist_marker(word) {
+                break;
+            }
+            let mut letters = word.chars().filter(|c| c.is_alphanumeric()).peekable();
+            if !key.is_empty() && letters.peek().is_some() {
+                key.push(' ');
+            }
+            key.extend(letters);
+        }
+    }
+    key
+}
+
 fn normalized_duplicate_text(value: &str) -> String {
     value
         .nfkd()
@@ -957,6 +1022,123 @@ mod tests {
             group_ids(&tracks, DuplicateMatchMode::Loose),
             vec![vec![track_id(1), track_id(2)]]
         );
+    }
+
+    #[test]
+    fn candidate_groups_accept_credit_and_title_variations() {
+        for (artist, title, other_artist, other_title) in [
+            (
+                "Warren G, Nate Dogg",
+                "Regulate",
+                "Warren G feat. Nate Dogg",
+                "Regulate",
+            ),
+            (
+                "Aeroplane, Purple Disco Machine",
+                "Sambal",
+                "Aeroplane & Purple Disco Machine",
+                "Sambal",
+            ),
+            (
+                "Voilaaa, Sir Jean",
+                "Spies Are Watching Me",
+                "Voilaaa",
+                "Spies are watching me",
+            ),
+            (
+                "Armand Van Helden, Roland Clark",
+                "Flowerz (feat. Roland Clark)",
+                "Armand van Helden feat. Roland Clark",
+                "Flowerz",
+            ),
+            (
+                "Artist",
+                "Running - Disclosure 2021 VIP",
+                "Artist",
+                "Running (Disclosure 2021 VIP)",
+            ),
+            (
+                "Renato Cohen",
+                "Suddenly Funk - Original Mix",
+                "Renato Cohen",
+                "Suddenly Funk",
+            ),
+            (
+                "Aretha Franklin",
+                "Who's Zoomin' Who?",
+                "Aretha Franklin",
+                "Who’s Zoomin’ Who",
+            ),
+            (
+                "Armand Van Helden, Butter Rush",
+                "I Need A Painkiller",
+                "Armand van Helden vs. Butter Rush",
+                "I Need a Painkiller",
+            ),
+            ("Mylo", "08-Drop The Pressure", "Mylo", "Drop The Pressure"),
+            (
+                "Mylo",
+                "08 - Drop The Pressure",
+                "Mylo",
+                "Drop The Pressure",
+            ),
+            (
+                "The Band x Guest",
+                "Song ft. Guest",
+                "Band",
+                "Song (Album Version)",
+            ),
+            (
+                "Band featuring Guest",
+                "Song (Original Version)",
+                "Band ft. Guest",
+                "Song",
+            ),
+        ] {
+            let tracks = [
+                track(1, artist, title, "Album", 200),
+                track(2, other_artist, other_title, "Album", 200),
+            ];
+            assert_eq!(
+                group_ids(&tracks, DuplicateMatchMode::Loose).len(),
+                1,
+                "{artist} / {title}"
+            );
+        }
+    }
+
+    #[test]
+    fn candidate_groups_keep_distinct_artists_and_versions_apart() {
+        for (artist, title, other_artist, other_title) in [
+            ("Artist", "Song (A Remix)", "Artist", "Song - B Remix"),
+            (
+                "Artist",
+                "Song (Extended Mix)",
+                "Artist",
+                "Song (Radio Edit)",
+            ),
+            (
+                "Artist",
+                "Song feat. Guest (A Remix)",
+                "Artist",
+                "Song feat. Guest (B Remix)",
+            ),
+            ("Artist", "Now Here", "Artist", "Nowhere"),
+            ("Artist", "24-7", "Artist", "7"),
+            ("Artist", "50-50", "Artist", "50"),
+            ("Malcolm X", "Song", "Malcolm", "Song"),
+            ("John Smith", "Song", "John Jones", "Song"),
+            ("X Ambassadors", "Song", "X Japan", "Song"),
+        ] {
+            let tracks = [
+                track(1, artist, title, "Album", 200),
+                track(2, other_artist, other_title, "Album", 200),
+            ];
+            assert!(
+                group_ids(&tracks, DuplicateMatchMode::Loose).is_empty(),
+                "{artist} / {title}"
+            );
+        }
     }
 
     #[test]
