@@ -298,7 +298,7 @@ impl LibraryStore for SqliteLibraryStore {
     }
 
     fn track(&self, track_id: TrackId) -> StoreResult<Option<Track>> {
-        let connection = self.connection_guard()?;
+        let connection = self.track_lookup_guard()?;
         tracks::track(&connection, track_id)
     }
 

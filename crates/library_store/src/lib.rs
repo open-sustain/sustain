@@ -10,7 +10,9 @@ use std::{
     time::SystemTime,
 };
 
-use rusqlite::{Connection, OptionalExtension, params, params_from_iter, types::Value as SqlValue};
+use rusqlite::{
+    Connection, OpenFlags, OptionalExtension, params, params_from_iter, types::Value as SqlValue,
+};
 pub use sustain_domain::{
     AcousticFeatures, AnalyzerVersions, DuplicateConsolidationPlan, ListeningEvent,
     ListeningEventKind, ListeningHistoryScope, MetadataChange, PlayStatistics, Playlist,
@@ -858,6 +860,12 @@ pub trait LibraryStore: Send + Sync {
 #[derive(Debug)]
 pub struct SqliteLibraryStore {
     connection: Mutex<Connection>,
+    /// A second, read-only connection to a library on disk, for reading one
+    /// track back. The window does that for every track a background task
+    /// changes, and on `connection` it would wait out whatever that task
+    /// is in the middle of: a sweep over the library, a checkpoint. An
+    /// in-memory library has one connection.
+    track_lookup: Option<Mutex<Connection>>,
     tag_mirror_blobs: tag_mirror::TagMirrorBlobStore,
     /// Held from publishing an artwork payload until SQLite references it,
     /// and by collection from its reference snapshot until its last unlink:
@@ -878,11 +886,19 @@ impl SqliteLibraryStore {
                 .map_err(|error| StoreError::Database(error.to_string()))?;
         }
         let connection = Connection::open(path).map_err(StoreError::from)?;
-        let store = Self::from_connection(
+        let mut store = Self::from_connection(
             connection,
             tag_mirror::TagMirrorBlobStore::new(tag_mirror_blob_root(path)),
             Some(&cache_dir.as_ref().join(waveform_cache::FILE_NAME)),
         )?;
+        // Opened once the database is migrated and in WAL mode, where a
+        // reader waits for no writer.
+        let track_lookup = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )
+        .map_err(StoreError::from)?;
+        store.track_lookup = Some(Mutex::new(track_lookup));
         // Taking over the payloads an earlier build left does not keep the
         // library closed: what is left of them stays, to be taken on the
         // next open, and a write still waiting for one fails to read it
@@ -927,6 +943,7 @@ impl SqliteLibraryStore {
         .map_err(StoreError::from)?;
         Ok(Self {
             connection: Mutex::new(connection),
+            track_lookup: None,
             tag_mirror_blobs,
             tag_mirror_artwork_publication: Mutex::new(()),
             waveform_cache,
@@ -940,6 +957,15 @@ impl SqliteLibraryStore {
 
     fn connection_guard(&self) -> StoreResult<MutexGuard<'_, Connection>> {
         self.connection
+            .lock()
+            .map_err(|_| StoreError::StoreUnavailable)
+    }
+
+    /// The connection a single track is read back on.
+    fn track_lookup_guard(&self) -> StoreResult<MutexGuard<'_, Connection>> {
+        self.track_lookup
+            .as_ref()
+            .unwrap_or(&self.connection)
             .lock()
             .map_err(|_| StoreError::StoreUnavailable)
     }

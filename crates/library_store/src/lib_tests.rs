@@ -4417,3 +4417,24 @@ fn the_listening_history_logs_with_the_count_outlives_its_tracks_and_clears_with
     store.purge_listening_history().expect("purge");
     assert!(shown(ListeningHistoryScope::All).is_empty());
 }
+
+#[test]
+fn a_track_is_read_back_while_the_library_connection_is_busy() {
+    let dir = unique_store_test_directory("track_lookup");
+    std::fs::create_dir_all(&dir).expect("create test directory");
+    let store = open_store_in(&dir);
+    let saved = track(1, "a.flac");
+    store.save_track(saved.clone()).expect("save");
+
+    // A background task in the middle of its work.
+    let busy = store.connection_guard().expect("library connection");
+    assert_eq!(store.track(saved.id), Ok(Some(saved.clone())));
+    drop(busy);
+
+    // What the library commits is there to read at once.
+    store.delete_track(saved.id).expect("delete");
+    assert_eq!(store.track(saved.id), Ok(None));
+    store.flush_durable().expect("checkpoint beside the reader");
+    drop(store);
+    let _ = std::fs::remove_dir_all(dir);
+}
