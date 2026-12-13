@@ -452,6 +452,9 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 /* A modal-dialog screenshot (e.g. Consolidate): not a full window, so cap its
    width and centre it rather than blowing it up across the column. */
 .shot--dialog img { max-width: 720px; margin-left: auto; margin-right: auto; }
+/* A small window (the mini player) at the size it has on screen, not
+   stretched across the column: its `2x` srcset halves the capture. */
+.shot--actual-size img { width: auto; max-width: 100%; margin-left: auto; margin-right: auto; }
 
 /* ───────────────── Install ───────────────── */
 .install-block { margin-bottom: 2rem; }

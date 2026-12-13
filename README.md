@@ -24,6 +24,10 @@
 </p>
 
 <p align="center">
+  <img src=".github/assets/screenshot-light-mini-player.png" alt="Sustain's mini player: the cover, the transport controls, and the waveform to seek in" width="528" />
+</p>
+
+<p align="center">
   <img src=".github/assets/settings-library.png" alt="Sustain interface screenshot settings library" width="32%" />
   <img src=".github/assets/settings-encoding.png" alt="Sustain interface screenshot settings encoding" width="32%" />
   <img src=".github/assets/settings-analysis.png" alt="Sustain interface screenshot settings analysis" width="32%" />
