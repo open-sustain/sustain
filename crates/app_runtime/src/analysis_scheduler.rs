@@ -91,11 +91,12 @@ use crate::priority::{self, IoPriorityClass, NiceLevel};
 const INTER_TRACK_PAUSE: Duration = Duration::from_millis(25);
 
 /// How many tracks to fetch from the store per
-/// `tracks_needing_analysis` query. Small enough that capability
-/// changes propagate within a few tracks, large enough that we are
-/// not querying the database between every track even on a fast
-/// pool of workers.
-const BATCH_SIZE: usize = 16;
+/// `tracks_needing_analysis` query. The query sweeps the library from
+/// its first track each time, holding the store for tens of
+/// milliseconds on a large one, so a long run should ask rarely. What a
+/// batch holds is checked again as each track is dispatched, and a
+/// change of capabilities discards it.
+const BATCH_SIZE: usize = 64;
 
 /// The DSP function the worker calls per track. Production composes a
 /// [`sustain_analysis::Analyzer`] and only calls the band methods for
@@ -614,6 +615,11 @@ struct SupervisorState {
     pending_persistence_error: Option<String>,
     /// Whether the computer runs on battery.
     on_battery: bool,
+    /// The last background sweep found no track beyond those being
+    /// analysed. What is due grows only with a command (new tracks, other
+    /// settings), so the sweep, which reads the whole library, is not
+    /// repeated until one arrives or those tracks are done.
+    background_swept_dry: bool,
 }
 
 impl SupervisorState {
@@ -654,6 +660,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
         explicit_queue: VecDeque::new(),
         pending_persistence_error: None,
         on_battery: initial_on_battery,
+        background_swept_dry: false,
     };
 
     let (outcome_tx, outcome_rx) = mpsc::channel::<WorkOutcome>();
@@ -846,6 +853,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
             if pending.len() < BATCH_SIZE
                 && state.explicit_queue.is_empty()
                 && !bg_capabilities.is_empty()
+                && (!state.background_swept_dry || in_flight.is_empty())
             {
                 let room = BATCH_SIZE.saturating_sub(pending.len());
                 let limit = room.saturating_add(in_flight.len());
@@ -855,6 +863,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
                     limit,
                 ) {
                     Ok(fresh) => {
+                        let already_pending = pending.len();
                         for due in fresh {
                             if !in_flight.contains(due.track_id) {
                                 pending.push_back(PendingItem {
@@ -864,6 +873,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
                                 });
                             }
                         }
+                        state.background_swept_dry = pending.len() == already_pending;
                     }
                     Err(_) => {
                         // A store error here would be alarming; tear
@@ -1397,6 +1407,7 @@ fn apply_command(
     state: &mut SupervisorState,
     pool: &mut Option<WorkerPool>,
 ) {
+    state.background_swept_dry = false;
     match command {
         SchedulerCommand::SettingsChanged(settings) => {
             // The BPM detection range is a DSP tunable baked into each

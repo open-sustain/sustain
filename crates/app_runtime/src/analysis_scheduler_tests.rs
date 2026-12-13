@@ -1457,6 +1457,7 @@ fn idle_supervisor_state() -> super::SupervisorState {
         explicit_queue: std::collections::VecDeque::new(),
         pending_persistence_error: None,
         on_battery: false,
+        background_swept_dry: false,
     }
 }
 
@@ -2112,4 +2113,59 @@ fn a_sweep_failure_that_stops_the_run_settles_its_rejected_writes_first() {
         matches!(after_wake, SchedulerProgress::Idle { .. }),
         "the wake after recovery runs the work instead of reporting the old rejection"
     );
+}
+
+#[test]
+fn the_library_is_not_swept_again_while_its_last_tracks_are_analysed() {
+    // With nothing left to hand out, the supervisor only waits for the
+    // tracks in flight. Sweeping the library on each of its waits held the
+    // store for most of a long track's analysis.
+    use crate::test_store::FaultyStore;
+
+    let temp = TempDir::new().expect("temp dir");
+    let library_root = temp.path().to_path_buf();
+    let inner: Arc<dyn LibraryStore> =
+        Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
+    let faulty = Arc::new(FaultyStore::new(inner));
+    let mut track = touch_in(&library_root, "long.flac");
+    track.id = TrackId::new(1).expect("non-zero");
+    faulty.save_track(track).expect("save");
+
+    let sweeps = Arc::new(AtomicU32::new(0));
+    let sweeps_in_hook = sweeps.clone();
+    faulty.run_in_analysis_sweeps(move || {
+        sweeps_in_hook.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    });
+    // Long enough for several of the supervisor's waits.
+    let analyzer: AnalyzerFn = Arc::new(|path, caps, opts, duration| {
+        std::thread::sleep(Duration::from_millis(400));
+        ok_analyzer()(path, caps, opts, duration)
+    });
+
+    let (sink, rx) = capturing_sink();
+    let store: Arc<dyn LibraryStore> = faulty.clone();
+    let scheduler = AnalysisScheduler::start(deterministic_config(
+        analyzer,
+        sink,
+        fixed_clock(1),
+        store,
+        AnalysisSettings {
+            bpm: true,
+            key: false,
+            audio: false,
+            bpm_range: BpmRange::default(),
+        },
+        Some(library_root),
+    ));
+    wait_for(
+        &rx,
+        Duration::from_secs(5),
+        |progress| matches!(progress, SchedulerProgress::Idle { completed, .. } if *completed == 1),
+    );
+    scheduler.shutdown();
+
+    // The run's total, the track, nothing more beside it, and nothing
+    // left once it is done.
+    assert_eq!(sweeps.load(Ordering::SeqCst), 4);
 }
