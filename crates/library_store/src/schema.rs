@@ -884,6 +884,38 @@ WHERE coalesce(duration_seconds, 0) = 0
   AND lower(CAST(substr(relative_path, -5) AS TEXT)) = '.flac';
 "#;
 
+// Migration 34: an Ogg track's analysis that left nothing behind is
+// attempted again, by migration 26's rule: analysis now decodes Opus, and
+// every earlier attempt on an Opus stream failed to decode it. An Opus
+// stream can travel in a `.ogg` or `.oga` file too, so every Ogg track's
+// empty attempts are made again; a Vorbis track that came back empty with
+// nothing to measure is measured once more for nothing.
+pub(super) const RETRY_EMPTY_OGG_ANALYSIS_ATTEMPTS_SQL: &str = r#"
+CREATE TEMP TABLE retried_ogg_tracks AS
+SELECT id FROM tracks
+WHERE lower(CAST(relative_path AS TEXT)) LIKE '%.opus'
+   OR lower(CAST(relative_path AS TEXT)) LIKE '%.ogg'
+   OR lower(CAST(relative_path AS TEXT)) LIKE '%.oga';
+UPDATE track_analysis
+SET bpm_attempted_at_unix = NULL, bpm_analyzer_version = NULL
+WHERE bpm_attempted_at_unix IS NOT NULL
+  AND track_id NOT IN (SELECT track_id FROM track_beat_grid)
+  AND track_id IN (SELECT id FROM retried_ogg_tracks);
+UPDATE track_analysis
+SET key_attempted_at_unix = NULL, key_analyzer_version = NULL
+WHERE key_attempted_at_unix IS NOT NULL
+  AND track_id IN (
+    SELECT id FROM tracks
+    WHERE musical_key IS NULL
+      AND id IN (SELECT id FROM retried_ogg_tracks));
+UPDATE track_analysis
+SET audio_attempted_at_unix = NULL, audio_analyzer_version = NULL
+WHERE audio_attempted_at_unix IS NOT NULL
+  AND track_id NOT IN (SELECT track_id FROM track_acoustics)
+  AND track_id IN (SELECT id FROM retried_ogg_tracks);
+DROP TABLE retried_ogg_tracks;
+"#;
+
 // Migration 5 heals libraries that captured empty metadata strings from file
 // tags before Sustain normalized them at the read boundary. Empty tag values
 // are semantically absent and not all target containers can round-trip them.

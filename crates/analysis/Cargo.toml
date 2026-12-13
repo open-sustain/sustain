@@ -12,8 +12,8 @@ path = "src/lib.rs"
 
 [dependencies]
 # Audio decoding. Format features cover the spread Sustain claims to
-# import — MP3, M4A (AAC or Apple Lossless), FLAC, Ogg/Vorbis, WAV,
-# AIFF (and AIFF-C).
+# import — MP3, M4A (AAC or Apple Lossless), FLAC, Ogg (Vorbis, and Opus
+# through `symphonia-opus` below), WAV, AIFF (and AIFF-C).
 # `isomp4` is the M4A container demuxer: without it no M4A file can be
 # opened, whatever codecs are enabled. `aiff` is not a symphonia
 # default, unlike `wav`. The PCM codec the WAV and AIFF readers
@@ -35,6 +35,11 @@ symphonia = { version = "0.6", features = [
     "ogg",
     "vorbis",
 ] }
+# Opus, which Symphonia 0.6 demuxes from Ogg but cannot decode. A pure-Rust
+# decoder for Symphonia's registry, checked against the RFC 8251
+# conformance vectors. Unlike Symphonia's own decoders, it does not trim
+# the delay and padding the demuxer marks on each packet (see `decode.rs`).
+symphonia-opus = "0.1.3"
 # BPM + key + STFT + spectral-flux onsets + BS.1770 loudness. Vendored,
 # trimmed minimal DSP core (was the published `stratum-dsp` crate; see
 # crates/dsp/PROVENANCE.md). Takes mono f32 samples / a magnitude

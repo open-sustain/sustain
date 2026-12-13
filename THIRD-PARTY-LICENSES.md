@@ -31,10 +31,10 @@ in the Flatpak.
 
 ## Summary
 
-- **Apache License 2.0** (`Apache-2.0`) — 158 crate(s)
+- **Apache License 2.0** (`Apache-2.0`) — 160 crate(s)
 - **MIT License** (`MIT`) — 56 crate(s)
 - **Unicode License v3** (`Unicode-3.0`) — 20 crate(s)
-- **Mozilla Public License 2.0** (`MPL-2.0`) — 16 crate(s)
+- **Mozilla Public License 2.0** (`MPL-2.0`) — 17 crate(s)
 - **ISC License** (`ISC`) — 12 crate(s)
 - **BSD 3-Clause "New" or "Revised" License** (`BSD-3-Clause`) — 2 crate(s)
 - **GNU Lesser General Public License v3.0 or later** (`LGPL-3.0-or-later`) — 2 crate(s)
@@ -5198,7 +5198,9 @@ Applies to:
 - [syn 2.0.117](https://github.com/dtolnay/syn)
 - [syn 3.0.9](https://github.com/dtolnay/syn)
 - [temp-dir 0.1.16](https://gitlab.com/leonhard-llc/ops)
+- [thiserror-impl 1.0.69](https://github.com/dtolnay/thiserror)
 - [thiserror-impl 2.0.21](https://github.com/dtolnay/thiserror)
+- [thiserror 1.0.69](https://github.com/dtolnay/thiserror)
 - [thiserror 2.0.21](https://github.com/dtolnay/thiserror)
 - [unicode-ident 1.0.24](https://github.com/dtolnay/unicode-ident)
 - [utf8-zero 0.8.1](https://github.com/algesten/utf8-zero)
@@ -6818,6 +6820,7 @@ Applies to:
 - [symphonia-format-ogg 0.6.1](https://github.com/pdeljanov/Symphonia)
 - [symphonia-format-riff 0.6.1](https://github.com/pdeljanov/Symphonia)
 - [symphonia-metadata 0.6.1](https://github.com/pdeljanov/Symphonia)
+- [symphonia-opus 0.1.3](https://github.com/jiztastamablastamarang/symphonia-opus)
 - [symphonia 0.6.1](https://github.com/pdeljanov/Symphonia)
 
 ```text

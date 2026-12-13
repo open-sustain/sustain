@@ -60,3 +60,11 @@ ffmpeg -f lavfi -i "sine=frequency=440:duration=1:sample_rate=8000" -ac 1 \
   -c:a pcm_s16le -map_metadata -1 -fflags +bitexact -flags:a +bitexact \
   -f aiff sine-sowt.aifc
 ```
+
+Opus fixture: the same sine at 48 kHz, the rate an Opus stream decodes at,
+encoded by libopus into Ogg:
+
+```
+ffmpeg -f lavfi -i "sine=frequency=440:duration=1:sample_rate=48000" -ac 1 \
+  -c:a libopus -b:a 32k -map_metadata -1 -fflags +bitexact -flags:a +bitexact sine.opus
+```

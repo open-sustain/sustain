@@ -22,24 +22,32 @@
 //! from the start and dropping the lead-in — bounded in memory (the
 //! skipped samples are never retained), only costly in CPU, and only on
 //! the handful of formats that cannot seek. All formats Sustain imports
-//! (FLAC, MP3, M4A/AAC, Ogg/Vorbis, WAV, AIFF) seek.
+//! (FLAC, MP3, M4A/AAC, Ogg Vorbis and Opus, WAV, AIFF) seek.
 //!
 //! Both decode the track's *presented* audio. An MP4 file records which
 //! of its decoded frames to present, leaving out the AAC encoder's
 //! priming and padding; Symphonia does not apply the record, so the
 //! decoder does (`mp4_presentation`). Every other format Sustain imports
 //! is presented as Symphonia decodes it: its MP3 and Vorbis decoders trim
-//! their own delay.
+//! their own delay. Opus is the exception: its decoder ignores the delay
+//! and padding the Ogg demuxer marks on each packet, so an Opus decode
+//! opens on the stream's pre-skip (312 frames, 6.5 ms, from libopus) and
+//! closes on its padding. Opus never goes to a Pioneer drive, the one
+//! place a beat grid's timing shows, and a few milliseconds move no
+//! tempo, key, loudness or waveform.
 //!
-//! The decoder is loaded by symphonia's default registry; only the
-//! codecs enabled in `Cargo.toml`'s `symphonia` features are actually
-//! linked. Unsupported codecs surface as `AnalysisError::DecoderError`.
+//! The decoder comes from [`codecs`]: the codecs enabled in
+//! `Cargo.toml`'s `symphonia` features, and Opus, which Symphonia does not
+//! decode itself. Unsupported codecs surface as
+//! `AnalysisError::DecoderError`.
 
 use std::path::Path;
+use std::sync::LazyLock;
 
 use crate::audio_bytes::AudioBytes;
 
 use symphonia::core::codecs::audio::{AudioDecoder, AudioDecoderOptions};
+use symphonia::core::codecs::registry::CodecRegistry;
 use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::well_known::FORMAT_ID_ISOMP4;
@@ -50,6 +58,18 @@ use symphonia::core::units::Time;
 
 use crate::loudness::{Loudness, LoudnessMeter};
 use crate::{AnalysisError, mp4_presentation};
+
+/// The decoders analysis reads audio with: Symphonia's own, and the Opus
+/// decoder Symphonia lacks.
+fn codecs() -> &'static CodecRegistry {
+    static CODECS: LazyLock<CodecRegistry> = LazyLock::new(|| {
+        let mut registry = CodecRegistry::new();
+        symphonia::default::register_enabled_codecs(&mut registry);
+        registry.register_audio_decoder::<symphonia_opus::OpusDecoder>();
+        registry
+    });
+    &CODECS
+}
 
 /// One contiguous block of mono `f32` samples plus the rate they were
 /// captured at. Multi-channel sources are averaged down to mono so
@@ -162,7 +182,7 @@ fn decode_region(path: &Path, region: Region) -> Result<DecodedRegion, AnalysisE
             .ok_or_else(|| AnalysisError::NoAudioTrack {
                 path: path_label.clone(),
             })?;
-        let decoder = symphonia::default::get_codecs()
+        let decoder = codecs()
             .make_audio_decoder(codec_params, &AudioDecoderOptions::default())
             .map_err(|err| AnalysisError::DecoderError {
                 path: path_label.clone(),
@@ -731,6 +751,11 @@ mod tests {
         // The window stops at the end of the presented audio, not of the
         // padding.
         assert!(len <= 44_100 - 11_025 + 1_024, "window of {len} frames");
+    }
+
+    #[test]
+    fn decode_full_reads_opus() {
+        let _ = assert_sine_decodes_at("sine.opus", 48_000);
     }
 
     #[test]

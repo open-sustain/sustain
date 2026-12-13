@@ -23,13 +23,13 @@ use crate::{
         RECORD_CHECKED_LIBRARY_ROOT_SQL, RECORD_TAG_MIRROR_FIELDS_SQL,
         RENAME_SYNC_CATALOGUE_RECORD_SQL, REREAD_FLAC_WITHOUT_LENGTH_SQL,
         RETRY_EMPTY_CONTAINER_ANALYSIS_ATTEMPTS_SQL, RETRY_EMPTY_FLAC_ANALYSIS_ATTEMPTS_SQL,
-        RETRY_HIGH_RATE_MP4_ANALYSIS_ATTEMPTS_SQL, SCHEMA_SQL, STORE_BPM_IN_HUNDREDTHS_SQL,
-        STORE_SMART_PLAYLIST_RULE_DATES_AS_DAYS_SQL, VERSION_ANALYSIS_PER_CAPABILITY_SQL,
-        VERSION_ONLINE_ATTEMPTS_PER_CAPABILITY_SQL,
+        RETRY_EMPTY_OGG_ANALYSIS_ATTEMPTS_SQL, RETRY_HIGH_RATE_MP4_ANALYSIS_ATTEMPTS_SQL,
+        SCHEMA_SQL, STORE_BPM_IN_HUNDREDTHS_SQL, STORE_SMART_PLAYLIST_RULE_DATES_AS_DAYS_SQL,
+        VERSION_ANALYSIS_PER_CAPABILITY_SQL, VERSION_ONLINE_ATTEMPTS_PER_CAPABILITY_SQL,
     },
 };
 
-pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 33;
+pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 34;
 
 #[derive(Clone, Copy)]
 struct Migration {
@@ -217,6 +217,11 @@ const MIGRATIONS: &[Migration] = &[
         step: MigrationStep::Sql(
             "ALTER TABLE tracks ADD COLUMN checked INTEGER NOT NULL DEFAULT 1 CHECK (checked IN (0, 1))",
         ),
+    },
+    Migration {
+        version: 34,
+        description: "attempt again every Ogg analysis that left nothing behind, now that Opus decodes",
+        step: MigrationStep::Sql(RETRY_EMPTY_OGG_ANALYSIS_ATTEMPTS_SQL),
     },
 ];
 
@@ -2064,7 +2069,7 @@ mod tests {
             )
             .expect("seed analysed tracks");
 
-        apply_pending(&connection).expect("upgrade");
+        apply_pending_from_registry(&connection, &MIGRATIONS[..26]).expect("upgrade to 26");
 
         let attempted: Vec<(i64, bool, bool, bool)> = connection
             .prepare(
@@ -2111,6 +2116,84 @@ mod tests {
         let leftover: i64 = connection
             .query_row(
                 "SELECT count(*) FROM temp.sqlite_master WHERE name = 'retried_container_tracks'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("temp schema");
+        assert_eq!(leftover, 0, "the migration leaves no table behind");
+    }
+
+    #[test]
+    fn upgrade_from_v33_attempts_again_every_empty_analysis_of_an_ogg_track() {
+        let connection = Connection::open_in_memory().expect("connection");
+        apply_pending_from_registry(&connection, &MIGRATIONS[..33]).expect("schema version 33");
+        connection
+            .execute_batch(
+                "INSERT INTO tracks (id, relative_path, bpm_hundredths, musical_key) VALUES
+                     (1, CAST('a.opus' AS BLOB), NULL, NULL),
+                     (2, CAST('b.OPUS' AS BLOB), 12800, 'Am'),
+                     (3, CAST('c.ogg' AS BLOB), NULL, 'Am'),
+                     (4, CAST('d.oga' AS BLOB), NULL, NULL),
+                     (5, CAST('e.mp3' AS BLOB), NULL, NULL),
+                     (6, CAST('f.opus.flac' AS BLOB), NULL, NULL),
+                     (7, CAST('g.opus' AS BLOB), 12800, NULL);
+                 INSERT INTO track_analysis
+                     (track_id, bpm_attempted_at_unix, bpm_analyzer_version,
+                      key_attempted_at_unix, key_analyzer_version,
+                      audio_attempted_at_unix, audio_analyzer_version)
+                 SELECT id, 1700000000, 17, 1700000000, 17, 1700000000, 16 FROM tracks;
+                 INSERT INTO track_acoustics VALUES
+                     (2, -9.0, -7.0, 5.0, 3.0, 0.3, 0.4, 0.3, 0.2, 0.5);
+                 INSERT INTO track_beat_grid VALUES (2, 12800, 0, 1);",
+            )
+            .expect("seed analysed tracks");
+
+        apply_pending(&connection).expect("upgrade");
+
+        let attempted: Vec<(i64, bool, bool, bool)> = connection
+            .prepare(
+                "SELECT track_id,
+                        bpm_attempted_at_unix IS NOT NULL AND bpm_analyzer_version IS NOT NULL,
+                        key_attempted_at_unix IS NOT NULL AND key_analyzer_version IS NOT NULL,
+                        audio_attempted_at_unix IS NOT NULL AND audio_analyzer_version IS NOT NULL
+                 FROM track_analysis ORDER BY track_id",
+            )
+            .expect("prepare")
+            .query_map([], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+            })
+            .expect("query")
+            .collect::<Result<_, _>>()
+            .expect("attempts");
+        assert_eq!(
+            attempted,
+            [
+                // Every attempt came back empty: all three are made again.
+                (1, false, false, false),
+                // Every attempt measured something: all three stand.
+                (2, true, true, true),
+                // Only the key was measured.
+                (3, false, true, false),
+                (4, false, false, false),
+                // Not an Ogg track: empty attempts stand.
+                (5, true, true, true),
+                (6, true, true, true),
+                // A BPM from the file's tags, but no beat grid: the tempo
+                // attempt left nothing behind.
+                (7, false, false, false),
+            ]
+        );
+        let bpm: Option<i64> = connection
+            .query_row(
+                "SELECT bpm_hundredths FROM tracks WHERE id = 7",
+                [],
+                |row| row.get(0),
+            )
+            .expect("track");
+        assert_eq!(bpm, Some(12_800), "the BPM the track holds stays");
+        let leftover: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM temp.sqlite_master WHERE name = 'retried_ogg_tracks'",
                 [],
                 |row| row.get(0),
             )
@@ -2753,6 +2836,7 @@ WHERE track_id IN (SELECT id FROM tracks WHERE musical_key IS NOT NULL);
         0xbe414ae93a1b9808,
         0x17a3cbaf105318f7,
         0xf71d266fd4ea3687,
+        0x319610e658feb185,
     ];
 
     fn migration_fingerprint(migration: &Migration) -> u64 {
