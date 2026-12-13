@@ -62,6 +62,7 @@ struct SqliteFuzzInput {
     sample_rate_hz: Option<u32>,
     channels: Option<u8>,
     bit_depth: Option<u8>,
+    checked: bool,
     rating: u8,
     play_count: u64,
     skip_count: u64,
@@ -144,6 +145,7 @@ fn exercise_sqlite_roundtrip(input: SqliteFuzzInput) {
         id: TrackId::new(1).expect("fixed positive track id"),
         location,
         metadata: original_metadata,
+        checked: input.checked,
         rating: Rating::new(input.rating % 6).expect("rating reduced to the valid range"),
         statistics: PlayStatistics {
             play_count: input.play_count,

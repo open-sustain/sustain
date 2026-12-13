@@ -257,7 +257,7 @@ distribution.
 
 # Git
 
-Before committing, run the same gate CI runs: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets --locked -- -D warnings && GDK_BACKEND=x11 GDK_DISABLE=gl GSK_RENDERER=cairo xvfb-run -a cargo test --workspace --locked --no-fail-fast && RUSTDOCFLAGS="-D warnings" cargo doc --workspace --locked --no-deps --document-private-items`.
+Before committing, run the same gate CI runs: `cargo fmt --all -- --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo check --manifest-path fuzz/Cargo.toml --locked && GDK_BACKEND=x11 GDK_DISABLE=gl GSK_RENDERER=cairo xvfb-run -a cargo test --workspace --locked --no-fail-fast && RUSTDOCFLAGS="-D warnings" cargo doc --workspace --locked --no-deps --document-private-items`.
 The widget tests open real GTK windows. Run them inside `xvfb-run` with
 `GDK_BACKEND=x11`: GTK prefers Wayland over the X display xvfb-run
 provides, and finds the session's compositor even with `WAYLAND_DISPLAY`
