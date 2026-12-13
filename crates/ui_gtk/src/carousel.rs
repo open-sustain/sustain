@@ -10,7 +10,8 @@
 //! rows, in the order the table first meets each, so it follows the
 //! table's sort and search. Strip and table follow each other: selecting a
 //! row brings its album to the centre, and flipping to an album selects
-//! its first row, leaving keyboard focus on the strip.
+//! its first row once its cover reaches the centre, leaving keyboard focus
+//! on the strip. The albums flipped past on the way are not selected.
 //!
 //! The strip is built the first time it is shown, and only then starts
 //! following the table: a pane never viewed as a carousel pays nothing
@@ -41,7 +42,7 @@ use crate::albums::{
 use crate::artwork_loader::ArtworkLoader;
 use crate::list_playback::{ListPlaybackAction, ListPlayer};
 use crate::track_table::TrackTable;
-use stage::{CarouselStage, Mover};
+use stage::CarouselStage;
 
 /// How tall the strip stands at first, in logical pixels.
 const STRIP_HEIGHT: i32 = 320;
@@ -259,7 +260,11 @@ impl Carousel {
         });
         strip.stage.connect_moved({
             let weak = weak.clone();
-            move |album, mover| with(&weak, |inner| inner.moved(album, mover))
+            move |album| with(&weak, |inner| inner.moved(album))
+        });
+        strip.stage.connect_arrived({
+            let weak = weak.clone();
+            move |album| with(&weak, |inner| inner.arrived(album))
         });
         strip.stage.connect_activated({
             let weak = weak.clone();
@@ -385,16 +390,14 @@ impl CarouselInner {
         }
     }
 
-    /// The stage moved to `album`: its title and the slider follow, and
-    /// the user's choice selects its first row.
-    fn moved(&self, album: usize, mover: Mover) {
+    /// The stage moves to `album`: its title and the slider follow.
+    fn moved(&self, album: usize) {
         let strip = self.strip();
-        let (title, artist, first_track) = {
+        let (title, artist) = {
             let albums = self.albums.borrow();
             (
                 albums.titles.get(album).cloned().unwrap_or_default(),
                 albums.artists.get(album).cloned().unwrap_or_default(),
-                albums.first_tracks.get(album).copied(),
             )
         };
         strip.title.set_text(&title);
@@ -402,9 +405,15 @@ impl CarouselInner {
         self.slider_following.set(true);
         strip.slider.set_value(album as f64);
         self.slider_following.set(false);
-        if mover == Mover::User
-            && let Some(track_id) = first_track
-        {
+    }
+
+    /// The user's choice, `album`, came to the centre: the table selects
+    /// its first row. The albums flipped past on the way there are not
+    /// selected: each selection jumps the table to its row, which would
+    /// redraw the table once per album passed.
+    fn arrived(&self, album: usize) {
+        let first_track = self.albums.borrow().first_tracks.get(album).copied();
+        if let Some(track_id) = first_track {
             self.table.select_track(track_id);
         }
     }
@@ -452,7 +461,7 @@ fn strip_label(css_class: &str) -> gtk::Label {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::Cell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     use gtk::prelude::*;
@@ -469,6 +478,18 @@ mod tests {
         track.metadata.album = Some(album.to_owned());
         track.metadata.track_number = Some(number);
         track
+    }
+
+    /// Runs the main loop, and the stage's glide with it, until `reached`.
+    fn wait_until(reached: impl Fn() -> bool) {
+        let context = gtk::glib::MainContext::default();
+        for _ in 0..1000 {
+            if reached() {
+                break;
+            }
+            context.iteration(true);
+        }
+        assert!(reached(), "the carousel never got there");
     }
 
     fn id(id: i64) -> TrackId {
@@ -552,14 +573,35 @@ mod tests {
             }
             assert_eq!(strip.title.text(), "Pocket Symphony");
 
+            // The title and the slider follow a choice at once, the table
+            // once the cover is at the centre.
             strip.stage.choose(1);
-            assert_eq!(table.first_selected_track_id(), Some(id(2)));
+            assert_eq!(strip.title.text(), "Moon Safari");
             assert_eq!(strip.slider.value(), 1.0);
+            wait_until(|| table.first_selected_track_id() == Some(id(2)));
 
             // Choosing the first album selects its first row in the table,
             // not its first track by number.
             strip.stage.choose(0);
-            assert_eq!(table.first_selected_track_id(), Some(id(1)));
+            wait_until(|| table.first_selected_track_id() == Some(id(1)));
+
+            // The albums flipped past are not selected, only the one the
+            // flipping ends at.
+            let selected = Rc::new(RefCell::new(Vec::new()));
+            table.connect_selection_changed({
+                let table = table.clone();
+                let selected = selected.clone();
+                move || {
+                    selected
+                        .borrow_mut()
+                        .extend(table.first_selected_track_id())
+                }
+            });
+            strip.stage.choose(1);
+            strip.stage.choose(2);
+            strip.stage.choose(3);
+            wait_until(|| table.first_selected_track_id() == Some(id(4)));
+            assert_eq!(*selected.borrow(), [id(4)]);
             window.destroy();
         });
     }
@@ -672,13 +714,13 @@ mod tests {
             strip.stage.pointer_pressed(1);
             strip.stage.pointer_released(1, right_cover_x, mid_y);
             assert_eq!(strip.stage.target(), 1);
-            assert_eq!(table.first_selected_track_id(), Some(id(2)));
             assert_eq!(playback_changes.get(), 0);
 
             strip.stage.pointer_pressed(2);
             strip.stage.pointer_released(2, right_cover_x, mid_y);
             assert_eq!(strip.stage.target(), 1);
             assert_eq!(playback_changes.get(), 1);
+            wait_until(|| table.first_selected_track_id() == Some(id(2)));
             {
                 let runtime = runtime.borrow();
                 assert_eq!(
@@ -710,6 +752,7 @@ mod tests {
             // Flip left to "Talkie Walkie" (index 0) and double-click the
             // centre cover: plays track 3 then track 1.
             strip.stage.choose(0);
+            wait_until(|| table.first_selected_track_id() == Some(id(1)));
             strip.stage.pointer_pressed(1);
             strip.stage.pointer_released(1, centre_x, mid_y);
             strip.stage.pointer_pressed(2);

@@ -54,14 +54,15 @@ const PAGE_STEP: usize = 10;
 
 /// Who moved the stage to its album.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Mover {
+enum Mover {
     /// The user, on the stage or its slider.
     User,
     /// The list the stage follows, or a new set of albums.
     List,
 }
 
-type MovedCallback = Box<dyn Fn(usize, Mover)>;
+type MovedCallback = Box<dyn Fn(usize)>;
+type ArrivedCallback = Box<dyn Fn(usize)>;
 type ActivatedCallback = Box<dyn Fn(usize)>;
 
 mod imp {
@@ -96,7 +97,11 @@ mod imp {
         /// second press of a double-click activates that same cover even
         /// while the stage is already gliding toward it.
         pub(super) clicked_album: Cell<Option<usize>>,
+        /// Whether the user's choice of the target is still on its way to
+        /// the centre, its arrival yet to be told.
+        pub(super) arrival_owed: Cell<bool>,
         pub(super) moved: OnceCell<MovedCallback>,
+        pub(super) arrived: OnceCell<ArrivedCallback>,
         pub(super) activated: OnceCell<ActivatedCallback>,
     }
 
@@ -148,11 +153,19 @@ impl CarouselStage {
         stage
     }
 
-    /// Calls `moved` with the album the stage moves to, and who moved it,
-    /// each time it moves to another. Call once.
-    pub(super) fn connect_moved(&self, moved: impl Fn(usize, Mover) + 'static) {
+    /// Calls `moved` with the album the stage moves to, each time it moves
+    /// to another. Call once.
+    pub(super) fn connect_moved(&self, moved: impl Fn(usize) + 'static) {
         let first = self.imp().moved.set(Box::new(moved)).is_ok();
         assert!(first, "a stage tells one listener of its moves");
+    }
+
+    /// Calls `arrived` with the album the user chose once its cover comes
+    /// to the centre: at once for a step to the next album, and only where
+    /// the flipping ends for a run of albums flipped past. Call once.
+    pub(super) fn connect_arrived(&self, arrived: impl Fn(usize) + 'static) {
+        let first = self.imp().arrived.set(Box::new(arrived)).is_ok();
+        assert!(first, "a stage tells one listener of its arrivals");
     }
 
     /// Calls `activated` with the album whose cover was double-clicked.
@@ -177,12 +190,13 @@ impl CarouselStage {
         imp.requested.borrow_mut().clear();
         imp.detail.replace(None);
         imp.clicked_album.set(None);
+        imp.arrival_owed.set(false);
         imp.target.set(target);
         imp.position.set(target as f64);
         self.load_near_centre();
         self.load_detail();
         self.queue_draw();
-        self.announce(target, Mover::List);
+        self.announce(target);
     }
 
     /// Forgets every texture and reads them again, for covers that
@@ -226,13 +240,26 @@ impl CarouselStage {
             return;
         }
         imp.detail.replace(None);
+        imp.arrival_owed.set(mover == Mover::User);
+        self.announce(album);
         self.glide();
-        self.announce(album, mover);
     }
 
-    fn announce(&self, album: usize, mover: Mover) {
+    fn announce(&self, album: usize) {
         if let Some(moved) = self.imp().moved.get() {
-            moved(album, mover);
+            moved(album);
+        }
+    }
+
+    /// Tells of the user's choice once its cover is the one at the centre.
+    fn arrive_if_at_centre(&self) {
+        let imp = self.imp();
+        let target = imp.target.get();
+        if (target as f64 - imp.position.get()).abs() < 0.5
+            && imp.arrival_owed.replace(false)
+            && let Some(arrived) = imp.arrived.get()
+        {
+            arrived(target);
         }
     }
 
@@ -270,6 +297,7 @@ impl CarouselStage {
             return glib::ControlFlow::Break;
         }
         imp.position.set(next);
+        self.arrive_if_at_centre();
         self.load_near_centre();
         self.queue_draw();
         glib::ControlFlow::Continue
@@ -278,6 +306,7 @@ impl CarouselStage {
     /// At rest at the target: its covers are loaded, and the centre's
     /// detail texture asked for.
     fn settle(&self) {
+        self.arrive_if_at_centre();
         self.load_near_centre();
         self.load_detail();
         self.queue_draw();
