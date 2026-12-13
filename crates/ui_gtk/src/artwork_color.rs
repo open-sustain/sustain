@@ -70,7 +70,7 @@ impl ArtworkPalette {
         self.background.rgba()
     }
 
-    /// The cover's most colourful colour (see [`pick_accent`]), lightened
+    /// The cover's most colourful colour (see [`pick_accent`]), brightened
     /// or darkened just enough to show on the window's chrome whatever the
     /// theme: the top bar is
     /// near-white in a light theme and near-black in a dark one, and a
@@ -80,7 +80,10 @@ impl ArtworkPalette {
     /// so leave those covers to the desktop accent.
     pub(crate) fn waveform_rgba(self) -> Option<gdk::RGBA> {
         let color = within_luminance(self.accent, CHROME_MIN_LUMINANCE, CHROME_MAX_LUMINANCE);
-        (color.chroma() >= ACCENT_MIN_CHROMA).then(|| color.rgba())
+        // The cover's own colour too: brightening a near-black gives a
+        // colour the cover does not show.
+        let colourful = |color: RgbColor| color.chroma() >= ACCENT_MIN_CHROMA;
+        (colourful(self.accent) && colourful(color)).then(|| color.rgba())
     }
 
     pub(crate) fn from_components(components: ArtworkPaletteComponents) -> Self {
@@ -359,18 +362,26 @@ const CHROME_MIN_LUMINANCE: f64 = 0.12;
 /// light top bar (`#ebebeb`).
 const CHROME_MAX_LUMINANCE: f64 = 0.38;
 
-/// `color` mixed with white when its luminance is under `min`, or with
-/// black when it is over `max`, by the least amount reaching the bound.
+/// `color` brought within the two luminances by the least change reaching
+/// the bound. Too light, it is mixed with black. Too dark, it is
+/// brightened, which keeps it as colourful as it is: mixing white into a
+/// dark red greys it, where the same red brighter is still red. White is
+/// mixed in only past the brightest its hue goes, as for a deep blue.
 fn within_luminance(color: RgbColor, min: f64, max: f64) -> RgbColor {
     let luminance = relative_luminance(color);
     let too_dark = luminance < min;
     if !too_dark && luminance <= max {
         return color;
     }
-    let toward = if too_dark {
-        RgbColor::new(255, 255, 255)
+    let (from, toward) = if too_dark {
+        let brightest = color.brightest();
+        if relative_luminance(brightest) >= min {
+            (color, brightest)
+        } else {
+            (brightest, RgbColor::new(255, 255, 255))
+        }
     } else {
-        RgbColor::new(0, 0, 0)
+        (color, RgbColor::new(0, 0, 0))
     };
     let short_of_bound = |mixed: RgbColor| {
         let mixed_luminance = relative_luminance(mixed);
@@ -383,13 +394,13 @@ fn within_luminance(color: RgbColor, min: f64, max: f64) -> RgbColor {
     let (mut short, mut enough) = (0.0, 1.0);
     for _ in 0..16 {
         let amount = (short + enough) / 2.0;
-        if short_of_bound(color.mix(toward, amount)) {
+        if short_of_bound(from.mix(toward, amount)) {
             short = amount;
         } else {
             enough = amount;
         }
     }
-    color.mix(toward, enough)
+    from.mix(toward, enough)
 }
 
 fn readable_foreground(background: RgbColor) -> RgbColor {
@@ -489,6 +500,17 @@ impl RgbColor {
         };
         let degrees = (sector * 60.0).rem_euclid(360.0);
         (degrees / ACCENT_HUE_BIN_DEGREES) as usize % ACCENT_HUE_BINS
+    }
+
+    /// The colour as bright as its hue goes: its channels scaled until the
+    /// largest is full. Black has no hue and stays black.
+    fn brightest(self) -> Self {
+        let largest = self.red.max(self.green).max(self.blue);
+        if largest == 0 {
+            return self;
+        }
+        let scaled = |channel: u8| (f64::from(channel) * 255.0 / f64::from(largest)).round() as u8;
+        Self::new(scaled(self.red), scaled(self.green), scaled(self.blue))
     }
 
     /// `self` moved `amount` (0 to 1) of the way to `other`.
@@ -674,6 +696,8 @@ mod tests {
     fn waveform_rejects_neutral_accents_after_adjusting_for_the_chrome() {
         for color in [
             RgbColor::new(14, 14, 14),
+            RgbColor::new(6, 4, 5),
+            RgbColor::new(40, 30, 20),
             RgbColor::new(32, 29, 24),
             RgbColor::new(235, 235, 235),
         ] {
@@ -683,6 +707,20 @@ mod tests {
         assert_eq!(
             ArtworkPalette::from_background(red).waveform_rgba(),
             Some(red.rgba())
+        );
+    }
+
+    #[test]
+    fn a_dark_cover_colour_stays_as_colourful_when_lightened() {
+        // The dark brown-red of a sepia cover: mixed with white it fell
+        // under the chroma a colour needs, and the desktop accent showed.
+        let brown = RgbColor::new(103, 70, 55);
+        let shown = chrome(brown);
+        assert!(shown.chroma() >= brown.chroma(), "{shown:?}");
+        assert!(
+            ArtworkPalette::from_background(brown)
+                .waveform_rgba()
+                .is_some()
         );
     }
 
