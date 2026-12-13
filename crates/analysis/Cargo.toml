@@ -37,8 +37,9 @@ symphonia = { version = "0.6", features = [
 ] }
 # Opus, which Symphonia 0.6 demuxes from Ogg but cannot decode. A pure-Rust
 # decoder for Symphonia's registry, checked against the RFC 8251
-# conformance vectors. Unlike Symphonia's own decoders, it does not trim
-# the delay and padding the demuxer marks on each packet (see `decode.rs`).
+# conformance vectors. Unlike Symphonia's own Vorbis and MP3 decoders, it
+# does not trim what the demuxer marks on a packet; nor does anything trim
+# the stream's pre-skip, which the demuxer marks on none (see `decode.rs`).
 symphonia-opus = "0.1.3"
 # BPM + key + STFT + spectral-flux onsets + BS.1770 loudness. Vendored,
 # trimmed minimal DSP core (was the published `stratum-dsp` crate; see

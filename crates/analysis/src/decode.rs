@@ -29,12 +29,13 @@
 //! priming and padding; Symphonia does not apply the record, so the
 //! decoder does (`mp4_presentation`). Every other format Sustain imports
 //! is presented as Symphonia decodes it: its MP3 and Vorbis decoders trim
-//! their own delay. Opus is the exception: its decoder ignores the delay
-//! and padding the Ogg demuxer marks on each packet, so an Opus decode
-//! opens on the stream's pre-skip (312 frames, 6.5 ms, from libopus) and
-//! closes on its padding. Opus never goes to a Pioneer drive, the one
-//! place a beat grid's timing shows, and a few milliseconds move no
-//! tempo, key, loudness or waveform.
+//! their own delay. Opus is the exception: the Ogg demuxer records the
+//! stream's pre-skip only as the track's delay, marking it on no packet,
+//! and the Opus decoder ignores the padding the demuxer does mark on the
+//! last packets. So an Opus decode opens on the pre-skip (312 frames,
+//! 6.5 ms, from libopus) and closes on its padding. Opus never goes to a
+//! Pioneer drive, the one place a beat grid's timing shows, and a few
+//! milliseconds move no tempo, key, loudness or waveform.
 //!
 //! The decoder comes from [`codecs`]: the codecs enabled in
 //! `Cargo.toml`'s `symphonia` features, and Opus, which Symphonia does not
