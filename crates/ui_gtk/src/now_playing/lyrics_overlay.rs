@@ -18,7 +18,7 @@ pub(super) enum LyricsOverlayFace {
 }
 
 pub(super) fn open(
-    parent: &gtk::ApplicationWindow,
+    parent: &gtk::Window,
     artwork: Option<&gdk::Texture>,
     palette: Option<ArtworkPalette>,
     lyrics: Option<&str>,
@@ -28,7 +28,7 @@ pub(super) fn open(
 }
 
 fn build(
-    parent: &gtk::ApplicationWindow,
+    parent: &gtk::Window,
     artwork: Option<&gdk::Texture>,
     palette: Option<ArtworkPalette>,
     lyrics: Option<&str>,
@@ -308,7 +308,7 @@ mod tests {
     #[test]
     fn the_closed_overlay_is_released() {
         crate::test_support::with_gtk(|| {
-            let parent = gtk::ApplicationWindow::default();
+            let parent = gtk::Window::new();
             let pixels = gtk::glib::Bytes::from_owned(vec![0_u8; 4 * 4 * 4]);
             let artwork = gtk::gdk::MemoryTexture::new(
                 4,
@@ -333,7 +333,7 @@ mod tests {
     #[test]
     fn overlay_builds_as_a_non_modal_transient_window() {
         crate::test_support::with_gtk(|| {
-            let parent = gtk::ApplicationWindow::default();
+            let parent = gtk::Window::new();
             let overlay = build(
                 &parent,
                 None,

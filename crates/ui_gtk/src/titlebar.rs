@@ -45,6 +45,10 @@ pub(crate) struct Titlebar {
     previous: gtk::Button,
     play_pause: gtk::Button,
     next: gtk::Button,
+    /// Previous, Play/Pause and Next, which the mini player borrows.
+    transport: gtk::Box,
+    /// Where the transport controls sit in the bar.
+    transport_slot: gtk::Box,
     volume: gtk::Scale,
     search: gtk::SearchEntry,
     volume_pending_save: Rc<RefCell<Option<glib::SourceId>>>,
@@ -135,11 +139,16 @@ pub(crate) fn build_titlebar(now_playing: gtk::Box, initial_volume: VolumePercen
     window_end.append(&main_menu);
     window_end.append(&window_controls);
 
+    let transport = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    transport.append(&previous);
+    transport.append(&play_pause);
+    transport.append(&next);
+    let transport_slot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    transport_slot.append(&transport);
+
     let left_controls = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     left_controls.set_valign(gtk::Align::Center);
-    left_controls.append(&previous);
-    left_controls.append(&play_pause);
-    left_controls.append(&next);
+    left_controls.append(&transport_slot);
     left_controls.append(&FlexibleWidth::space(
         TITLEBAR_MIN_GAP,
         TITLEBAR_LEFT_PADDING / 2,
@@ -183,6 +192,8 @@ pub(crate) fn build_titlebar(now_playing: gtk::Box, initial_volume: VolumePercen
         play_pause,
         play_pause_icon,
         next,
+        transport,
+        transport_slot,
         volume,
         search,
         volume_pending_save: Rc::new(RefCell::new(None)),
@@ -346,6 +357,19 @@ impl Titlebar {
     /// parent itself to it and anchor its arrow there — the queue is
     /// hierarchically the "what plays after Next" surface, so it hangs off
     /// the Next control rather than carrying a dedicated button.
+    /// Lend Previous, Play/Pause and Next to the mini player. They keep
+    /// their handlers: the same buttons drive playback from either window.
+    pub(crate) fn lend_transport(&self) -> gtk::Box {
+        self.transport_slot.remove(&self.transport);
+        self.transport.clone()
+    }
+
+    /// Put the transport controls back, once the mini player let go of
+    /// them.
+    pub(crate) fn return_transport(&self) {
+        self.transport_slot.append(&self.transport);
+    }
+
     pub(crate) fn next_button(&self) -> gtk::Button {
         self.next.clone()
     }

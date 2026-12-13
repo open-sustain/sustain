@@ -1468,9 +1468,21 @@ fullscreen. Sustain gives every window GNOME's 15 px corners.
 ### Main menu — *Sustain-native*
 A menu button beside the window controls holds **View as list**,
 **View as albums** and **View as carousel** where the view offers
-them, **Show sidebar**, checked while shown, then **Settings**,
+them, **Show sidebar**, checked while shown, **Mini player**, then
+**Settings**,
 **Keyboard shortcuts**, **Help** and **About Sustain**, each with its
 shortcut where it has one.
+
+### Mini player — *iso-iTunes*
+**Mini player** in the main menu, or `Ctrl+Shift+M`, swaps the main window
+for a small borderless one holding only what is playing: its cover on the
+left; beside it Shuffle, Previous, Play/Pause, Next and Repeat; the
+title, with its Lyrics chip, and the artist and album, a little larger
+than in the top bar; the elapsed and remaining times; and the waveform
+along the bottom, taller than in the top bar, to seek in. It is dragged
+by any empty spot. The button in its top-right corner, a double-click on
+it, or `Ctrl+Shift+M` again brings the full window back. Closing either
+window quits Sustain.
 
 ### Status pill and notifications — *iTunes-adjacent*
 A rounded pill floating above the bottom of the content, right of the
@@ -1675,6 +1687,7 @@ yield while a text entry has focus.
 | `Ctrl+2`         | Music as albums                                  |
 | `Ctrl+3`         | Artists                                          |
 | `Ctrl+Shift+L`   | Show or hide the sidebar                         |
+| `Ctrl+Shift+M`   | Switch between the mini player and the full window |
 | `Ctrl+,`         | Settings                                         |
 | `F1`             | Help (opens the documentation)                   |
 | `Ctrl+?`         | Keyboard shortcuts overlay                       |

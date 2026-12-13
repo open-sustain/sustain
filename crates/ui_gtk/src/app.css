@@ -144,6 +144,17 @@ textview.now-playing-overlay-lyrics text {
     font-size: 0.85em;
 }
 
+/* The mini player (#466) shows the now-playing tile with larger text. */
+.mini-player-tile .now-playing-title,
+.mini-player-tile .now-playing-artist {
+    font-size: 1.2em;
+}
+
+/* A flat button: its circle shows only under the pointer. */
+.mini-player-expand {
+    margin: 6px;
+}
+
 .now-playing-side-icon {
     opacity: 0.64;
 }

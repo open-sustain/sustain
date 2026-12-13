@@ -56,6 +56,7 @@ mod list_size;
 mod local_time_zone_monitor;
 mod main_window;
 mod metadata_diff;
+mod mini_player;
 mod missing_track;
 mod now_playing;
 mod playlists_header;
@@ -103,6 +104,11 @@ const NOW_PLAYING_SIDE_WIDTH: i32 = 58;
 const NOW_PLAYING_WIDTH: i32 = 600;
 /// How narrow the now-playing area gets in a narrow window.
 const NOW_PLAYING_MIN_WIDTH: i32 = NOW_PLAYING_WIDTH / 2;
+/// The mini player's height, which its cover fills (#466).
+const MINI_PLAYER_HEIGHT: i32 = 120;
+/// The mini player's width: the top bar's now-playing area, with the
+/// mini player's taller cover in place of the bar's.
+const MINI_PLAYER_WIDTH: i32 = NOW_PLAYING_WIDTH - TITLEBAR_HEIGHT + MINI_PLAYER_HEIGHT;
 const PREFERENCES_WIDTH: i32 = 560;
 const SMART_PLAYLIST_EDITOR_WIDTH: i32 = 620;
 const SMART_PLAYLIST_EDITOR_HEIGHT: i32 = 360;

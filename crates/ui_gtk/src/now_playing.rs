@@ -13,7 +13,8 @@ use gtk::prelude::*;
 use gtk::{gdk, glib};
 
 use super::{
-    APP_ID, NOW_PLAYING_ICON_SIZE, NOW_PLAYING_SIDE_WIDTH, SharedRuntime, TITLEBAR_HEIGHT,
+    APP_ID, MINI_PLAYER_HEIGHT, NOW_PLAYING_ICON_SIZE, NOW_PLAYING_SIDE_WIDTH, SharedRuntime,
+    TITLEBAR_HEIGHT,
     artwork_color::ArtworkPalette,
     artwork_loader::{ArtworkLoader, ArtworkSource, DecodedArtwork},
     command_controller::SharedCommandController,
@@ -59,9 +60,19 @@ const ARTWORK_MISSING_ICON_NAME: &str = "image-missing-symbolic";
 #[derive(Clone)]
 pub(crate) struct NowPlayingView {
     runtime: SharedRuntime,
-    parent_window: glib::WeakRef<gtk::ApplicationWindow>,
     area: gtk::Box,
+    /// Everything the tile shows. The top bar's `area` holds it, except
+    /// while the mini player borrows it.
     stack: gtk::Stack,
+    /// Above the title, the row the mini player puts the transport
+    /// controls in, between shuffle and repeat; empty and hidden in the
+    /// top bar.
+    transport_slot: gtk::Box,
+    /// The shuffle and repeat columns, each its button above its time in
+    /// the top bar, only the time in the mini player.
+    side_columns: [gtk::Box; 2],
+    /// Whether the mini player holds the tile.
+    in_mini_player: Rc<Cell<bool>>,
     title: MarqueeLabel,
     artist_album: MarqueeLabel,
     elapsed: gtk::Label,
@@ -78,6 +89,7 @@ pub(crate) struct NowPlayingView {
     /// content swaps in and out.
     artwork_inner_stack: gtk::Stack,
     artwork_image: gtk::Image,
+    artwork_missing_icon: gtk::Image,
     lyrics_chip: gtk::Button,
     artwork_loader: ArtworkLoader,
     /// Last absolute path passed to the artwork loader, used to avoid
@@ -133,7 +145,6 @@ const MARQUEE_CHIP_GAP: i32 = 6;
 
 impl NowPlayingView {
     pub(crate) fn new(
-        parent_window: &gtk::ApplicationWindow,
         runtime: SharedRuntime,
         command_controller: SharedCommandController,
         artwork_loader: ArtworkLoader,
@@ -147,7 +158,6 @@ impl NowPlayingView {
 
         let artwork_box = gtk::Overlay::new();
         artwork_box.add_css_class("now-playing-artwork");
-        artwork_box.set_size_request(TITLEBAR_HEIGHT, TITLEBAR_HEIGHT);
         artwork_box.set_overflow(gtk::Overflow::Hidden);
         // Pin the tile to its square `size_request`: never claim extra
         // space on either axis (so the horizontal `loaded_view` doesn't
@@ -158,12 +168,11 @@ impl NowPlayingView {
         artwork_box.set_vexpand(false);
         artwork_box.set_valign(gtk::Align::Center);
 
+        // `set_artwork_side` pins the tile, the image and the missing icon
+        // to their square. Pinning the image keeps a non-square cover
+        // letterboxed inside the tile instead of stretching the container's
+        // aspect — the same square enforcement the queue rows use.
         let artwork_image = gtk::Image::new();
-        artwork_image.set_pixel_size(TITLEBAR_HEIGHT);
-        // Pin the image to a square so a non-square cover letterboxes
-        // inside the tile instead of stretching the container's aspect —
-        // the same square enforcement the queue rows use.
-        artwork_image.set_size_request(TITLEBAR_HEIGHT, TITLEBAR_HEIGHT);
         artwork_image.set_hexpand(false);
         artwork_image.set_vexpand(false);
         artwork_image.set_halign(gtk::Align::Fill);
@@ -171,7 +180,6 @@ impl NowPlayingView {
 
         let artwork_missing_icon = gtk::Image::from_icon_name(ARTWORK_MISSING_ICON_NAME);
         artwork_missing_icon.add_css_class("now-playing-artwork-missing-icon");
-        artwork_missing_icon.set_pixel_size(TITLEBAR_HEIGHT / 2);
         artwork_missing_icon.set_halign(gtk::Align::Center);
         artwork_missing_icon.set_valign(gtk::Align::Center);
 
@@ -254,7 +262,14 @@ impl NowPlayingView {
         detail_content.set_vexpand(true);
         detail_content.set_valign(gtk::Align::Fill);
         detail_content.set_start_widget(Some(&shuffle_widget));
-        detail_content.set_center_widget(Some(&metadata));
+        let transport_slot = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        transport_slot.set_halign(gtk::Align::Center);
+        transport_slot.set_visible(false);
+        let center = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        center.set_valign(gtk::Align::Center);
+        center.append(&transport_slot);
+        center.append(&metadata);
+        detail_content.set_center_widget(Some(&center));
         detail_content.set_end_widget(Some(&repeat_widget));
 
         let duration = Rc::new(Cell::new(Duration::ZERO));
@@ -262,7 +277,6 @@ impl NowPlayingView {
 
         details.append(&detail_content);
         details.append(hit_area.widget());
-        hit_area.install_hover_visibility_on(&area);
 
         let loaded_view = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         loaded_view.set_hexpand(true);
@@ -282,13 +296,17 @@ impl NowPlayingView {
         stack.set_visible_child_name(EMPTY_STACK_NAME);
         area.append(&stack);
 
-        install_hover_pause(&area, &title, &artist_album);
+        // On the stack, which the mini player borrows, rather than the area.
+        hit_area.install_hover_visibility_on(&stack);
+        install_hover_pause(&stack, &title, &artist_album);
 
         let view = Self {
             runtime: runtime.clone(),
-            parent_window: parent_window.downgrade(),
             area,
             stack,
+            transport_slot,
+            side_columns: [shuffle_widget, repeat_widget],
+            in_mini_player: Rc::new(Cell::new(false)),
             title,
             artist_album,
             elapsed,
@@ -301,6 +319,7 @@ impl NowPlayingView {
             artwork_box,
             artwork_inner_stack,
             artwork_image,
+            artwork_missing_icon,
             lyrics_chip,
             artwork_loader,
             artwork_path,
@@ -312,6 +331,7 @@ impl NowPlayingView {
             duration,
             waveform_track: Rc::new(Cell::new(None)),
         };
+        view.set_artwork_side(TITLEBAR_HEIGHT);
         install_playback_option_controls(&view, command_controller.clone());
         install_artwork_click_handler(&view, command_controller);
         install_lyrics_chip_handler(&view);
@@ -339,6 +359,69 @@ impl NowPlayingView {
             == Some(PlayableId::Library(track_id))
         {
             *self.artwork_path.borrow_mut() = None;
+        }
+    }
+
+    /// Lend the tile to the mini player, laid out for it: a cover as tall
+    /// as the window, `transport` above the title, a taller waveform and,
+    /// by `app.css`, larger text. Returns the widget the mini player shows.
+    pub(crate) fn lend_to_mini_player(&self, transport: &impl IsA<gtk::Widget>) -> gtk::Widget {
+        self.area.remove(&self.stack);
+        self.in_mini_player.set(true);
+        let [shuffle_column, repeat_column] = &self.side_columns;
+        shuffle_column.remove(&self.shuffle_button);
+        repeat_column.remove(&self.repeat_button);
+        self.transport_slot.append(&self.shuffle_button);
+        self.transport_slot.append(transport);
+        self.transport_slot.append(&self.repeat_button);
+        self.transport_slot.set_visible(true);
+        self.set_times_at_bottom(true);
+        self.set_artwork_side(MINI_PLAYER_HEIGHT);
+        self.hit_area
+            .set_waveform_height(progress_hit_area::WAVEFORM_HEIGHT * 6 / 5);
+        self.stack.add_css_class("mini-player-tile");
+        self.refresh(&self.runtime.borrow().now_playing());
+        self.stack.clone().upcast()
+    }
+
+    /// Take the tile back into the top bar, once the mini player has let
+    /// go of it, leaving its transport controls unparented for the top bar.
+    pub(crate) fn return_from_mini_player(&self) {
+        while let Some(child) = self.transport_slot.first_child() {
+            self.transport_slot.remove(&child);
+        }
+        self.transport_slot.set_visible(false);
+        let [shuffle_column, repeat_column] = &self.side_columns;
+        shuffle_column.prepend(&self.shuffle_button);
+        repeat_column.prepend(&self.repeat_button);
+        self.in_mini_player.set(false);
+        self.set_times_at_bottom(false);
+        self.set_artwork_side(TITLEBAR_HEIGHT);
+        self.hit_area
+            .set_waveform_height(progress_hit_area::WAVEFORM_HEIGHT);
+        self.stack.remove_css_class("mini-player-tile");
+        self.area.append(&self.stack);
+        self.refresh(&self.runtime.borrow().now_playing());
+    }
+
+    /// The cover tile's side: the top bar's height, or the mini player's.
+    fn set_artwork_side(&self, side: i32) {
+        self.artwork_box.set_size_request(side, side);
+        self.artwork_image.set_pixel_size(side);
+        self.artwork_image.set_size_request(side, side);
+        self.artwork_missing_icon.set_pixel_size(side / 2);
+    }
+
+    /// In the mini player, where the shuffle and repeat buttons join the
+    /// transport row, the times sit at the bottom corners, beside the
+    /// artist line; in the top bar each sits under its button.
+    fn set_times_at_bottom(&self, at_bottom: bool) {
+        for column in &self.side_columns {
+            column.set_valign(if at_bottom {
+                gtk::Align::End
+            } else {
+                gtk::Align::Center
+            });
         }
     }
 
@@ -566,7 +649,9 @@ impl NowPlayingView {
     }
 
     fn open_artwork_lyrics_overlay(&self, initial_face: LyricsOverlayFace) -> bool {
-        let Some(parent) = self.parent_window.upgrade() else {
+        // Over whichever window shows the tile: the main one, or the mini
+        // player while it holds the tile.
+        let Some(parent) = self.stack.root().and_downcast::<gtk::Window>() else {
             return false;
         };
         let Some(NowPlayingItem::Library(track)) = self.runtime.borrow().now_playing().item else {
@@ -760,7 +845,13 @@ impl NowPlayingView {
         self.sync_waveform(library_track.map(|track| track.id));
 
         let Some(item) = &now_playing.item else {
-            self.stack.set_visible_child_name(EMPTY_STACK_NAME);
+            // The mini player keeps its controls even with nothing loaded.
+            self.stack
+                .set_visible_child_name(if self.in_mini_player.get() {
+                    LOADED_STACK_NAME
+                } else {
+                    EMPTY_STACK_NAME
+                });
             self.title.set_text("");
             self.artist_album.set_text("");
             self.elapsed.set_text("");
@@ -930,7 +1021,11 @@ fn empty_state_view() -> gtk::Box {
     container
 }
 
-fn install_hover_pause(area: &gtk::Box, title: &MarqueeLabel, artist_album: &MarqueeLabel) {
+fn install_hover_pause(
+    area: &impl IsA<gtk::Widget>,
+    title: &MarqueeLabel,
+    artist_album: &MarqueeLabel,
+) {
     let motion = gtk::EventControllerMotion::new();
     let title_for_enter = title.clone();
     let artist_album_for_enter = artist_album.clone();

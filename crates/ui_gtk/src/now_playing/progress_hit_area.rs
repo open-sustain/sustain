@@ -20,7 +20,7 @@ const INDICATOR_TICK_RADIUS: f64 = 2.0;
 const SCRUB_SEEK_THROTTLE: Duration = Duration::from_millis(125);
 const SCRUB_SEEK_MIN_STEP: Duration = Duration::from_millis(250);
 /// Height of the waveform that stands in for the progress bar.
-const WAVEFORM_HEIGHT: i32 = 14;
+pub(super) const WAVEFORM_HEIGHT: i32 = 14;
 
 #[derive(Clone)]
 pub(super) struct ProgressHitArea {
@@ -167,6 +167,12 @@ impl ProgressHitArea {
     }
 
     /// The cover's color, which the played part of the waveform takes.
+    /// The waveform's height: [`WAVEFORM_HEIGHT`] in the top bar, taller
+    /// in the mini player.
+    pub(super) fn set_waveform_height(&self, height: i32) {
+        self.waveform.set_content_height(height);
+    }
+
     pub(super) fn set_cover_color(&self, color: Option<gdk::RGBA>) {
         if self.cover_color.replace(color) != color {
             self.waveform.queue_draw();

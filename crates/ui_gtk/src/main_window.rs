@@ -55,6 +55,7 @@ use super::{
     list_playback::ListPlayer,
     list_size::apply_list_sizes,
     local_time_zone_monitor::LocalTimeZoneMonitor,
+    mini_player::MiniPlayer,
     missing_track::{
         LocateMissingTrackCallback, PendingLocations, locate_missing_track_callback,
         missing_track_relocation_completed_callback, play_track_or_offer_locate,
@@ -320,7 +321,6 @@ pub(crate) fn build_main_window(
     let artwork_loader = ArtworkLoader::new(metadata_service, artwork_cache_dir);
 
     let now_playing = NowPlayingView::new(
-        &window,
         runtime.clone(),
         command_controller.clone(),
         artwork_loader.clone(),
@@ -1151,6 +1151,7 @@ pub(crate) fn build_main_window(
         view_as: view_as.clone(),
         sidebar_collapse: collapse_controller.clone(),
         titlebar: titlebar.clone(),
+        mini_player: MiniPlayer::new(&window, titlebar.clone(), now_playing.clone()),
         songs_table: songs_table.clone(),
         playlists_page: playlists_page.clone(),
         duplicates_view: duplicates_view.clone(),

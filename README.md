@@ -102,6 +102,7 @@ See the [documentation](https://open-sustain.github.io/sustain/docs/) for the fu
 - **CDJ/XDJ-ready Rekordbox export**: writes the full Pioneer feature set to the drive (BPM, key, beat grids, waveforms and artwork) so the hardware reads it natively; the only Linux music app I know of that does this, not just copies files (*Sustain-native*)
 - Play and rip audio CDs: play a disc straight from the drive, or rip it into the library with MusicBrainz Disc ID lookup, embedded cover art, and FLAC / MP3 256 / MP3 320 encoding (*iso-iTunes*)
 - Create a FLAC or MP3 version of any track, inheriting its ratings, statistics and playlist places (*iso-iTunes*)
+- Mini player: a small borderless window with the cover, the transport, and the waveform to seek in (*iso-iTunes*)
 - MPRIS integration: media keys, the desktop's media controls, and the lock screen drive playback (*Sustain-native*)
 - Native light / dark appearance, following the system or chosen in Settings, and system accent color (*Sustain-native*)
 - Localized in French, German, Spanish, Portuguese, Italian, Dutch, and Korean, following the desktop's language (*iso-iTunes*)

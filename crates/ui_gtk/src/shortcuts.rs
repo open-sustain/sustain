@@ -41,6 +41,7 @@ use super::{
     duplicates::DuplicatesView,
     history::HistoryView,
     main_window::{SHOW_SIDEBAR_ACTION, SidebarCollapseController},
+    mini_player::MiniPlayer,
     playlists_page::PlaylistsPage,
     preferences::{TAB_ABOUT, TAB_LIBRARY, settings_menu_item},
     sidebar::PlaylistSidebar,
@@ -64,6 +65,7 @@ pub(crate) struct GlobalShortcutContext {
     pub(crate) view_as: ViewAsChoice,
     pub(crate) sidebar_collapse: SidebarCollapseController,
     pub(crate) titlebar: Titlebar,
+    pub(crate) mini_player: MiniPlayer,
     pub(crate) songs_table: TrackTable,
     pub(crate) playlists_page: PlaylistsPage,
     pub(crate) duplicates_view: DuplicatesView,
@@ -97,6 +99,7 @@ pub(crate) fn install_global_shortcuts(context: GlobalShortcutContext) {
     install_select_all(&context, &mut focus_aware_actions);
     install_select_none(&context, &mut focus_aware_actions);
     install_view_shortcuts(&context);
+    install_mini_player(&context);
     install_close_window(&context);
     install_quit(&context);
     install_help(&context);
@@ -180,6 +183,9 @@ const TOGGLE_SIDEBAR: ShortcutDescription =
     shortcut(SHOW_SIDEBAR_ACTION, "<Primary><Shift>l", || {
         gettext("Show or hide the sidebar")
     });
+const MINI_PLAYER: ShortcutDescription = shortcut("mini-player", "<Primary><Shift>m", || {
+    gettext("Mini player")
+});
 const CLOSE_WINDOW: ShortcutDescription =
     shortcut("close-window", "<Primary>w", || gettext("Close window"));
 const QUIT: ShortcutDescription = shortcut("quit", "<Primary>q", || gettext("Quit Sustain"));
@@ -217,6 +223,7 @@ const VIEW_SHORTCUTS: &[ShortcutDescription] = &[
     SHOW_MUSIC_AS_ALBUMS,
     SHOW_ARTISTS,
     TOGGLE_SIDEBAR,
+    MINI_PLAYER,
 ];
 
 /// A key the track tables bind themselves (see
@@ -604,6 +611,11 @@ fn install_view_shortcuts(context: &GlobalShortcutContext) {
     );
 }
 
+fn install_mini_player(context: &GlobalShortcutContext) {
+    let mini_player = context.mini_player.clone();
+    install_action(&context.app, MINI_PLAYER, move || mini_player.toggle());
+}
+
 fn install_close_window(context: &GlobalShortcutContext) {
     let window = context.window.downgrade();
     install_action(&context.app, CLOSE_WINDOW, move || {
@@ -753,6 +765,10 @@ pub(crate) fn main_menu() -> gio::Menu {
     shown.append(
         Some(&gettext("Show sidebar")),
         Some(&detailed_action_name(TOGGLE_SIDEBAR)),
+    );
+    shown.append(
+        Some(&(MINI_PLAYER.title)()),
+        Some(&detailed_action_name(MINI_PLAYER)),
     );
     let application = gio::Menu::new();
     for shortcut in [SHOW_SHORTCUTS, HELP] {
