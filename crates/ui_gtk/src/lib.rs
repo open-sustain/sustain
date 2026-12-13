@@ -494,6 +494,27 @@ pub enum ForwardedActivation {
     Failed(glib::Error),
 }
 
+/// Whether a running Sustain already owns `application_id` on the session
+/// bus. GApplication would hand this launch to it and exit silently, so
+/// `sustain-app` asks first, once it holds its own library's lock: the
+/// owner is then the instance of another library (#491).
+pub fn application_is_running(application_id: &str) -> Result<bool, glib::Error> {
+    let connection =
+        gtk::gio::bus_get_sync(gtk::gio::BusType::Session, gtk::gio::Cancellable::NONE)?;
+    let reply = connection.call_sync(
+        Some("org.freedesktop.DBus"),
+        "/org/freedesktop/DBus",
+        "org.freedesktop.DBus",
+        "NameHasOwner",
+        Some(&(application_id,).to_variant()),
+        None,
+        gtk::gio::DBusCallFlags::NONE,
+        -1,
+        gtk::gio::Cancellable::NONE,
+    )?;
+    Ok(reply.get::<(bool,)>().is_some_and(|(owned,)| owned))
+}
+
 /// Ask the already-running Sustain that owns `application_id` to raise
 /// its window, then return.
 ///

@@ -146,6 +146,21 @@ fn main() {
         }
     };
 
+    // The lock admits one Sustain per library; the desktop application ID
+    // admits one per session. A bus without the call leaves GApplication
+    // to decide, as before.
+    if !cli.force_backfill
+        && matches!(
+            sustain_ui_gtk::application_is_running(GTK_APPLICATION_ID),
+            Ok(true)
+        )
+    {
+        eprintln!(
+            "Sustain: another Sustain is already running with a different library. Close it first."
+        );
+        process::exit(1);
+    }
+
     startup_profile.activate();
     sustain_profiler::profile_startup!(startup_profile, "instance lock acquired");
     let settings_store = sustain_settings::TomlSettingsStore::new(&layout.settings);

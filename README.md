@@ -190,8 +190,9 @@ these flags is present Sustain never falls back to the XDG locations, so
 the instance is fully self-contained. The resolved paths are printed at
 startup. The single-instance lock keys off the database itself, so a
 dev instance never writes the installed library. Both register the
-same desktop application ID, though: while one runs, launching the
-other raises the running one's window instead of opening a second.
+same desktop application ID, though, so only one of them runs at a
+time: launching the other prints that another Sustain is running with a
+different library and exits.
 
 
 ### A note on the AI development
