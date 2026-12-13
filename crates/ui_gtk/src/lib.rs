@@ -106,9 +106,9 @@ const NOW_PLAYING_WIDTH: i32 = 600;
 const NOW_PLAYING_MIN_WIDTH: i32 = NOW_PLAYING_WIDTH / 2;
 /// The mini player's height, which its cover fills (#466).
 const MINI_PLAYER_HEIGHT: i32 = 120;
-/// The mini player's width: the top bar's now-playing area, with the
-/// mini player's taller cover in place of the bar's.
-const MINI_PLAYER_WIDTH: i32 = NOW_PLAYING_WIDTH - TITLEBAR_HEIGHT + MINI_PLAYER_HEIGHT;
+/// The mini player's width: its cover, and room beside it for the
+/// transport row and a title.
+const MINI_PLAYER_WIDTH: i32 = 500;
 const PREFERENCES_WIDTH: i32 = 560;
 const SMART_PLAYLIST_EDITOR_WIDTH: i32 = 620;
 const SMART_PLAYLIST_EDITOR_HEIGHT: i32 = 360;
