@@ -204,7 +204,17 @@ impl CarouselStage {
     pub(super) fn reload_artwork(&self) {
         let covers = self.imp().covers.borrow().clone();
         let target = self.target();
+        let arrival_owed = self.arrival_owed();
         self.set_covers(covers, target);
+        // The same albums, at rest at the user's choice.
+        self.imp().arrival_owed.set(arrival_owed);
+        self.arrive_if_at_centre();
+    }
+
+    /// Whether the user's choice of the target is still on its way to the
+    /// centre, its arrival yet to be told.
+    pub(super) fn arrival_owed(&self) -> bool {
+        self.imp().arrival_owed.get()
     }
 
     /// Glides to `album`, for the list the stage follows.
@@ -236,6 +246,11 @@ impl CarouselStage {
             return;
         }
         let album = album.min(count - 1);
+        // The list overrides a choice still on its way, even to pick
+        // another row of the same album.
+        if mover == Mover::List {
+            imp.arrival_owed.set(false);
+        }
         if imp.target.replace(album) == album {
             return;
         }

@@ -331,8 +331,9 @@ impl CarouselInner {
     }
 
     /// Groups the table's rows into the strip's albums, keeping the album
-    /// at the centre where it can: the selected row's, else the same album
-    /// as before.
+    /// at the centre where it can: the one the user is flipping to, which
+    /// the table does not select yet, else the selected row's, else the
+    /// same album as before.
     fn regroup(&self) {
         self.stale.set(false);
         let strip = self.strip();
@@ -355,15 +356,19 @@ impl CarouselInner {
                 .collect();
             (CarouselAlbums::new(albums, &ordered), covers)
         };
-        let previous = self.albums.borrow().keys.get(strip.stage.target()).cloned();
-        let target = self
-            .table
-            .first_selected_track_id()
-            .and_then(|track_id| albums.album_of.get(&track_id).copied())
+        let previous = self
+            .albums
+            .borrow()
+            .keys
+            .get(strip.stage.target())
+            .and_then(|previous| albums.keys.iter().position(|key| key == previous));
+        let chosen = previous.filter(|_| strip.stage.arrival_owed());
+        let target = chosen
             .or_else(|| {
-                let previous = previous?;
-                albums.keys.iter().position(|key| *key == previous)
+                let track_id = self.table.first_selected_track_id()?;
+                albums.album_of.get(&track_id).copied()
             })
+            .or(previous)
             .unwrap_or(0);
         let count = albums.keys.len();
         self.albums.replace(albums);
@@ -374,6 +379,10 @@ impl CarouselInner {
         self.slider_following.set(false);
         strip.slider.set_sensitive(count > 1);
         strip.stage.set_covers(covers, target);
+        // The new set stands at rest at the user's choice.
+        if let Some(album) = chosen {
+            self.arrived(album);
+        }
     }
 
     /// Brings the selected row's album to the centre.
@@ -602,6 +611,20 @@ mod tests {
             strip.stage.choose(3);
             wait_until(|| table.first_selected_track_id() == Some(id(4)));
             assert_eq!(*selected.borrow(), [id(4)]);
+
+            // Albums grouped again during a flip stay on the user's choice,
+            // which the table does not select yet.
+            strip.stage.choose(0);
+            inner.regroup();
+            assert_eq!(strip.stage.target(), 0);
+            assert_eq!(table.first_selected_track_id(), Some(id(1)));
+
+            // A row selected during a flip is not given up for the first
+            // row of the album flipped to.
+            strip.stage.choose(3);
+            assert!(table.select_track(id(2)));
+            wait_until(|| !strip.stage.arrival_owed() && strip.stage.target() == 1);
+            assert_eq!(table.first_selected_track_id(), Some(id(2)));
             window.destroy();
         });
     }
