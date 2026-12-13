@@ -51,6 +51,8 @@ const ARTWORK_CLICKABLE_CLASS: &str = "now-playing-artwork-clickable";
 const ARTWORK_INNER_STACK_PRESENT: &str = "present";
 const ARTWORK_INNER_STACK_MISSING: &str = "missing";
 const ARTWORK_INNER_STACK_FETCHING: &str = "fetching";
+/// Sustain's own icon, shown while nothing is loaded.
+const ARTWORK_INNER_STACK_IDLE: &str = "idle";
 
 /// In the mini player, the gap between the line of the times and the
 /// artist, and the waveform under it.
@@ -85,6 +87,8 @@ pub(crate) struct NowPlayingView {
     mini_player_bottom_line: gtk::SizeGroup,
     /// Whether the mini player holds the tile.
     in_mini_player: Rc<Cell<bool>>,
+    /// Whether anything is loaded to play, as of the last refresh.
+    loaded: Rc<Cell<bool>>,
     title: MarqueeLabel,
     artist_album: MarqueeLabel,
     elapsed: gtk::Label,
@@ -102,6 +106,7 @@ pub(crate) struct NowPlayingView {
     artwork_inner_stack: gtk::Stack,
     artwork_image: gtk::Image,
     artwork_missing_icon: gtk::Image,
+    artwork_idle_icon: gtk::Image,
     lyrics_chip: gtk::Button,
     artwork_loader: ArtworkLoader,
     /// Last absolute path passed to the artwork loader, used to avoid
@@ -195,6 +200,10 @@ impl NowPlayingView {
         artwork_missing_icon.set_halign(gtk::Align::Center);
         artwork_missing_icon.set_valign(gtk::Align::Center);
 
+        let artwork_idle_icon = gtk::Image::from_icon_name(APP_ID);
+        artwork_idle_icon.set_halign(gtk::Align::Center);
+        artwork_idle_icon.set_valign(gtk::Align::Center);
+
         let artwork_spinner = crate::spinner::activity_spinner(16);
         artwork_spinner.set_halign(gtk::Align::Center);
         artwork_spinner.set_valign(gtk::Align::Center);
@@ -208,6 +217,7 @@ impl NowPlayingView {
         artwork_inner_stack.add_named(&artwork_image, Some(ARTWORK_INNER_STACK_PRESENT));
         artwork_inner_stack.add_named(&artwork_missing_icon, Some(ARTWORK_INNER_STACK_MISSING));
         artwork_inner_stack.add_named(&artwork_spinner, Some(ARTWORK_INNER_STACK_FETCHING));
+        artwork_inner_stack.add_named(&artwork_idle_icon, Some(ARTWORK_INNER_STACK_IDLE));
         // The first refresh picks the page, and with it the tile's chrome.
         let artwork_fill = ColorFill::new();
         artwork_box.set_child(Some(&artwork_fill));
@@ -322,6 +332,7 @@ impl NowPlayingView {
             metadata,
             mini_player_bottom_line: gtk::SizeGroup::new(gtk::SizeGroupMode::Vertical),
             in_mini_player: Rc::new(Cell::new(false)),
+            loaded: Rc::new(Cell::new(false)),
             title,
             artist_album,
             elapsed,
@@ -335,6 +346,7 @@ impl NowPlayingView {
             artwork_inner_stack,
             artwork_image,
             artwork_missing_icon,
+            artwork_idle_icon,
             lyrics_chip,
             artwork_loader,
             artwork_path,
@@ -429,6 +441,9 @@ impl NowPlayingView {
         self.artwork_image.set_pixel_size(side);
         self.artwork_image.set_size_request(side, side);
         self.artwork_missing_icon.set_pixel_size(side / 2);
+        // As large in its tile as the top bar's idle icon is in the bar.
+        self.artwork_idle_icon
+            .set_pixel_size(side * EMPTY_STATE_ICON_SIZE / TITLEBAR_HEIGHT);
     }
 
     /// The times and the artist line, which the mini player shows level.
@@ -440,14 +455,15 @@ impl NowPlayingView {
         ]
     }
 
-    /// Places the tile's parts for where it is shown, and for whether a
-    /// track is `loaded`. In the top bar each time sits under its button,
+    /// Places the tile's parts for where it is shown, and for whether
+    /// anything is loaded. In the top bar each time sits under its button,
     /// and the title and artist stand centred between them. In the mini
     /// player, where the buttons join the transport row, the times sit at
     /// the bottom corners and the controls and lines rest on that same
     /// line, the artist level with the times, a little above the waveform;
     /// with nothing loaded the controls stand alone, centred in the window.
-    fn sync_layout(&self, loaded: bool) {
+    fn sync_layout(&self) {
+        let loaded = self.loaded.get();
         let in_mini_player = self.in_mini_player.get();
         let valign = if in_mini_player && loaded {
             gtk::Align::End
@@ -580,6 +596,8 @@ impl NowPlayingView {
             });
         if shows_cover {
             self.set_artwork_inner_page(ARTWORK_INNER_STACK_PRESENT, true);
+        } else if !self.loaded.get() {
+            self.set_artwork_inner_page(ARTWORK_INNER_STACK_IDLE, false);
         } else {
             // Only a library track has artwork to fetch: a disc track's
             // missing cover is not clickable; nor is one not yet known to
@@ -881,6 +899,7 @@ impl NowPlayingView {
     }
 
     pub(crate) fn refresh(&self, now_playing: &NowPlaying) {
+        self.loaded.set(now_playing.item.is_some());
         let library_track = now_playing
             .item
             .as_ref()
@@ -888,7 +907,7 @@ impl NowPlayingView {
         self.sync_artwork(library_track);
         self.sync_waveform(library_track.map(|track| track.id));
 
-        self.sync_layout(now_playing.item.is_some());
+        self.sync_layout();
         let Some(item) = &now_playing.item else {
             // The mini player keeps its controls even with nothing loaded.
             self.stack
@@ -1161,8 +1180,8 @@ mod tests {
     use gtk::prelude::*;
 
     /// With nothing loaded the mini player shows its controls alone,
-    /// centred: no empty title and artist lines, no progress bar. The top
-    /// bar gets them back.
+    /// centred, beside Sustain's icon: no empty title and artist lines, no
+    /// progress bar. The top bar gets them back.
     #[test]
     fn the_mini_player_centres_its_controls_with_nothing_loaded() {
         with_gtk(|| {
@@ -1181,6 +1200,11 @@ mod tests {
             assert!(!view.metadata.is_visible());
             assert!(!view.hit_area.widget().is_visible());
             assert_eq!(view.center.valign(), gtk::Align::Center);
+            assert_eq!(
+                view.artwork_inner_stack.visible_child_name().as_deref(),
+                Some(super::ARTWORK_INNER_STACK_IDLE),
+                "Sustain's icon stands in for the cover"
+            );
 
             view.return_from_mini_player();
             assert!(view.metadata.is_visible());
