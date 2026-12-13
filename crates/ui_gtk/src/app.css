@@ -1012,6 +1012,14 @@ listview.playlist-sidebar-list > row:focus {
     padding: 0;
 }
 
+/* A row is selected or not at once: the theme fades a row between its
+   states, and while any style in the window is animating GTK revisits the
+   style of every widget in it on every frame. */
+.track-table listview row,
+.track-table listview row cell {
+    transition: none;
+}
+
 /* A cell's height and the width of the hairline under it are the row's
    pitch, which follows the Song list size preference: `list_size.rs`
    writes both. The hairline's color stays here, where the selected row
