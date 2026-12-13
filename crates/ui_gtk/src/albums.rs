@@ -21,6 +21,7 @@ use super::{
     artwork_loader::{ArtworkLoader, ArtworkSource},
     command_controller::SharedCommandController,
     missing_track::LocateMissingTrackCallback,
+    text_line::TextLine,
     track_context::TrackRowContextMenu,
 };
 use crate::{
@@ -1779,12 +1780,8 @@ impl AlbumTileSlot {
         refresh_artwork: bool,
     ) {
         self.button.set_visible(true);
-        if self.content.title.text() != album.title {
-            self.content.title.set_text(&album.title);
-        }
-        if self.content.artist.text() != album.artist {
-            self.content.artist.set_text(&album.artist);
-        }
+        self.content.title.set_text(&album.title);
+        self.content.artist.set_text(&album.artist);
         if self.bound_album_key.borrow().as_ref() != Some(&album.key) {
             self.bound_album_key.borrow_mut().replace(album.key.clone());
         }
@@ -2131,23 +2128,19 @@ fn empty_albums_label() -> gtk::Label {
 struct AlbumTileContent {
     root: gtk::Box,
     cover: gtk::Overlay,
-    title: gtk::Label,
-    artist: gtk::Label,
+    title: TextLine,
+    artist: TextLine,
 }
 
 /// A tile caption (title or artist), pinned to the cover width and ellipsized
-/// within it. `set_size_request` floors both the minimum and natural width to
-/// the cover; capping `max-width-chars` keeps a long value's own natural-width
-/// request from inflating the centered tile past the cover and misaligning the
-/// grid (issue #125). The pixel width — not the character cap — governs the
-/// rendered size, so the cap is just a small sentinel.
-fn album_tile_label(text: &str, css_class: &str, cover_size: i32, margin_top: i32) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
+/// within it: a long value never inflates the centered tile past the cover
+/// and misaligns the grid (issue #125). A [`TextLine`] asks for no width of
+/// its own and for no new size with a new text, so the tiles a scroll hands
+/// on to other albums are only redrawn.
+fn album_tile_label(text: &str, css_class: &str, cover_size: i32, margin_top: i32) -> TextLine {
+    let label = TextLine::new(text);
     label.add_css_class(css_class);
     label.set_size_request(cover_size, -1);
-    label.set_max_width_chars(1);
-    label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    label.set_xalign(0.0);
     label.set_halign(gtk::Align::Start);
     label.set_margin_top(margin_top);
     label
@@ -2902,7 +2895,7 @@ mod tests {
     fn album_tile_for_alignment_test(
         is_selected: bool,
         texture: Option<gtk::gdk::Texture>,
-    ) -> (gtk::Button, gtk::Label) {
+    ) -> (gtk::Button, crate::text_line::TextLine) {
         let cover_size = if is_selected {
             ALBUM_TILE_COVER_SIZE_EXPANDED
         } else {

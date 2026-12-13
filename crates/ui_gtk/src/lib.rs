@@ -77,6 +77,7 @@ mod suggestion_entry;
 mod table_cell;
 #[cfg(test)]
 mod test_support;
+mod text_line;
 mod titlebar;
 mod track_context;
 mod track_context_ops;
