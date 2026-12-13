@@ -85,10 +85,9 @@ fn every_word_is_found(normalized_query: &str, text: &str) -> bool {
 }
 
 /// Album-level search: each word of the search is looked for in the
-/// album's title, artist, and year.
-/// Used by the Albums grid view, which intentionally does NOT search track
-/// titles — typing a track title in Albums view returning no albums is the
-/// agreed behavior (the user can switch to Songs view for that).
+/// album's title, artist, and year. A view of albums shows the ones this
+/// finds and the ones a song of which the search finds
+/// ([`SearchIndex::matches`]).
 ///
 /// Caller passes the raw album-level fields so this function does not have
 /// to know about the GTK view-model type.
@@ -360,9 +359,7 @@ mod tests {
 
     #[test]
     fn album_search_does_not_match_track_titles() {
-        // The caller deliberately does not pass track-level info; this
-        // function only knows about album-level fields. Confirms the
-        // documented contract.
+        // The songs of an album are searched in the index.
         assert!(!album_matches_search_text(
             "Mezzanine",
             "Massive Attack",

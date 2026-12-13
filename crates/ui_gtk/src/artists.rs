@@ -23,7 +23,9 @@ use std::rc::{Rc, Weak};
 
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
-use sustain_app_runtime::{PlaybackQueueRequest, PlaybackQueueSource, TrackId, ViewAs};
+use sustain_app_runtime::{
+    PlaybackQueueRequest, PlaybackQueueSource, TrackId, ViewAs, normalize_query,
+};
 use sustain_i18n::{gettext, npgettext, phrase_list, plural_count, tr_format};
 
 use crate::albums::{
@@ -463,7 +465,12 @@ impl ArtistsView {
     fn list_artists(&self, selected: Option<sustain_app_runtime::CollationKey>) {
         let (rows, position) = {
             let artists = self.inner.artists.borrow();
-            let shown = shown_artists(&artists, &self.inner.search_text.borrow());
+            let runtime = self.inner.runtime.borrow();
+            let search_text = self.inner.search_text.borrow();
+            let query = normalize_query(&search_text);
+            let shown = shown_artists(&artists, &search_text, |track_id| {
+                runtime.search_matches(track_id, &query)
+            });
             let rows: Vec<glib::BoxedAnyObject> = shown
                 .iter()
                 .map(|shown| glib::BoxedAnyObject::new(artist_row(&artists[shown.artist])))

@@ -295,9 +295,10 @@ tile again closes it, leaving the plain grid. Double-clicking a tile,
 or pressing Enter on it, opens the album and plays it; right-clicking it
 offers Play, Shuffle,
 and, while a track plays, Play Next and Add to Queue for the whole
-album. The grid intentionally
-searches album-level fields only (title, artist, year), not individual
-track titles.
+album. The search shows an album when
+each of its words is in the album's title, artist or year, and when it
+finds one of the album's songs, as it would in the list: searching a
+song's title shows the album it is on.
 
 ### Playlists as albums — *iTunes-adjacent*
 A playlist, smart playlist or folder shown as albums keeps its header
@@ -325,7 +326,8 @@ Double-clicking an artist, or pressing Enter on it, plays their albums;
 right-clicking it offers Play, Shuffle and, while a track plays, Play
 Next and Add to Queue. The search filters artists the way it filters
 the Albums grid: searching an artist's name shows all their albums,
-searching an album's title or year shows only that album. Shown as a
+searching an album's title or year, or one of its songs, shows only
+that album. Shown as a
 list, the selected artist's page holds a track table of the songs of
 those albums instead, in the albums' order, under the same header: it
 shows the Music table's columns, and a song plays from there on through
@@ -1443,7 +1445,7 @@ the track has non-blank plain lyrics.
 ### Context-sensitive search scope — *iso-iTunes*
 The search bar filters whatever is currently visible: full library in
 Music as a list, the active playlist in a playlist view, album-level
-fields in Music as albums.
+fields and the albums' songs in Music as albums.
 
 ---
 

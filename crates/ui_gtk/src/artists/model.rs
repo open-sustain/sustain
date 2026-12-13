@@ -3,9 +3,7 @@
 
 use std::collections::HashMap;
 
-use sustain_app_runtime::{
-    CollationKey, PlaybackQueueRequest, PlaybackQueueSource, TrackId, album_matches_search_text,
-};
+use sustain_app_runtime::{CollationKey, PlaybackQueueRequest, PlaybackQueueSource, TrackId};
 
 use crate::albums::AlbumViewModel;
 
@@ -56,8 +54,13 @@ pub(super) fn group_artists(albums: Vec<AlbumViewModel>) -> Vec<ArtistViewModel>
 /// The artists a search for `search_text` lists, with the albums it
 /// shows of each: an album shows when each word of the search is in its
 /// title, its year or its artist's name, so searching an artist's name
-/// shows all of their albums.
-pub(super) fn shown_artists(artists: &[ArtistViewModel], search_text: &str) -> Vec<ShownArtist> {
+/// shows all of their albums, or when the search finds one of its songs
+/// (`finds_song`).
+pub(super) fn shown_artists(
+    artists: &[ArtistViewModel],
+    search_text: &str,
+    finds_song: impl Fn(TrackId) -> bool,
+) -> Vec<ShownArtist> {
     artists
         .iter()
         .enumerate()
@@ -66,9 +69,7 @@ pub(super) fn shown_artists(artists: &[ArtistViewModel], search_text: &str) -> V
                 .albums
                 .iter()
                 .enumerate()
-                .filter(|(_, album)| {
-                    album_matches_search_text(&album.title, &artist.name, album.year, search_text)
-                })
+                .filter(|(_, album)| album.is_found_by(&artist.name, search_text, &finds_song))
                 .map(|(album_index, _)| album_index)
                 .collect();
             (!albums.is_empty()).then_some(ShownArtist {
@@ -213,21 +214,24 @@ mod tests {
         ];
         let artists = group_artists(group_albums(&tracks, None, true));
         let shown = |search: &str| {
-            shown_artists(&artists, search)
-                .iter()
-                .map(|shown| {
-                    shown
-                        .albums(&artists)
-                        .map(|album| album.title.clone())
-                        .collect::<Vec<_>>()
-                })
-                .collect::<Vec<_>>()
+            shown_artists(&artists, search, |track_id| {
+                search == "song 3" && track_id.get() == 3
+            })
+            .iter()
+            .map(|shown| {
+                shown
+                    .albums(&artists)
+                    .map(|album| album.title.clone())
+                    .collect::<Vec<_>>()
+            })
+            .collect::<Vec<_>>()
         };
 
         assert_eq!(shown("air"), [vec!["Moon Safari", "Talkie Walkie"]]);
         assert_eq!(shown("air talkie"), [vec!["Talkie Walkie"]]);
         assert_eq!(shown("showbiz"), [vec!["Showbiz"]]);
         assert_eq!(shown("1999"), [vec!["Showbiz"]]);
+        assert_eq!(shown("song 3"), [vec!["Showbiz"]]);
         assert!(shown("nothing").is_empty());
     }
 
@@ -239,7 +243,7 @@ mod tests {
             track(3, "Air", "Moon Safari", Some(1998)),
         ];
         let artists = group_artists(group_albums(&tracks, None, true));
-        let shown = shown_artists(&artists, "");
+        let shown = shown_artists(&artists, "", |_| false);
 
         let queue = shown[0].queue_request(&artists);
 

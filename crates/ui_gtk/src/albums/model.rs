@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use sustain_app_runtime::{
-    CollationKey, Track, TrackId, TrackMetadata, compare_optional_text, effective_sort_key,
+    CollationKey, Track, TrackId, TrackMetadata, album_matches_search_text, compare_optional_text,
+    effective_sort_key,
 };
 use sustain_i18n::gettext;
 
@@ -68,6 +69,22 @@ pub(crate) struct AlbumViewModel {
     /// rendered purely from cached metadata.
     pub(crate) representative_track_path: Option<PathBuf>,
     pub(crate) artwork_source: Option<ArtworkSource>,
+}
+
+impl AlbumViewModel {
+    /// Whether a search for `search_text` shows this album, filed under
+    /// `artist`: each of its words is in the album's title, its year or
+    /// that artist, or the search finds one of the album's songs
+    /// (`finds_song`), as it would in the track table.
+    pub(crate) fn is_found_by(
+        &self,
+        artist: &str,
+        search_text: &str,
+        finds_song: impl Fn(TrackId) -> bool,
+    ) -> bool {
+        album_matches_search_text(&self.title, artist, self.year, search_text)
+            || self.tracks.iter().any(|track| finds_song(track.id))
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -12,7 +12,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 use sustain_app_runtime::{
     ApplicationCommand, PlaybackCommand, PlaybackQueueRequest, PlaybackQueueSource, ShuffleMode,
-    TrackId, album_matches_search_text,
+    TrackId, normalize_query,
 };
 use sustain_i18n::gettext;
 
@@ -545,8 +545,8 @@ impl AlbumsView {
     }
 
     /// The tracks of the albums the grid admits under the current search,
-    /// summed: what the Albums page shows, which its own filter (album
-    /// title, artist, year) decides, not the track search (#363).
+    /// summed: what the Albums page shows, whole albums, not only the
+    /// tracks the search finds (#363).
     pub(crate) fn summary(&self) -> crate::track_summary::TrackSummary {
         let runtime = self.runtime.borrow();
         let albums = self.albums.borrow();
@@ -569,12 +569,16 @@ impl AlbumsView {
 
     fn filter_albums(&self) {
         let search_text = self.search_text.borrow().clone();
+        let runtime = self.runtime.borrow();
+        let query = normalize_query(&search_text);
         let filtered: Vec<AlbumViewModel> = self
             .all_albums
             .borrow()
             .iter()
             .filter(|album| {
-                album_matches_search_text(&album.title, &album.artist, album.year, &search_text)
+                album.is_found_by(&album.artist, &search_text, |track_id| {
+                    runtime.search_matches(track_id, &query)
+                })
             })
             .cloned()
             .collect();
