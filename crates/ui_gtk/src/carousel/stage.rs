@@ -32,12 +32,6 @@ use crate::artwork_loader::{ArtworkLoader, ArtworkSource};
 const GLIDE_TIME_CONSTANT: f64 = 0.09;
 /// How close to its album the stage comes before it settles there.
 const SETTLE_DISTANCE: f64 = 0.002;
-/// How close to the album the user chose the stage comes before it tells
-/// of the arrival: near enough to look at rest, about a quarter of a second
-/// after the last step. A wheel rolled notch by notch chooses again before
-/// that, so the albums it passes are flipped past like those of a longer
-/// flip, each sparing the listener its work while the stage still moves.
-const ARRIVAL_DISTANCE: f64 = 0.05;
 /// The longest step a late frame takes, in seconds, so a stall does not
 /// jump the stage.
 const LONGEST_FRAME: f64 = 0.1;
@@ -166,10 +160,9 @@ impl CarouselStage {
         assert!(first, "a stage tells one listener of its moves");
     }
 
-    /// Calls `arrived` with the album the user chose once its cover all but
-    /// rests at the centre: only where the flipping ends, for a run of
-    /// albums flipped past or stepped through in quick succession. Call
-    /// once.
+    /// Calls `arrived` with the album the user chose once its cover comes
+    /// to the centre: at once for a step to the next album, and only where
+    /// the flipping ends for a run of albums flipped past. Call once.
     pub(super) fn connect_arrived(&self, arrived: impl Fn(usize) + 'static) {
         let first = self.imp().arrived.set(Box::new(arrived)).is_ok();
         assert!(first, "a stage tells one listener of its arrivals");
@@ -273,12 +266,11 @@ impl CarouselStage {
         }
     }
 
-    /// Tells of the user's choice once its cover all but rests at the
-    /// centre.
+    /// Tells of the user's choice once its cover is the one at the centre.
     fn arrive_if_at_centre(&self) {
         let imp = self.imp();
         let target = imp.target.get();
-        if (target as f64 - imp.position.get()).abs() < ARRIVAL_DISTANCE
+        if (target as f64 - imp.position.get()).abs() < 0.5
             && imp.arrival_owed.replace(false)
             && let Some(arrived) = imp.arrived.get()
         {
