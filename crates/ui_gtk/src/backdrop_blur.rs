@@ -18,6 +18,13 @@
 //! a change one frame after the content draws it, so the blurred copy
 //! trails a scroll by a frame.
 //!
+//! The blur is fed only the content within its reach. A render node holds
+//! everything its widget draws, and GTK goes through every node it is
+//! handed on every frame, once for each place the node is drawn: the whole
+//! window's nodes for each copy of the content, on each frame of a scroll,
+//! is most of what a frame costs. Each copy is cut down to the branches
+//! that show in it first ([`cull`]).
+//!
 //! A blur averages each point with its neighbours. Past the content's
 //! edges there is nothing, so frost next to a window edge would fade
 //! towards the sharp content under it (#415). The blur is fed the content
@@ -36,6 +43,7 @@ use std::cell::{Cell, OnceCell};
 
 use gtk::glib;
 use gtk::graphene;
+use gtk::gsk;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
@@ -54,6 +62,118 @@ struct Mirror {
     region: graphene::Rect,
     scale: (f32, f32),
     offset: (f32, f32),
+}
+
+impl Mirror {
+    /// The part of the content this copy shows: its region, before the
+    /// mirror.
+    fn source(&self) -> graphene::Rect {
+        // A scale is 1 or -1, so it is its own inverse.
+        let unmirror = |scale: f32, offset: f32, start: f32, length: f32| {
+            if scale < 0.0 {
+                offset - (start + length)
+            } else {
+                start - offset
+            }
+        };
+        graphene::Rect::new(
+            unmirror(
+                self.scale.0,
+                self.offset.0,
+                self.region.x(),
+                self.region.width(),
+            ),
+            unmirror(
+                self.scale.1,
+                self.offset.1,
+                self.region.y(),
+                self.region.height(),
+            ),
+            self.region.width(),
+            self.region.height(),
+        )
+    }
+}
+
+/// What of a render node shows within a region.
+enum Culled {
+    Nothing,
+    /// The node as it is.
+    Whole,
+    /// The node without the branches outside the region.
+    Part(gsk::RenderNode),
+}
+
+impl Culled {
+    fn into_node(self, whole: &gsk::RenderNode) -> Option<gsk::RenderNode> {
+        match self {
+            Self::Nothing => None,
+            Self::Whole => Some(whole.clone()),
+            Self::Part(node) => Some(node),
+        }
+    }
+}
+
+/// `node` without the branches that lie wholly outside `region`. It draws
+/// the same within `region`.
+///
+/// Only the nodes that place others are opened: containers, the clips of
+/// scrolled content and flat transforms, which is how GTK arranges the
+/// widgets of a window. Any other node that reaches into `region` is kept
+/// whole.
+fn cull(node: &gsk::RenderNode, region: &graphene::Rect) -> Culled {
+    let bounds = node.bounds();
+    if bounds.intersection(region).is_none() {
+        return Culled::Nothing;
+    }
+    if region.contains_rect(&bounds) {
+        return Culled::Whole;
+    }
+    if let Some(container) = node.downcast_ref::<gsk::ContainerNode>() {
+        let children: Vec<gsk::RenderNode> = (0..container.n_children())
+            .map(|index| container.child(index))
+            .collect();
+        let culled: Vec<Culled> = children.iter().map(|child| cull(child, region)).collect();
+        if culled.iter().all(|child| matches!(child, Culled::Whole)) {
+            return Culled::Whole;
+        }
+        let kept: Vec<gsk::RenderNode> = culled
+            .into_iter()
+            .zip(&children)
+            .filter_map(|(culled, child)| culled.into_node(child))
+            .collect();
+        return if kept.is_empty() {
+            Culled::Nothing
+        } else {
+            Culled::Part(gsk::ContainerNode::new(&kept).upcast())
+        };
+    }
+    if let Some(clip) = node.downcast_ref::<gsk::ClipNode>() {
+        return match cull(&clip.child(), region) {
+            Culled::Part(child) => Culled::Part(gsk::ClipNode::new(&child, &clip.clip()).upcast()),
+            other => other,
+        };
+    }
+    if let Some(transformed) = node.downcast_ref::<gsk::TransformNode>() {
+        let transform = transformed.transform();
+        let flat = matches!(
+            transform.category(),
+            gsk::TransformCategory::Identity
+                | gsk::TransformCategory::_2dTranslate
+                | gsk::TransformCategory::_2dAffine
+                | gsk::TransformCategory::_2d
+        );
+        if flat && let Ok(inverse) = transform.clone().invert() {
+            let region = inverse.transform_bounds(region);
+            return match cull(&transformed.child(), &region) {
+                Culled::Part(child) => {
+                    Culled::Part(gsk::TransformNode::new(&child, &transform).upcast())
+                }
+                other => other,
+            };
+        }
+    }
+    Culled::Whole
 }
 
 /// The copies of content covering `extent` that fill `area`: the content
@@ -163,11 +283,14 @@ mod imp {
                     // widget goes into the blur's offscreen.
                     let reach = bounds.inset_r(-BLUR_REACH, -BLUR_REACH);
                     for mirror in mirrors(&extent, &reach) {
+                        let Some(shown) = cull(&node, &mirror.source()).into_node(&node) else {
+                            continue;
+                        };
                         snapshot.push_clip(&mirror.region);
                         snapshot.save();
                         snapshot.translate(&graphene::Point::new(mirror.offset.0, mirror.offset.1));
                         snapshot.scale(mirror.scale.0, mirror.scale.1);
-                        snapshot.append_node(&node);
+                        snapshot.append_node(&shown);
                         snapshot.restore();
                         snapshot.pop();
                     }
@@ -220,7 +343,81 @@ impl BackdropBlur {
 mod tests {
     use gtk::graphene;
 
-    use super::{BLUR_REACH, mirrors};
+    use gtk::prelude::*;
+    use gtk::{gdk, gsk};
+
+    use super::{BLUR_REACH, Culled, Mirror, cull, mirrors};
+
+    fn patch(x: f32, y: f32, width: f32, height: f32) -> gsk::RenderNode {
+        gsk::ColorNode::new(&gdk::RGBA::BLACK, &graphene::Rect::new(x, y, width, height)).upcast()
+    }
+
+    #[test]
+    fn a_copy_shows_the_content_its_region_mirrors() {
+        // Past the bottom edge of content 800 tall: the 18 px below it show
+        // the 18 px above it.
+        let below = Mirror {
+            region: graphene::Rect::new(100.0, 800.0, 300.0, 18.0),
+            scale: (1.0, -1.0),
+            offset: (0.0, 1600.0),
+        };
+        assert_eq!(
+            below.source(),
+            graphene::Rect::new(100.0, 782.0, 300.0, 18.0)
+        );
+        let unmirrored = Mirror {
+            scale: (1.0, 1.0),
+            offset: (0.0, 0.0),
+            ..below
+        };
+        assert_eq!(unmirrored.source(), below.region);
+    }
+
+    #[test]
+    fn culling_keeps_only_the_branches_that_show_in_the_region() {
+        // Rows 20 px tall scrolled 30 px up inside a list, as a scrolled
+        // list draws them: a clip around a translation of the rows.
+        let rows: Vec<gsk::RenderNode> = (0..50)
+            .map(|row| patch(0.0, row as f32 * 20.0, 400.0, 20.0))
+            .collect();
+        let scrolled = gsk::TransformNode::new(
+            gsk::ContainerNode::new(&rows),
+            &gsk::Transform::new().translate(&graphene::Point::new(0.0, -30.0)),
+        );
+        let list = gsk::ClipNode::new(scrolled, &graphene::Rect::new(0.0, 0.0, 400.0, 600.0));
+        let window: gsk::RenderNode =
+            gsk::ContainerNode::new(&[patch(500.0, 0.0, 100.0, 600.0), list.upcast()]).upcast();
+
+        // A bar over the top 40 px of the list: rows 1 to 3 show under it.
+        let culled = cull(&window, &graphene::Rect::new(0.0, 0.0, 400.0, 40.0));
+        assert!(
+            matches!(culled, Culled::Part(_)),
+            "only a part of the window shows under the bar"
+        );
+        let shown = culled.into_node(&window).expect("the part that shows");
+        let window = shown.downcast_ref::<gsk::ContainerNode>().expect("window");
+        assert_eq!(window.n_children(), 1, "the patch beside the list is gone");
+        let list = window.child(0);
+        let list = list.downcast_ref::<gsk::ClipNode>().expect("list clip");
+        let scrolled = list.child();
+        let scrolled = scrolled
+            .downcast_ref::<gsk::TransformNode>()
+            .expect("scroll offset");
+        let rows = scrolled.child();
+        let rows = rows.downcast_ref::<gsk::ContainerNode>().expect("rows");
+        assert_eq!(rows.n_children(), 3);
+        assert_eq!(rows.child(0).bounds().y(), 20.0);
+        assert_eq!(rows.child(2).bounds().y(), 60.0);
+    }
+
+    #[test]
+    fn culling_leaves_alone_what_shows_whole_and_drops_what_does_not_show() {
+        let node = patch(10.0, 10.0, 20.0, 20.0);
+        let around = graphene::Rect::new(0.0, 0.0, 100.0, 100.0);
+        assert!(matches!(cull(&node, &around), Culled::Whole));
+        let elsewhere = graphene::Rect::new(200.0, 0.0, 100.0, 100.0);
+        assert!(matches!(cull(&node, &elsewhere), Culled::Nothing));
+    }
 
     #[test]
     fn a_bar_along_the_bottom_edge_is_fed_the_content_mirrored_past_it() {
