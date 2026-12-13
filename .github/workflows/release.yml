@@ -382,10 +382,12 @@ jobs:
           # workflow_dispatch, `github.ref_name` is the branch we
           # dispatched from, so we must pull the tag from inputs.ref.
           tag_name: ${{ inputs.ref || github.ref_name }}
-          # An alpha or beta tag (vX.Y.Z-track.N) is published as a
-          # pre-release, so GitHub's "Latest" stays on the newest stable
-          # release and only testers who seek a pre-release get one.
-          prerelease: ${{ contains(inputs.ref || github.ref_name, '-') }}
+          # The newest release, alpha and beta included, is GitHub's
+          # "Latest", the one the repository page offers. GitHub never
+          # makes a pre-release Latest, so none is marked as one: its
+          # version names its track.
+          prerelease: false
+          make_latest: true
 
       - name: Hide older releases of the same track
         # The releases page shows only the newest stable release and the
