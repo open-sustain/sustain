@@ -140,7 +140,18 @@ impl RuleRow {
 
         let field_model: gtk::StringList =
             EDITOR_FIELDS.iter().map(|field| field.label()).collect();
-        let field_combo = gtk::DropDown::new(Some(field_model), gtk::Expression::NONE);
+        // The field list is long: typing in its popup filters it by the
+        // start of each label (#496).
+        let field_combo = gtk::DropDown::new(
+            Some(field_model),
+            Some(gtk::PropertyExpression::new(
+                gtk::StringObject::static_type(),
+                gtk::Expression::NONE,
+                "string",
+            )),
+        );
+        field_combo.set_enable_search(true);
+        field_combo.set_search_match_mode(gtk::StringFilterMatchMode::Prefix);
         field_combo.set_selected(index_of_field(initial_field));
 
         let operator_combo = gtk::DropDown::new(

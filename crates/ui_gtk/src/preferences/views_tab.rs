@@ -62,9 +62,7 @@ pub(super) fn build(
 
     let checks = build_switch_row(
         &gettext("Show song checkboxes"),
-        &gettext(
-            "Unchecked songs stay out of automatic playback even when the checkboxes are hidden.",
-        ),
+        &gettext("Unchecked songs are left out of automatic playback."),
         command_controller
             .runtime()
             .borrow()
