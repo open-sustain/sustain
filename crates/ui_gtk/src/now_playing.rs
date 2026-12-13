@@ -52,6 +52,10 @@ const ARTWORK_INNER_STACK_PRESENT: &str = "present";
 const ARTWORK_INNER_STACK_MISSING: &str = "missing";
 const ARTWORK_INNER_STACK_FETCHING: &str = "fetching";
 
+/// In the mini player, the gap between the line of the times and the
+/// artist, and the waveform under it.
+const MINI_PLAYER_BOTTOM_LINE_GAP: i32 = 9;
+
 /// Icon shown in the inner stack's "missing" page. Standard freedesktop
 /// symbolic icon name; falls back gracefully on systems with a
 /// different theme.
@@ -71,6 +75,14 @@ pub(crate) struct NowPlayingView {
     /// The shuffle and repeat columns, each its button above its time in
     /// the top bar, only the time in the mini player.
     side_columns: [gtk::Box; 2],
+    /// Between the side columns: the transport row, then the title and
+    /// artist lines.
+    center: gtk::Box,
+    /// The title and artist lines.
+    metadata: gtk::Box,
+    /// Makes the times as high as the artist line while the mini player
+    /// shows them beside it, so the three stand level.
+    mini_player_bottom_line: gtk::SizeGroup,
     /// Whether the mini player holds the tile.
     in_mini_player: Rc<Cell<bool>>,
     title: MarqueeLabel,
@@ -306,6 +318,9 @@ impl NowPlayingView {
             stack,
             transport_slot,
             side_columns: [shuffle_widget, repeat_widget],
+            center,
+            metadata,
+            mini_player_bottom_line: gtk::SizeGroup::new(gtk::SizeGroupMode::Vertical),
             in_mini_player: Rc::new(Cell::new(false)),
             title,
             artist_album,
@@ -375,7 +390,9 @@ impl NowPlayingView {
         self.transport_slot.append(transport);
         self.transport_slot.append(&self.repeat_button);
         self.transport_slot.set_visible(true);
-        self.set_times_at_bottom(true);
+        for widget in self.bottom_line_widgets() {
+            self.mini_player_bottom_line.add_widget(&widget);
+        }
         self.set_artwork_side(MINI_PLAYER_HEIGHT);
         self.hit_area
             .set_waveform_height(progress_hit_area::WAVEFORM_HEIGHT * 6 / 5);
@@ -395,7 +412,9 @@ impl NowPlayingView {
         shuffle_column.prepend(&self.shuffle_button);
         repeat_column.prepend(&self.repeat_button);
         self.in_mini_player.set(false);
-        self.set_times_at_bottom(false);
+        for widget in self.bottom_line_widgets() {
+            self.mini_player_bottom_line.remove_widget(&widget);
+        }
         self.set_artwork_side(TITLEBAR_HEIGHT);
         self.hit_area
             .set_waveform_height(progress_hit_area::WAVEFORM_HEIGHT);
@@ -412,17 +431,42 @@ impl NowPlayingView {
         self.artwork_missing_icon.set_pixel_size(side / 2);
     }
 
-    /// In the mini player, where the shuffle and repeat buttons join the
-    /// transport row, the times sit at the bottom corners, beside the
-    /// artist line; in the top bar each sits under its button.
-    fn set_times_at_bottom(&self, at_bottom: bool) {
-        for column in &self.side_columns {
-            column.set_valign(if at_bottom {
-                gtk::Align::End
-            } else {
-                gtk::Align::Center
-            });
+    /// The times and the artist line, which the mini player shows level.
+    fn bottom_line_widgets(&self) -> [gtk::Widget; 3] {
+        [
+            self.elapsed.clone().upcast(),
+            self.artist_album.widget().clone().upcast(),
+            self.remaining.clone().upcast(),
+        ]
+    }
+
+    /// Places the tile's parts for where it is shown, and for whether a
+    /// track is `loaded`. In the top bar each time sits under its button,
+    /// and the title and artist stand centred between them. In the mini
+    /// player, where the buttons join the transport row, the times sit at
+    /// the bottom corners and the controls and lines rest on that same
+    /// line, the artist level with the times, a little above the waveform;
+    /// with nothing loaded the controls stand alone, centred in the window.
+    fn sync_layout(&self, loaded: bool) {
+        let in_mini_player = self.in_mini_player.get();
+        let valign = if in_mini_player && loaded {
+            gtk::Align::End
+        } else {
+            gtk::Align::Center
+        };
+        let gap = if in_mini_player && loaded {
+            MINI_PLAYER_BOTTOM_LINE_GAP
+        } else {
+            0
+        };
+        let [shuffle_column, repeat_column] = &self.side_columns;
+        for part in [shuffle_column, &self.center, repeat_column] {
+            part.set_valign(valign);
+            part.set_margin_bottom(gap);
         }
+        let shows_track = loaded || !in_mini_player;
+        self.metadata.set_visible(shows_track);
+        self.hit_area.widget().set_visible(shows_track);
     }
 
     pub(crate) fn widget(&self) -> gtk::Box {
@@ -844,6 +888,7 @@ impl NowPlayingView {
         self.sync_artwork(library_track);
         self.sync_waveform(library_track.map(|track| track.id));
 
+        self.sync_layout(now_playing.item.is_some());
         let Some(item) = &now_playing.item else {
             // The mini player keeps its controls even with nothing loaded.
             self.stack
@@ -1114,6 +1159,34 @@ mod tests {
     use super::{REPEAT_ICON, REPEAT_ONE_ICON, RepeatMode, sync_repeat_icon, synced_lyrics_text};
     use crate::test_support::with_gtk;
     use gtk::prelude::*;
+
+    /// With nothing loaded the mini player shows its controls alone,
+    /// centred: no empty title and artist lines, no progress bar. The top
+    /// bar gets them back.
+    #[test]
+    fn the_mini_player_centres_its_controls_with_nothing_loaded() {
+        with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(Vec::new());
+            let controller = std::rc::Rc::new(crate::command_controller::UiCommandController::new(
+                runtime.clone(),
+            ));
+            let view = super::NowPlayingView::new(
+                runtime,
+                controller,
+                crate::test_support::artwork_loader(),
+            );
+            let transport = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+
+            view.lend_to_mini_player(&transport);
+            assert!(!view.metadata.is_visible());
+            assert!(!view.hit_area.widget().is_visible());
+            assert_eq!(view.center.valign(), gtk::Align::Center);
+
+            view.return_from_mini_player();
+            assert!(view.metadata.is_visible());
+            assert!(view.hit_area.widget().is_visible());
+        });
+    }
 
     /// Each repeat mode has its own look: Off muted, All active, One
     /// active with the single-song glyph.

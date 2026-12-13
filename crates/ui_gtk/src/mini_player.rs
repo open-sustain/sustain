@@ -153,7 +153,11 @@ fn build_window(main_window: &gtk::ApplicationWindow, inner: Weak<Inner>) -> Min
     window.set_titlebar(Some(&no_titlebar));
 
     let content = gtk::Overlay::new();
-    let expand = gtk::Button::from_icon_name("view-fullscreen-symbolic");
+    // The icon takes the tile's own icon shade, as shuffle and repeat do.
+    let expand_icon = gtk::Image::from_icon_name("view-fullscreen-symbolic");
+    expand_icon.add_css_class("now-playing-side-icon");
+    let expand = gtk::Button::new();
+    expand.set_child(Some(&expand_icon));
     expand.add_css_class("flat");
     expand.add_css_class("circular");
     expand.add_css_class("mini-player-expand");

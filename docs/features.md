@@ -1478,8 +1478,10 @@ shortcut where it has one.
 for a small borderless one holding only what is playing: its cover on the
 left; beside it Shuffle, Previous, Play/Pause, Next and Repeat; the
 title, with its Lyrics chip, and the artist and album, a little larger
-than in the top bar; the elapsed and remaining times; and the waveform
-along the bottom, taller than in the top bar, to seek in. It is dragged
+than in the top bar; the elapsed and remaining times either side of the
+artist line; and the waveform along the bottom, taller than in the top
+bar, to seek in. With nothing loaded it shows the controls alone. It is
+dragged
 by any empty spot. The button in its top-right corner, a double-click on
 it, or `Ctrl+Shift+M` again brings the full window back. Closing either
 window quits Sustain.
