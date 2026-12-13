@@ -379,6 +379,7 @@ pub trait LibraryStore: Send + Sync {
         file_size_bytes: u64,
         has_embedded_artwork: bool,
     ) -> StoreResult<()>;
+    fn set_tracks_checked(&self, ids: &[TrackId], checked: bool) -> StoreResult<()>;
     /// Update only the user's rating.
     fn update_track_rating(&self, track_id: TrackId, rating: Rating) -> StoreResult<()>;
     /// Atomically update the authoritative rating and retain a courtesy file-tag

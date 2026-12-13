@@ -174,7 +174,11 @@ impl MetadataWriterEvent {
     }
 }
 
+type ConsolidationReply =
+    async_channel::Sender<Result<crate::LibraryConsolidationResult, ApplicationRuntimeError>>;
+
 enum MetadataWriterCommand {
+    Organize(Box<crate::LibraryConsolidationTask>, ConsolidationReply),
     Nudge,
     RetargetManagedMetadata {
         track_id: TrackId,
@@ -281,6 +285,17 @@ impl MetadataWriter {
                 management_mode,
             })
             .is_ok()
+    }
+
+    pub(crate) fn organize(
+        &self,
+        task: crate::LibraryConsolidationTask,
+        reply: ConsolidationReply,
+    ) {
+        // A disconnected worker drops the reply, which the receiver reports as failure.
+        let _ = self
+            .sender
+            .send(MetadataWriterCommand::Organize(Box::new(task), reply));
     }
 
     pub(crate) fn consolidate_duplicate_tracks(
@@ -584,6 +599,10 @@ fn apply_command(
     result_sink: &Mutex<Option<async_channel::Sender<MetadataWriterEvent>>>,
 ) -> bool {
     match command {
+        MetadataWriterCommand::Organize(task, reply) => {
+            let _ = reply.send_blocking(crate::run_library_consolidation_task(*task));
+            true
+        }
         MetadataWriterCommand::Nudge => {
             *active = true;
             true
@@ -1119,6 +1138,7 @@ mod tests {
                     ..TrackMetadata::default()
                 },
                 rating: Rating::unrated(),
+                checked: true,
                 statistics: Default::default(),
                 file_size_bytes: None,
                 has_embedded_artwork: None,
@@ -1200,6 +1220,7 @@ mod tests {
                 ),
                 metadata: TrackMetadata::default(),
                 rating: Rating::new(4).expect("rating"),
+                checked: true,
                 statistics: Default::default(),
                 file_size_bytes: None,
                 has_embedded_artwork: None,
@@ -1283,6 +1304,7 @@ mod tests {
                 ),
                 metadata: TrackMetadata::default(),
                 rating,
+                checked: true,
                 statistics: Default::default(),
                 file_size_bytes: None,
                 has_embedded_artwork: None,
@@ -1375,6 +1397,7 @@ mod tests {
                 ),
                 metadata: TrackMetadata::default(),
                 rating: Rating::unrated(),
+                checked: true,
                 statistics: Default::default(),
                 file_size_bytes: None,
                 has_embedded_artwork: None,
@@ -1447,6 +1470,7 @@ mod tests {
                 ),
                 metadata: TrackMetadata::default(),
                 rating: Rating::unrated(),
+                checked: true,
                 statistics: Default::default(),
                 file_size_bytes: None,
                 has_embedded_artwork: None,
@@ -1550,6 +1574,7 @@ mod tests {
                 ),
                 metadata: TrackMetadata::default(),
                 rating: Rating::unrated(),
+                checked: true,
                 statistics: Default::default(),
                 file_size_bytes: None,
                 has_embedded_artwork: None,
@@ -1621,6 +1646,7 @@ mod tests {
                     ),
                     metadata: TrackMetadata::default(),
                     rating: Rating::unrated(),
+                    checked: true,
                     statistics: Default::default(),
                     file_size_bytes: None,
                     has_embedded_artwork: None,
@@ -1684,6 +1710,7 @@ mod tests {
                     ..TrackMetadata::default()
                 },
                 rating: Rating::unrated(),
+                checked: true,
                 statistics: Default::default(),
                 file_size_bytes: None,
                 has_embedded_artwork: None,
@@ -1804,6 +1831,7 @@ mod tests {
                     ..TrackMetadata::default()
                 },
                 rating: Rating::new(4).expect("rating"),
+                checked: true,
                 statistics: Default::default(),
                 file_size_bytes: None,
                 has_embedded_artwork: None,
@@ -1883,6 +1911,7 @@ mod tests {
                     ..TrackMetadata::default()
                 },
                 rating: Rating::unrated(),
+                checked: true,
                 statistics: Default::default(),
                 file_size_bytes: None,
                 has_embedded_artwork: None,
@@ -2069,6 +2098,7 @@ mod tests {
                     ),
                     metadata: TrackMetadata::default(),
                     rating: Rating::unrated(),
+                    checked: true,
                     statistics: Default::default(),
                     file_size_bytes: None,
                     has_embedded_artwork: None,

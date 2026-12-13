@@ -14,6 +14,10 @@ use crate::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ApplicationCommand {
     Playback(PlaybackCommand),
+    SetTracksChecked {
+        track_ids: Vec<TrackId>,
+        checked: bool,
+    },
     SetRating {
         track_id: TrackId,
         rating: Rating,
@@ -21,6 +25,10 @@ pub enum ApplicationCommand {
     CreatePlaylist {
         name: String,
         parent_folder_id: Option<PlaylistFolderId>,
+    },
+    DuplicatePlaylist {
+        playlist_id: PlaylistId,
+        name: String,
     },
     RenamePlaylist {
         playlist_id: PlaylistId,

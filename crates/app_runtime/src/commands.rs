@@ -172,6 +172,9 @@ impl ApplicationRuntime {
             ApplicationCommand::ConsolidateVerifiedDuplicates(merges) => {
                 self.consolidate_verified_duplicates(merges)?;
             }
+            ApplicationCommand::SetTracksChecked { track_ids, checked } => {
+                self.set_tracks_checked(&track_ids, checked)?
+            }
             ApplicationCommand::SetRating { track_id, rating } => {
                 self.set_rating(track_id, rating)?;
             }
@@ -179,7 +182,15 @@ impl ApplicationRuntime {
                 name,
                 parent_folder_id,
             } => {
-                self.create_playlist(name, parent_folder_id)?;
+                self.create_playlist(name, parent_folder_id, Vec::new())?;
+            }
+            ApplicationCommand::DuplicatePlaylist { playlist_id, name } => {
+                let source = self
+                    .playlists()
+                    .iter()
+                    .find(|p| p.id == playlist_id)
+                    .ok_or(crate::ApplicationRuntimeError::PlaylistNotFound)?;
+                self.create_playlist(name, source.parent_folder_id, source.entries.clone())?;
             }
             ApplicationCommand::RenamePlaylist { playlist_id, name } => {
                 self.rename_playlist(playlist_id, name)?;

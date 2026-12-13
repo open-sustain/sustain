@@ -79,6 +79,7 @@ pub(crate) fn track_from_row(row: &Row<'_>) -> StoreResult<Track> {
                 .get(track_column::COMPOSER_SORT)
                 .map_err(StoreError::from)?,
         },
+        checked: row.get(track_column::CHECKED).map_err(StoreError::from)?,
         rating: Rating::new(rating_value as u8).unwrap_or_else(Rating::unrated),
         statistics: PlayStatistics {
             play_count: row
@@ -489,12 +490,14 @@ fn date_field_from_name(name: &str) -> StoreResult<SmartPlaylistDateField> {
 
 fn bool_field_name(field: SmartPlaylistBoolField) -> &'static str {
     match field {
+        SmartPlaylistBoolField::Checked => "Checked",
         SmartPlaylistBoolField::HasLyrics => "HasLyrics",
     }
 }
 
 fn bool_field_from_name(name: &str) -> StoreResult<SmartPlaylistBoolField> {
     match name {
+        "Checked" => Ok(SmartPlaylistBoolField::Checked),
         "HasLyrics" => Ok(SmartPlaylistBoolField::HasLyrics),
         other => Err(StoreError::InvalidStoredEnum(other.to_owned())),
     }

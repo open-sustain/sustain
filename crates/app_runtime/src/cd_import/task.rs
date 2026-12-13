@@ -185,6 +185,7 @@ impl WorkerContext<'_> {
                 location: TrackLocation::available(destination_relative.clone()),
                 metadata,
                 rating: sustain_domain::Rating::unrated(),
+                checked: true,
                 statistics: PlayStatistics::added_at(SystemTime::now()),
                 file_size_bytes,
                 has_embedded_artwork: Some(has_embedded_artwork),

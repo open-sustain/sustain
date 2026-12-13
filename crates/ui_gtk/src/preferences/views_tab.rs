@@ -60,6 +60,26 @@ pub(super) fn build(
         apply_held_list_sizes,
     ));
 
+    let checks = build_switch_row(
+        &gettext("Show song checkboxes"),
+        &gettext(
+            "Unchecked songs stay out of automatic playback even when the checkboxes are hidden.",
+        ),
+        command_controller
+            .runtime()
+            .borrow()
+            .settings()
+            .library
+            .show_track_checkboxes,
+    );
+    wire_view_switch(
+        &checks.switch,
+        command_controller.clone(),
+        view_settings_changed.clone(),
+        ViewFlag::TrackCheckboxes,
+    );
+    content.append(&checks.container);
+
     let artists_row = build_switch_row(
         &gettext("Show Artists in the sidebar"),
         &gettext("Lists the Artists view in the left column's Library section."),
@@ -240,6 +260,7 @@ fn apply_held_list_sizes(ui: &UiSettings) {
 
 #[derive(Clone, Copy)]
 enum ViewFlag {
+    TrackCheckboxes,
     SidebarArtists,
     SidebarDuplicates,
     SidebarStatistics,
@@ -251,6 +272,7 @@ enum ViewFlag {
 impl ViewFlag {
     fn of(self, settings: &mut UserSettings) -> &mut bool {
         match self {
+            Self::TrackCheckboxes => &mut settings.library.show_track_checkboxes,
             Self::SidebarArtists => &mut settings.ui.sidebar_show_artists,
             Self::SidebarDuplicates => &mut settings.ui.sidebar_show_duplicates,
             Self::SidebarStatistics => &mut settings.ui.sidebar_show_statistics,

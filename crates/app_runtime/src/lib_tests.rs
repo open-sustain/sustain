@@ -3222,10 +3222,18 @@ fn managed_consolidation_moves_existing_tracks_to_planned_paths() {
             .with_library_services(store.clone(), Arc::new(TestMetadataService))
             .expect("library services initialize");
 
-    let task = runtime
-        .prepare_library_consolidation()
-        .expect("prepare consolidation");
-    let result = run_library_consolidation_task(task).expect("run consolidation");
+    store
+        .update_track_rating_and_enqueue_mirror(track_id, Rating::new(5).expect("rating"))
+        .expect("pending tag write");
+    runtime.start_metadata_writer().expect("start writer");
+    runtime.resume_pending_metadata_writes();
+    let result = runtime
+        .start_library_consolidation()
+        .expect("queue consolidation")
+        .recv_blocking()
+        .expect("writer reply")
+        .expect("organize");
+    runtime.shutdown_metadata_writer();
     runtime.apply_library_consolidation_result(result);
 
     let destination_path = library_root.join("Artist/Album/01 Song.flac");
@@ -4848,6 +4856,7 @@ fn runtime_plays_tracks_through_playback_service() {
         location: track_location("track.flac"),
         metadata: TrackMetadata::default(),
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,
@@ -5965,6 +5974,52 @@ fn a_play_counts_against_the_part_of_the_track_that_plays() {
     .expect("tick");
     assert_eq!(play_count(&runtime), 1);
 
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn unchecked_songs_stay_in_the_library_and_play_only_on_request() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    let queue = library_queue(&runtime);
+    runtime
+        .handle_command(ApplicationCommand::SetTracksChecked {
+            track_ids: vec![track_id(1), track_id(3)],
+            checked: false,
+        })
+        .expect("uncheck");
+    assert!(
+        !runtime
+            .library_store()
+            .expect("store")
+            .track(track_id(1))
+            .expect("read")
+            .expect("track")
+            .checked
+    );
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayList {
+            queue: queue.clone(),
+            shuffle: false,
+        }))
+        .expect("play");
+    assert_eq!(runtime.playback_state().playable(), Some(playable(2)));
+    assert!(upcoming_tracks(&runtime).is_empty());
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
+            track_id: track_id(1),
+            queue,
+        }))
+        .expect("explicit play");
+    assert_eq!(runtime.playback_state().playable(), Some(playable(1)));
+    assert_eq!(upcoming_tracks(&runtime), vec![playable(2)]);
+    runtime
+        .handle_command(ApplicationCommand::SetTracksChecked {
+            track_ids: vec![track_id(2)],
+            checked: false,
+        })
+        .expect("uncheck last");
+    assert!(upcoming_tracks(&runtime).is_empty());
     std::fs::remove_dir_all(root).expect("remove test library");
 }
 
@@ -7874,6 +7929,47 @@ fn runtime_creates_renames_and_deletes_playlists() {
 }
 
 #[test]
+fn duplicating_a_playlist_copies_its_order_and_gives_entries_the_new_id() {
+    let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("store"));
+    for id in [1, 2] {
+        store
+            .save_track(test_track(track_id(id), &format!("{id}.flac")))
+            .expect("song");
+    }
+    let mut runtime = ApplicationRuntime::new()
+        .with_library_services(store.clone(), Arc::new(TestMetadataService))
+        .expect("runtime");
+    runtime
+        .handle_command(ApplicationCommand::CreatePlaylist {
+            name: "Set".into(),
+            parent_folder_id: None,
+        })
+        .expect("create");
+    let source = runtime.playlists()[0].id;
+    let ids = vec![track_id(2), track_id(1)];
+    runtime
+        .handle_command(ApplicationCommand::AddTracksToPlaylist {
+            playlist_id: source,
+            track_ids: ids.clone(),
+        })
+        .expect("add");
+    runtime
+        .handle_command(ApplicationCommand::DuplicatePlaylist {
+            playlist_id: source,
+            name: "Set 2".into(),
+        })
+        .expect("duplicate");
+    let copy = runtime
+        .playlists()
+        .iter()
+        .find(|p| p.id != source)
+        .expect("copy");
+    assert_playlist_track_ids(runtime.playlists(), copy.id, &ids);
+    assert!(copy.entries.iter().all(|e| e.playlist_id == copy.id));
+    assert_eq!(store.playlist(copy.id).expect("read").as_ref(), Some(copy));
+}
+
+#[test]
 fn runtime_updates_playlist_entries_in_store_and_cache() {
     let store = Arc::new(SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store"));
     for id in [1, 2, 3] {
@@ -8399,6 +8495,7 @@ fn smart_playlist_track_verdicts_distinguish_included_excluded_and_unknowable() 
             ..TrackMetadata::default()
         },
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,
@@ -8412,6 +8509,7 @@ fn smart_playlist_track_verdicts_distinguish_included_excluded_and_unknowable() 
             ..TrackMetadata::default()
         },
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,
@@ -10773,6 +10871,7 @@ fn test_track(track_id: TrackId, path: &str) -> Track {
         location: track_location(path),
         metadata: TrackMetadata::default(),
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,
@@ -10870,6 +10969,7 @@ fn request_run_decides_per_global_setting_and_target() {
         location: track_location("t.flac"),
         metadata: TrackMetadata::default(),
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,
@@ -11034,6 +11134,7 @@ fn request_run_skips_tracks_whose_capability_is_already_cached() {
         location: track_location("t.flac"),
         metadata: TrackMetadata::default(),
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,
@@ -11115,6 +11216,7 @@ fn online_run_is_a_force_path_that_does_not_pre_filter() {
         location: track_location("t.flac"),
         metadata: TrackMetadata::default(),
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,
@@ -11281,6 +11383,9 @@ impl LibraryStore for CallCountingLibraryStore {
         )
     }
 
+    fn set_tracks_checked(&self, ids: &[TrackId], checked: bool) -> StoreResult<()> {
+        self.inner.set_tracks_checked(ids, checked)
+    }
     fn update_track_rating(&self, track_id: TrackId, rating: Rating) -> StoreResult<()> {
         self.inner.update_track_rating(track_id, rating)
     }

@@ -293,6 +293,7 @@ fn availability_update_requires_matching_path() {
 fn scanner_merge_preserves_authoritative_fields() {
     let store = &SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store");
     let mut authoritative = track(1, "a.flac");
+    authoritative.checked = false;
     authoritative.metadata.title = Some("User title".to_owned());
     authoritative.metadata.duration = Some(Duration::from_secs(60));
     authoritative.rating = Rating::new(5).expect("rating");
@@ -302,6 +303,7 @@ fn scanner_merge_preserves_authoritative_fields() {
         .expect("seed authoritative row");
 
     let mut scanned = authoritative.clone();
+    scanned.checked = true;
     scanned.metadata.title = Some("Tag title".to_owned());
     scanned.metadata.duration = Some(Duration::from_secs(90));
     scanned.metadata.bit_depth = Some(24);
@@ -317,6 +319,7 @@ fn scanner_merge_preserves_authoritative_fields() {
         .track(authoritative.id)
         .expect("load")
         .expect("track exists");
+    assert!(!loaded.checked);
     assert_eq!(loaded.metadata.title.as_deref(), Some("User title"));
     assert_eq!(loaded.metadata.duration, Some(Duration::from_secs(90)));
     assert_eq!(loaded.metadata.bit_depth, Some(24));
@@ -3032,6 +3035,7 @@ fn track(id: i64, path: &str) -> Track {
         location: TrackLocation::available(relative_path(path)),
         metadata: TrackMetadata::default(),
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,

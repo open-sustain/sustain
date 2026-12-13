@@ -73,6 +73,7 @@ fn touch_in(library_root: &Path, relative: &str) -> Track {
         location: TrackLocation::available(relative_path),
         metadata: Default::default(),
         rating: Default::default(),
+        checked: true,
         statistics: Default::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,

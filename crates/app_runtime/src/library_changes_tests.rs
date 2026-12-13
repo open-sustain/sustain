@@ -30,6 +30,7 @@ fn track(id: i64, title: &str) -> Track {
             ..TrackMetadata::default()
         },
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,

@@ -45,6 +45,7 @@ pub(super) const EDITOR_FIELDS: &[EditorField] = &[
     EditorField::Date(SmartPlaylistDateField::DateAdded),
     EditorField::Date(SmartPlaylistDateField::LastPlayed),
     EditorField::Date(SmartPlaylistDateField::LastSkipped),
+    EditorField::Bool(SmartPlaylistBoolField::Checked),
     EditorField::Bool(SmartPlaylistBoolField::HasLyrics),
     EditorField::FileStatus,
 ];
@@ -114,6 +115,7 @@ impl EditorField {
             EditorField::Date(SmartPlaylistDateField::LastSkipped) => {
                 pgettext("smart playlist field", "Last Skipped")
             }
+            EditorField::Bool(SmartPlaylistBoolField::Checked) => gettext("Checked"),
             EditorField::Bool(SmartPlaylistBoolField::HasLyrics) => {
                 pgettext("smart playlist field", "Lyrics")
             }

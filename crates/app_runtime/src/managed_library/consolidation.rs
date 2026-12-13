@@ -155,13 +155,16 @@ impl LibraryConsolidationContext {
             }
 
             let source = open_consolidation_recovery_source(planned_move)?;
-            if move_file_without_copy_or_overwrite_matching_capability(
+            if let Err(error) = move_file_without_copy_or_overwrite_matching_capability(
                 &planned_move.source_path,
                 &planned_move.destination_path,
                 &source,
-            )
-            .is_err()
-            {
+            ) {
+                eprintln!(
+                    "Cannot organize {} into {}: {error:?}",
+                    planned_move.source_path.display(),
+                    planned_move.destination_path.display()
+                );
                 prune_empty_ancestor_directories_for_sources(
                     &library_path,
                     std::slice::from_ref(&planned_move.destination_path),
@@ -303,7 +306,10 @@ fn plan_library_consolidation(
                 correct_availability(track, TrackAvailability::Missing);
                 continue;
             }
-            Err(_) => return Err(ApplicationRuntimeError::LibraryConsolidationFailed),
+            Err(error) => {
+                eprintln!("Cannot inspect {}: {error:?}", source_path.display());
+                return Err(ApplicationRuntimeError::LibraryConsolidationFailed);
+            }
         };
 
         let plan = plan_consolidation_destination(
@@ -667,6 +673,7 @@ mod tests {
                 ..TrackMetadata::default()
             },
             rating: Rating::unrated(),
+            checked: true,
             statistics: PlayStatistics::default(),
             file_size_bytes: None,
             has_embedded_artwork: None,

@@ -6,9 +6,7 @@ use std::rc::Rc;
 use gtk::glib;
 use sustain_app_runtime::{NotificationCategory, NotificationSeverity, runtime_error_text};
 
-use super::{
-    ApplicationRuntimeError, LibraryManagementMode, SharedRuntime, run_library_consolidation_task,
-};
+use super::{ApplicationRuntimeError, LibraryManagementMode, SharedRuntime};
 
 pub(crate) type LibraryConsolidationRequestedCallback =
     Rc<dyn Fn() -> Result<(), ApplicationRuntimeError>>;
@@ -49,10 +47,10 @@ pub(crate) fn library_consolidation_requested_callback(
         // running/outcome state through the runtime's LibraryConsolidation
         // notifications. A *start* failure is reported here, the single
         // entry point, so it reaches the user through the same lane.
-        let task = {
+        let rx = {
             let mut runtime = runtime.borrow_mut();
-            match runtime.prepare_library_consolidation() {
-                Ok(task) => task,
+            match runtime.start_library_consolidation() {
+                Ok(rx) => rx,
                 Err(error) => {
                     if !matches!(
                         error,
@@ -68,11 +66,6 @@ pub(crate) fn library_consolidation_requested_callback(
                 }
             }
         };
-
-        let (tx, rx) = async_channel::bounded(1);
-        std::thread::spawn(move || {
-            let _sent = tx.send_blocking(run_library_consolidation_task(task));
-        });
 
         apply_library_consolidation_outcome(rx, runtime.clone());
         Ok(())

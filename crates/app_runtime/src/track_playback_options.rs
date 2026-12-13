@@ -38,7 +38,7 @@ impl ApplicationRuntime {
         options: HashMap<TrackId, TrackPlaybackOptions>,
     ) {
         self.track_playback_options = options;
-        self.tell_queue_which_tracks_a_shuffle_skips();
+        self.update_queue_exclusions();
     }
 
     /// Forget how the tracks no longer in the library played, as the
@@ -52,7 +52,7 @@ impl ApplicationRuntime {
             .filter(|(track_id, _)| self.library_track(*track_id).is_some())
             .collect();
         if self.track_playback_options.len() != known {
-            self.tell_queue_which_tracks_a_shuffle_skips();
+            self.update_queue_exclusions();
         }
     }
 
@@ -101,7 +101,7 @@ impl ApplicationRuntime {
             }
             self.record_track_change(track_id, TrackChange::playback_options());
         }
-        self.tell_queue_which_tracks_a_shuffle_skips();
+        self.update_queue_exclusions();
         Ok(())
     }
 
@@ -118,9 +118,17 @@ impl ApplicationRuntime {
             .collect()
     }
 
-    fn tell_queue_which_tracks_a_shuffle_skips(&mut self) {
+    pub(super) fn unchecked_tracks(&self) -> HashSet<PlayableId> {
+        self.library_tracks
+            .iter()
+            .filter(|track| !track.checked)
+            .map(|track| PlayableId::Library(track.id))
+            .collect()
+    }
+
+    pub(super) fn update_queue_exclusions(&mut self) {
         let skipped = self.tracks_a_shuffle_skips();
         self.playback_queue
-            .set_tracks_skipped_when_shuffling(skipped);
+            .set_playback_exclusions(self.unchecked_tracks(), skipped);
     }
 }

@@ -755,13 +755,13 @@ pub(crate) fn main_menu() -> gio::Menu {
         Some(&detailed_action_name(TOGGLE_SIDEBAR)),
     );
     let application = gio::Menu::new();
-    application.append_item(&settings_menu_item(&(PREFERENCES.title)(), TAB_LIBRARY));
     for shortcut in [SHOW_SHORTCUTS, HELP] {
         application.append(
             Some(&(shortcut.title)()),
             Some(&detailed_action_name(shortcut)),
         );
     }
+    application.append_item(&settings_menu_item(&(PREFERENCES.title)(), TAB_LIBRARY));
     application.append_item(&settings_menu_item(&gettext("About Sustain"), TAB_ABOUT));
     let menu = gio::Menu::new();
     menu.append_section(None, &view_as::menu_section());

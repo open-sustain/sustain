@@ -997,6 +997,11 @@ pub(crate) fn build_main_window(
         &refresh_shown_folder,
     ));
     sidebar.set_tracks_drop_callback(sidebar_tracks_drop_callback(&command_controller));
+    sidebar.set_duplicate_callback(sidebar_callbacks::sidebar_duplicate_callback(
+        &command_controller,
+        &runtime,
+        &sidebar,
+    ));
     sidebar.set_edit_smart_playlist_callback(sidebar_edit_smart_playlist_callback(
         &window,
         &command_controller,
@@ -1017,11 +1022,36 @@ pub(crate) fn build_main_window(
     // Re-applies the Views toggles to the live UI the instant they
     // change: the sidebar's optional Library rows and the Now
     // Playing waveform.
+    let apply_checkboxes = {
+        let tables = [
+            songs_table.clone(),
+            playlists_table.clone(),
+            artist_songs_table.clone(),
+        ];
+        let controller = command_controller.clone();
+        move || {
+            let show = controller
+                .runtime()
+                .borrow()
+                .settings()
+                .library
+                .show_track_checkboxes;
+            for table in &tables {
+                let controller = controller.clone();
+                table.show_checkboxes(show, move |track_ids, checked| {
+                    let _ = controller
+                        .dispatch(ApplicationCommand::SetTracksChecked { track_ids, checked });
+                });
+            }
+        }
+    };
+    apply_checkboxes();
     let view_settings_changed: ViewSettingsChangedCallback = {
         let sidebar = sidebar.clone();
         let now_playing = now_playing.clone();
         let runtime = runtime.clone();
         std::rc::Rc::new(move || {
+            apply_checkboxes();
             let now_playing_state = {
                 let runtime = runtime.borrow();
                 let ui = &runtime.settings().ui;

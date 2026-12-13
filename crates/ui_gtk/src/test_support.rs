@@ -304,6 +304,7 @@ pub(crate) fn runtime_with_store(
 /// A track `id` titled `title`, available at `<id>.flac`.
 pub(crate) fn track(id: i64, title: &str) -> sustain_app_runtime::Track {
     sustain_app_runtime::Track {
+        checked: true,
         id: sustain_app_runtime::TrackId::new(id).expect("positive track id"),
         location: sustain_app_runtime::TrackLocation::available(
             sustain_app_runtime::TrackRelativePath::new(std::path::PathBuf::from(format!(

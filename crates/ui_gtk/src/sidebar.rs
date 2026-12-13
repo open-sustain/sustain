@@ -43,7 +43,7 @@ use row_context::{
 pub(crate) type SidebarSelectionChangedCallback = Rc<dyn Fn(Option<SidebarSelection>)>;
 pub(crate) type SidebarMoveCallback = Rc<dyn Fn(PlaylistItem, PlaylistItem, DropPosition)>;
 pub(crate) type SidebarRenameCallback = Rc<dyn Fn(PlaylistItem, String)>;
-pub(crate) type SidebarDeleteCallback = Rc<dyn Fn(PlaylistItem)>;
+pub(crate) type SidebarItemCallback = Rc<dyn Fn(PlaylistItem)>;
 pub(crate) type SidebarTracksDropCallback = Rc<dyn Fn(PlaylistItem, Vec<TrackId>)>;
 pub(crate) type SidebarEditSmartPlaylistCallback = Rc<dyn Fn(SmartPlaylistId)>;
 /// Invoked when the user picks any item inside the "Analyze"
@@ -117,7 +117,7 @@ pub(crate) enum SidebarSelection {
 
 type MoveCallbackHolder = Rc<RefCell<Option<SidebarMoveCallback>>>;
 type RenameCallbackHolder = Rc<RefCell<Option<SidebarRenameCallback>>>;
-type DeleteCallbackHolder = Rc<RefCell<Option<SidebarDeleteCallback>>>;
+type ItemCallbackHolder = Rc<RefCell<Option<SidebarItemCallback>>>;
 type TracksDropCallbackHolder = Rc<RefCell<Option<SidebarTracksDropCallback>>>;
 type EditSmartPlaylistCallbackHolder = Rc<RefCell<Option<SidebarEditSmartPlaylistCallback>>>;
 type AnalysisRunCallbackHolder = Rc<RefCell<Option<SidebarAnalysisRunCallback>>>;
@@ -161,7 +161,8 @@ pub(crate) struct PlaylistSidebar {
     on_selection_changed: Rc<RefCell<Option<SidebarSelectionChangedCallback>>>,
     on_move: MoveCallbackHolder,
     on_rename: RenameCallbackHolder,
-    on_delete: DeleteCallbackHolder,
+    on_duplicate: ItemCallbackHolder,
+    on_delete: ItemCallbackHolder,
     on_tracks_drop: TracksDropCallbackHolder,
     on_edit_smart_playlist: EditSmartPlaylistCallbackHolder,
     on_analysis_run: AnalysisRunCallbackHolder,
@@ -288,7 +289,8 @@ impl PlaylistSidebar {
 
         let on_move: MoveCallbackHolder = Rc::new(RefCell::new(None));
         let on_rename: RenameCallbackHolder = Rc::new(RefCell::new(None));
-        let on_delete: DeleteCallbackHolder = Rc::new(RefCell::new(None));
+        let on_duplicate: ItemCallbackHolder = Rc::new(RefCell::new(None));
+        let on_delete: ItemCallbackHolder = Rc::new(RefCell::new(None));
         let on_tracks_drop: TracksDropCallbackHolder = Rc::new(RefCell::new(None));
         let on_edit_smart_playlist: EditSmartPlaylistCallbackHolder = Rc::new(RefCell::new(None));
         let on_analysis_run: AnalysisRunCallbackHolder = Rc::new(RefCell::new(None));
@@ -304,6 +306,7 @@ impl PlaylistSidebar {
             Some(build_row_factory(
                 on_move.clone(),
                 on_rename.clone(),
+                on_duplicate.clone(),
                 on_delete.clone(),
                 on_tracks_drop.clone(),
                 on_edit_smart_playlist.clone(),
@@ -450,6 +453,7 @@ impl PlaylistSidebar {
             on_selection_changed,
             on_move,
             on_rename,
+            on_duplicate,
             on_delete,
             on_tracks_drop,
             on_edit_smart_playlist,
@@ -540,7 +544,11 @@ impl PlaylistSidebar {
         self.on_rename.replace(Some(callback));
     }
 
-    pub(crate) fn set_delete_callback(&self, callback: SidebarDeleteCallback) {
+    pub(crate) fn set_duplicate_callback(&self, callback: SidebarItemCallback) {
+        self.on_duplicate.replace(Some(callback));
+    }
+
+    pub(crate) fn set_delete_callback(&self, callback: SidebarItemCallback) {
         self.on_delete.replace(Some(callback));
     }
 
@@ -967,8 +975,11 @@ impl PlaylistSidebar {
     /// show disarms the rename, lest a later update open one the user no
     /// longer expects.
     fn reveal_rename(&self, item: PlaylistItem) {
-        if row_position(self.tree.model(), item).is_some() {
+        if let Some(position) = row_position(self.tree.model(), item) {
             (self.set_playlists_section_collapsed)(false);
+            // Virtualized rows only bind (and consume the rename) near the viewport.
+            self.list_view
+                .scroll_to(position, gtk::ListScrollFlags::NONE, None);
         } else {
             *self.pending_rename.borrow_mut() = None;
         }
@@ -1271,7 +1282,7 @@ fn connect_section_toggle(
 fn install_delete_key(
     list_view: &gtk::ListView,
     selection: &gtk::SingleSelection,
-    on_delete: &DeleteCallbackHolder,
+    on_delete: &ItemCallbackHolder,
 ) {
     let keys = gtk::EventControllerKey::new();
     let selection = selection.clone();
@@ -1588,7 +1599,8 @@ fn connect_selection_signal(
 fn build_row_factory(
     on_move: MoveCallbackHolder,
     on_rename: RenameCallbackHolder,
-    on_delete: DeleteCallbackHolder,
+    on_duplicate: ItemCallbackHolder,
+    on_delete: ItemCallbackHolder,
     on_tracks_drop: TracksDropCallbackHolder,
     on_edit_smart_playlist: EditSmartPlaylistCallbackHolder,
     on_analysis_run: AnalysisRunCallbackHolder,
@@ -1665,6 +1677,7 @@ fn build_row_factory(
                 name_stack,
                 label,
                 entry,
+                on_duplicate: on_duplicate.clone(),
                 on_delete: on_delete.clone(),
                 on_edit_smart_playlist: on_edit_smart_playlist.clone(),
                 on_analysis_run: on_analysis_run.clone(),
@@ -2096,6 +2109,47 @@ mod tests {
     }
 
     #[test]
+    fn a_new_playlist_enters_rename_with_the_whole_name_selected() {
+        crate::test_support::with_gtk(|| {
+            let runtime = crate::test_support::runtime_with_tracks(Vec::new());
+            let sidebar = PlaylistSidebar::new(runtime.clone(), false);
+            let window = gtk::Window::new();
+            window.set_default_size(250, 300);
+            window.set_child(Some(&sidebar.widget()));
+            window.present();
+            let context = glib::MainContext::default();
+            while context.iteration(false) {}
+            runtime
+                .borrow_mut()
+                .handle_command(sustain_app_runtime::ApplicationCommand::CreatePlaylist {
+                    name: "Mix".into(),
+                    parent_folder_id: None,
+                })
+                .expect("create");
+            sidebar.arm_pending_rename(PlaylistItem::Playlist(PlaylistId::new(1).expect("id")));
+            sidebar.refresh();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            let focused = loop {
+                context.iteration(false);
+                if let Some(entry) = gtk::prelude::GtkWindowExt::focus(&window)
+                    .and_then(|w| w.ancestor(gtk::Entry::static_type()))
+                    .and_downcast::<gtk::Entry>()
+                    && entry.selection_bounds() == Some((0, 3))
+                {
+                    break Some(entry);
+                }
+                if std::time::Instant::now() >= deadline {
+                    break None;
+                }
+            };
+            window.destroy();
+            assert_eq!(
+                focused.expect("focused entry with selected name").text(),
+                "Mix"
+            );
+        });
+    }
+    #[test]
     fn the_eject_button_ejects_from_the_keyboard() {
         crate::test_support::with_gtk(|| {
             let ejected = Rc::new(std::cell::Cell::new(0));
@@ -2127,6 +2181,7 @@ mod tests {
     fn playlist_count_sits_at_the_right_end_of_a_wide_row() {
         crate::test_support::with_gtk(|| {
             let factory = build_row_factory(
+                Default::default(),
                 Default::default(),
                 Default::default(),
                 Default::default(),
@@ -2188,6 +2243,7 @@ mod tests {
     fn widgets_of_rows_that_leave_the_sidebar_are_released() {
         crate::test_support::with_gtk(|| {
             let factory = build_row_factory(
+                Default::default(),
                 Default::default(),
                 Default::default(),
                 Default::default(),

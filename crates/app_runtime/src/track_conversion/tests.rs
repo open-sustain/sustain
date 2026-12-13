@@ -61,6 +61,7 @@ impl Library {
                 ..TrackMetadata::default()
             },
             rating: Rating::new(4).expect("rating"),
+            checked: true,
             statistics: PlayStatistics {
                 play_count: 12,
                 skip_count: 3,

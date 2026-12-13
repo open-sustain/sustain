@@ -540,11 +540,27 @@ if it was maximized; un-maximizing it returns to the last un-maximized size.
 
 ## Playlists
 
+### Checked songs — *iso-iTunes*
+
+Turn on **Show song checkboxes** in Settings → Views to show a checkbox
+beside each song in Songs, Artists and playlists. All songs start checked.
+Click a selected song’s checkbox to change the whole selection. The choice
+follows the song throughout the library, even after hiding the checkboxes.
+
+Automatic playback and shuffle skip unchecked songs. You can still play
+one directly or add it to Up Next. For a session with a pause after each
+song, turn repeat off, select the playlist’s songs and uncheck them, then
+start each song by hand. The **Checked** smart playlist rule finds either
+checked or unchecked songs.
+
 ### Regular playlists — *iso-iTunes*
 Named, ordered, user-curated track lists. Duplicates are allowed. Tracks
 can be reordered within a playlist by drag, individually removed via
 context menu, and added from any view by drag or context-menu.
 Deleting a playlist does not remove its tracks from the library.
+Right-click a regular or smart playlist and choose **Duplicate** to create
+an independent copy in the same folder. A regular copy keeps the song order.
+A smart copy keeps the rules and updates as the library changes.
 
 ### Playlist folders — *iso-iTunes*
 Playlists and folders can be nested inside folders. Sidebar drag-and-drop

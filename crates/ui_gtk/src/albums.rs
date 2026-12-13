@@ -1459,7 +1459,7 @@ impl AlbumsView {
 
         let artwork_column = gtk::Box::new(gtk::Orientation::Vertical, 0);
         artwork_column.set_halign(gtk::Align::End);
-        artwork_column.set_valign(gtk::Align::End);
+        artwork_column.set_valign(gtk::Align::Start);
         // Starts as a placeholder; the decoded cover (and the palette
         // derived from it) lands via the async callback below.
         let detail_cover = album_cover_with(None, ALBUM_DETAIL_ARTWORK_SIZE, "album-detail-cover");

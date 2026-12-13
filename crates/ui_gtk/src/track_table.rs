@@ -109,6 +109,8 @@ pub(crate) struct TrackTable {
     store: gio::ListStore,
     selection: gtk::MultiSelection,
     playing_track_id: Rc<Cell<Option<TrackId>>>,
+    check_column: gtk::ColumnViewColumn,
+    check_bindings: cells::CheckBindings,
     status_bindings: StatusBindings,
     text_bindings: TextBindings,
     rating_bindings: RatingBindings,
@@ -212,6 +214,22 @@ impl TrackTable {
         }
     }
 
+    pub(crate) fn show_checkboxes(
+        &self,
+        show: bool,
+        changed: impl Fn(Vec<TrackId>, bool) + 'static,
+    ) {
+        if self.check_column.is_visible() == show {
+            return;
+        }
+        if show {
+            self.check_column.set_factory(Some(
+                &self.check_bindings.factory(self.selection.clone(), changed),
+            ));
+        }
+        self.check_column.set_visible(show);
+    }
+
     /// Re-derive every realized cell from its row payload.
     ///
     /// Payloads swapped in place (by [`Self::replace_rows`] or a re-sort)
@@ -227,6 +245,7 @@ impl TrackTable {
     }
 
     fn refresh_cells(&self, scope: RefreshScope<'_>) {
+        self.check_bindings.refresh(scope);
         self.text_bindings.refresh(scope);
         self.rating_bindings.refresh(scope);
         self.status_bindings
@@ -766,9 +785,9 @@ impl TrackTable {
         }
         let _guard = ApplyLayoutGuard::enter(self.applying_layout.clone());
         let mut applied: HashSet<&'static str> = HashSet::new();
-        // Position 0 is the status column; managed columns start at 1, and the
+        // Status and checkboxes occupy the first two positions, and the
         // filler column is pushed to the end by the cascade of insert calls.
-        let mut insert_at: u32 = 1;
+        let mut insert_at: u32 = 2;
         for entry in &layout.entries {
             if let Some(managed) = self
                 .managed_columns
@@ -1277,6 +1296,10 @@ fn build_track_table_with_columns(
         );
     }
     table.append_column(&status_column);
+    let check_column = gtk::ColumnViewColumn::new(None, None::<gtk::ListItemFactory>);
+    check_column.set_fixed_width(32);
+    check_column.set_visible(false);
+    table.append_column(&check_column);
 
     let header_menu = build_column_visibility_menu(table_columns);
     let column_actions = gio::SimpleActionGroup::new();
@@ -1387,6 +1410,8 @@ fn build_track_table_with_columns(
         store,
         selection,
         playing_track_id,
+        check_column,
+        check_bindings: cells::CheckBindings::default(),
         status_bindings,
         text_bindings,
         rating_bindings,
@@ -1792,6 +1817,41 @@ mod tests {
                 "A is no longer skipped"
             );
 
+            window.destroy();
+        });
+    }
+
+    #[test]
+    fn toggling_a_checkbox_applies_to_the_selection_and_refresh_does_not_edit() {
+        crate::test_support::with_gtk(|| {
+            let table = build_track_table(vec![row(1), row(2)], None, None, None, None, None);
+            let edits = Rc::new(std::cell::RefCell::new(Vec::new()));
+            let captured = edits.clone();
+            table.show_checkboxes(true, move |ids, checked| {
+                captured.borrow_mut().push((ids, checked))
+            });
+            let window = gtk::Window::new();
+            window.set_default_size(700, 260);
+            window.set_child(Some(&table.widget()));
+            window.present();
+            drain_main_context();
+            table.selection.select_all();
+            let button = crate::test_support::descendants(table.table.upcast_ref())
+                .into_iter()
+                .filter_map(|w| w.downcast::<gtk::CheckButton>().ok())
+                .find(|b| b.is_mapped())
+                .expect("visible check");
+            assert!(button.is_active());
+            button.set_active(false);
+            assert_eq!(*edits.borrow(), vec![(track_ids(&[1, 2]), false)]);
+            assert!(
+                button.is_active(),
+                "the row remains authoritative on refusal"
+            );
+            let mut first = row(1);
+            first.checked = false;
+            table.update_rows(&HashMap::from([(TrackId::new(1).expect("id"), first)]));
+            assert_eq!(edits.borrow().len(), 1);
             window.destroy();
         });
     }

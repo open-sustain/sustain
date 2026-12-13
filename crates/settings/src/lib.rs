@@ -319,6 +319,8 @@ struct LibrarySettingsDocument {
     management_mode: LibraryManagementModeDocument,
     #[serde(default = "default_honor_sort_tags")]
     honor_sort_tags: bool,
+    #[serde(default)]
+    show_track_checkboxes: bool,
 }
 
 impl Default for LibrarySettingsDocument {
@@ -328,6 +330,7 @@ impl Default for LibrarySettingsDocument {
             path: None,
             management_mode: LibraryManagementModeDocument::default(),
             honor_sort_tags: default_honor_sort_tags(),
+            show_track_checkboxes: false,
         }
     }
 }
@@ -778,6 +781,7 @@ impl SettingsDocument {
                     settings.library.management_mode,
                 ),
                 honor_sort_tags: settings.library.honor_sort_tags,
+                show_track_checkboxes: settings.library.show_track_checkboxes,
             },
             playback: PlaybackSettingsDocument {
                 unknown: previous.playback.unknown,
@@ -854,6 +858,7 @@ impl SettingsDocument {
                 path: self.library.path,
                 management_mode: self.library.management_mode.into_domain(),
                 honor_sort_tags: self.library.honor_sort_tags,
+                show_track_checkboxes: self.library.show_track_checkboxes,
             },
             playback: PlaybackSettings {
                 volume: VolumePercent::from_clamped(self.playback.volume_percent),

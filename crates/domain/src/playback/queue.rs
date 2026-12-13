@@ -111,9 +111,9 @@ pub struct PlaybackQueue {
     layout: PlaybackQueueLayout,
     current_track_id: Option<PlayableId>,
     options: PlaybackOptions,
-    /// The tracks a shuffle passes over. They play in order, when played
-    /// by name and when queued by hand; a shuffled playthrough leaves
-    /// them out.
+    /// Excluded from automatic continuation in every mode.
+    unchecked: HashSet<PlayableId>,
+    /// Unchecked tracks together with tracks skipped only in shuffle.
     skipped_when_shuffling: HashSet<PlayableId>,
 }
 
@@ -191,10 +191,12 @@ impl PlaybackQueue {
             .contains(&current_track_id)
             .then_some(current_track_id);
         let skipped_when_shuffling = HashSet::new();
+        let unchecked = HashSet::new();
         let layout = build_layout(
             &ordered_track_ids,
             current_track_id,
             &[],
+            &unchecked,
             &skipped_when_shuffling,
             effective_shuffle_mode(options.shuffle_mode, &source),
             shuffle_seed,
@@ -206,6 +208,7 @@ impl PlaybackQueue {
             layout,
             current_track_id,
             options,
+            unchecked,
             skipped_when_shuffling,
         }
     }
@@ -219,16 +222,25 @@ impl PlaybackQueue {
             },
             current_track_id: None,
             options,
+            unchecked: HashSet::new(),
             skipped_when_shuffling: HashSet::new(),
         }
     }
 
-    /// Name the tracks a shuffle passes over. A Pure shuffle already
-    /// rolled drops the ones among its upcoming tracks, keeping the
-    /// current track and what was queued by hand, and reaches a track no
-    /// longer passed over after the tracks it has rolled. Smart Shuffle
-    /// picks on demand, so it simply stops picking them.
-    pub fn set_tracks_skipped_when_shuffling(&mut self, track_ids: HashSet<PlayableId>) {
+    /// Refresh automatic continuation while keeping the current track and
+    /// explicit Up Next requests. A pure shuffle keeps its rolled order.
+    pub fn set_playback_exclusions(
+        &mut self,
+        unchecked: HashSet<PlayableId>,
+        mut track_ids: HashSet<PlayableId>,
+    ) {
+        track_ids.extend(&unchecked);
+        if self.unchecked != unchecked {
+            self.unchecked = unchecked;
+            if effective_shuffle_mode(self.options.shuffle_mode, &self.source) == ShuffleMode::Off {
+                self.rebuild_layout(0);
+            }
+        }
         let previous = std::mem::replace(&mut self.skipped_when_shuffling, track_ids);
         if effective_shuffle_mode(self.options.shuffle_mode, &self.source) != ShuffleMode::Pure {
             return;
@@ -486,6 +498,7 @@ impl PlaybackQueue {
             &self.ordered_track_ids,
             self.current_track_id,
             &curated,
+            &self.unchecked,
             &self.skipped_when_shuffling,
             effective_shuffle_mode(self.options.shuffle_mode, &self.source),
             shuffle_seed,
@@ -540,7 +553,11 @@ impl PlaybackQueue {
         if effective_shuffle_mode(self.options.shuffle_mode, &self.source) == ShuffleMode::Off {
             self.layout = PlaybackQueueLayout::Eager {
                 play_order: eager_play_order(
-                    self.ordered_track_ids.clone(),
+                    sequential_order(
+                        &self.ordered_track_ids,
+                        self.current_track_id,
+                        &self.unchecked,
+                    ),
                     self.current_track_id,
                     &self.upcoming_curated_track_ids(),
                 ),
@@ -568,7 +585,13 @@ impl PlaybackQueue {
                         .iter()
                         .copied()
                         .filter(|track_id| !queued.contains(track_id))
-                        .filter(|track_id| !(shuffled && skipped.contains(track_id)))
+                        .filter(|track_id| {
+                            if shuffled {
+                                !skipped.contains(track_id)
+                            } else {
+                                !self.unchecked.contains(track_id)
+                            }
+                        })
                         .map(PlaybackQueueEntry::continuation),
                 );
             }
@@ -846,8 +869,15 @@ impl PlaybackQueue {
                 );
             }
             PlaybackQueueLayout::Eager { play_order } => {
-                *play_order =
-                    eager_play_order(self.ordered_track_ids.clone(), self.current_track_id, &[]);
+                *play_order = eager_play_order(
+                    sequential_order(
+                        &self.ordered_track_ids,
+                        self.current_track_id,
+                        &self.unchecked,
+                    ),
+                    self.current_track_id,
+                    &[],
+                );
             }
             PlaybackQueueLayout::Lazy { .. } => {
                 self.remove_upcoming(|entry| entry.is_curated());
@@ -903,51 +933,31 @@ impl PlaybackQueue {
     }
 
     fn adjacent_track_id(&self, step: TrackStep) -> Option<PlayableId> {
-        let current_track_id = self.current_track_id?;
-        match &self.layout {
-            PlaybackQueueLayout::Eager { play_order } => {
-                let current_index = play_order
-                    .iter()
-                    .position(|entry| entry.track_id == current_track_id)?;
-                let adjacent_index = match step {
-                    TrackStep::Previous => current_index.checked_sub(1),
-                    TrackStep::Next => current_index.checked_add(1),
-                };
-
-                match adjacent_index.and_then(|index| play_order.get(index).copied()) {
-                    Some(entry) => Some(entry.track_id),
-                    None if self.options.repeat_mode == RepeatMode::All => match step {
-                        TrackStep::Previous => play_order.last().map(|entry| entry.track_id),
-                        TrackStep::Next => play_order.first().map(|entry| entry.track_id),
-                    },
-                    None => None,
+        let index = self.current_index()?;
+        let entries = self.realised_entries();
+        // An explicitly started unchecked song remains in the history.
+        // Do not automatically replay it when wrapping or stepping back.
+        let eligible = |entry: &&PlaybackQueueEntry| {
+            entry.is_curated() || !self.unchecked.contains(&entry.track_id)
+        };
+        let wrap = self.options.repeat_mode == RepeatMode::All;
+        let entry = match step {
+            TrackStep::Previous => entries[..index].iter().rev().find(eligible).or_else(|| {
+                if wrap {
+                    entries[index..].iter().rev().find(eligible)
+                } else {
+                    None
                 }
-            }
-            PlaybackQueueLayout::Lazy {
-                played_history,
-                cursor,
-            } => {
-                let adjacent_index = match step {
-                    TrackStep::Previous => cursor.checked_sub(1),
-                    TrackStep::Next => cursor.checked_add(1),
-                };
-                match adjacent_index.and_then(|index| played_history.get(index).copied()) {
-                    Some(entry) => Some(entry.track_id),
-                    None if self.options.repeat_mode == RepeatMode::All => match step {
-                        // Lazy + RepeatAll wraps to the ends of the
-                        // *already-played* history. A fresh forward
-                        // pick triggered by Next at the tail goes
-                        // through `needs_lazy_pick` instead — Repeat
-                        // All is only reached here when no candidate
-                        // remains to pick, which is the natural wrap
-                        // condition.
-                        TrackStep::Previous => played_history.last().map(|entry| entry.track_id),
-                        TrackStep::Next => played_history.first().map(|entry| entry.track_id),
-                    },
-                    None => None,
+            }),
+            TrackStep::Next => entries[index + 1..].iter().find(eligible).or_else(|| {
+                if wrap {
+                    entries[..=index].iter().find(eligible)
+                } else {
+                    None
                 }
-            }
-        }
+            }),
+        };
+        entry.map(|entry| entry.track_id)
     }
 
     fn rebuild_layout(&mut self, shuffle_seed: u64) {
@@ -955,6 +965,7 @@ impl PlaybackQueue {
             &self.ordered_track_ids,
             self.current_track_id,
             &self.upcoming_curated_track_ids(),
+            &self.unchecked,
             &self.skipped_when_shuffling,
             effective_shuffle_mode(self.options.shuffle_mode, &self.source),
             shuffle_seed,
@@ -1046,10 +1057,22 @@ fn effective_shuffle_mode(mode: ShuffleMode, source: &PlaybackQueueSource) -> Sh
     }
 }
 
+fn sequential_order(
+    ids: &[PlayableId],
+    current: Option<PlayableId>,
+    unchecked: &HashSet<PlayableId>,
+) -> Vec<PlayableId> {
+    ids.iter()
+        .copied()
+        .filter(|id| Some(*id) == current || !unchecked.contains(id))
+        .collect()
+}
+
 fn build_layout(
     ordered_track_ids: &[PlayableId],
     current_track_id: Option<PlayableId>,
     curated_track_ids: &[PlayableId],
+    unchecked: &HashSet<PlayableId>,
     skipped_when_shuffling: &HashSet<PlayableId>,
     effective_mode: ShuffleMode,
     shuffle_seed: u64,
@@ -1057,7 +1080,7 @@ fn build_layout(
     match effective_mode {
         ShuffleMode::Off => PlaybackQueueLayout::Eager {
             play_order: eager_play_order(
-                ordered_track_ids.to_vec(),
+                sequential_order(ordered_track_ids, current_track_id, unchecked),
                 current_track_id,
                 curated_track_ids,
             ),

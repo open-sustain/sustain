@@ -251,6 +251,7 @@ fn window_start(constants: &RuleConstants) -> SystemTime {
 
 fn bool_field_value(track: &Track, field: SmartPlaylistBoolField) -> bool {
     match field {
+        SmartPlaylistBoolField::Checked => track.checked,
         SmartPlaylistBoolField::HasLyrics => track.has_lyrics(),
     }
 }

@@ -29,7 +29,7 @@ use crate::{
     },
 };
 
-pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 32;
+pub(crate) const CURRENT_SCHEMA_VERSION: u32 = 33;
 
 #[derive(Clone, Copy)]
 struct Migration {
@@ -210,6 +210,13 @@ const MIGRATIONS: &[Migration] = &[
         version: 32,
         description: "read again every FLAC file read as lasting nothing",
         step: MigrationStep::Sql(REREAD_FLAC_WITHOUT_LENGTH_SQL),
+    },
+    Migration {
+        version: 33,
+        description: "include tracks in automatic playback by default",
+        step: MigrationStep::Sql(
+            "ALTER TABLE tracks ADD COLUMN checked INTEGER NOT NULL DEFAULT 1 CHECK (checked IN (0, 1))",
+        ),
     },
 ];
 
@@ -1798,6 +1805,24 @@ mod tests {
     }
 
     #[test]
+    fn upgrade_from_v32_checks_existing_tracks_without_changing_their_rating() {
+        let connection = Connection::open_in_memory().expect("connection");
+        apply_pending_from_registry(&connection, &MIGRATIONS[..32]).expect("version 32");
+        connection
+            .execute_batch(
+                "INSERT INTO tracks (id,relative_path,rating) VALUES (1,CAST('a.flac' AS BLOB),4)",
+            )
+            .expect("seed");
+        apply_pending(&connection).expect("upgrade");
+        let row: (bool, i64) = connection
+            .query_row("SELECT checked,rating FROM tracks WHERE id=1", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .expect("existing track");
+        assert_eq!(row, (true, 4));
+    }
+
+    #[test]
     fn upgrade_from_v31_reads_again_every_flac_file_read_as_lasting_nothing() {
         let connection = Connection::open_in_memory().expect("connection");
         apply_pending_from_registry(&connection, &MIGRATIONS[..31]).expect("schema version 31");
@@ -2727,6 +2752,7 @@ WHERE track_id IN (SELECT id FROM tracks WHERE musical_key IS NOT NULL);
         0xd32fb0d60f843e19,
         0xbe414ae93a1b9808,
         0x17a3cbaf105318f7,
+        0xf71d266fd4ea3687,
     ];
 
     fn migration_fingerprint(migration: &Migration) -> u64 {

@@ -18,6 +18,8 @@ pub struct Track {
     // cache. Import hashes bytes transiently for dedup and copy verification.
     pub metadata: TrackMetadata,
     pub rating: Rating,
+    /// Eligible for automatic playback. Explicit play remains available.
+    pub checked: bool,
     pub statistics: PlayStatistics,
     /// On-disk size of the audio file in bytes, captured at scan time.
     /// `None` when the file was never successfully stat'd (e.g. a record

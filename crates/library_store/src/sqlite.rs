@@ -144,6 +144,20 @@ impl LibraryStore for SqliteLibraryStore {
         )
     }
 
+    fn set_tracks_checked(&self, ids: &[TrackId], checked: bool) -> StoreResult<()> {
+        let mut connection = self.connection_guard()?;
+        let tx = connection.transaction().map_err(StoreError::from)?;
+        {
+            let mut stmt = tx
+                .prepare_cached("UPDATE tracks SET checked = ?1 WHERE id = ?2")
+                .map_err(StoreError::from)?;
+            for id in ids {
+                stmt.execute(rusqlite::params![checked, id.get()])
+                    .map_err(StoreError::from)?;
+            }
+        }
+        tx.commit().map_err(StoreError::from)
+    }
     fn update_track_rating(&self, track_id: TrackId, rating: Rating) -> StoreResult<()> {
         let connection = self.connection_guard()?;
         tracks::update_track_rating(&connection, track_id, rating)

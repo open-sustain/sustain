@@ -31,6 +31,7 @@ fn track(id: i64, genre: &str, bpm: u32) -> Track {
             ..TrackMetadata::default()
         },
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,

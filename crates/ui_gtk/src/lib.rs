@@ -17,7 +17,7 @@ pub use sustain_app_runtime::{
     LibraryHydrationState, LibraryImportProgress, LibraryImportResult, LibraryImportSummary,
     LibraryImportTask, LibraryManagementMode, LibraryScanResult, LibraryScanSummary,
     OpticalDiscoveryResult, RawTocTrack, SmartPlaylistTrackStatus, TocSnapshot, TocTrack,
-    UserSettings, run_cd_import_task, run_library_consolidation_task, run_library_import_task,
+    UserSettings, run_cd_import_task, run_library_import_task,
     run_library_import_task_with_progress, run_library_scan_task,
 };
 

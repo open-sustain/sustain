@@ -224,6 +224,28 @@ impl ApplicationRuntime {
         }
     }
 
+    pub(super) fn set_tracks_checked(
+        &mut self,
+        ids: &[TrackId],
+        checked: bool,
+    ) -> ApplicationRuntimeResult<()> {
+        self.ensure_no_background_library_task()?;
+        self.library_store()?
+            .set_tracks_checked(ids, checked)
+            .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
+        for &id in ids {
+            if let Some(index) = self.library_track_index(id) {
+                self.library_tracks[index].checked = checked;
+                self.record_track_change(
+                    id,
+                    crate::TrackChange::fields(sustain_domain::TrackFields::CHECKED),
+                );
+            }
+        }
+        self.update_queue_exclusions();
+        Ok(())
+    }
+
     pub(super) fn set_rating(
         &mut self,
         track_id: TrackId,

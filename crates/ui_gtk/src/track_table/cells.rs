@@ -168,6 +168,102 @@ impl RefreshScope<'_> {
     }
 }
 
+struct CheckBinding {
+    item: glib::WeakRef<gtk::ListItem>,
+    button: glib::WeakRef<gtk::CheckButton>,
+}
+
+impl CellBinding for CheckBinding {
+    type Live = (gtk::ListItem, gtk::CheckButton);
+    fn upgrade(&self) -> Option<Self::Live> {
+        Some((self.item.upgrade()?, self.button.upgrade()?))
+    }
+}
+
+#[derive(Clone, Default)]
+pub(super) struct CheckBindings(BindingRegistry<CheckBinding>);
+
+impl CheckBindings {
+    pub(super) fn refresh(&self, scope: RefreshScope<'_>) {
+        self.0.for_each_live(|_, (item, button)| {
+            if scope.includes(&item) {
+                refresh_check(&item, &button);
+            }
+        });
+    }
+
+    pub(super) fn factory(
+        &self,
+        selection: gtk::MultiSelection,
+        changed: impl Fn(Vec<TrackId>, bool) + 'static,
+    ) -> gtk::SignalListItemFactory {
+        let factory = gtk::SignalListItemFactory::new();
+        let bindings = self.clone();
+        let changed = Rc::new(changed);
+        factory.connect_setup(move |_, object| {
+            let Some(item) = object.downcast_ref::<gtk::ListItem>() else {
+                return;
+            };
+            let cell = new_track_cell(item);
+            let button = gtk::CheckButton::new();
+            button.set_tooltip_text(Some(&gettext("Include in automatic playback")));
+            button.set_valign(gtk::Align::Center);
+            button.set_halign(gtk::Align::Center);
+            let weak = item.downgrade();
+            let changed = changed.clone();
+            let selection = selection.clone();
+            button.connect_toggled(move |button| {
+                let Some(item) = weak.upgrade() else { return };
+                let Some((id, checked)) = check_state(&item) else {
+                    return;
+                };
+                if button.is_active() == checked {
+                    return;
+                }
+                let ids = if selection.is_selected(item.position()) {
+                    collect_selected_track_ids(&selection)
+                } else {
+                    vec![id]
+                };
+                changed(ids, button.is_active());
+                refresh_check(&item, button);
+            });
+            cell.append(&button);
+            item.set_child(Some(&cell));
+            bindings.0.push(CheckBinding {
+                item: item.downgrade(),
+                button: button.downgrade(),
+            });
+        });
+        factory.connect_bind(|_, object| {
+            let Some(item) = object.downcast_ref::<gtk::ListItem>() else {
+                return;
+            };
+            if let Some(button) = item
+                .child()
+                .and_then(|cell| cell.first_child())
+                .and_downcast::<gtk::CheckButton>()
+            {
+                refresh_check(item, &button);
+            }
+        });
+        factory
+    }
+}
+
+fn check_state(item: &gtk::ListItem) -> Option<(TrackId, bool)> {
+    let object = item.item().and_downcast::<glib::BoxedAnyObject>()?;
+    let row = object.try_borrow::<TrackTableRow>().ok()?;
+    Some((row.track_id?, row.checked))
+}
+
+fn refresh_check(item: &gtk::ListItem, button: &gtk::CheckButton) {
+    if let Some((_, checked)) = check_state(item) {
+        button.set_active(checked);
+    }
+    reband_cell_of(button, item);
+}
+
 struct StatusBinding {
     list_item: glib::WeakRef<gtk::ListItem>,
     icon: glib::WeakRef<gtk::Image>,
@@ -708,9 +804,9 @@ fn apply_row_band(cell: &TableCell, list_item: &gtk::ListItem) {
         .item()
         .and_then(|item| item.downcast::<glib::BoxedAnyObject>().ok())
         .and_then(|row| {
-            row.try_borrow::<TrackTableRow>()
-                .ok()
-                .and_then(|row| row.placement.group_band)
+            let row = row.try_borrow::<TrackTableRow>().ok()?;
+            cell.set_opacity(if row.checked { 1.0 } else { 0.6 });
+            row.placement.group_band
         });
     cell.set_banded(group_band.unwrap_or_else(|| list_item.position().is_multiple_of(2)));
 }

@@ -212,6 +212,7 @@ pub struct SmartPlaylistBoolRule {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SmartPlaylistBoolField {
+    Checked,
     HasLyrics,
 }
 

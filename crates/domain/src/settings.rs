@@ -19,6 +19,7 @@ pub struct LibrarySettings {
     /// tag sort fields inconsistently can turn it off for strict
     /// alphabetic-as-shown ordering.
     pub honor_sort_tags: bool,
+    pub show_track_checkboxes: bool,
 }
 
 impl Default for LibrarySettings {
@@ -27,6 +28,7 @@ impl Default for LibrarySettings {
             path: None,
             management_mode: LibraryManagementMode::default(),
             honor_sort_tags: true,
+            show_track_checkboxes: false,
         }
     }
 }
@@ -563,6 +565,7 @@ impl UserSettings {
                 path: library_path,
                 management_mode: LibraryManagementMode::ReferenceFilesInPlace,
                 honor_sort_tags: true,
+                show_track_checkboxes: false,
             },
             playback: PlaybackSettings::default(),
             ui: UiSettings::default(),

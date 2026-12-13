@@ -31,6 +31,102 @@ use model::{
     operators_for_field,
 };
 
+/// Keep the highlighted row separate from the committed choice. Typing
+/// moves focus, Enter activates the row, and Escape leaves the rule alone.
+#[derive(Clone)]
+struct Choice {
+    button: gtk::MenuButton,
+    selection: gtk::SingleSelection,
+}
+
+impl Choice {
+    fn new(model: gtk::StringList) -> Self {
+        let selection = gtk::SingleSelection::new(Some(model));
+        let button = gtk::MenuButton::builder().always_show_arrow(true).build();
+        let popover = gtk::Popover::new();
+        let list = gtk::ListBox::new();
+        list.add_css_class("navigation-sidebar");
+        list.bind_model(Some(&selection), |item| {
+            let item = item
+                .downcast_ref::<gtk::StringObject>()
+                .expect("choice string");
+            gtk::Label::builder()
+                .label(item.string())
+                .xalign(0.0)
+                .build()
+                .upcast()
+        });
+        let scroll = gtk::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_height(true)
+            .max_content_height(360)
+            .child(&list)
+            .build();
+        popover.set_child(Some(&scroll));
+        button.set_popover(Some(&popover));
+        let weak = button.downgrade();
+        let update = move |selection: &gtk::SingleSelection| {
+            if let Some(button) = weak.upgrade()
+                && let Some(item) = selection
+                    .selected_item()
+                    .and_downcast::<gtk::StringObject>()
+            {
+                button.set_label(&item.string());
+            }
+        };
+        update(&selection);
+        selection.connect_selected_item_notify(update);
+        let held = selection.clone();
+        list.connect_map(move |list| {
+            if let Some(row) = list.row_at_index(held.selected() as i32) {
+                list.select_row(Some(&row));
+                row.grab_focus();
+            }
+        });
+        let held = selection.clone();
+        let weak = popover.downgrade();
+        list.connect_row_activated(move |_, row| {
+            held.set_selected(row.index() as u32);
+            if let Some(popover) = weak.upgrade() {
+                popover.popdown();
+            }
+        });
+        let keys = gtk::EventControllerKey::new();
+        let options = selection.clone();
+        keys.connect_key_pressed(move |keys, key, _, state| {
+            if state.intersects(
+                gdk::ModifierType::CONTROL_MASK
+                    | gdk::ModifierType::ALT_MASK
+                    | gdk::ModifierType::SUPER_MASK,
+            ) {
+                return glib::Propagation::Proceed;
+            }
+            let Some(letter) = key.to_unicode().filter(|ch| ch.is_alphanumeric()) else {
+                return glib::Propagation::Proceed;
+            };
+            let Some(list) = keys.widget().and_downcast::<gtk::ListBox>() else {
+                return glib::Propagation::Proceed;
+            };
+            let prefix = letter.to_lowercase().to_string();
+            let start = list.selected_row().map_or(0, |row| row.index() as u32 + 1);
+            let count = options.n_items();
+            for index in (start..count).chain(0..start) {
+                if let Some(item) = options.item(index).and_downcast::<gtk::StringObject>()
+                    && item.string().to_lowercase().starts_with(&prefix)
+                    && let Some(row) = list.row_at_index(index as i32)
+                {
+                    list.select_row(Some(&row));
+                    row.grab_focus();
+                    return glib::Propagation::Stop;
+                }
+            }
+            glib::Propagation::Proceed
+        });
+        list.add_controller(keys);
+        Self { button, selection }
+    }
+}
+
 #[derive(Clone)]
 enum ValueWidget {
     Text(gtk::Entry),
@@ -38,7 +134,7 @@ enum ValueWidget {
     Rating(gtk::SpinButton),
     Date(gtk::Entry),
     Days(gtk::SpinButton),
-    Bool(gtk::DropDown),
+    Bool(Choice),
     None,
 }
 
@@ -53,7 +149,9 @@ impl ValueWidget {
                 connect_spin_edited(spin, on_edited);
             }
             Self::Bool(dropdown) => {
-                dropdown.connect_selected_notify(move |_| on_edited());
+                dropdown
+                    .selection
+                    .connect_selected_notify(move |_| on_edited());
             }
             Self::None => {}
         }
@@ -66,7 +164,7 @@ impl ValueWidget {
             Self::Rating(spin) => Some(spin.clone().upcast()),
             Self::Date(entry) => Some(entry.clone().upcast()),
             Self::Days(spin) => Some(spin.clone().upcast()),
-            Self::Bool(dropdown) => Some(dropdown.clone().upcast()),
+            Self::Bool(dropdown) => Some(dropdown.button.clone().upcast()),
             Self::None => None,
         }
     }
@@ -104,10 +202,10 @@ impl ValueWidget {
                 spin.set_digits(0);
                 Self::Days(spin)
             }
-            ValueKind::Bool => Self::Bool(gtk::DropDown::from_strings(&[
-                &gettext("Yes"),
-                &gettext("No"),
-            ])),
+            ValueKind::Bool => {
+                let combo = Choice::new([gettext("Yes"), gettext("No")].into_iter().collect());
+                Self::Bool(combo)
+            }
             ValueKind::None => Self::None,
         }
     }
@@ -140,14 +238,15 @@ impl RuleRow {
 
         let field_model: gtk::StringList =
             EDITOR_FIELDS.iter().map(|field| field.label()).collect();
-        let field_combo = gtk::DropDown::new(Some(field_model), gtk::Expression::NONE);
-        field_combo.set_selected(index_of_field(initial_field));
+        let field_combo = Choice::new(field_model);
+        field_combo
+            .selection
+            .set_selected(index_of_field(initial_field));
 
-        let operator_combo = gtk::DropDown::new(
-            Some(operator_model_for_field(initial_field)),
-            gtk::Expression::NONE,
-        );
-        operator_combo.set_selected(index_of_operator(initial_field, initial_operator));
+        let operator_combo = Choice::new(operator_model_for_field(initial_field));
+        operator_combo
+            .selection
+            .set_selected(index_of_operator(initial_field, initial_operator));
 
         let value_container = gtk::Box::new(gtk::Orientation::Horizontal, 4);
         value_container.set_hexpand(true);
@@ -179,8 +278,8 @@ impl RuleRow {
                 .connect_edited(move || opened.edited());
         }
 
-        container.append(&field_combo);
-        container.append(&operator_combo);
+        container.append(&field_combo.button);
+        container.append(&operator_combo.button);
         container.append(&value_container);
         container.append(&days_suffix);
 
@@ -191,27 +290,31 @@ impl RuleRow {
         let value_container_for_field = value_container.clone();
         let days_suffix_for_field = days_suffix.clone();
         let opened_for_field = opened.clone();
-        field_combo.connect_selected_notify(move |dropdown| {
-            if let Some(opened) = &opened_for_field {
-                opened.edited();
-            }
-            let index = dropdown.selected() as usize;
-            let Some(field) = EDITOR_FIELDS.get(index).copied() else {
-                return;
-            };
-            current_field_for_field.set(field);
-            operator_combo_for_field.set_model(Some(&operator_model_for_field(field)));
-            operator_combo_for_field.set_selected(0);
-            let operator = operators_for_field(field)[0];
-            current_operator_for_field.set(operator);
-            install_value_widget(
-                &value_container_for_field,
-                &days_suffix_for_field,
-                &current_value_for_field,
-                field,
-                operator,
-            );
-        });
+        field_combo
+            .selection
+            .connect_selected_notify(move |dropdown| {
+                if let Some(opened) = &opened_for_field {
+                    opened.edited();
+                }
+                let index = dropdown.selected() as usize;
+                let Some(field) = EDITOR_FIELDS.get(index).copied() else {
+                    return;
+                };
+                current_field_for_field.set(field);
+                operator_combo_for_field
+                    .selection
+                    .set_model(Some(&operator_model_for_field(field)));
+                operator_combo_for_field.selection.set_selected(0);
+                let operator = operators_for_field(field)[0];
+                current_operator_for_field.set(operator);
+                install_value_widget(
+                    &value_container_for_field,
+                    &days_suffix_for_field,
+                    &current_value_for_field,
+                    field,
+                    operator,
+                );
+            });
 
         let current_field_for_op = current_field.clone();
         let current_operator_for_op = current_operator.clone();
@@ -219,25 +322,27 @@ impl RuleRow {
         let value_container_for_op = value_container.clone();
         let days_suffix_for_op = days_suffix.clone();
         let opened_for_op = opened.clone();
-        operator_combo.connect_selected_notify(move |dropdown| {
-            if let Some(opened) = &opened_for_op {
-                opened.edited();
-            }
-            let field = current_field_for_op.get();
-            let operators = operators_for_field(field);
-            let index = dropdown.selected() as usize;
-            let Some(operator) = operators.get(index).copied() else {
-                return;
-            };
-            current_operator_for_op.set(operator);
-            install_value_widget(
-                &value_container_for_op,
-                &days_suffix_for_op,
-                &current_value_for_op,
-                field,
-                operator,
-            );
-        });
+        operator_combo
+            .selection
+            .connect_selected_notify(move |dropdown| {
+                if let Some(opened) = &opened_for_op {
+                    opened.edited();
+                }
+                let field = current_field_for_op.get();
+                let operators = operators_for_field(field);
+                let index = dropdown.selected() as usize;
+                let Some(operator) = operators.get(index).copied() else {
+                    return;
+                };
+                current_operator_for_op.set(operator);
+                install_value_widget(
+                    &value_container_for_op,
+                    &days_suffix_for_op,
+                    &current_value_for_op,
+                    field,
+                    operator,
+                );
+            });
 
         Self {
             container,
@@ -270,7 +375,7 @@ fn value_input_from_widget(value: &ValueWidget) -> ValueInput {
         ValueWidget::Rating(spin) => ValueInput::Rating(spin.value_as_int().max(0) as u32),
         ValueWidget::Date(entry) => ValueInput::Date(entry.text().to_string()),
         ValueWidget::Days(spin) => ValueInput::Days(spin.value_as_int().max(0) as u32),
-        ValueWidget::Bool(dropdown) => ValueInput::Bool(dropdown.selected() == 0),
+        ValueWidget::Bool(dropdown) => ValueInput::Bool(dropdown.selection.selected() == 0),
         ValueWidget::None => ValueInput::None,
     }
 }
@@ -310,7 +415,7 @@ fn apply_initial_value(widget: &ValueWidget, input: &ValueInput) {
         (ValueWidget::Date(entry), ValueInput::Date(text)) => entry.set_text(text),
         (ValueWidget::Days(spin), ValueInput::Days(days)) => spin.set_value(*days as f64),
         (ValueWidget::Bool(dropdown), ValueInput::Bool(value)) => {
-            dropdown.set_selected(u32::from(!value));
+            dropdown.selection.set_selected(u32::from(!value));
         }
         _ => {}
     }
@@ -362,23 +467,20 @@ pub(crate) fn open_smart_playlist_editor(
 
     let match_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     let match_prefix = gtk::Label::new(Some(&gettext("Match")));
-    let match_combo = gtk::DropDown::new(
-        Some(
-            MATCH_KINDS
-                .iter()
-                .map(|kind| match_kind_label(*kind))
-                .collect::<gtk::StringList>(),
-        ),
-        gtk::Expression::NONE,
+    let match_combo = Choice::new(
+        MATCH_KINDS
+            .iter()
+            .map(|kind| match_kind_label(*kind))
+            .collect::<gtk::StringList>(),
     );
-    match_combo.set_selected(
+    match_combo.selection.set_selected(
         initial_rules
             .map(|rules| index_of_match_kind(rules.match_kind))
             .unwrap_or(0),
     );
     let match_suffix = gtk::Label::new(Some(&gettext("of the following rules:")));
     match_row.append(&match_prefix);
-    match_row.append(&match_combo);
+    match_row.append(&match_combo.button);
     match_row.append(&match_suffix);
     content.append(&match_row);
 
@@ -404,17 +506,14 @@ pub(crate) fn open_smart_playlist_editor(
     limit_count.set_digits(0);
     limit_count.set_sensitive(false);
     let limit_unit = gtk::Label::new(Some(&gettext("songs, selected by")));
-    let limit_selection_combo = gtk::DropDown::new(
-        Some(
-            LIMIT_SELECTIONS
-                .iter()
-                .map(|selection| limit_selection_label(*selection))
-                .collect::<gtk::StringList>(),
-        ),
-        gtk::Expression::NONE,
+    let limit_selection_combo = Choice::new(
+        LIMIT_SELECTIONS
+            .iter()
+            .map(|selection| limit_selection_label(*selection))
+            .collect::<gtk::StringList>(),
     );
-    limit_selection_combo.set_selected(0);
-    limit_selection_combo.set_sensitive(false);
+    limit_selection_combo.selection.set_selected(0);
+    limit_selection_combo.button.set_sensitive(false);
 
     let mut opened_limit_count = None;
     if let Some(SmartPlaylistLimit { count, selection }) =
@@ -422,13 +521,15 @@ pub(crate) fn open_smart_playlist_editor(
     {
         limit_check.set_active(true);
         opened_limit_count = Some(show_opened_limit_count(&limit_count, count));
-        limit_selection_combo.set_selected(index_of_limit_selection(selection));
+        limit_selection_combo
+            .selection
+            .set_selected(index_of_limit_selection(selection));
         limit_count.set_sensitive(true);
-        limit_selection_combo.set_sensitive(true);
+        limit_selection_combo.button.set_sensitive(true);
     }
 
     let limit_count_for_toggle = limit_count.downgrade();
-    let limit_selection_for_toggle = limit_selection_combo.downgrade();
+    let limit_selection_for_toggle = limit_selection_combo.button.downgrade();
     limit_check.connect_toggled(move |check| {
         let active = check.is_active();
         if let Some(limit_count) = limit_count_for_toggle.upgrade() {
@@ -442,7 +543,7 @@ pub(crate) fn open_smart_playlist_editor(
     limit_row.append(&limit_check);
     limit_row.append(&limit_count);
     limit_row.append(&limit_unit);
-    limit_row.append(&limit_selection_combo);
+    limit_row.append(&limit_selection_combo.button);
     content.append(&limit_row);
 
     let spacer = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -468,10 +569,10 @@ pub(crate) fn open_smart_playlist_editor(
     // it reads it reaches weakly, as the dialog's other handlers do (#370).
     let window_for_ok = window.downgrade();
     let command_controller_for_ok = command_controller.clone();
-    let match_combo_for_ok = match_combo.downgrade();
+    let match_combo_for_ok = match_combo.selection.downgrade();
     let limit_check_for_ok = limit_check.downgrade();
     let limit_count_for_ok = limit_count.downgrade();
-    let limit_selection_for_ok = limit_selection_combo.downgrade();
+    let limit_selection_for_ok = limit_selection_combo.selection.downgrade();
     let opened_limit_count_for_ok = opened_limit_count;
     let on_saved_for_ok = on_saved.clone();
     ok_button.connect_clicked(move |_| {
@@ -719,11 +820,11 @@ fn connect_spin_edited(spin: &gtk::SpinButton, on_edited: impl Fn() + 'static) {
 
 fn extract_rule_set(
     rule_rows: &[RuleRow],
-    match_combo: &gtk::DropDown,
+    match_combo: &gtk::SingleSelection,
     limit_check: &gtk::CheckButton,
     limit_count: &gtk::SpinButton,
     opened_limit_count: Option<&StoredUntilEdited<NonZeroU32>>,
-    limit_selection_combo: &gtk::DropDown,
+    limit_selection_combo: &gtk::SingleSelection,
 ) -> Result<SmartPlaylistRuleSet, RuleError> {
     let rules: Vec<_> = rule_rows
         .iter()
@@ -754,7 +855,7 @@ fn extract_rule_set(
     })
 }
 
-fn match_kind_from_combo(combo: &gtk::DropDown) -> SmartPlaylistMatchKind {
+fn match_kind_from_combo(combo: &gtk::SingleSelection) -> SmartPlaylistMatchKind {
     let index = combo.selected() as usize;
     MATCH_KINDS
         .get(index)
@@ -762,7 +863,7 @@ fn match_kind_from_combo(combo: &gtk::DropDown) -> SmartPlaylistMatchKind {
         .unwrap_or(SmartPlaylistMatchKind::All)
 }
 
-fn limit_selection_from_combo(combo: &gtk::DropDown) -> SmartPlaylistLimitSelection {
+fn limit_selection_from_combo(combo: &gtk::SingleSelection) -> SmartPlaylistLimitSelection {
     let index = combo.selected() as usize;
     LIMIT_SELECTIONS
         .get(index)
@@ -813,6 +914,45 @@ mod tests {
     }
 
     #[test]
+    fn typing_a_letter_previews_a_choice_until_activation() {
+        crate::test_support::with_gtk(|| {
+            let choice = Choice::new(gtk::StringList::new(&["Album", "Year", "Yes"]));
+            let window = gtk::Window::new();
+            window.set_child(Some(&choice.button));
+            window.present();
+            choice.button.popup();
+            let context = glib::MainContext::default();
+            while context.iteration(false) {}
+            let list = crate::test_support::descendants(choice.button.upcast_ref())
+                .into_iter()
+                .find_map(|widget| widget.downcast::<gtk::ListBox>().ok())
+                .expect("choice list");
+            let keys = list
+                .observe_controllers()
+                .iter::<glib::Object>()
+                .flatten()
+                .filter_map(|controller| controller.downcast::<gtk::EventControllerKey>().ok())
+                .find(|controller| controller.propagation_phase() == gtk::PropagationPhase::Bubble)
+                .expect("key controller");
+            let press = || {
+                keys.emit_by_name::<bool>(
+                    "key-pressed",
+                    &[&gdk::Key::y, &0u32, &gdk::ModifierType::empty()],
+                )
+            };
+            assert!(press());
+            assert_eq!(list.selected_row().expect("year").index(), 1);
+            assert_eq!(choice.selection.selected(), 0);
+            assert!(press());
+            let row = list.selected_row().expect("yes");
+            assert_eq!(row.index(), 2);
+            row.activate();
+            assert_eq!(choice.selection.selected(), 2);
+            window.destroy();
+        });
+    }
+
+    #[test]
     fn an_opened_rule_its_control_cannot_show_is_saved_as_stored() {
         crate::test_support::with_gtk(|| {
             // The spin button starts at zero: it cannot show -1.
@@ -852,12 +992,12 @@ mod tests {
             let limit_count = gtk::SpinButton::with_range(1.0, 10_000.0, 1.0);
             let stored = NonZeroU32::new(10_001).expect("positive count");
             let opened = show_opened_limit_count(&limit_count, stored);
-            let selection = gtk::DropDown::from_strings(&["random"]);
+            let selection = gtk::SingleSelection::new(Some(gtk::StringList::new(&["random"])));
             let rows = [RuleRow::from_initial(Some(&number_rule(2000)))];
             let extract = |count: &gtk::SpinButton| {
                 extract_rule_set(
                     &rows,
-                    &gtk::DropDown::from_strings(&["all"]),
+                    &gtk::SingleSelection::new(Some(gtk::StringList::new(&["all"]))),
                     &limit_check,
                     count,
                     Some(&opened),

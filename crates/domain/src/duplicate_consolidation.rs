@@ -291,6 +291,7 @@ fn same_merge_inputs(previewed: &Track, current: &Track) -> bool {
         location,
         metadata,
         rating,
+        checked: _,
         statistics: _,
         file_size_bytes,
         has_embedded_artwork,
@@ -1570,6 +1571,7 @@ mod tests {
                 ..TrackMetadata::default()
             },
             rating: Rating::unrated(),
+            checked: true,
             statistics: PlayStatistics::default(),
             file_size_bytes: Some(100),
             has_embedded_artwork: Some(false),

@@ -289,7 +289,7 @@ impl ApplicationRuntime {
             self.playback_queue.options(),
             playback_shuffle_seed(),
         );
-        queue.set_tracks_skipped_when_shuffling(self.tracks_a_shuffle_skips());
+        queue.set_playback_exclusions(self.unchecked_tracks(), self.tracks_a_shuffle_skips());
         Ok(queue)
     }
 
@@ -307,7 +307,12 @@ impl ApplicationRuntime {
             .ordered_track_ids
             .iter()
             .copied()
-            .filter(|track_id| self.track_is_playable(*track_id))
+            .filter(|track_id| {
+                self.track_is_playable(*track_id)
+                    && self
+                        .library_track(*track_id)
+                        .is_some_and(|track| track.checked)
+            })
             .collect();
         let start = if shuffle {
             let shuffled: Vec<TrackId> = playable

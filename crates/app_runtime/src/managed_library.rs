@@ -157,7 +157,23 @@ impl ApplicationRuntime {
         }
     }
 
-    pub fn prepare_library_consolidation(
+    /// Serialize planning and moves with atomic tag replacements on the same files.
+    pub fn start_library_consolidation(
+        &mut self,
+    ) -> ApplicationRuntimeResult<
+        async_channel::Receiver<ApplicationRuntimeResult<LibraryConsolidationResult>>,
+    > {
+        let task = self.prepare_library_consolidation()?;
+        let Some(writer) = self.metadata_writer() else {
+            self.finish_library_task(LibraryTaskKind::Organize);
+            return Err(ApplicationRuntimeError::LibraryServicesUnavailable);
+        };
+        let (tx, rx) = async_channel::bounded(1);
+        writer.organize(task, tx);
+        Ok(rx)
+    }
+
+    pub(crate) fn prepare_library_consolidation(
         &mut self,
     ) -> ApplicationRuntimeResult<LibraryConsolidationTask> {
         self.ensure_no_conflicting_library_mutation()?;
@@ -608,6 +624,7 @@ mod tests {
                 ..TrackMetadata::default()
             },
             rating: Rating::unrated(),
+            checked: true,
             statistics: PlayStatistics::default(),
             file_size_bytes: None,
             has_embedded_artwork: None,

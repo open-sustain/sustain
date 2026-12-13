@@ -68,6 +68,28 @@ pub(crate) fn build_titlebar(now_playing: gtk::Box, initial_volume: VolumePercen
     set_titlebar_control_height(&next);
 
     let volume = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.01);
+    // A scroll step must be able to leave the full-volume magnet zone.
+    let scroll = gtk::EventControllerScroll::new(
+        gtk::EventControllerScrollFlags::BOTH_AXES | gtk::EventControllerScrollFlags::DISCRETE,
+    );
+    scroll.set_propagation_phase(gtk::PropagationPhase::Capture);
+    scroll.connect_scroll(|controller, dx, dy| {
+        let volume = controller
+            .widget()
+            .and_downcast::<gtk::Scale>()
+            .expect("volume scale");
+        let delta = if dy.abs() > dx.abs() { -dy } else { dx };
+        if delta != 0.0 {
+            let step = if delta > 0.0 {
+                VolumeStep::Up
+            } else {
+                VolumeStep::Down
+            };
+            volume.set_value(stepped_volume_value(volume.value(), step));
+        }
+        gtk::glib::Propagation::Stop
+    });
+    volume.add_controller(scroll);
     volume.add_css_class("volume-slider");
     volume.set_value(initial_volume.as_scalar());
     volume.set_height_request(TITLEBAR_CONTROL_HEIGHT);
@@ -490,6 +512,26 @@ mod tests {
             titlebar.set_search_text("");
 
             assert_eq!(reported.borrow().as_deref(), Some(""));
+        });
+    }
+
+    #[test]
+    fn a_vertical_scroll_leaves_full_volume() {
+        crate::test_support::with_gtk(|| {
+            let bar = build_titlebar(
+                gtk::Box::new(gtk::Orientation::Horizontal, 0),
+                VolumePercent::from_clamped(VolumePercent::MAX),
+            );
+            let scroll = bar
+                .volume
+                .observe_controllers()
+                .iter::<gtk::glib::Object>()
+                .flatten()
+                .filter_map(|controller| controller.downcast::<gtk::EventControllerScroll>().ok())
+                .find(|controller| controller.propagation_phase() == gtk::PropagationPhase::Capture)
+                .expect("scroll controller");
+            assert!(scroll.emit_by_name::<bool>("scroll", &[&0.0f64, &1.0f64]));
+            assert!(bar.volume.value() < VOLUME_MAGNET_THRESHOLD);
         });
     }
 

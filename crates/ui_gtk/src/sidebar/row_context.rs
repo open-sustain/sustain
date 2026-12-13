@@ -14,14 +14,15 @@ use sustain_i18n::{gettext, pgettext, tr_format};
 
 use super::model::{bound_playlist_item, bound_tree_node};
 use super::{
-    AnalysisEnabledQueryHolder, AnalysisRunCallbackHolder, DeleteCallbackHolder,
-    EditSmartPlaylistCallbackHolder, ListPlayerHolder, OnlineBusyQueryHolder,
-    OnlineRunCallbackHolder, RenameCallbackHolder,
+    AnalysisEnabledQueryHolder, AnalysisRunCallbackHolder, EditSmartPlaylistCallbackHolder,
+    ItemCallbackHolder, ListPlayerHolder, OnlineBusyQueryHolder, OnlineRunCallbackHolder,
+    RenameCallbackHolder,
 };
 use crate::slow_click::SlowClick;
 
 const ROW_CONTEXT_ACTION_GROUP: &str = "playlist-row-context";
 const EDIT_ACTION: &str = "edit-smart-playlist";
+const DUPLICATE_ACTION: &str = "duplicate";
 const RENAME_ACTION: &str = "rename";
 const DELETE_ACTION: &str = "delete";
 const ANALYZE_BPM_ACTION: &str = "analyze-bpm";
@@ -50,7 +51,8 @@ pub(super) struct SidebarRowActions {
     pub(super) name_stack: gtk::Stack,
     pub(super) label: gtk::Label,
     pub(super) entry: gtk::Entry,
-    pub(super) on_delete: DeleteCallbackHolder,
+    pub(super) on_duplicate: ItemCallbackHolder,
+    pub(super) on_delete: ItemCallbackHolder,
     pub(super) on_edit_smart_playlist: EditSmartPlaylistCallbackHolder,
     pub(super) on_analysis_run: AnalysisRunCallbackHolder,
     pub(super) on_online_run: OnlineRunCallbackHolder,
@@ -157,6 +159,22 @@ fn row_context_menu_model(
             &gettext("Edit\u{2026}"),
             local_action_group,
             EDIT_ACTION,
+        );
+    }
+
+    if !matches!(context.item, PlaylistItem::Folder(_)) {
+        let item = context.item;
+        let duplicate = context.actions.on_duplicate.clone();
+        add_local_action(action_group, DUPLICATE_ACTION, true, move || {
+            if let Some(callback) = duplicate.borrow().as_ref() {
+                callback(item);
+            }
+        });
+        append_local_action_item(
+            &edit_section,
+            &gettext("Duplicate"),
+            local_action_group,
+            DUPLICATE_ACTION,
         );
     }
 
@@ -608,7 +626,7 @@ pub(super) fn confirm_and_delete(
     anchor: &gtk::Widget,
     item: PlaylistItem,
     current_name: String,
-    on_delete: DeleteCallbackHolder,
+    on_delete: ItemCallbackHolder,
 ) {
     let Some(root) = anchor.root() else {
         return;
@@ -705,10 +723,16 @@ mod tests {
             let edit_section = menu
                 .item_link(0, "section")
                 .expect("playlist rows include an edit section");
-            assert_menu_item_action(&edit_section, 0, "Rename", "playlist-row-context.rename");
             assert_menu_item_action(
                 &edit_section,
-                1,
+                0,
+                "Duplicate",
+                "playlist-row-context.duplicate",
+            );
+            assert_menu_item_action(&edit_section, 1, "Rename", "playlist-row-context.rename");
+            assert_menu_item_action(
+                &edit_section,
+                2,
                 "Delete Playlist",
                 "playlist-row-context.delete",
             );
@@ -1083,6 +1107,7 @@ mod tests {
                 name_stack,
                 label,
                 entry,
+                on_duplicate: Rc::new(RefCell::new(None)),
                 on_delete: Rc::new(RefCell::new(None)),
                 on_edit_smart_playlist: Rc::new(RefCell::new(None)),
                 on_analysis_run: Rc::new(RefCell::new(None)),

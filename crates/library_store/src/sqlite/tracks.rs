@@ -114,6 +114,7 @@ fn execute_full_track(connection: &Connection, sql: &str, track: &Track) -> Stor
                 metadata.bit_depth.map(i64::from),
                 metadata.bpm_set_by_user,
                 key_origin_to_db(metadata.key_origin),
+                track.checked,
             ])
         })
         .map(|_| ())

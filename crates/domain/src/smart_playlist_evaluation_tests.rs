@@ -69,6 +69,7 @@ fn track(id: i64, genre: Option<&str>, play_count: u64, year: Option<i32>) -> Tr
             ..TrackMetadata::default()
         },
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics {
             play_count,
             skip_count: 0,
@@ -109,6 +110,19 @@ fn file_is_missing_and_is_present_match_on_availability() {
         &SmartPlaylistRule::FileIsPresent,
         now
     ));
+}
+
+#[test]
+fn checked_rule_follows_the_library_flag() {
+    let now = &UtcClock(unix(10_000));
+    let mut song = track(1, None, 0, None);
+    let rule = SmartPlaylistRule::Bool(SmartPlaylistBoolRule {
+        field: SmartPlaylistBoolField::Checked,
+        equals: false,
+    });
+    assert!(!track_matches_rule(&song, &rule, now));
+    song.checked = false;
+    assert!(track_matches_rule(&song, &rule, now));
 }
 
 #[test]

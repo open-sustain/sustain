@@ -512,6 +512,7 @@ mod tests {
                     location: TrackLocation::available(relative("old.mp3")),
                     metadata: TrackMetadata::default(),
                     rating: Rating::unrated(),
+                    checked: true,
                     statistics: PlayStatistics::default(),
                     file_size_bytes: Some(9),
                     has_embedded_artwork: Some(false),

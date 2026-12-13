@@ -677,6 +677,7 @@ fn a_failed_insert_rolls_back_the_rip_without_touching_the_conflicting_row() {
         ),
         metadata: TrackMetadata::default(),
         rating: sustain_domain::Rating::unrated(),
+        checked: true,
         statistics: sustain_domain::PlayStatistics::default(),
         file_size_bytes: None,
         has_embedded_artwork: None,

@@ -17,6 +17,7 @@ impl ApplicationRuntime {
         &mut self,
         name: String,
         parent_folder_id: Option<PlaylistFolderId>,
+        mut entries: Vec<PlaylistEntry>,
     ) -> ApplicationRuntimeResult<()> {
         let name = normalized_playlist_name(name)?;
         let library_store = self.library_store()?;
@@ -25,12 +26,16 @@ impl ApplicationRuntime {
         let playlists = library_store
             .playlists()
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
+        let id = next_playlist_id(&playlists)?;
+        for entry in &mut entries {
+            entry.playlist_id = id;
+        }
         let playlist = Playlist {
-            id: next_playlist_id(&playlists)?,
+            id,
             name,
             parent_folder_id,
             position,
-            entries: Vec::new(),
+            entries,
         };
         library_store
             .save_playlist(playlist)

@@ -26,6 +26,7 @@ fn track(id: i64) -> Track {
             ..TrackMetadata::default()
         },
         rating: Rating::unrated(),
+        checked: true,
         statistics: PlayStatistics::default(),
         file_size_bytes: Some(100),
         has_embedded_artwork: Some(false),

@@ -57,7 +57,8 @@ impl TrackFields {
     pub const FILE: Self = Self(1 << 27);
     /// Whether the file embeds artwork.
     pub const EMBEDDED_ARTWORK: Self = Self(1 << 28);
-    pub const ALL: Self = Self((1 << 29) - 1);
+    pub const CHECKED: Self = Self(1 << 29);
+    pub const ALL: Self = Self((1 << 30) - 1);
     /// Every "sort as" name.
     pub const SORT_NAMES: Self = Self::TITLE_SORT
         .union(Self::ARTIST_SORT)
@@ -79,12 +80,14 @@ impl TrackFields {
             location,
             metadata,
             rating,
+            checked,
             statistics,
             file_size_bytes,
             has_embedded_artwork,
             file_modified_at,
         } = old;
         let mut fields = Self::metadata_between(metadata, &new.metadata);
+        fields.include_if(Self::CHECKED, *checked != new.checked);
         fields.include_if(Self::RATING, *rating != new.rating);
         fields.include_if(Self::STATISTICS, *statistics != new.statistics);
         fields.include_if(Self::LOCATION, *location != new.location);

@@ -404,6 +404,9 @@ impl LibraryStore for FaultyStore {
         )
     }
 
+    fn set_tracks_checked(&self, ids: &[TrackId], checked: bool) -> StoreResult<()> {
+        self.inner.set_tracks_checked(ids, checked)
+    }
     fn update_track_rating(&self, track_id: TrackId, rating: Rating) -> StoreResult<()> {
         self.inner.update_track_rating(track_id, rating)
     }

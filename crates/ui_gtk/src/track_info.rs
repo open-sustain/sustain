@@ -973,6 +973,7 @@ mod tests {
             ),
             metadata,
             rating: Rating::new(rating).expect("rating in range"),
+            checked: true,
             statistics: PlayStatistics {
                 play_count,
                 ..PlayStatistics::default()

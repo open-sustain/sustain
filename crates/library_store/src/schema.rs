@@ -993,6 +993,7 @@ const TRACK_COLUMNS: &[TrackColumn] = &[
     TrackColumn::stored_value("bit_depth"),
     TrackColumn::stored_value("bpm_set_by_user"),
     TrackColumn::stored_value("key_origin"),
+    TrackColumn::stored_value("checked"),
 ];
 
 pub(crate) mod track_column_index {
@@ -1037,6 +1038,7 @@ pub(crate) mod track_column_index {
     pub(crate) const BIT_DEPTH: usize = 38;
     pub(crate) const BPM_SET_BY_USER: usize = 39;
     pub(crate) const KEY_ORIGIN: usize = 40;
+    pub(crate) const CHECKED: usize = 41;
 }
 
 pub(super) static SAVE_TRACK_SQL: LazyLock<String> = LazyLock::new(|| {
@@ -1505,6 +1507,7 @@ mod tests {
             (track_column_index::BIT_DEPTH, "bit_depth"),
             (track_column_index::BPM_SET_BY_USER, "bpm_set_by_user"),
             (track_column_index::KEY_ORIGIN, "key_origin"),
+            (track_column_index::CHECKED, "checked"),
         ];
 
         assert_eq!(TRACK_COLUMNS.len(), expected.len());

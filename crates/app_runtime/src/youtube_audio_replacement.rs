@@ -615,6 +615,7 @@ mod tests {
                 ..TrackMetadata::default()
             },
             rating: Rating::unrated(),
+            checked: true,
             statistics: PlayStatistics::default(),
             file_size_bytes: Some(1),
             has_embedded_artwork: Some(false),
