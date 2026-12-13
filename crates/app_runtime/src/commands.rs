@@ -184,14 +184,6 @@ impl ApplicationRuntime {
             } => {
                 self.create_playlist(name, parent_folder_id, Vec::new())?;
             }
-            ApplicationCommand::DuplicatePlaylist { playlist_id, name } => {
-                let source = self
-                    .playlists()
-                    .iter()
-                    .find(|p| p.id == playlist_id)
-                    .ok_or(crate::ApplicationRuntimeError::PlaylistNotFound)?;
-                self.create_playlist(name, source.parent_folder_id, source.entries.clone())?;
-            }
             ApplicationCommand::RenamePlaylist { playlist_id, name } => {
                 self.rename_playlist(playlist_id, name)?;
             }

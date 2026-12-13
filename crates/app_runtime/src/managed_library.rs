@@ -33,7 +33,7 @@ mod import;
 mod journal;
 
 pub use capabilities::ManagedLibraryFilesystemError;
-pub use consolidation::run_library_consolidation_task;
+pub(crate) use consolidation::run_library_consolidation_task;
 pub use import::{run_library_import_task, run_library_import_task_with_progress};
 pub(crate) use journal::recover_library_consolidation_journal;
 

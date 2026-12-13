@@ -1,11 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
+use std::collections::HashSet;
 use sustain_artwork::validate_encoded_artwork;
 use sustain_domain::{PlaylistFolderId, PlaylistItem, PlaylistTree};
 use sustain_library_store::LibraryStore;
 
 use crate::{ApplicationRuntime, ApplicationRuntimeError, ApplicationRuntimeResult};
+
+/// Choose the first unused name, adding a numeric suffix starting at two.
+pub fn unique_default_name<I, S>(existing_names: I, base: &str) -> String
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let existing: HashSet<String> = existing_names
+        .into_iter()
+        .map(|name| name.as_ref().to_owned())
+        .collect();
+    let mut candidate = base.to_owned();
+    let mut suffix: u32 = 2;
+    while existing.contains(&candidate) {
+        candidate = format!("{base} {suffix}");
+        suffix = suffix
+            .checked_add(1)
+            .expect("suffix exceeds u32::MAX, which is impossible for any realistic library");
+    }
+    candidate
+}
 
 pub(crate) fn ensure_parent_folder_exists(
     library_store: &dyn LibraryStore,
@@ -181,6 +203,48 @@ fn folder_is_descendant_of(
 }
 
 impl ApplicationRuntime {
+    /// Copy the playlist into its current folder and return the new item for inline rename.
+    pub fn duplicate_playlist(
+        &mut self,
+        item: PlaylistItem,
+    ) -> ApplicationRuntimeResult<PlaylistItem> {
+        self.ensure_library_hydrated()?;
+        let names = self
+            .playlists()
+            .iter()
+            .map(|p| &p.name)
+            .chain(self.smart_playlists().iter().map(|p| &p.name));
+        match item {
+            PlaylistItem::Playlist(id) => {
+                let source = self
+                    .playlists()
+                    .iter()
+                    .find(|p| p.id == id)
+                    .ok_or(ApplicationRuntimeError::PlaylistNotFound)?;
+                self.create_playlist(
+                    unique_default_name(names, &source.name),
+                    source.parent_folder_id,
+                    source.entries.clone(),
+                )
+                .map(PlaylistItem::Playlist)
+            }
+            PlaylistItem::SmartPlaylist(id) => {
+                let source = self
+                    .smart_playlists()
+                    .iter()
+                    .find(|p| p.id == id)
+                    .ok_or(ApplicationRuntimeError::SmartPlaylistNotFound)?;
+                self.create_smart_playlist(
+                    unique_default_name(names, &source.name),
+                    source.parent_folder_id,
+                    source.rules.clone(),
+                )
+                .map(PlaylistItem::SmartPlaylist)
+            }
+            PlaylistItem::Folder(_) => Err(ApplicationRuntimeError::PlaylistNotFound),
+        }
+    }
+
     /// The picture the user chose for `item`, as encoded image bytes;
     /// `None` when its header shows its album artwork.
     pub fn playlist_item_picture(

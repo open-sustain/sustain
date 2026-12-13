@@ -119,7 +119,7 @@ mod tests {
     #[test]
     fn consolidation_start_failure_reports_through_the_notification_center() {
         // A fresh runtime is in the default "reference files in place" mode,
-        // so `prepare_library_consolidation` fails before any GTK work and
+        // so `start_library_consolidation` fails before any GTK work and
         // the start-failure path is exercised here without a display.
         let runtime = Rc::new(RefCell::new(ApplicationRuntime::new()));
         let callback = library_consolidation_requested_callback(&runtime);

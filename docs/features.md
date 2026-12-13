@@ -545,7 +545,8 @@ if it was maximized; un-maximizing it returns to the last un-maximized size.
 Turn on **Show song checkboxes** in Settings → Views to show a checkbox
 beside each song in Songs, Artists and playlists. All songs start checked.
 Click a selected song’s checkbox to change the whole selection. The choice
-follows the song throughout the library, even after hiding the checkboxes.
+follows the song throughout the library. Unchecked songs stay dimmed even
+when you hide the checkboxes.
 
 Automatic playback and shuffle skip unchecked songs. You can still play
 one directly or add it to Up Next. For a session with a pause after each
@@ -558,6 +559,8 @@ Named, ordered, user-curated track lists. Duplicates are allowed. Tracks
 can be reordered within a playlist by drag, individually removed via
 context menu, and added from any view by drag or context-menu.
 Deleting a playlist does not remove its tracks from the library.
+
+### Duplicating playlists — *iso-iTunes*
 Right-click a regular or smart playlist and choose **Duplicate** to create
 an independent copy in the same folder. A regular copy keeps the song order.
 A smart copy keeps the rules and updates as the library changes.

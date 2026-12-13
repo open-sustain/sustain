@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-use std::{collections::HashSet, rc::Rc};
+use std::rc::Rc;
+pub(crate) use sustain_app_runtime::unique_default_name;
 
 use gtk::prelude::*;
 use gtk::{gdk, gio};
@@ -123,26 +124,6 @@ fn popup_menu(anchor: &gtk::Widget, x: f64, y: f64) {
     let rect = gdk::Rectangle::new(x as i32, y as i32, 1, 1);
     popover.set_pointing_to(Some(&rect));
     popover.popup();
-}
-
-pub(crate) fn unique_default_name<I, S>(existing_names: I, base: &str) -> String
-where
-    I: IntoIterator<Item = S>,
-    S: AsRef<str>,
-{
-    let existing: HashSet<String> = existing_names
-        .into_iter()
-        .map(|name| name.as_ref().to_owned())
-        .collect();
-    let mut candidate = base.to_owned();
-    let mut suffix: u32 = 2;
-    while existing.contains(&candidate) {
-        candidate = format!("{base} {suffix}");
-        suffix = suffix
-            .checked_add(1)
-            .expect("suffix exceeds u32::MAX, which is impossible for any realistic library");
-    }
-    candidate
 }
 
 #[cfg(test)]

@@ -40,7 +40,7 @@ use super::journal::{
     remove_consolidation_journal_if_present, write_consolidation_journal,
 };
 
-pub fn run_library_consolidation_task(
+pub(crate) fn run_library_consolidation_task(
     task: LibraryConsolidationTask,
 ) -> ApplicationRuntimeResult<LibraryConsolidationResult> {
     let context = LibraryConsolidationContext {

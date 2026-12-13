@@ -18,7 +18,7 @@ impl ApplicationRuntime {
         name: String,
         parent_folder_id: Option<PlaylistFolderId>,
         mut entries: Vec<PlaylistEntry>,
-    ) -> ApplicationRuntimeResult<()> {
+    ) -> ApplicationRuntimeResult<PlaylistId> {
         let name = normalized_playlist_name(name)?;
         let library_store = self.library_store()?;
         playlist_items::ensure_parent_folder_exists(library_store, parent_folder_id)?;
@@ -40,7 +40,8 @@ impl ApplicationRuntime {
         library_store
             .save_playlist(playlist)
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
-        self.reload_playlist_state()
+        self.reload_playlist_state()?;
+        Ok(id)
     }
 
     pub(super) fn rename_playlist(

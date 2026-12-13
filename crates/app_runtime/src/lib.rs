@@ -176,9 +176,9 @@ pub use candidate_fetcher::{
 pub use force_backfill::{ForceBackfillOutcome, ForceBackfillProgress, ForceBackfillSummary};
 pub use library_hydration::LibraryHydrationSnapshot;
 pub use library_scan::run_library_scan_task;
+pub(crate) use managed_library::run_library_consolidation_task;
 pub use managed_library::{
-    ManagedLibraryFilesystemError, run_library_consolidation_task, run_library_import_task,
-    run_library_import_task_with_progress,
+    ManagedLibraryFilesystemError, run_library_import_task, run_library_import_task_with_progress,
 };
 pub use metadata_writer::{
     DuplicateConsolidationWriterResult, ManagedMetadataRetargetResult, MetadataWriteKind,
@@ -196,6 +196,7 @@ pub use notifications::{
     runtime_error_text, sync_blocker_text, verified_duplicate_outcome_text,
     verified_duplicate_progress_text, waveform_cache_unavailable_text,
 };
+pub use playlist_items::unique_default_name;
 
 pub type ApplicationRuntimeResult<T> = Result<T, ApplicationRuntimeError>;
 
@@ -406,7 +407,7 @@ pub struct LibraryImportTask {
     cancellation_requested: Arc<AtomicBool>,
 }
 
-pub struct LibraryConsolidationTask {
+pub(crate) struct LibraryConsolidationTask {
     library_root: Option<PathBuf>,
     existing_tracks: Vec<Track>,
     library_store: Arc<dyn LibraryStore>,

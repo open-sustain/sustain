@@ -63,65 +63,13 @@ pub(super) fn sidebar_duplicate_callback(
     let runtime = runtime.clone();
     let sidebar = sidebar.clone();
     Rc::new(move |item| {
-        let (command, name) = {
-            let runtime = runtime.borrow();
-            let names = runtime
-                .playlists()
-                .iter()
-                .map(|p| &p.name)
-                .chain(runtime.smart_playlists().iter().map(|p| &p.name));
-            match item {
-                PlaylistItem::Playlist(playlist_id) => {
-                    let Some(source) = runtime.playlists().iter().find(|p| p.id == playlist_id)
-                    else {
-                        return;
-                    };
-                    let name = unique_default_name(names, &source.name);
-                    (
-                        ApplicationCommand::DuplicatePlaylist {
-                            playlist_id,
-                            name: name.clone(),
-                        },
-                        name,
-                    )
-                }
-                PlaylistItem::SmartPlaylist(id) => {
-                    let Some(source) = runtime.smart_playlists().iter().find(|p| p.id == id) else {
-                        return;
-                    };
-                    let name = unique_default_name(names, &source.name);
-                    (
-                        ApplicationCommand::CreateSmartPlaylist {
-                            name: name.clone(),
-                            parent_folder_id: source.parent_folder_id,
-                            rules: source.rules.clone(),
-                        },
-                        name,
-                    )
-                }
-                PlaylistItem::Folder(_) => return,
-            }
-        };
-        if controller.dispatch_succeeded(command) {
-            let copy = {
-                let runtime = runtime.borrow();
-                runtime
-                    .playlists()
-                    .iter()
-                    .find(|p| p.name == name)
-                    .map(|p| PlaylistItem::Playlist(p.id))
-                    .or_else(|| {
-                        runtime
-                            .smart_playlists()
-                            .iter()
-                            .find(|p| p.name == name)
-                            .map(|p| PlaylistItem::SmartPlaylist(p.id))
-                    })
-            };
-            if let Some(copy) = copy {
+        let result = runtime.borrow_mut().duplicate_playlist(item);
+        match result {
+            Ok(copy) => {
                 sidebar.arm_pending_rename(copy);
+                sidebar.refresh();
             }
-            sidebar.refresh();
+            Err(error) => controller.report_command_error(&error),
         }
     })
 }

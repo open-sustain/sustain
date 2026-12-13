@@ -26,10 +26,6 @@ pub enum ApplicationCommand {
         name: String,
         parent_folder_id: Option<PlaylistFolderId>,
     },
-    DuplicatePlaylist {
-        playlist_id: PlaylistId,
-        name: String,
-    },
     RenamePlaylist {
         playlist_id: PlaylistId,
         name: String,

@@ -7953,17 +7953,19 @@ fn duplicating_a_playlist_copies_its_order_and_gives_entries_the_new_id() {
             track_ids: ids.clone(),
         })
         .expect("add");
-    runtime
-        .handle_command(ApplicationCommand::DuplicatePlaylist {
-            playlist_id: source,
-            name: "Set 2".into(),
-        })
-        .expect("duplicate");
+    let PlaylistItem::Playlist(copy_id) = runtime
+        .duplicate_playlist(PlaylistItem::Playlist(source))
+        .expect("duplicate")
+    else {
+        panic!("expected a regular playlist")
+    };
+    assert_ne!(copy_id, source);
     let copy = runtime
         .playlists()
         .iter()
-        .find(|p| p.id != source)
+        .find(|p| p.id == copy_id)
         .expect("copy");
+    assert_eq!(copy.name, "Set 2");
     assert_playlist_track_ids(runtime.playlists(), copy.id, &ids);
     assert!(copy.entries.iter().all(|e| e.playlist_id == copy.id));
     assert_eq!(store.playlist(copy.id).expect("read").as_ref(), Some(copy));
@@ -8429,6 +8431,36 @@ fn a_folder_lists_its_nested_lists_in_sidebar_order_each_track_once() {
             SmartPlaylistTrackStatus::Excluded,
         ]
     );
+}
+
+#[test]
+fn duplicating_a_smart_playlist_returns_its_own_id_and_copies_the_rules() {
+    let store = Arc::new(library_without_starter_set());
+    let mut runtime = ApplicationRuntime::new()
+        .with_library_services(store, Arc::new(TestMetadataService))
+        .expect("runtime");
+    runtime
+        .handle_command(ApplicationCommand::CreateSmartPlaylist {
+            name: "Recent".into(),
+            parent_folder_id: None,
+            rules: test_rule_set(),
+        })
+        .expect("create");
+    let source = runtime.smart_playlists()[0].id;
+    let PlaylistItem::SmartPlaylist(id) = runtime
+        .duplicate_playlist(PlaylistItem::SmartPlaylist(source))
+        .expect("duplicate")
+    else {
+        panic!("expected a smart playlist")
+    };
+    assert_ne!(source, id);
+    let copy = runtime
+        .smart_playlists()
+        .iter()
+        .find(|p| p.id == id)
+        .expect("copy");
+    assert_eq!(copy.name, "Recent 2");
+    assert_eq!(copy.rules, test_rule_set());
 }
 
 #[test]

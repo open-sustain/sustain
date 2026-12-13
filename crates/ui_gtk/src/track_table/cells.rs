@@ -261,7 +261,7 @@ fn refresh_check(item: &gtk::ListItem, button: &gtk::CheckButton) {
     if let Some((_, checked)) = check_state(item) {
         button.set_active(checked);
     }
-    reband_cell_of(button, item);
+    restyle_cell_of(button, item);
 }
 
 struct StatusBinding {
@@ -295,7 +295,7 @@ impl StatusBindings {
         self.0.for_each_live(|_, (list_item, icon)| {
             if scope.includes(&list_item) {
                 refresh_status_icon(&list_item, &icon, playing_track_id);
-                reband_cell_of(&icon, &list_item);
+                restyle_cell_of(&icon, &list_item);
             }
         });
     }
@@ -400,7 +400,7 @@ impl FillerBindings {
     pub(super) fn refresh(&self, scope: RefreshScope<'_>) {
         self.0.for_each_live(|_, (list_item, cell)| {
             if scope.includes(&list_item) {
-                apply_row_band(&cell, &list_item);
+                apply_row_style(&cell, &list_item);
             }
         });
     }
@@ -475,7 +475,7 @@ pub(super) fn build_text_cell_factory(
         let Some(cell) = list_item.child().and_downcast::<TableCell>() else {
             return;
         };
-        apply_row_band(&cell, list_item);
+        apply_row_style(&cell, list_item);
 
         let Some(row_object) = list_item
             .item()
@@ -541,7 +541,7 @@ pub(super) fn build_rating_cell_factory(
         let Some(cell) = list_item.child().and_downcast::<TableCell>() else {
             return;
         };
-        apply_row_band(&cell, list_item);
+        apply_row_style(&cell, list_item);
         if let Some(stars) = cell.first_child().and_downcast::<RatingStars>() {
             stars.set_rating(row_rating(list_item.item()));
         }
@@ -596,7 +596,7 @@ fn build_status_cell_factory(
         let Some(cell) = list_item.child().and_downcast::<TableCell>() else {
             return;
         };
-        apply_row_band(&cell, list_item);
+        apply_row_style(&cell, list_item);
 
         let Some(icon) = cell
             .first_child()
@@ -632,7 +632,7 @@ fn build_filler_factory(bindings: FillerBindings) -> gtk::SignalListItemFactory 
         let Some(cell) = list_item.child().and_downcast::<TableCell>() else {
             return;
         };
-        apply_row_band(&cell, list_item);
+        apply_row_style(&cell, list_item);
     });
 
     factory
@@ -653,14 +653,14 @@ fn new_track_text_cell(list_item: &gtk::ListItem, xalign: f32) -> TableCell {
 /// from its cells: the stylesheet reads the row's own `:selected` state.
 fn track_cell(list_item: &gtk::ListItem, cell: TableCell) -> TableCell {
     cell.add_css_class("track-table-cell");
-    install_cell_row_band_sync(list_item, &cell);
+    install_cell_row_style_sync(list_item, &cell);
     cell
 }
 
-fn install_cell_row_band_sync(list_item: &gtk::ListItem, cell: &TableCell) {
+fn install_cell_row_style_sync(list_item: &gtk::ListItem, cell: &TableCell) {
     let cell_for_position = cell.clone();
     list_item.connect_position_notify(move |list_item| {
-        apply_row_band(&cell_for_position, list_item);
+        apply_row_style(&cell_for_position, list_item);
     });
 }
 
@@ -697,7 +697,7 @@ fn refresh_text_cell(list_item: &gtk::ListItem, cell: &TableCell, column: TrackT
     };
     cell.set_text(&column.text(&row));
     drop(row);
-    apply_row_band(cell, list_item);
+    apply_row_style(cell, list_item);
 }
 
 fn row_rating(item: Option<glib::Object>) -> Rating {
@@ -711,7 +711,7 @@ fn row_rating(item: Option<glib::Object>) -> Rating {
 
 fn refresh_rating_cell(list_item: &gtk::ListItem, stars: &RatingStars) {
     stars.set_rating(row_rating(list_item.item()));
-    reband_cell_of(stars, list_item);
+    restyle_cell_of(stars, list_item);
 }
 
 fn refresh_status_icon(
@@ -793,21 +793,26 @@ fn clear_status_icon(icon: &gtk::Image) {
 
 /// Re-apply the row band to the track cell holding `content`, whose row
 /// payload may have changed in place (a Duplicates group band, say).
-fn reband_cell_of(content: &impl IsA<gtk::Widget>, list_item: &gtk::ListItem) {
+fn restyle_cell_of(content: &impl IsA<gtk::Widget>, list_item: &gtk::ListItem) {
     if let Some(cell) = content.parent().and_downcast::<TableCell>() {
-        apply_row_band(&cell, list_item);
+        apply_row_style(&cell, list_item);
     }
 }
 
-fn apply_row_band(cell: &TableCell, list_item: &gtk::ListItem) {
-    let group_band = list_item
+fn apply_row_style(cell: &TableCell, list_item: &gtk::ListItem) {
+    let (checked, group_band) = list_item
         .item()
         .and_then(|item| item.downcast::<glib::BoxedAnyObject>().ok())
         .and_then(|row| {
             let row = row.try_borrow::<TrackTableRow>().ok()?;
-            cell.set_opacity(if row.checked { 1.0 } else { 0.6 });
-            row.placement.group_band
-        });
+            Some((row.checked, row.placement.group_band))
+        })
+        .unwrap_or((true, None));
+    if checked {
+        cell.remove_css_class("dim-label");
+    } else {
+        cell.add_css_class("dim-label");
+    }
     cell.set_banded(group_band.unwrap_or_else(|| list_item.position().is_multiple_of(2)));
 }
 

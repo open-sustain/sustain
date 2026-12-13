@@ -15,7 +15,7 @@ impl ApplicationRuntime {
         name: String,
         parent_folder_id: Option<PlaylistFolderId>,
         rules: SmartPlaylistRuleSet,
-    ) -> ApplicationRuntimeResult<()> {
+    ) -> ApplicationRuntimeResult<SmartPlaylistId> {
         let name = normalized_smart_playlist_name(name)?;
         validate_rule_set(&rules)?;
         let library_store = self.library_store()?;
@@ -24,8 +24,9 @@ impl ApplicationRuntime {
         let smart_playlists = library_store
             .smart_playlists()
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
+        let id = next_smart_playlist_id(&smart_playlists)?;
         let smart_playlist = SmartPlaylist {
-            id: next_smart_playlist_id(&smart_playlists)?,
+            id,
             name,
             parent_folder_id,
             position,
@@ -34,7 +35,8 @@ impl ApplicationRuntime {
         library_store
             .save_smart_playlist(smart_playlist)
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
-        self.reload_playlist_state()
+        self.reload_playlist_state()?;
+        Ok(id)
     }
 
     pub(super) fn update_smart_playlist(
