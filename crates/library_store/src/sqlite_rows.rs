@@ -377,6 +377,7 @@ fn text_field_name(field: SmartPlaylistTextField) -> &'static str {
         SmartPlaylistTextField::AlbumArtist => "AlbumArtist",
         SmartPlaylistTextField::Composer => "Composer",
         SmartPlaylistTextField::Genre => "Genre",
+        SmartPlaylistTextField::Comments => "Comments",
         SmartPlaylistTextField::FileName => "FileName",
         SmartPlaylistTextField::MusicalKey => "MusicalKey",
     }
@@ -390,6 +391,7 @@ fn text_field_from_name(name: &str) -> StoreResult<SmartPlaylistTextField> {
         "AlbumArtist" => Ok(SmartPlaylistTextField::AlbumArtist),
         "Composer" => Ok(SmartPlaylistTextField::Composer),
         "Genre" => Ok(SmartPlaylistTextField::Genre),
+        "Comments" => Ok(SmartPlaylistTextField::Comments),
         "FileName" => Ok(SmartPlaylistTextField::FileName),
         "MusicalKey" => Ok(SmartPlaylistTextField::MusicalKey),
         other => Err(StoreError::InvalidStoredEnum(other.to_owned())),

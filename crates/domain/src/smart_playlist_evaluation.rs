@@ -264,6 +264,7 @@ fn text_field_value(track: &Track, field: SmartPlaylistTextField) -> Option<&str
         SmartPlaylistTextField::AlbumArtist => track.metadata.album_artist.as_deref(),
         SmartPlaylistTextField::Composer => track.metadata.composer.as_deref(),
         SmartPlaylistTextField::Genre => track.metadata.genre.as_deref(),
+        SmartPlaylistTextField::Comments => track.metadata.comments.as_deref(),
         SmartPlaylistTextField::FileName => track
             .location
             .path()

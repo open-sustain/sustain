@@ -18,6 +18,7 @@ pub(super) enum TrackTableColumn {
     Artist,
     Album,
     Genre,
+    Comments,
     Lyrics,
     Year,
     Bpm,
@@ -43,6 +44,7 @@ pub(super) const TRACK_TABLE_COLUMNS: &[TrackTableColumn] = &[
     TrackTableColumn::Artist,
     TrackTableColumn::Album,
     TrackTableColumn::Genre,
+    TrackTableColumn::Comments,
     TrackTableColumn::Lyrics,
     TrackTableColumn::Year,
     TrackTableColumn::Bpm,
@@ -75,6 +77,7 @@ impl TrackTableColumn {
             Self::Artist => gettext("Artist"),
             Self::Album => gettext("Album"),
             Self::Genre => gettext("Genre"),
+            Self::Comments => gettext("Comments"),
             Self::Lyrics => gettext("Lyrics"),
             Self::Year => gettext("Year"),
             Self::Bpm => gettext("BPM"),
@@ -100,6 +103,7 @@ impl TrackTableColumn {
             Self::Artist => "artist",
             Self::Album => "album",
             Self::Genre => "genre",
+            Self::Comments => "comments",
             Self::Lyrics => "lyrics",
             Self::Year => "year",
             Self::Bpm => "bpm",
@@ -125,6 +129,7 @@ impl TrackTableColumn {
             Self::Artist => 150,
             Self::Album => 170,
             Self::Genre => 120,
+            Self::Comments => 200,
             Self::Lyrics => 72,
             Self::Year => 72,
             Self::Bpm => 72,
@@ -155,10 +160,16 @@ impl TrackTableColumn {
         // selector menu like any other optional column. Music Key is
         // a niche analysis output most listeners don't think in terms
         // of, so it ships off by default too, as does Bit Depth, which
-        // only lossless files have.
+        // only lossless files have. Comments, as in iTunes, are there
+        // for the users who organize with them.
         !matches!(
             self,
-            Self::Skips | Self::LastSkipped | Self::MusicKey | Self::Lyrics | Self::BitDepth
+            Self::Skips
+                | Self::LastSkipped
+                | Self::MusicKey
+                | Self::Lyrics
+                | Self::BitDepth
+                | Self::Comments
         )
     }
 
@@ -172,6 +183,7 @@ impl TrackTableColumn {
             Self::Artist => Some(EditableField::Artist),
             Self::Album => Some(EditableField::Album),
             Self::Genre => Some(EditableField::Genre),
+            Self::Comments => Some(EditableField::Comments),
             Self::Year => Some(EditableField::Year),
             Self::Bpm => Some(EditableField::Bpm),
             Self::MusicKey => Some(EditableField::Key),
@@ -197,6 +209,7 @@ impl TrackTableColumn {
             | Self::Artist
             | Self::Album
             | Self::Genre
+            | Self::Comments
             | Self::Lyrics
             | Self::FileType
             | Self::LastPlayed
@@ -222,6 +235,7 @@ impl TrackTableColumn {
             Self::Artist => row.artist.clone(),
             Self::Album => row.album.clone(),
             Self::Genre => row.genre.clone(),
+            Self::Comments => row.comments.clone(),
             Self::Lyrics => yes_no_text(row.has_lyrics),
             Self::Year => optional_number_text(row.year),
             Self::Bpm => optional_number_text(row.bpm),
@@ -254,6 +268,7 @@ impl TrackTableColumn {
             Self::Artist => left.artist_sort_key.cmp(&right.artist_sort_key),
             Self::Album => left.album_sort_key.cmp(&right.album_sort_key),
             Self::Genre => left.genre_sort_key.cmp(&right.genre_sort_key),
+            Self::Comments => left.comments_sort_key.cmp(&right.comments_sort_key),
             Self::Lyrics => left.has_lyrics.cmp(&right.has_lyrics),
             Self::Year => left.year.cmp(&right.year),
             Self::Bpm => left.bpm.cmp(&right.bpm),
@@ -318,6 +333,7 @@ mod tests {
                 "Artist",
                 "Album",
                 "Genre",
+                "Comments",
                 "Lyrics",
                 "Year",
                 "BPM",
@@ -351,6 +367,7 @@ mod tests {
                 "artist",
                 "album",
                 "genre",
+                "comments",
                 "lyrics",
                 "year",
                 "bpm",

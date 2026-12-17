@@ -590,8 +590,9 @@ Rule-based saved queries with iTunes-style operators: `is`,
 rating comparisons, `is empty` / `is present` for text and numeric
 tag fields, and a `File` field whose `is missing` / `is present`
 operators match on whether the track's file was last found on disk.
-Fields cover the usual tag/metadata set plus BPM
-and Music Key for tempo- and harmony-aware rules. The boolean Lyrics field
+Fields cover the usual tag/metadata set, Comments included, plus BPM
+and Music Key for tempo- and harmony-aware rules. A Comments rule reads
+every line of the comments. The boolean Lyrics field
 matches tracks with non-blank plain lyrics; optional synced lines enrich
 display but do not independently make a track match. Match mode is
 `Match all` / `Match any`. An optional limit picks the top N by
@@ -1206,7 +1207,7 @@ playlists), a single click on an editable cell of the
 current value. A click on an unselected row just selects it (a second,
 deliberate click then edits), and a double-click still plays — the edit
 never starts on the first press of a double-click. Editable columns are
-Track Name, Artist, Album, Genre, Year, BPM, Key, and Track #; other
+Track Name, Artist, Album, Genre, Comments, Year, BPM, Key, and Track #; other
 columns (Bitrate, Type, Duration, Plays, dates, …) ignore the click, and
 Rating keeps its own star widget. **Enter** commits, **Escape** cancels,
 and **Tab** / **Shift+Tab** commit and move to the next / previous
@@ -1436,9 +1437,10 @@ Column visibility, order, and width are user-customizable via the
 column header menu and the resize handles. Double-clicking a column's
 divider fits the column to its widest value and its heading, up to a
 limit, without sorting by it. Layout is persisted in
-SQLite. Skips, Last Skipped, Music Key, Lyrics, and Bit Depth ship hidden
-by default. Bit Depth shows the sample width of a lossless file, such as
-**24-bit**, and is empty for a lossy one.
+SQLite. Skips, Last Skipped, Music Key, Lyrics, Bit Depth, and Comments
+ship hidden by default. Bit Depth shows the sample width of a lossless
+file, such as **24-bit**, and is empty for a lossy one. The Comments
+column shows a track's comments on one line, its line breaks as spaces.
 The sortable Lyrics column displays **Yes** or **No** according to whether
 the track has non-blank plain lyrics.
 

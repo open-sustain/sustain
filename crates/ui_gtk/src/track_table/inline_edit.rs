@@ -38,6 +38,7 @@ pub(crate) enum EditableField {
     Artist,
     Album,
     Genre,
+    Comments,
     Year,
     Bpm,
     Key,
@@ -55,6 +56,7 @@ impl EditableField {
             Self::Artist => metadata.artist.clone().unwrap_or_default(),
             Self::Album => metadata.album.clone().unwrap_or_default(),
             Self::Genre => metadata.genre.clone().unwrap_or_default(),
+            Self::Comments => metadata.comments.clone().unwrap_or_default(),
             Self::Year => optional_to_string(metadata.year),
             Self::Bpm => optional_to_string(metadata.bpm),
             Self::Key => optional_to_string(metadata.key),
@@ -78,6 +80,9 @@ impl EditableField {
             Self::Artist => change.artist = text_diff(initial.artist.as_deref(), new_text),
             Self::Album => change.album = text_diff(initial.album.as_deref(), new_text),
             Self::Genre => change.genre = text_diff(initial.genre.as_deref(), new_text),
+            Self::Comments => {
+                change.comments = text_diff(initial.comments.as_deref(), new_text);
+            }
             Self::Year => {
                 change.year = signed_number_diff(&gettext("Year"), initial.year, new_text)?;
             }

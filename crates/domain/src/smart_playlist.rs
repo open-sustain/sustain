@@ -160,6 +160,7 @@ pub enum SmartPlaylistTextField {
     AlbumArtist,
     Composer,
     Genre,
+    Comments,
     FileName,
     MusicalKey,
 }

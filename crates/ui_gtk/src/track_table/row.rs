@@ -61,6 +61,9 @@ pub(crate) struct TrackTableRow {
     pub(crate) artist: String,
     pub(crate) album: String,
     pub(crate) genre: String,
+    /// The comments on one line: a table cell has no room for their line
+    /// breaks.
+    pub(crate) comments: String,
     pub(crate) has_lyrics: bool,
     /// Effective sort keys for the text columns, resolved at row-build
     /// time from the track's "sort as" tags and the live
@@ -71,8 +74,10 @@ pub(crate) struct TrackTableRow {
     pub(super) track_name_sort_key: CollationKey,
     pub(super) artist_sort_key: CollationKey,
     pub(super) album_sort_key: CollationKey,
-    /// The genre, keyed the same way; genres have no "sort as" tag.
+    /// The genre and the comments, keyed the same way; neither has a
+    /// "sort as" tag.
     pub(super) genre_sort_key: CollationKey,
+    pub(super) comments_sort_key: CollationKey,
     pub(crate) year: Option<i32>,
     pub(crate) bpm: Option<Bpm>,
     pub(crate) music_key: Option<String>,
@@ -169,17 +174,26 @@ impl TrackTableRow {
         );
         let genre = non_empty_text(&track.metadata.genre).unwrap_or_default();
         let genre_sort_key = CollationKey::new(&genre);
+        let comments = track
+            .metadata
+            .comments
+            .as_deref()
+            .map(one_line)
+            .unwrap_or_default();
+        let comments_sort_key = CollationKey::new(&comments);
         Self {
             track_id: Some(track.id),
             track_name,
             artist,
             album,
             genre,
+            comments,
             has_lyrics: track.has_lyrics(),
             track_name_sort_key,
             artist_sort_key,
             album_sort_key,
             genre_sort_key,
+            comments_sort_key,
             year: track.metadata.year,
             bpm: track.metadata.bpm,
             music_key: track.metadata.key.map(|key| key.short_code().to_owned()),
@@ -233,6 +247,8 @@ impl TrackTableRow {
             album,
             genre: String::new(),
             genre_sort_key: CollationKey::new(""),
+            comments: String::new(),
+            comments_sort_key: CollationKey::new(""),
             has_lyrics: false,
             year: None,
             bpm: None,
@@ -277,6 +293,18 @@ fn sort_key(sort_field: Option<&str>, display: &str, honor_sort_tags: bool) -> C
     )
 }
 
+/// `text`'s lines joined by a space, blank lines dropped.
+fn one_line(text: &str) -> String {
+    if !text.contains(['\n', '\r']) {
+        return text.trim().to_owned();
+    }
+    text.split(['\n', '\r'])
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn file_stem_text(path: &Path) -> Option<String> {
     path.file_stem()
         .and_then(|file_stem| file_stem.to_str())
@@ -295,11 +323,13 @@ impl TrackTableRow {
             artist: String::new(),
             album: String::new(),
             genre: String::new(),
+            comments: String::new(),
             has_lyrics: false,
             track_name_sort_key: CollationKey::new(&format!("Track {id}")),
             artist_sort_key: CollationKey::default(),
             album_sort_key: CollationKey::default(),
             genre_sort_key: CollationKey::default(),
+            comments_sort_key: CollationKey::default(),
             year: None,
             bpm: None,
             music_key: None,
@@ -379,5 +409,35 @@ mod tests {
 
         let ignoring = TrackTableRow::from_track(&track, false, false);
         assert_eq!(ignoring.artist_sort_key, CollationKey::new("the beatles"));
+    }
+
+    #[test]
+    fn comments_show_on_one_line() {
+        let track = |comments: &str| Track {
+            id: TrackId::new(1).expect("positive track id"),
+            location: TrackLocation::available(
+                TrackRelativePath::new(PathBuf::from("1.flac")).expect("valid relative path"),
+            ),
+            metadata: TrackMetadata {
+                comments: Some(comments.to_owned()),
+                ..TrackMetadata::default()
+            },
+            rating: Rating::default(),
+            checked: true,
+            statistics: PlayStatistics::default(),
+            file_size_bytes: None,
+            has_embedded_artwork: None,
+            file_modified_at: None,
+        };
+
+        let row = TrackTableRow::from_track(&track("Warm-up\r\n\n  Slow build \n"), true, false);
+        assert_eq!(row.comments, "Warm-up Slow build");
+        assert_eq!(
+            row.comments_sort_key,
+            CollationKey::new("warm-up slow build")
+        );
+
+        let row = TrackTableRow::from_track(&track(" Closing "), true, false);
+        assert_eq!(row.comments, "Closing");
     }
 }

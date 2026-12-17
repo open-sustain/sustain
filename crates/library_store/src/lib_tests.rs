@@ -1082,6 +1082,11 @@ fn sqlite_store_round_trips_every_rule_variant() {
                     operator: SmartPlaylistTextOperator::Contains,
                     value: "Massive Attack".to_owned(),
                 },
+                SmartPlaylistRule::Text {
+                    field: SmartPlaylistTextField::Comments,
+                    operator: SmartPlaylistTextOperator::Contains,
+                    value: "energy: peak".to_owned(),
+                },
                 SmartPlaylistRule::TextIsEmpty {
                     field: SmartPlaylistTextField::Composer,
                 },

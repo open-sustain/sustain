@@ -167,6 +167,28 @@ fn text_contains_folds_accents_like_search() {
 }
 
 #[test]
+fn comments_rule_reads_every_line_of_the_comments() {
+    let mut commented = track(1, None, 0, None);
+    commented.metadata.comments = Some("Warm-up set\nEnergy: peak".to_owned());
+    let rule = SmartPlaylistRule::Text {
+        field: SmartPlaylistTextField::Comments,
+        operator: SmartPlaylistTextOperator::Contains,
+        value: "energy: PEAK".to_owned(),
+    };
+    let now = &UtcClock(unix(2_000));
+
+    assert!(track_matches_rule(&commented, &rule, now));
+    assert!(!track_matches_rule(&track(2, None, 0, None), &rule, now));
+    assert!(track_matches_rule(
+        &track(2, None, 0, None),
+        &SmartPlaylistRule::TextIsEmpty {
+            field: SmartPlaylistTextField::Comments,
+        },
+        now,
+    ));
+}
+
+#[test]
 fn text_is_not_rejects_exact_match() {
     let track = track(1, Some("Jazz"), 0, None);
     let rule = SmartPlaylistRule::Text {

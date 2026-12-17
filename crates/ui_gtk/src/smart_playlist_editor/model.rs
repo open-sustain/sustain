@@ -30,6 +30,7 @@ pub(super) const EDITOR_FIELDS: &[EditorField] = &[
     EditorField::Text(SmartPlaylistTextField::Title),
     EditorField::Text(SmartPlaylistTextField::Composer),
     EditorField::Text(SmartPlaylistTextField::Genre),
+    EditorField::Text(SmartPlaylistTextField::Comments),
     EditorField::Text(SmartPlaylistTextField::FileName),
     EditorField::Text(SmartPlaylistTextField::MusicalKey),
     EditorField::Rating,
@@ -71,6 +72,9 @@ impl EditorField {
             }
             EditorField::Text(SmartPlaylistTextField::Genre) => {
                 pgettext("smart playlist field", "Genre")
+            }
+            EditorField::Text(SmartPlaylistTextField::Comments) => {
+                pgettext("smart playlist field", "Comments")
             }
             EditorField::Text(SmartPlaylistTextField::FileName) => {
                 pgettext("smart playlist field", "File Name")
