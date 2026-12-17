@@ -40,6 +40,9 @@ pub struct PlaybackBackendError {
 /// single event sink registered with [`PlaybackService::set_on_event`].
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PlaybackEvent {
+    /// The track being loaded started playing: its position, held at its
+    /// start while it loaded, moves from now on.
+    Started,
     /// The current track finished naturally (end-of-stream). Not emitted for
     /// manual stops, pauses, seeks, or `play_track` replacements — only when
     /// the audio runs to its end.
@@ -257,6 +260,10 @@ impl GStreamerPlaybackService {
                                 track_id,
                                 position: Duration::ZERO,
                             });
+                            let callback = bus_on_event.borrow().clone();
+                            if let Some(callback) = callback {
+                                callback(PlaybackEvent::Started);
+                            }
                         }
                     }
                     gst::MessageView::AsyncDone(_)
@@ -480,8 +487,11 @@ fn seek_within(
     )
 }
 
+/// `duration` as a clock time, the longest one past the end of the
+/// clock's range: `u64::MAX` is no time at all, and refused.
 fn clock_time_from_duration(duration: Duration) -> gst::ClockTime {
-    gst::ClockTime::from_nseconds(duration.as_nanos().min(u128::from(u64::MAX)) as u64)
+    let max = gst::ClockTime::MAX.nseconds();
+    gst::ClockTime::from_nseconds(duration.as_nanos().min(u128::from(max)) as u64)
 }
 
 fn duration_from_clock_time(clock_time: gst::ClockTime) -> Duration {

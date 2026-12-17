@@ -24,11 +24,10 @@
 //!   that closure to push a [`MprisCommand`] into a cross-thread channel
 //!   that a `glib::MainContext::spawn_local` task drains on the main
 //!   thread, where it is safe to touch the runtime.
-//! * Outbound state updates from the main thread come in through
-//!   [`MprisService::publish_playback_state`] /
-//!   [`MprisService::publish_now_playing`]. They are forwarded to the
-//!   worker thread through an internal unbounded channel; the worker
-//!   mutates the interface state and emits `PropertiesChanged`.
+//! * Outbound state updates from the main thread come in through the
+//!   `MprisService::publish_*` methods. They are forwarded to the worker
+//!   thread through an internal unbounded channel; the worker mutates the
+//!   interface state and emits `PropertiesChanged`.
 //!
 //! ## Startup and shutdown
 //!
@@ -57,9 +56,9 @@ use std::{
 use async_channel::Sender;
 use async_io::Timer;
 use futures_lite::FutureExt;
-use sustain_app_runtime::{PlayableId, PlaybackState};
+use sustain_app_runtime::{PlayableId, PlaybackState, VolumePercent};
 use zbus::{
-    OwnedObjectPath, OwnedVariant, Variant, connection, interface,
+    ObjectPath, OwnedObjectPath, OwnedVariant, Variant, connection, interface,
     object_server::{InterfaceRef, SignalEmitter},
 };
 
@@ -97,6 +96,24 @@ pub enum MprisCommand {
     Stop,
     Next,
     Previous,
+    /// Move `track_id` to `position`: a `Seek` or `SetPosition` the
+    /// service checked against the track it names. Ignore it unless
+    /// `track_id` still is the one playing: the bus may have answered for
+    /// a track that has just ended.
+    SetPosition {
+        track_id: PlayableId,
+        position: Duration,
+    },
+    SetVolume(VolumePercent),
+}
+
+/// The cover of `track_id`, as a URI the desktop can read. Shown only
+/// while `track_id` is the track the metadata describes, so a cover still
+/// being written for an earlier track never shows on the next one.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TrackArt {
+    pub track_id: PlayableId,
+    pub url: String,
 }
 
 /// Callback invoked on the MPRIS worker thread whenever the bus delivers
@@ -248,6 +265,15 @@ impl MprisService {
     pub fn publish_now_playing(&self, metadata: NowPlayingMetadata) {
         let _ = self.update_tx.try_send(MprisUpdate::NowPlaying(metadata));
     }
+
+    /// The cover to show, or `None` to show none.
+    pub fn publish_art(&self, art: Option<TrackArt>) {
+        let _ = self.update_tx.try_send(MprisUpdate::Art(art));
+    }
+
+    pub fn publish_volume(&self, volume: VolumePercent) {
+        let _ = self.update_tx.try_send(MprisUpdate::Volume(volume));
+    }
 }
 
 impl Drop for MprisService {
@@ -269,6 +295,8 @@ impl Drop for MprisService {
 enum MprisUpdate {
     PlaybackState(PlaybackState),
     NowPlaying(NowPlayingMetadata),
+    Art(Option<TrackArt>),
+    Volume(VolumePercent),
 }
 
 async fn build_connection(command_sink: Arc<MprisPlaybackSink>) -> zbus::Result<zbus::Connection> {
@@ -292,10 +320,16 @@ async fn apply_update(
         MprisUpdate::PlaybackState(state) => {
             let new_status = playback_status_text(&state).to_owned();
             let new_has_track = state.playable().is_some();
+            // A loading track does not take a seek yet.
+            let new_seekable = matches!(
+                state,
+                PlaybackState::Playing { .. } | PlaybackState::Paused { .. }
+            );
             let (status_changed, capabilities_changed, seeked_to) = {
                 let mut iface = player_ref.get_mut().await;
                 let status_changed = iface.playback_status != new_status;
-                let capabilities_changed = iface.has_active_track != new_has_track;
+                let capabilities_changed =
+                    iface.has_active_track != new_has_track || iface.seekable != new_seekable;
                 iface.playback_status = new_status;
                 // Re-anchor the position baseline to this state. While
                 // playing it advances from here without further updates;
@@ -303,6 +337,7 @@ async fn apply_update(
                 let now = iface.origin.elapsed();
                 let seeked_to = iface.position.apply_state(&state, now);
                 iface.has_active_track = new_has_track;
+                iface.seekable = new_seekable;
                 (status_changed, capabilities_changed, seeked_to)
             };
             let iface = player_ref.get().await;
@@ -315,22 +350,21 @@ async fn apply_update(
                 iface.can_pause_changed(emitter).await?;
                 iface.can_go_next_changed(emitter).await?;
                 iface.can_go_previous_changed(emitter).await?;
+                iface.can_seek_changed(emitter).await?;
             }
             if let Some(position) = seeked_to {
                 PlayerInterface::seeked(emitter, position).await?;
             }
         }
         MprisUpdate::NowPlaying(metadata) => {
-            let new_metadata = build_mpris_metadata(&metadata);
             let duration_micros = metadata.duration.map(duration_to_micros).unwrap_or(0);
             let metadata_changed = {
                 let mut iface = player_ref.get_mut().await;
-                let metadata_changed = iface.metadata != new_metadata;
-                iface.metadata = new_metadata;
                 // Keep the clamp bound current so the advancing position
                 // never runs past the end of the track.
                 iface.position.set_duration_micros(duration_micros);
-                metadata_changed
+                iface.now_playing = metadata;
+                iface.rebuild_metadata()
             };
             // A pause/resume re-publishes the same now-playing snapshot;
             // only a real change is worth a PropertiesChanged broadcast
@@ -341,8 +375,63 @@ async fn apply_update(
                 iface.metadata_changed(player_ref.signal_emitter()).await?;
             }
         }
+        MprisUpdate::Art(art) => {
+            let metadata_changed = {
+                let mut iface = player_ref.get_mut().await;
+                iface.art = art;
+                iface.rebuild_metadata()
+            };
+            if metadata_changed {
+                let iface = player_ref.get().await;
+                iface.metadata_changed(player_ref.signal_emitter()).await?;
+            }
+        }
+        MprisUpdate::Volume(volume) => {
+            let volume_changed = {
+                let mut iface = player_ref.get_mut().await;
+                let volume_changed = iface.volume != volume;
+                iface.volume = volume;
+                volume_changed
+            };
+            if volume_changed {
+                let iface = player_ref.get().await;
+                iface.volume_changed(player_ref.signal_emitter()).await?;
+            }
+        }
     }
     Ok(())
+}
+
+/// Where a `Seek` by `offset_micros` from `position_micros` lands, in a
+/// track `duration_micros` long (`0` when unknown).
+#[derive(Debug, Eq, PartialEq)]
+enum SeekTarget {
+    Position(Duration),
+    /// Past the end: the spec has the seek act as `Next`.
+    PastTheEnd,
+}
+
+fn seek_target(position_micros: i64, offset_micros: i64, duration_micros: i64) -> SeekTarget {
+    let target = position_micros.saturating_add(offset_micros);
+    if duration_micros > 0 && target > duration_micros {
+        return SeekTarget::PastTheEnd;
+    }
+    // Back past the start lands on the start.
+    SeekTarget::Position(micros_to_duration(target.max(0)))
+}
+
+/// The position a `SetPosition` to `position_micros` moves to, in a track
+/// `duration_micros` long (`0` when unknown). `None` for a position before
+/// the start or past the end, which the spec has the call ignore.
+fn set_position_target(position_micros: i64, duration_micros: i64) -> Option<Duration> {
+    if position_micros < 0 || (duration_micros > 0 && position_micros > duration_micros) {
+        return None;
+    }
+    Some(micros_to_duration(position_micros))
+}
+
+fn micros_to_duration(micros: i64) -> Duration {
+    Duration::from_micros(u64::try_from(micros).unwrap_or(0))
 }
 
 fn playback_status_text(state: &PlaybackState) -> &'static str {
@@ -433,7 +522,10 @@ impl PositionTracker {
     }
 }
 
-fn build_mpris_metadata(metadata: &NowPlayingMetadata) -> HashMap<String, OwnedVariant> {
+fn build_mpris_metadata(
+    metadata: &NowPlayingMetadata,
+    art: Option<&TrackArt>,
+) -> HashMap<String, OwnedVariant> {
     let mut map: HashMap<String, OwnedVariant> = HashMap::new();
 
     let track_id_path = metadata
@@ -499,6 +591,12 @@ fn build_mpris_metadata(metadata: &NowPlayingMetadata) -> HashMap<String, OwnedV
         map.insert(
             "xesam:discNumber".to_owned(),
             owned_value(Variant::from(value)),
+        );
+    }
+    if let Some(art) = art.filter(|art| metadata.track_id == Some(art.track_id)) {
+        map.insert(
+            "mpris:artUrl".to_owned(),
+            owned_value(Variant::from(art.url.clone())),
         );
     }
 
@@ -601,7 +699,12 @@ impl RootInterface {
 struct PlayerInterface {
     command_sink: Arc<MprisPlaybackSink>,
     playback_status: String,
+    /// What the metadata describes, and the cover last published: the
+    /// two `metadata` is built from.
+    now_playing: NowPlayingMetadata,
+    art: Option<TrackArt>,
     metadata: HashMap<String, OwnedVariant>,
+    volume: VolumePercent,
     /// Monotonic origin for the position baseline. `origin.elapsed()` is
     /// the clock fed to [`PositionTracker`]; it never runs backward and is
     /// immune to wall-clock adjustments.
@@ -613,6 +716,8 @@ struct PlayerInterface {
     /// fall through to a no-op so the buttons can stay always-enabled in
     /// the UI; we mirror that policy here.
     has_active_track: bool,
+    /// Whether the track plays or is paused: what `CanSeek` gates on.
+    seekable: bool,
 }
 
 impl PlayerInterface {
@@ -620,11 +725,23 @@ impl PlayerInterface {
         Self {
             command_sink,
             playback_status: "Stopped".to_owned(),
+            now_playing: NowPlayingMetadata::default(),
+            art: None,
             metadata: HashMap::new(),
+            volume: VolumePercent::default(),
             origin: Instant::now(),
             position: PositionTracker::default(),
             has_active_track: false,
+            seekable: false,
         }
+    }
+
+    /// Rebuild `metadata` from what it is built from; whether it changed.
+    fn rebuild_metadata(&mut self) -> bool {
+        let metadata = build_mpris_metadata(&self.now_playing, self.art.as_ref());
+        let changed = self.metadata != metadata;
+        self.metadata = metadata;
+        changed
     }
 }
 
@@ -658,11 +775,36 @@ impl PlayerInterface {
         self.command_sink.invoke(MprisCommand::Play);
     }
 
-    /// `Seek` / `SetPosition` / `OpenUri` are deliberately not wired in
-    /// the first MPRIS pass. `CanSeek` is `false` so spec-compliant clients
-    /// will not call `Seek` or `SetPosition`. Implement them when the
-    /// playback layer exposes a position-seek surface that can be driven
-    /// from MPRIS' microsecond offsets without round-trip error.
+    /// Seek by `offset` microseconds from the current position.
+    async fn seek(&self, offset: i64) {
+        let Some(track_id) = self.position.playable.filter(|_| self.seekable) else {
+            return;
+        };
+        let position = self.position.position_micros(self.origin.elapsed());
+        let command = match seek_target(position, offset, self.position.duration_micros) {
+            SeekTarget::Position(position) => MprisCommand::SetPosition { track_id, position },
+            SeekTarget::PastTheEnd => MprisCommand::Next,
+        };
+        self.command_sink.invoke(command);
+    }
+
+    /// Move to `position` microseconds into the track `track_id` names,
+    /// unless another track plays by now.
+    async fn set_position(&self, track_id: ObjectPath<'_>, position: i64) {
+        let Some(playing) = self.position.playable.filter(|_| self.seekable) else {
+            return;
+        };
+        if track_object_path(playing).as_str() != track_id.as_str() {
+            return;
+        }
+        if let Some(position) = set_position_target(position, self.position.duration_micros) {
+            self.command_sink.invoke(MprisCommand::SetPosition {
+                track_id: playing,
+                position,
+            });
+        }
+    }
+
     #[zbus(property)]
     fn playback_status(&self) -> &str {
         &self.playback_status
@@ -692,6 +834,21 @@ impl PlayerInterface {
     #[zbus(property)]
     fn rate(&self) -> f64 {
         1.0
+    }
+
+    #[zbus(property)]
+    fn volume(&self) -> f64 {
+        self.volume.as_scalar()
+    }
+
+    /// Below 0.0 is silence, as the spec has it; Sustain plays no louder
+    /// than full volume, 1.0. The value is the one asked for until the
+    /// player confirms the one it took.
+    #[zbus(property)]
+    fn set_volume(&mut self, volume: f64) {
+        self.volume = VolumePercent::from_scalar(volume);
+        self.command_sink
+            .invoke(MprisCommand::SetVolume(self.volume));
     }
 
     #[zbus(property)]
@@ -726,7 +883,7 @@ impl PlayerInterface {
 
     #[zbus(property)]
     fn can_seek(&self) -> bool {
-        false
+        self.seekable
     }
 
     #[zbus(property)]
@@ -748,7 +905,8 @@ mod tests {
 
     use super::{
         MprisPlaybackSink, MprisService, MprisStartConfig, NowPlayingMetadata, PositionTracker,
-        build_mpris_metadata, playback_position_micros, playback_status_text,
+        SeekTarget, TrackArt, build_mpris_metadata, playback_position_micros, playback_status_text,
+        seek_target, set_position_target,
     };
 
     fn track_id(value: i64) -> PlayableId {
@@ -1048,7 +1206,7 @@ mod tests {
     #[test]
     fn build_mpris_metadata_includes_track_id_sentinel_when_no_track() {
         let metadata = NowPlayingMetadata::default();
-        let map = build_mpris_metadata(&metadata);
+        let map = build_mpris_metadata(&metadata, None);
 
         assert!(map.contains_key("mpris:trackid"));
         assert!(!map.contains_key("xesam:title"));
@@ -1069,7 +1227,7 @@ mod tests {
             duration: Some(Duration::from_secs(383)),
         };
 
-        let map = build_mpris_metadata(&metadata);
+        let map = build_mpris_metadata(&metadata, None);
 
         assert!(map.contains_key("mpris:trackid"));
         assert!(map.contains_key("mpris:length"));
@@ -1090,9 +1248,63 @@ mod tests {
             ..NowPlayingMetadata::default()
         };
 
-        let map = build_mpris_metadata(&metadata);
+        let map = build_mpris_metadata(&metadata, None);
 
         assert!(!map.contains_key("xesam:title"));
         assert!(!map.contains_key("xesam:artist"));
+    }
+
+    #[test]
+    fn the_cover_shows_only_with_its_own_track() {
+        let art = TrackArt {
+            track_id: track_id(7),
+            url: "file:///cache/mpris/7.png".to_owned(),
+        };
+        let playing = |id| NowPlayingMetadata {
+            track_id: Some(track_id(id)),
+            ..NowPlayingMetadata::default()
+        };
+
+        assert!(build_mpris_metadata(&playing(7), Some(&art)).contains_key("mpris:artUrl"));
+        // The next track starts before its cover is written.
+        assert!(!build_mpris_metadata(&playing(8), Some(&art)).contains_key("mpris:artUrl"));
+        assert!(!build_mpris_metadata(&playing(7), None).contains_key("mpris:artUrl"));
+    }
+
+    #[test]
+    fn a_seek_lands_within_the_track_or_moves_to_the_next() {
+        let seconds = |value: u64| SeekTarget::Position(Duration::from_secs(value));
+
+        assert_eq!(
+            seek_target(30_000_000, 10_000_000, 200_000_000),
+            seconds(40)
+        );
+        assert_eq!(
+            seek_target(30_000_000, -10_000_000, 200_000_000),
+            seconds(20)
+        );
+        // Back past the start lands on the start.
+        assert_eq!(seek_target(5_000_000, -10_000_000, 200_000_000), seconds(0));
+        // Past the end acts as Next.
+        assert_eq!(
+            seek_target(195_000_000, 10_000_000, 200_000_000),
+            SeekTarget::PastTheEnd
+        );
+        // A track of unknown length has no end to pass.
+        assert_eq!(seek_target(195_000_000, 10_000_000, 0), seconds(205));
+    }
+
+    #[test]
+    fn set_position_ignores_a_position_outside_the_track() {
+        assert_eq!(
+            set_position_target(30_000_000, 200_000_000),
+            Some(Duration::from_secs(30))
+        );
+        assert_eq!(set_position_target(-1, 200_000_000), None);
+        assert_eq!(set_position_target(200_000_001, 200_000_000), None);
+        assert_eq!(
+            set_position_target(300_000_000, 0),
+            Some(Duration::from_secs(300))
+        );
     }
 }

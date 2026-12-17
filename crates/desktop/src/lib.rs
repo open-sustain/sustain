@@ -10,7 +10,7 @@ mod mpris;
 mod power;
 
 pub use metadata::NowPlayingMetadata;
-pub use mpris::{MprisCommand, MprisPlaybackSink, MprisService, MprisStartConfig};
+pub use mpris::{MprisCommand, MprisPlaybackSink, MprisService, MprisStartConfig, TrackArt};
 pub use power::PowerSourceMonitor;
 
 pub type DesktopResult<T> = Result<T, DesktopError>;

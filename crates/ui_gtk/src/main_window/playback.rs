@@ -19,7 +19,7 @@ pub(super) fn playback_changed_callback(
     cd_import_panel_holder: Rc<RefCell<Option<CdImportPanel>>>,
     playlists_table_holder: Rc<RefCell<Option<TrackTable>>>,
     queue_view_holder: Rc<RefCell<Option<QueueView>>>,
-    mpris_service: Option<SharedMprisService>,
+    mpris: Option<MprisPublisher>,
 ) -> PlaybackChangedCallback {
     let runtime = runtime.clone();
     let now_playing = now_playing.clone();
@@ -57,28 +57,27 @@ pub(super) fn playback_changed_callback(
         if let Some(queue_view) = queue_view_holder.borrow().as_ref() {
             queue_view.refresh_if_visible();
         }
-        if let Some(service) = mpris_service.as_deref() {
-            service.publish_playback_state(now_playing_state.state.clone());
-            service.publish_now_playing(now_playing_to_mpris_metadata(&now_playing_state));
+        if let Some(mpris) = &mpris {
+            mpris.publish_playback(&now_playing_state);
         }
     })
 }
 
-/// Redraws what shows the current track's metadata — Now Playing and the
-/// desktop media controls — once the track changed in the library while
-/// its playback did not.
+/// Redraws what shows the current track's metadata and cover — Now
+/// Playing and the desktop media controls — once the track changed in the
+/// library while its playback did not.
 pub(super) fn current_track_metadata_changed_callback(
     runtime: &SharedRuntime,
     now_playing: &NowPlayingView,
-    mpris_service: Option<SharedMprisService>,
+    mpris: Option<MprisPublisher>,
 ) -> Rc<dyn Fn()> {
     let runtime = runtime.clone();
     let now_playing = now_playing.clone();
     Rc::new(move || {
         let now_playing_state = runtime.borrow().now_playing();
         now_playing.refresh(&now_playing_state);
-        if let Some(service) = mpris_service.as_deref() {
-            service.publish_now_playing(now_playing_to_mpris_metadata(&now_playing_state));
+        if let Some(mpris) = &mpris {
+            mpris.publish_track(&now_playing_state);
         }
     })
 }
@@ -442,6 +441,9 @@ pub(super) fn install_playback_event_callback(
     runtime
         .borrow()
         .set_playback_event_callback(Box::new(move |event| match event {
+            // What shows the playback, MPRIS among it, learns the track
+            // now plays.
+            PlaybackEvent::Started => playback_changed(),
             PlaybackEvent::TrackEnded => {
                 if command_controller.dispatch_succeeded(ApplicationCommand::Playback(
                     PlaybackCommand::PlayNextTrack,

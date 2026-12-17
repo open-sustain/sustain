@@ -152,6 +152,12 @@ phase, and bind any new performance instrumentation to the `--profile`
 flag so future regressions are visible during profiled launches without
 making normal launches noisy.
 
+### Hard requirement: idle stays idle
+
+Idle, Sustain wakes about once a second and draws no frames. No polling
+timers, no redraws of unchanged values, no animations off screen. A change
+that adds idle wakeups or frames is a regression, fixed before merge.
+
 ## Development Phase
 
 Sustain is in pre-release development, but SQLite schema versioning is active.

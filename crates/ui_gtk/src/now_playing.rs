@@ -375,6 +375,12 @@ impl NowPlayingView {
     /// short-circuiting on "same track, same path". Without that reset
     /// the freshly primed cache entry would never be drawn until
     /// something else caused a track-change refresh.
+    /// Run `callback` once the user has moved the playback with the
+    /// progress bar.
+    pub(crate) fn connect_seeked(&self, callback: Rc<dyn Fn()>) {
+        self.hit_area.connect_seeked(callback);
+    }
+
     pub(crate) fn notify_artwork_fetch_complete(&self, track_id: TrackId) {
         if self.pending_fetch_track_id.get() == Some(track_id) {
             self.pending_fetch_track_id.set(None);

@@ -127,7 +127,7 @@ mod track_conversion;
 
 pub(crate) use sidebar_collapse::{SHOW_SIDEBAR_ACTION, SidebarCollapseController};
 
-use mpris_bridge::{install_mpris_command_consumer, now_playing_to_mpris_metadata};
+use mpris_bridge::{MprisPublisher, install_mpris_command_consumer};
 use playback::{
     VisibleViewQueues, current_track_metadata_changed_callback, install_playback_event_callback,
     install_playlists_header_playback, install_queue_resort, make_open_and_play,
@@ -318,7 +318,15 @@ pub(crate) fn build_main_window(
         .borrow()
         .metadata_service()
         .expect("metadata service must be installed before building the main window");
-    let artwork_loader = ArtworkLoader::new(metadata_service, artwork_cache_dir);
+    let artwork_loader = ArtworkLoader::new(metadata_service, artwork_cache_dir.clone());
+    let mpris = mpris_service.map(|service| {
+        MprisPublisher::new(
+            service,
+            runtime.clone(),
+            artwork_loader.clone(),
+            &artwork_cache_dir,
+        )
+    });
 
     let now_playing = NowPlayingView::new(
         runtime.clone(),
@@ -339,19 +347,30 @@ pub(crate) fn build_main_window(
         cd_import_panel_holder.clone(),
         playlists_table_holder.clone(),
         queue_view_holder.clone(),
-        mpris_service.clone(),
+        mpris.clone(),
     );
     connect_titlebar_playback_controls(
         &titlebar,
         &runtime,
         command_controller.clone(),
         playback_changed.clone(),
+        {
+            let mpris = mpris.clone();
+            Rc::new(move |volume| {
+                if let Some(mpris) = &mpris {
+                    mpris.publish_volume(volume);
+                }
+            })
+        },
     );
+    // A seek with the progress bar moves the position MPRIS reports.
+    now_playing.connect_seeked(playback_changed.clone());
     install_playback_event_callback(&runtime, &command_controller, &playback_changed);
     install_mpris_command_consumer(
         mpris_command_rx,
         command_controller.clone(),
         playback_changed.clone(),
+        titlebar.clone(),
         app.clone(),
         window.clone(),
     );
@@ -807,7 +826,7 @@ pub(crate) fn build_main_window(
         current_track_metadata_changed: current_track_metadata_changed_callback(
             &runtime,
             &now_playing,
-            mpris_service.clone(),
+            mpris.clone(),
         ),
         queue_view_holder: queue_view_holder.clone(),
     });

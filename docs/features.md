@@ -937,6 +937,12 @@ play/pause/next/prev media keys, the GNOME Now Playing widget, and any
 MPRIS-aware lock screen all drive Sustain transparently. The service
 uses the fixed bus name `org.mpris.MediaPlayer2.sustain`.
 
+It also shares the playing track's cover, the position, and the volume,
+and takes seeks and volume changes: a volume set from outside moves the
+volume slider and is saved like one set there. With GSConnect (GNOME) or
+KDE Connect paired to a phone, the KDE Connect app becomes a remote for
+Sustain, with the cover, a seek bar and a volume slider.
+
 In the Flatpak, this needs `xdg-dbus-proxy` 0.1.6 or newer on the host. On
 Ubuntu 24.04 and the distributions built on it, and on Debian 12, the
 service does not start unless Sustain is given direct access to the session

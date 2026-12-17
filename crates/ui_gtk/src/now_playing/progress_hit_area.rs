@@ -22,6 +22,8 @@ const SCRUB_SEEK_MIN_STEP: Duration = Duration::from_millis(250);
 /// Height of the waveform that stands in for the progress bar.
 pub(super) const WAVEFORM_HEIGHT: i32 = 14;
 
+type SeekedSlot = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+
 #[derive(Clone)]
 pub(super) struct ProgressHitArea {
     overlay: gtk::Overlay,
@@ -36,6 +38,7 @@ pub(super) struct ProgressHitArea {
     has_track: Rc<Cell<bool>>,
     dragging: Rc<Cell<bool>>,
     hovered: Rc<Cell<bool>>,
+    seeked: SeekedSlot,
 }
 
 impl ProgressHitArea {
@@ -84,6 +87,7 @@ impl ProgressHitArea {
         let has_track: Rc<Cell<bool>> = Rc::new(Cell::new(false));
         let dragging: Rc<Cell<bool>> = Rc::new(Cell::new(false));
         let hovered: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+        let seeked: SeekedSlot = Rc::default();
 
         install_indicator_draw(IndicatorDrawState {
             indicator: indicator.clone(),
@@ -111,6 +115,7 @@ impl ProgressHitArea {
             last_seek_position: Rc::new(Cell::new(None)),
             command_controller,
             duration,
+            seeked: seeked.clone(),
         });
 
         Self {
@@ -124,7 +129,14 @@ impl ProgressHitArea {
             has_track,
             dragging,
             hovered,
+            seeked,
         }
+    }
+
+    /// Run `callback` once the user has moved the playback: on letting go
+    /// of the bar, not at each step of a drag.
+    pub(super) fn connect_seeked(&self, callback: Rc<dyn Fn()>) {
+        self.seeked.replace(Some(callback));
     }
 
     pub(super) fn widget(&self) -> &gtk::Overlay {
@@ -308,6 +320,7 @@ struct SeekContext {
     last_seek_position: Rc<Cell<Option<Duration>>>,
     command_controller: SharedCommandController,
     duration: Rc<Cell<Duration>>,
+    seeked: SeekedSlot,
 }
 
 impl SeekContext {
@@ -407,6 +420,10 @@ fn install_drag_end(drag: &gtk::GestureDrag, context: SeekContext) {
             return;
         }
         context.dispatch_at_current_fraction(true);
+        let seeked = context.seeked.borrow().clone();
+        if let Some(seeked) = seeked {
+            seeked();
+        }
     });
 }
 

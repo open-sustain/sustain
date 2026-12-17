@@ -35,6 +35,7 @@ const SEARCH_WIDTH_CHARS: i32 = 24;
 const SEARCH_MIN_WIDTH_CHARS: i32 = 8;
 
 pub(crate) type SearchChangedCallback = Rc<dyn Fn(String)>;
+pub(crate) type VolumeChangedCallback = Rc<dyn Fn(VolumePercent)>;
 type VolumeSaveCallback = Rc<dyn Fn(VolumePercent)>;
 type VolumeSaveCallbackSlot = Rc<RefCell<Option<VolumeSaveCallback>>>;
 
@@ -213,11 +214,14 @@ pub(crate) fn connect_titlebar_search(titlebar: &Titlebar, callback: SearchChang
     });
 }
 
+/// Wire Previous, Next and the volume slider. `volume_changed` hears of
+/// every volume the slider plays, the one it starts at included.
 pub(crate) fn connect_titlebar_playback_controls(
     titlebar: &Titlebar,
     runtime: &SharedRuntime,
     command_controller: SharedCommandController,
     playback_changed: PlaybackChangedCallback,
+    volume_changed: VolumeChangedCallback,
 ) {
     let command_controller_for_previous = command_controller.clone();
     let playback_changed_for_previous = playback_changed.clone();
@@ -264,6 +268,7 @@ pub(crate) fn connect_titlebar_playback_controls(
     let volume_syncing_for_change = volume_syncing.clone();
     let volume_pending_save = titlebar.volume_pending_save.clone();
     let volume_save_callback = titlebar.volume_save_callback.clone();
+    let volume_changed_for_slider = volume_changed.clone();
     titlebar.volume.connect_value_changed(move |volume| {
         if volume_syncing_for_change.get() {
             return;
@@ -283,6 +288,7 @@ pub(crate) fn connect_titlebar_playback_controls(
         let _result = command_controller_for_volume.dispatch(ApplicationCommand::Playback(
             PlaybackCommand::SetVolume(settled_volume),
         ));
+        volume_changed_for_slider(settled_volume);
 
         // Persistence path: replace any pending save with one scheduled for
         // VOLUME_SAVE_DEBOUNCE in the future, so a continuous drag collapses
@@ -302,6 +308,7 @@ pub(crate) fn connect_titlebar_playback_controls(
     let _result = command_controller.dispatch(ApplicationCommand::Playback(
         PlaybackCommand::SetVolume(initial_volume),
     ));
+    volume_changed(initial_volume);
 }
 
 /// Wire the top-bar Play/Pause button.
@@ -399,6 +406,14 @@ impl Titlebar {
             .set_value(stepped_volume_value(self.volume.value(), step));
     }
 
+    /// Move the volume to `volume`, as dragging the slider there would.
+    pub(crate) fn set_volume(&self, volume: VolumePercent) {
+        self.volume.set_value(requested_volume_value(
+            self.volume.value(),
+            volume.as_scalar(),
+        ));
+    }
+
     /// Cancel any pending debounced volume save and run it now. Invoked from
     /// the window-close path so an adjustment made within
     /// [`VOLUME_SAVE_DEBOUNCE`] of shutdown is still persisted.
@@ -494,6 +509,18 @@ fn stepped_volume_value(value: f64, step: VolumeStep) -> f64 {
     (stepped / 100.0).clamp(0.0, 1.0)
 }
 
+/// The slider value a volume asked for from outside lands on, from
+/// `value`. The magnet zone below full volume is a single stop, so a
+/// volume asked for inside it from above lands just below it: a remote
+/// stepping down from full volume would otherwise snap back to it.
+fn requested_volume_value(value: f64, requested: f64) -> f64 {
+    if (VOLUME_MAGNET_THRESHOLD..1.0).contains(&requested) && requested < value {
+        ((VOLUME_MAGNET_THRESHOLD * 100.0).round() - 1.0) / 100.0
+    } else {
+        requested
+    }
+}
+
 fn magnetized_volume_value(value: f64) -> f64 {
     if !value.is_finite() {
         return 0.0;
@@ -569,6 +596,21 @@ mod tests {
         assert_eq!(step(1.0, VolumeStep::Down), 0.85);
         assert_eq!(step(1.0, VolumeStep::Up), 1.0);
         assert_eq!(step(0.03, VolumeStep::Down), 0.0);
+    }
+
+    #[test]
+    fn a_volume_asked_for_from_outside_leaves_full_volume_going_down() {
+        let lands =
+            |value, requested| magnetized_volume_value(requested_volume_value(value, requested));
+
+        // A remote's step down from full volume.
+        assert_eq!(lands(1.0, 0.95), 0.89);
+        assert_eq!(lands(0.89, 0.84), 0.84);
+        // Going up into the zone, or from below it, is full volume.
+        assert_eq!(lands(0.50, 0.95), 1.0);
+        assert_eq!(lands(0.89, 0.92), 1.0);
+        assert_eq!(lands(1.0, 1.0), 1.0);
+        assert_eq!(lands(1.0, 0.40), 0.40);
     }
 
     #[test]
