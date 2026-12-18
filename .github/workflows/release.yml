@@ -368,8 +368,13 @@ jobs:
           # repo root tracks a `release` helper script, so `mkdir -p
           # release` here fails with "File exists" on the checked-out file.
           mkdir -p release-artifacts
-          find artifacts -type f \( -name '*.deb' -o -name '*.flatpak' \) \
-            -exec cp -v {} release-artifacts/ \;
+          # Each file keeps the same name from one release to the next, so
+          # that `releases/latest/download/<name>` always fetches the newest:
+          # the website's download buttons and the README link these names.
+          # `artifacts/<artifact-name>/<file>` is download-artifact's layout.
+          cp -v artifacts/*/sustain_*_amd64.deb release-artifacts/sustain_amd64.deb
+          cp -v artifacts/*/sustain_*_arm64.deb release-artifacts/sustain_arm64.deb
+          cp -v artifacts/*/sustain.flatpak release-artifacts/sustain.flatpak
           ls -la release-artifacts/
 
       - name: Attach to GitHub Release

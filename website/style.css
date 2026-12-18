@@ -461,6 +461,28 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 .install-block h3 { margin: 0 0 0.3rem; font-size: 1.2rem; }
 .install-block p { color: var(--muted); margin: 0 0 0.7rem; }
 
+/* A download: an arrow beside what it fetches, and for which processor.
+   Glister's site has the same component. */
+.downloads { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 1.1rem 0 1.3rem; }
+.btn-download {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.8rem;
+  padding: 0.65rem 1.3rem 0.65rem 1rem;
+  line-height: 1.3;
+}
+.btn-download::before {
+  grid-row: span 2;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: currentColor;
+  -webkit-mask: url(assets/icons/download.svg) center / contain no-repeat;
+  mask: url(assets/icons/download.svg) center / contain no-repeat;
+  content: "";
+}
+.btn-download small { font-size: 0.82rem; font-weight: 500; opacity: 0.8; }
+
 /* ───────────────── Sibling project ───────────────── */
 /* Its icon, a few words and a way there. Glister's site has the same
    component, pointing here. */

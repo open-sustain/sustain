@@ -66,6 +66,11 @@ uploads this directory whenever anything under `website/` changes. Pages is
 configured with the **GitHub Actions** source (Settings → Pages → Source).
 Live at <https://open-sustain.github.io/sustain/>.
 
+The download buttons link
+`https://github.com/open-sustain/sustain/releases/latest/download/<name>`,
+which GitHub redirects to that file in the newest release; the release
+workflow keeps the file names the same in every release (`../RELEASING.md`).
+
 The same workflow builds the user documentation from `docs/` with mdBook
 (configured by `docs/book.toml`; `docs/SUMMARY.md` picks the published
 pages) into `docs/` of the uploaded site, so the page links to it

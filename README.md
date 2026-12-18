@@ -113,15 +113,15 @@ See the [documentation](https://open-sustain.github.io/sustain/docs/) for the fu
 
 ## Install
 
-Pre-built artefacts are attached to each [GitHub release](https://github.com/open-sustain/sustain/releases).
+The links below download the latest [release](https://github.com/open-sustain/sustain/releases).
 
-**Debian / Ubuntu (amd64 or arm64)**: the same `.deb` is built against Debian trixie's GTK 4.18 and is verified to install cleanly on Ubuntu 25.10 and Ubuntu 26.04 LTS.
+**Debian / Ubuntu (amd64 or arm64)**: the same `.deb` is built against Debian trixie's GTK 4.18 and is verified to install cleanly on Ubuntu 25.10 and Ubuntu 26.04 LTS. Download [`sustain_amd64.deb`](https://github.com/open-sustain/sustain/releases/latest/download/sustain_amd64.deb) (Intel or AMD processor) or [`sustain_arm64.deb`](https://github.com/open-sustain/sustain/releases/latest/download/sustain_arm64.deb) (ARM processor), then:
 
 ```sh
-sudo apt install ./sustain_<version>_<arch>.deb
+sudo apt install ./sustain_amd64.deb
 ```
 
-**Any other Linux distribution (Fedora, openSUSE, Elementary, Zorin, Mint, …)**: install the Flatpak bundle from the same release. It runs against the `org.gnome.Platform//51` runtime and brings its own GTK 4 / GStreamer stack.
+**Any other Linux distribution (Fedora, openSUSE, Elementary, Zorin, Mint, …)**: download the Flatpak bundle, [`sustain.flatpak`](https://github.com/open-sustain/sustain/releases/latest/download/sustain.flatpak) (Intel or AMD processor). It runs against the `org.gnome.Platform//51` runtime and brings its own GTK 4 / GStreamer stack.
 
 ```sh
 flatpak install --user ./sustain.flatpak

@@ -56,8 +56,12 @@ release.
 The Release workflow handles the rest: build .deb (amd64 + arm64),
 verify install on Ubuntu 25.10 + 26.04, build Flatpak bundle, create
 the GitHub release with auto-generated commit-based notes, and attach
-all artifacts. Each new release, `alpha` and `beta` included, becomes
-GitHub's "Latest", the one the repository page offers; none is marked
+all artifacts. They are named `sustain_amd64.deb`, `sustain_arm64.deb`
+and `sustain.flatpak` in every release, without the version, so that
+`https://github.com/open-sustain/sustain/releases/latest/download/<name>`
+always fetches the newest: the website's download buttons and the
+README link those URLs, so keep the names. Each new release, `alpha`
+and `beta` included, becomes GitHub's "Latest", the one the repository page offers; none is marked
 as a GitHub pre-release, since GitHub never makes one Latest. Older
 releases of the same track (stable, or pre-release whether alpha or
 beta) then become drafts, so the releases page shows only the newest
