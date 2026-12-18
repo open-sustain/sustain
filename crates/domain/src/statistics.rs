@@ -32,6 +32,21 @@ impl PlayStatistics {
         self.date_added_at = Some(whole_second(at));
     }
 
+    /// Take these as the play and skip counts and the dates of the last
+    /// play and skip, as another player kept them.
+    pub fn set_listening(
+        &mut self,
+        play_count: u64,
+        skip_count: u64,
+        last_played_at: Option<SystemTime>,
+        last_skipped_at: Option<SystemTime>,
+    ) {
+        self.play_count = play_count;
+        self.skip_count = skip_count;
+        self.last_played_at = last_played_at.map(whole_second);
+        self.last_skipped_at = last_skipped_at.map(whole_second);
+    }
+
     /// Count a play that reached the play threshold at `at`.
     pub fn record_play(&mut self, at: SystemTime) {
         self.play_count = self.play_count.saturating_add(1);

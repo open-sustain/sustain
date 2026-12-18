@@ -6,6 +6,8 @@
 //! analysis/retrieve runs, drag-to-move reordering, selection-driven view
 //! switches, and track drops onto a playlist.
 
+use sustain_app_runtime::CommandOutcome;
+
 use super::*;
 
 pub(super) fn sidebar_action_callback(
@@ -24,26 +26,22 @@ pub(super) fn sidebar_action_callback(
             create_new_playlist(&command_controller, &runtime, &sidebar);
         }
         SidebarContextAction::PlaylistFolder => {
-            let (existing_ids, existing_names): (Vec<_>, Vec<_>) = runtime
+            let existing_names: Vec<String> = runtime
                 .borrow()
                 .playlist_folders()
                 .iter()
-                .map(|folder| (folder.id, folder.name.clone()))
-                .unzip();
+                .map(|folder| folder.name.clone())
+                .collect();
             let name = unique_default_name(existing_names, &new_playlist_folder_default_name());
-            if command_controller.dispatch_succeeded(ApplicationCommand::CreatePlaylistFolder {
-                name,
-                parent_folder_id: None,
-            }) {
+            if let Ok(outcome) =
+                command_controller.dispatch(ApplicationCommand::CreatePlaylistFolder {
+                    name,
+                    parent_folder_id: None,
+                })
+            {
                 // The new folder opens on its name, as a new playlist does.
-                let new_id = runtime
-                    .borrow()
-                    .playlist_folders()
-                    .iter()
-                    .map(|folder| folder.id)
-                    .find(|id| !existing_ids.contains(id));
-                if let Some(id) = new_id {
-                    sidebar.arm_pending_rename(PlaylistItem::Folder(id));
+                if let CommandOutcome::Created(folder) = outcome {
+                    sidebar.arm_pending_rename(folder);
                 }
                 sidebar.refresh();
             }

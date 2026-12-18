@@ -1,10 +1,11 @@
 # Migrating from iTunes / Apple Music
 
-Source-specific spec for backfilling a Sustain library from an iTunes /
-Apple Music library export. Read
+Source-specific spec for bringing an iTunes / Apple Music library export
+over to Sustain. Read
 [`migrating-to-sustain.md`](migrating-to-sustain.md) first for the
-contract every importer must respect (schema, what the scan does/doesn't
-recover, how to match source tracks to Sustain rows, history merge rules).
+contract every import must respect (what the scan does/doesn't recover, how
+to match source tracks to Sustain rows, history merge rules, and the
+`sustain agent` commands that make the changes).
 
 Single file: "iTunes Music Library.xml" (Apple property list, XML
 representation). Parse with a plist library — the root is a dict containing
@@ -40,7 +41,11 @@ two interesting sections: `Tracks` (dict keyed by stringified track ID) and
 | `Rating Computed`     | bool                                         | gate: only use `Rating` as a user rating when this is missing or false |
 | `Comments`            | string                                       | `comments`               |
 | `Location`            | `file://` URI (HFS+ percent-encoding on macOS exports) | matched against `relative_path`, see below |
-| `Disabled`            | bool — track is unticked in iTunes           | optional: skip or import as-is |
+| `Disabled`            | bool — track is unticked in iTunes           | `checked` (`Disabled: true` → 0) |
+
+The columns the scan fills from the file itself (`file_size_bytes`,
+`duration_seconds`, `bitrate_kbps`, `sample_rate_hz`) help matching but are
+not set: `sustain agent edit` does not take them.
 
 Quirks worth hard-coding:
 
@@ -61,8 +66,11 @@ Quirks worth hard-coding:
   candidate.
 - iTunes optionally writes ratings to file tags as POPM (MP3). If Sustain
   has already scanned the file and ingested a POPM rating, that is the
-  authoritative value — only fill `tracks.rating` from the XML when Sustain
-  has no rating yet.
+  authoritative value — only set `rating` from the XML when Sustain has no
+  rating yet (`rating` is 0).
+- iTunes keeps counts and the last dates, not every play: Sustain's
+  listening history (the History view) starts with the plays made in
+  Sustain.
 
 ## Playlist array
 
@@ -75,12 +83,15 @@ Each entry is a dict. Skip:
 
 For the rest:
 
-- `Folder: true` → write to `playlist_folders`; no items.
-- Otherwise → write to `playlists`, then walk `Playlist Items` (an array of
-  `{Track ID: N}` dicts, in playlist order) and emit `playlist_entries` with
-  the Sustain `tracks.id` that track ID was matched to.
+- `Folder: true` → a folder.
+- Otherwise → a playlist, whose tracks are its `Playlist Items` (an array
+  of `{Track ID: N}` dicts, in playlist order), each the Sustain `tracks.id`
+  that track ID was matched to. Leave out, and report, the items that
+  matched no track.
 - Hierarchy: `Parent Persistent ID` on a child references `Playlist
-  Persistent ID` on its parent folder.
+  Persistent ID` on its parent folder. Write each top-level folder as one
+  `sustain agent playlist` line, with its folders and playlists nested in
+  `items`.
 - Smart playlists carry `Smart Info` and `Smart Criteria` as base64-encoded
   binary blobs in a proprietary, partially-documented format. Translating
   them to Sustain smart-playlist rules is non-trivial; the path of least

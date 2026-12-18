@@ -165,6 +165,7 @@ impl StorageLayout {
             self.database.clone(),
             self.database_lock(),
             sustain_library_store::tag_mirror_blob_root(&self.database),
+            sustain_agent_cli::undo_folder(&self.database),
         ];
         database.extend(
             DATABASE_JOURNAL_SUFFIXES

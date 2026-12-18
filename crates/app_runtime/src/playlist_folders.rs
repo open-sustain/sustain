@@ -12,7 +12,7 @@ impl ApplicationRuntime {
         &mut self,
         name: String,
         parent_folder_id: Option<PlaylistFolderId>,
-    ) -> ApplicationRuntimeResult<()> {
+    ) -> ApplicationRuntimeResult<PlaylistFolderId> {
         let name = normalized_folder_name(name)?;
         let library_store = self.library_store()?;
         playlist_items::ensure_parent_folder_exists(library_store, parent_folder_id)?;
@@ -20,8 +20,9 @@ impl ApplicationRuntime {
         let folders = library_store
             .playlist_folders()
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
+        let folder_id = next_folder_id(&folders)?;
         let folder = PlaylistFolder {
-            id: next_folder_id(&folders)?,
+            id: folder_id,
             name,
             parent_folder_id,
             position,
@@ -29,7 +30,8 @@ impl ApplicationRuntime {
         library_store
             .save_playlist_folder(folder)
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
-        self.reload_playlist_state()
+        self.reload_playlist_state()?;
+        Ok(folder_id)
     }
 
     pub(super) fn rename_playlist_folder(

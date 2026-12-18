@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+mod agent;
 mod instance_lock;
 mod launch;
 mod storage_layout;
@@ -85,6 +86,12 @@ fn main() {
             process::exit(1);
         }
     };
+    // `sustain agent ...` runs on the located library without the UI, and
+    // prints only its JSON to standard output.
+    if let Some(arguments) = &cli.agent {
+        agent::run(arguments, &layout);
+    }
+
     // Log the located paths so a developer sees immediately which
     // database, settings file, and cache the running instance is touching.
     eprintln!("Sustain: settings {}", layout.settings.display());

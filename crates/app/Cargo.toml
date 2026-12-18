@@ -27,6 +27,7 @@ optical = ["sustain-cd-import/optical"]
 [dependencies]
 directories = "6.0.0"
 rustix = { version = "1", features = ["fs"] }
+sustain-agent-cli = { path = "../agent_cli" }
 sustain-app-runtime = { path = "../app_runtime" }
 # Composition root for the CD-import backend. The `optical` feature above
 # forwards to this crate's libdiscid-backed probe; it is the only place

@@ -1,0 +1,26 @@
+[package]
+name = "sustain-agent-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "sustain_agent_cli"
+path = "src/lib.rs"
+
+[dependencies]
+async-channel = "2"
+serde_json = "1.0.150"
+sustain-app-runtime = { path = "../app_runtime" }
+sustain-artwork = { path = "../artwork" }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+sustain-library-store = { path = "../library_store" }
+sustain-metadata = { path = "../metadata" }
+sustain-settings = { path = "../settings" }
+
+[lints]
+workspace = true

@@ -203,6 +203,17 @@ impl ApplicationRuntime {
         command_outcome
     }
 
+    /// The track whose artwork a merge of `tracks` keeps when nobody
+    /// picks one: the highest-resolution artwork, as the merge dialog
+    /// presets it. `None` when none of them holds artwork that reads.
+    pub fn duplicate_merge_artwork_track_id(&self, tracks: &[Track]) -> Option<TrackId> {
+        highest_quality_artwork_track_id(
+            self.metadata_service.as_deref()?,
+            self.library_root()?,
+            tracks,
+        )
+    }
+
     /// The previewable merges of `groups`: every group the audio verified
     /// as one recording whose tracks are all in the library and available,
     /// with the choices a merge makes when nobody picks.
@@ -482,7 +493,8 @@ fn consolidate_verified_duplicate(
     }
 
     let artwork_track_id =
-        highest_quality_artwork_track_id(context, &current).unwrap_or(merge.choices.audio_track_id);
+        highest_quality_artwork_track_id(context.metadata_service, context.library_root, &current)
+            .unwrap_or(merge.choices.audio_track_id);
     consolidate_duplicate_tracks(
         context.library_root,
         context.store,
@@ -497,15 +509,15 @@ fn consolidate_verified_duplicate(
 /// presets it. Artwork that cannot be read or decoded counts as none, as it
 /// does in the dialog.
 fn highest_quality_artwork_track_id(
-    context: &VerifiedDuplicateBatchContext<'_>,
+    metadata_service: &dyn MetadataService,
+    library_root: &Path,
     tracks: &[Track],
 ) -> Option<TrackId> {
     let qualities = tracks
         .iter()
         .map(|track| {
-            let bytes = context
-                .metadata_service
-                .read_artwork(&track.location.absolute_path(context.library_root))
+            let bytes = metadata_service
+                .read_artwork(&track.location.absolute_path(library_root))
                 .ok()
                 .flatten()?;
             let dimensions = sustain_artwork::validate_encoded_artwork(&bytes).ok()?;

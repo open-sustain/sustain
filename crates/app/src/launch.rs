@@ -32,6 +32,7 @@ const SCOPE_CACHE_DIR_NAME: &str = "sustain.cache";
 /// Help text printed for `--help` and on any argument error.
 pub(crate) const USAGE: &str = "\
 Usage: sustain [OPTIONS]
+       sustain [OPTIONS] agent [COMMAND]
 
 Developer-isolation options (default: XDG config/data/cache locations):
   --config <path>     Use this TOML settings file instead of the XDG default.
@@ -44,6 +45,10 @@ Maintenance options:
   --force-backfill    Rewrite editable track metadata and ratings from SQLite
                       to the audio file tags, then exit. Useful after manually
                       editing Sustain's database track tags.
+
+For AI agents:
+  agent ...           Change the library from the command line. Run
+                      `sustain agent --help` before anything else.
 
 General options:
   -h, --help          Print this help and exit.
@@ -64,6 +69,9 @@ pub(crate) struct Cli {
     /// Useful after direct database edits or bulk external imports leave
     /// SQLite and the audio files out of sync (#143).
     pub(crate) force_backfill: bool,
+    /// `sustain agent ...`: the arguments after `agent`, for the agent
+    /// command line to parse; Sustain runs it without launching the UI.
+    pub(crate) agent: Option<Vec<String>>,
 }
 
 /// Parsed Sustain flags plus the deliberately minimal argv forwarded to GTK.
@@ -82,6 +90,8 @@ pub(crate) enum CliError {
     MissingValue(&'static str),
     /// An unrecognised argument was supplied.
     Unknown(String),
+    /// `agent` was given with `--force-backfill`, another command.
+    AgentWithBackfill,
 }
 
 impl fmt::Display for CliError {
@@ -89,6 +99,12 @@ impl fmt::Display for CliError {
         match self {
             Self::MissingValue(flag) => write!(formatter, "missing path value for {flag}"),
             Self::Unknown(argument) => write!(formatter, "unrecognised argument '{argument}'"),
+            Self::AgentWithBackfill => {
+                write!(
+                    formatter,
+                    "agent and --force-backfill are two commands; give one"
+                )
+            }
         }
     }
 }
@@ -96,7 +112,8 @@ impl fmt::Display for CliError {
 /// Parse already-program-name-stripped arguments into a [`Cli`].
 ///
 /// `Ok(None)` means `--help`/`-h` was requested; the caller should print
-/// [`USAGE`] and exit successfully.
+/// [`USAGE`] and exit successfully. Everything after `agent` is the agent
+/// command line's own.
 pub(crate) fn parse_args<I>(arguments: I) -> Result<Option<Cli>, CliError>
 where
     I: IntoIterator<Item = String>,
@@ -115,8 +132,14 @@ where
             "--force-backfill" if inline.is_none() => cli.force_backfill = true,
             "--config" => cli.config = Some(take_value("--config", inline, &mut arguments)?),
             "--database" => cli.database = Some(take_value("--database", inline, &mut arguments)?),
+            "agent" if inline.is_none() => {
+                cli.agent = Some(arguments.by_ref().collect());
+            }
             _ => return Err(CliError::Unknown(argument)),
         }
+    }
+    if cli.agent.is_some() && cli.force_backfill {
+        return Err(CliError::AgentWithBackfill);
     }
     Ok(Some(cli))
 }
@@ -325,6 +348,7 @@ mod tests {
                 local_scope: true,
                 profile: false,
                 force_backfill: false,
+                agent: None,
             }
         );
     }
@@ -353,6 +377,7 @@ mod tests {
             local_scope: false,
             profile: false,
             force_backfill: false,
+            agent: None,
         };
         assert_eq!(spaced, expected);
         assert_eq!(inlined, expected);
@@ -400,6 +425,37 @@ mod tests {
     fn help_mentions_force_backfill_flag() {
         assert!(USAGE.contains("--force-backfill"));
         assert!(USAGE.contains("editing Sustain's database track tags"));
+    }
+
+    #[test]
+    fn everything_after_agent_is_the_agent_command_line() {
+        let cli = parse_args(args(&["--dev", "agent", "edit", "--dry-run", "--help"]))
+            .expect("valid")
+            .expect("not help");
+        assert!(cli.local_scope);
+        assert_eq!(cli.agent, Some(args(&["edit", "--dry-run", "--help"])));
+
+        let bare = parse_args(args(&["agent"]))
+            .expect("valid")
+            .expect("not help");
+        assert_eq!(bare.agent, Some(Vec::new()));
+    }
+
+    #[test]
+    fn agent_is_not_given_with_force_backfill() {
+        assert_eq!(
+            parse_args(args(&["--force-backfill", "agent", "schema"])),
+            Err(CliError::AgentWithBackfill)
+        );
+        assert_eq!(
+            parse_args(args(&["agent=edit"])),
+            Err(CliError::Unknown("agent=edit".to_owned()))
+        );
+    }
+
+    #[test]
+    fn help_points_agents_at_the_agent_help() {
+        assert!(USAGE.contains("sustain agent --help"));
     }
 
     #[test]
@@ -480,6 +536,7 @@ mod tests {
             local_scope: true,
             profile: false,
             force_backfill: false,
+            agent: None,
         };
         let resolved = resolve_paths(&cli, Some(Path::new("/work")), &xdg_defaults())
             .expect("working dir present");
@@ -501,6 +558,7 @@ mod tests {
             local_scope: false,
             profile: false,
             force_backfill: false,
+            agent: None,
         };
         let resolved = resolve_paths(&cli, Some(Path::new("/work")), &xdg_defaults())
             .expect("anchored on the database directory");

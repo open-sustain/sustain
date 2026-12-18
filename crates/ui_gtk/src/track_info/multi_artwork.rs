@@ -142,7 +142,7 @@ impl BatchArtwork {
                 track_id,
                 artwork: Some(bytes.clone()),
             }) {
-                Ok(()) => written.push(track_id),
+                Ok(_) => written.push(track_id),
                 Err(error) => {
                     first_error.get_or_insert(error);
                 }

@@ -1,12 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-use sustain_domain::{ApplicationCommand, LibraryManagementMode};
+use sustain_domain::{ApplicationCommand, LibraryManagementMode, PlaylistItem};
 
 use crate::{ApplicationRuntime, ApplicationRuntimeError, ApplicationRuntimeResult};
 
+/// What a command that took effect leaves its caller to know.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CommandOutcome {
+    /// Nothing beyond the change itself.
+    Done,
+    /// The command made this playlist, folder or smart playlist.
+    Created(PlaylistItem),
+}
+
 impl ApplicationRuntime {
-    pub fn handle_command(&mut self, command: ApplicationCommand) -> ApplicationRuntimeResult<()> {
+    pub fn handle_command(
+        &mut self,
+        command: ApplicationCommand,
+    ) -> ApplicationRuntimeResult<CommandOutcome> {
         let allowed_while_hydrating = match &command {
             ApplicationCommand::Playback(sustain_domain::PlaybackCommand::SetVolume(_)) => true,
             ApplicationCommand::UpdateSettings(settings) => {
@@ -182,7 +194,8 @@ impl ApplicationRuntime {
                 name,
                 parent_folder_id,
             } => {
-                self.create_playlist(name, parent_folder_id, Vec::new())?;
+                let playlist_id = self.create_playlist(name, parent_folder_id, Vec::new())?;
+                return Ok(CommandOutcome::Created(PlaylistItem::Playlist(playlist_id)));
             }
             ApplicationCommand::RenamePlaylist { playlist_id, name } => {
                 self.rename_playlist(playlist_id, name)?;
@@ -213,7 +226,8 @@ impl ApplicationRuntime {
                 name,
                 parent_folder_id,
             } => {
-                self.create_playlist_folder(name, parent_folder_id)?;
+                let folder_id = self.create_playlist_folder(name, parent_folder_id)?;
+                return Ok(CommandOutcome::Created(PlaylistItem::Folder(folder_id)));
             }
             ApplicationCommand::RenamePlaylistFolder { folder_id, name } => {
                 self.rename_playlist_folder(folder_id, name)?;
@@ -226,7 +240,11 @@ impl ApplicationRuntime {
                 parent_folder_id,
                 rules,
             } => {
-                self.create_smart_playlist(name, parent_folder_id, rules)?;
+                let smart_playlist_id =
+                    self.create_smart_playlist(name, parent_folder_id, rules)?;
+                return Ok(CommandOutcome::Created(PlaylistItem::SmartPlaylist(
+                    smart_playlist_id,
+                )));
             }
             ApplicationCommand::UpdateSmartPlaylist {
                 smart_playlist_id,
@@ -253,6 +271,21 @@ impl ApplicationRuntime {
             }
             ApplicationCommand::ResetPlayCount { track_id } => {
                 self.reset_play_count(track_id)?;
+            }
+            ApplicationCommand::SetPlayStatistics {
+                track_id,
+                play_count,
+                skip_count,
+                last_played_at,
+                last_skipped_at,
+            } => {
+                self.set_play_statistics(
+                    track_id,
+                    play_count,
+                    skip_count,
+                    last_played_at,
+                    last_skipped_at,
+                )?;
             }
             ApplicationCommand::SetDateAdded {
                 track_ids,
@@ -322,6 +355,6 @@ impl ApplicationRuntime {
             }
         }
 
-        Ok(())
+        Ok(CommandOutcome::Done)
     }
 }

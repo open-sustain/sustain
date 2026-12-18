@@ -47,7 +47,7 @@ pub(crate) fn play_track_or_offer_locate(
             queue: queue.clone(),
         },
     )) {
-        Ok(()) => playback_changed(),
+        Ok(_) => playback_changed(),
         Err(ApplicationRuntimeError::TrackUnavailable)
             if command_controller
                 .runtime()

@@ -45,7 +45,8 @@ pub use sustain_domain::{
     WaveformSegments, YearCount, YearRetrospective, compare_optional_text,
     compute_library_statistics, default_duplicate_merge_choices, default_sort_name,
     duplicate_audio_quality, effective_sort_key, highest_quality_duplicate_artwork,
-    listening_years, matching_tracks, sort_name_override, sort_name_reset,
+    listening_years, matching_tracks, plan_duplicate_consolidation, sort_name_override,
+    sort_name_reset,
 };
 use sustain_i18n::{gettext, ngettext, plural_count, tr_format};
 use sustain_library_store::{AnalysisCapabilities, LibraryStore, OnlineCapabilities, StoreError};
@@ -103,6 +104,7 @@ mod audio_cd_playback;
 pub(crate) mod candidate_fetcher;
 mod cd_import;
 mod commands;
+pub use commands::CommandOutcome;
 mod device_plan_scheduler;
 mod device_sync;
 pub mod device_sync_scheduler;

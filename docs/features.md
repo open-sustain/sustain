@@ -1650,6 +1650,30 @@ copying.
 
 ## Command-line maintenance
 
+### Agent command line — *Sustain-native*
+
+`sustain agent` lets an AI agent change the library for the user: retitle
+tracks, unify genres, fill in fields, set ratings and listening statistics,
+embed covers, merge duplicates, and create playlist folders and playlists,
+which also brings a library over from iTunes or Rhythmbox.
+`sustain agent --help` gives the agent the rules first: it reads the
+database directly, read-only, and changes the library only through the
+commands, never by writing to the database or the files.
+
+Each change goes through the same commands as the window: the database
+changes first, the file tags follow (listening statistics, the date added,
+the checked state and the playback options stay in the database), and a
+managed library moves its files. Every `edit` line says what the agent read
+of each field it changes; a track changed since is refused, a field already
+as asked is done, so a file runs again safely. A dry run prints what would
+change. Each `edit` run saves the lines that undo it beside the database.
+A merge deletes the files of the tracks it removes, as the merge dialog
+does. The commands that change the library refuse to run while Sustain is
+open on it; `sustain agent close` quits it, as its Quit menu item does,
+and waits until it has exited. Every command prints one JSON object and
+exits with a status that tells done, refused, Sustain open, and partly
+done apart. See [Cleaning up the library with an AI agent](agent-cli.md).
+
 ### Force tag backfill — *Sustain-native*
 
 `sustain --force-backfill` rewrites every present library track's
@@ -1999,6 +2023,8 @@ By default Sustain follows the XDG base directories:
 - Database: `$XDG_DATA_HOME/sustain/library.sqlite` (`~/.local/share/sustain/library.sqlite`)
 - Lock file: the database path with `.lock` appended
 - Pending artwork tag writes: the database path with `-tag-outbox` appended
+- Files that undo `sustain agent edit` runs: the database path with
+  `-agent-undo` appended
 - Cache (artwork, waveforms): `$XDG_CACHE_HOME/sustain` (`~/.cache/sustain`)
 
 Developer flags isolate an instance from those locations (`sustain --help`):

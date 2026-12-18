@@ -1,9 +1,10 @@
 # Migrating from Rhythmbox
 
-Source-specific spec for backfilling a Sustain library from Rhythmbox. Read
+Source-specific spec for bringing a Rhythmbox library over to Sustain. Read
 [`migrating-to-sustain.md`](migrating-to-sustain.md) first for the
-contract every importer must respect (schema, what the scan does/doesn't
-recover, how to match source tracks to Sustain rows, history merge rules).
+contract every import must respect (what the scan does/doesn't recover, how
+to match source tracks to Sustain rows, history merge rules, and the
+`sustain agent` commands that make the changes).
 
 Two files under `~/.local/share/rhythmbox/`:
 
@@ -51,20 +52,20 @@ Quirks worth hard-coding:
 - Rhythmbox does **not** track skip counts. Leave `skip_count` and
   `last_skipped_at_unix` alone.
 - Rhythmbox does **not** write ratings to file tags — only to its own DB.
-  Backfill `tracks.rating` directly; a Sustain rescan keeps it, because the
-  library row, not the file, is the durable store. There is no need to
-  embed ratings into the audio files first.
+  Set `rating` with `sustain agent edit`; Sustain keeps it in the library
+  and writes it to the file's tags. There is no need to embed ratings into
+  the audio files first.
 - `<location>` is a percent-encoded URI: decode it to the path's raw bytes
   and bind `relative_path` as a BLOB (see the main guide).
 
 ## playlists.xml
 
 - `<playlist type="static">` carries explicit `<location>` children. Resolve
-  each location to a Sustain `tracks.id` via the matcher, then write rows to
-  `playlists` + `playlist_entries`.
+  each location to a Sustain `tracks.id` via the matcher, then create the
+  playlist with its tracks with `sustain agent playlist`.
 - `<playlist type="automatic">` is a rule tree (`<conjunction>`,
   `<disjunction>`, `<subquery>`, leaf `<is>`/`<like>`/`<greater>`/`<less>`/…).
   The leaf rules name Rhythmbox internal properties (`Artist`, `Title`,
-  `Album`, `Rating`, `PlayCount`, `Year`, `Duration`, …). Map to Sustain
-  `smart_playlists` + `smart_playlist_rules` where the semantics align;
-  report anything you can't translate rather than silently dropping it.
+  `Album`, `Rating`, `PlayCount`, `Year`, `Duration`, …). `sustain agent`
+  does not create smart playlists: report each, with its rules, for the
+  user to recreate in Sustain.

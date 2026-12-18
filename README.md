@@ -107,6 +107,7 @@ See the [documentation](https://open-sustain.github.io/sustain/docs/) for the fu
 - Play and rip audio CDs: play a disc straight from the drive, or rip it into the library with MusicBrainz Disc ID lookup, embedded cover art, and FLAC / MP3 256 / MP3 320 encoding (*iso-iTunes*)
 - Create a FLAC or MP3 version of any track, inheriting its ratings, statistics and playlist places (*iso-iTunes*)
 - Mini player: a small borderless window with the cover, the transport, and the waveform to seek in (*iso-iTunes*)
+- A command line for AI agents, `sustain agent`, to clean up the library, merge duplicates, embed covers, or bring over play counts and playlists from iTunes: every edit checked against what the agent read, previewed by a dry run, and undoable (*Sustain-native*)
 - MPRIS integration: media keys, the desktop's media controls, and the lock screen drive playback, and GSConnect or KDE Connect turn a phone into a remote, with the cover, seeking and volume (*Sustain-native*)
 - Native light / dark appearance, following the system or chosen in Settings, and system accent color (*Sustain-native*)
 - Localized in French, German, Spanish, Portuguese, Italian, Dutch, and Korean, following the desktop's language (*iso-iTunes*)

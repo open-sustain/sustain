@@ -1,5 +1,6 @@
 [workspace]
 members = [
+  "crates/agent_cli",
   "crates/analysis",
   "crates/analysis_bench",
   "crates/app",

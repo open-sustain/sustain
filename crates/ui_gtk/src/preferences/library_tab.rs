@@ -162,7 +162,7 @@ pub(super) fn build(
         match command_controller_for_organization
             .dispatch(ApplicationCommand::UpdateSettings(settings))
         {
-            Ok(()) if requested_state => {
+            Ok(_) if requested_state => {
                 if consolidation_requested_for_organization().is_err() {
                     // The consolidation start failure was already reported
                     // by `consolidation_requested`; roll the mode back so
@@ -177,7 +177,7 @@ pub(super) fn build(
                         .dispatch(ApplicationCommand::UpdateSettings(settings));
                 }
             }
-            Ok(()) => {
+            Ok(_) => {
                 if command_controller_for_organization
                     .runtime()
                     .borrow()
@@ -424,7 +424,8 @@ fn save_library_path_from_entry(
     }
     settings.library.path = library_path;
 
-    command_controller.dispatch(ApplicationCommand::UpdateSettings(settings))
+    command_controller.dispatch(ApplicationCommand::UpdateSettings(settings))?;
+    Ok(())
 }
 
 /// Keep `controls` insensitive exactly while a library task runs. A scan,

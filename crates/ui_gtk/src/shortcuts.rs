@@ -23,11 +23,11 @@
 //! tables bind those themselves, and [`TABLE_KEYS`] only lists them in
 //! the overlay.
 
-use std::{collections::HashSet, rc::Rc};
+use std::rc::Rc;
 
 use gtk::gio;
 use gtk::prelude::*;
-use sustain_app_runtime::{ApplicationCommand, PlaybackCommand, PlaylistId, PlaylistItem, ViewAs};
+use sustain_app_runtime::{ApplicationCommand, CommandOutcome, PlaybackCommand, ViewAs};
 use sustain_i18n::{gettext, pgettext};
 
 use super::{
@@ -188,7 +188,10 @@ const MINI_PLAYER: ShortcutDescription = shortcut("mini-player", "<Primary><Shif
 });
 const CLOSE_WINDOW: ShortcutDescription =
     shortcut("close-window", "<Primary>w", || gettext("Close window"));
-const QUIT: ShortcutDescription = shortcut("quit", "<Primary>q", || gettext("Quit Sustain"));
+/// The application action that quits Sustain, which the session bus
+/// reaches as well (see [`crate::request_quit`]).
+pub(crate) const QUIT_ACTION: &str = "quit";
+const QUIT: ShortcutDescription = shortcut(QUIT_ACTION, "<Primary>q", || gettext("Quit Sustain"));
 const HELP: ShortcutDescription = shortcut("help", "F1", || gettext("Help"));
 const SHOW_SHORTCUTS: ShortcutDescription = shortcut("show-shortcuts", "<Primary>question", || {
     gettext("Keyboard shortcuts")
@@ -951,29 +954,19 @@ pub(crate) fn create_new_playlist(
     runtime: &SharedRuntime,
     sidebar: &PlaylistSidebar,
 ) {
-    let (existing_ids, existing_names): (HashSet<PlaylistId>, Vec<String>) = {
-        let runtime = runtime.borrow();
-        let ids = runtime.playlists().iter().map(|p| p.id).collect();
-        let names = runtime
-            .playlists()
-            .iter()
-            .map(|playlist| playlist.name.clone())
-            .collect();
-        (ids, names)
-    };
+    let existing_names: Vec<String> = runtime
+        .borrow()
+        .playlists()
+        .iter()
+        .map(|playlist| playlist.name.clone())
+        .collect();
     let name = unique_default_name(existing_names, &new_playlist_default_name());
-    if command_controller.dispatch_succeeded(ApplicationCommand::CreatePlaylist {
+    if let Ok(outcome) = command_controller.dispatch(ApplicationCommand::CreatePlaylist {
         name,
         parent_folder_id: None,
     }) {
-        let new_id = runtime
-            .borrow()
-            .playlists()
-            .iter()
-            .map(|playlist| playlist.id)
-            .find(|id| !existing_ids.contains(id));
-        if let Some(id) = new_id {
-            sidebar.arm_pending_rename(PlaylistItem::Playlist(id));
+        if let CommandOutcome::Created(playlist) = outcome {
+            sidebar.arm_pending_rename(playlist);
         }
         sidebar.refresh();
     }
@@ -1007,6 +1000,8 @@ pub(crate) fn open_new_smart_playlist_editor(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
     use crate::test_support::with_gtk;
 

@@ -3,7 +3,9 @@
 
 use std::rc::Rc;
 
-use sustain_app_runtime::{NotificationCategory, NotificationSeverity, runtime_error_text};
+use sustain_app_runtime::{
+    CommandOutcome, NotificationCategory, NotificationSeverity, runtime_error_text,
+};
 use sustain_artwork::ArtworkReadError;
 use sustain_i18n::{gettext, tr_format};
 
@@ -33,7 +35,7 @@ impl UiCommandController {
     pub(crate) fn dispatch(
         &self,
         command: ApplicationCommand,
-    ) -> Result<(), ApplicationRuntimeError> {
+    ) -> Result<CommandOutcome, ApplicationRuntimeError> {
         let result = self.dispatch_unreported(command);
         if let Err(error) = &result {
             self.report_command_error(error);
@@ -44,7 +46,7 @@ impl UiCommandController {
     pub(crate) fn dispatch_unreported(
         &self,
         command: ApplicationCommand,
-    ) -> Result<(), ApplicationRuntimeError> {
+    ) -> Result<CommandOutcome, ApplicationRuntimeError> {
         self.runtime.borrow_mut().handle_command(command)
     }
 
@@ -78,7 +80,7 @@ impl UiCommandController {
 
         for command in commands {
             match self.runtime.borrow_mut().handle_command(command) {
-                Ok(()) => {
+                Ok(_) => {
                     result.succeeded += 1;
                 }
                 Err(error) => {

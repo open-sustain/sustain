@@ -46,11 +46,11 @@ use sustain_playback::NullPlaybackService;
 use sustain_settings::{SettingsError, SettingsResult, SettingsStore};
 
 use super::{
-    ApplicationRuntime, ApplicationRuntimeError, LibraryConsolidationSummary, LibraryScanSummary,
-    MetadataService, NotificationCategory, NotificationSeverity, PlaybackBackendError,
-    PlaybackQueueEntryKind, PlaybackQueueRequest, PlaybackQueueSource, normalize_query,
-    run_library_consolidation_task, run_library_import_task, run_library_import_task_with_progress,
-    run_library_scan_task,
+    ApplicationRuntime, ApplicationRuntimeError, CommandOutcome, LibraryConsolidationSummary,
+    LibraryScanSummary, MetadataService, NotificationCategory, NotificationSeverity,
+    PlaybackBackendError, PlaybackQueueEntryKind, PlaybackQueueRequest, PlaybackQueueSource,
+    normalize_query, run_library_consolidation_task, run_library_import_task,
+    run_library_import_task_with_progress, run_library_scan_task,
 };
 use crate::{
     TrackChange, TrackChanges, TrackFields, TrackUpdated,
@@ -78,7 +78,7 @@ fn runtime_accepts_settings_command() {
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::UpdateSettings(settings.clone())),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(runtime.settings(), &settings);
@@ -204,7 +204,7 @@ fn forgetting_a_device_reports_through_the_notification_lane() {
         runtime.handle_command(ApplicationCommand::ForgetDevice {
             device_id: device_id.clone()
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(store.sync_device(&device_id), Ok(None));
@@ -274,27 +274,27 @@ fn runtime_handles_every_application_command_intentionally() {
         ),
         (
             ApplicationCommand::Playback(PlaybackCommand::PlayPreviousTrack),
-            Ok(()),
+            Ok(CommandOutcome::Done),
         ),
         (
             ApplicationCommand::Playback(PlaybackCommand::PlayQueueTrack(track_id.into())),
-            Ok(()),
+            Ok(CommandOutcome::Done),
         ),
         (
             ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack),
-            Ok(()),
+            Ok(CommandOutcome::Done),
         ),
         (
             ApplicationCommand::Playback(PlaybackCommand::CycleShuffleMode),
-            Ok(()),
+            Ok(CommandOutcome::Done),
         ),
         (
             ApplicationCommand::Playback(PlaybackCommand::SetShuffleMode(ShuffleMode::Off)),
-            Ok(()),
+            Ok(CommandOutcome::Done),
         ),
         (
             ApplicationCommand::Playback(PlaybackCommand::CycleRepeatMode),
-            Ok(()),
+            Ok(CommandOutcome::Done),
         ),
         (
             ApplicationCommand::Playback(PlaybackCommand::Pause),
@@ -450,7 +450,10 @@ fn runtime_handles_every_application_command_intentionally() {
             },
             Err(ApplicationRuntimeError::LibraryServicesUnavailable),
         ),
-        (ApplicationCommand::UpdateSettings(settings.clone()), Ok(())),
+        (
+            ApplicationCommand::UpdateSettings(settings.clone()),
+            Ok(CommandOutcome::Done),
+        ),
         (
             ApplicationCommand::ScanLibrary {
                 library_path: PathBuf::from("/music"),
@@ -501,7 +504,7 @@ fn runtime_scans_library_with_services() {
         runtime.handle_command(ApplicationCommand::ScanLibrary {
             library_path: root.clone()
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(runtime.library_tracks().len(), 1);
@@ -588,7 +591,9 @@ fn deferred_library_hydration_loads_after_start_and_gates_mutations_until_public
             name: "Ready".to_owned(),
             parent_folder_id: None,
         }),
-        Ok(())
+        Ok(CommandOutcome::Created(PlaylistItem::Playlist(
+            playlist_id(1)
+        )))
     );
 }
 
@@ -877,7 +882,7 @@ fn runtime_scan_preserves_existing_track_identity_for_known_location() {
         runtime.handle_command(ApplicationCommand::ScanLibrary {
             library_path: root.clone()
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let tracks = runtime.library_tracks();
@@ -981,13 +986,13 @@ fn runtime_scan_preserves_existing_track_identity_after_library_root_changes() {
         runtime.handle_command(ApplicationCommand::UpdateSettings(
             UserSettings::with_library_path(Some(new_root.clone()))
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::ScanLibrary {
             library_path: new_root.clone()
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let tracks = runtime.library_tracks();
@@ -1035,7 +1040,7 @@ fn managed_import_copies_external_files_into_planned_library_path() {
         runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
             paths: vec![source_path.clone()]
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     // Import is a copy operation, not a link or move. The source may live on
@@ -1109,7 +1114,7 @@ fn managed_import_works_in_a_library_folder_reached_through_a_link() {
         runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
             paths: vec![source_path]
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -1148,7 +1153,7 @@ fn managed_import_repairs_owned_staging_copy_not_external_source() {
         runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
             paths: vec![source_path.clone()]
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let repaired_paths = metadata_service.repaired_paths();
@@ -1806,7 +1811,7 @@ fn imported_tracks_and_a_cleared_bpm_wake_an_idle_analysis_sweep() {
                 ..MetadataChange::default()
             }),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(next_analysis_sweep_idle(&progress), 1);
 
@@ -2009,7 +2014,7 @@ fn managed_import_skips_duplicate_content_hashes_in_same_batch() {
         runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
             paths: vec![first_source, second_source]
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(runtime.library_tracks().len(), 1);
@@ -2167,7 +2172,7 @@ fn managed_import_lazily_hashes_same_size_existing_tracks_for_duplicates() {
         runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
             paths: vec![source_path]
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(runtime.library_tracks(), &[existing_track]);
@@ -2219,7 +2224,7 @@ fn managed_import_skips_strict_exact_duplicate_already_on_disk_without_a_row() {
         runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
             paths: vec![source_path]
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert!(
@@ -2275,7 +2280,7 @@ fn managed_import_takes_no_link_named_unlike_its_target_for_the_track_already_th
         runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
             paths: vec![source_path]
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(runtime.library_tracks().len(), 1);
@@ -2305,7 +2310,7 @@ fn unmanaged_external_import_indexes_library_files_in_place() {
         runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
             paths: vec![source_path.clone()]
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let tracks = runtime.library_tracks();
@@ -2409,7 +2414,7 @@ fn reference_imported_paths_reading_with(
             runtime.handle_command(ApplicationCommand::AddExternalLibraryItems {
                 paths: vec![existing.to_path_buf()]
             }),
-            Ok(())
+            Ok(CommandOutcome::Done)
         );
     }
     let task = runtime
@@ -2951,7 +2956,7 @@ fn a_managed_import_of_a_link_copies_what_it_links_to() {
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::AddExternalLibraryItems { paths: vec![link] }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let copy = library_root.join("Unknown Artist/Unknown Album/Track.flac");
@@ -3131,7 +3136,7 @@ fn consolidation_restoring_a_track_wakes_an_idle_analysis_sweep() {
     settings.analysis.bpm = true;
     assert_eq!(
         runtime.handle_command(ApplicationCommand::UpdateSettings(settings)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     let (sink, progress) = async_channel::unbounded();
     runtime.set_analysis_progress_sink(sink);
@@ -3473,7 +3478,7 @@ fn disabling_managed_mode_requests_consolidation_cancellation() {
     updated_settings.library.management_mode = LibraryManagementMode::ReferenceFilesInPlace;
     assert_eq!(
         runtime.handle_command(ApplicationCommand::UpdateSettings(updated_settings)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let result = run_library_consolidation_task(task).expect("run cancelled consolidation");
@@ -3572,7 +3577,7 @@ fn reference_mode_accepts_a_root_that_cannot_support_managed_moves() {
         runtime.handle_command(ApplicationCommand::UpdateSettings(
             UserSettings::with_library_path(Some(second_root.clone()))
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.settings().library_path(),
@@ -3704,7 +3709,7 @@ fn update_settings_does_not_re_stat_existing_tracks_when_path_is_unchanged() {
     let settings = runtime.settings().clone();
     assert_eq!(
         runtime.handle_command(ApplicationCommand::UpdateSettings(settings)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert!(!runtime.library_tracks()[0].location.is_missing());
 
@@ -3755,7 +3760,7 @@ fn update_settings_re_stats_existing_tracks_when_library_path_changes() {
     let new_settings = UserSettings::with_library_path(Some(new_root.clone()));
     assert_eq!(
         runtime.handle_command(ApplicationCommand::UpdateSettings(new_settings)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let present = runtime
@@ -3823,7 +3828,7 @@ fn a_root_change_whose_check_failed_is_checked_as_the_library_next_opens() {
         runtime.handle_command(ApplicationCommand::UpdateSettings(
             UserSettings::with_library_path(Some(new_root.clone()))
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.settings().library.path, Some(new_root.clone()));
     assert_eq!(store.checked_library_root(), Ok(None));
@@ -3898,7 +3903,7 @@ fn a_root_chosen_again_is_not_taken_as_checked_until_its_check_commits() {
             runtime.handle_command(ApplicationCommand::UpdateSettings(
                 UserSettings::with_library_path(Some(root.clone()))
             )),
-            Ok(())
+            Ok(CommandOutcome::Done)
         );
     }
     assert_eq!(store.checked_library_root(), Ok(None));
@@ -3943,7 +3948,7 @@ fn a_root_change_restoring_a_track_wakes_an_idle_analysis_sweep_to_it() {
     settings.library.path = Some(new_root.clone());
     assert_eq!(
         runtime.handle_command(ApplicationCommand::UpdateSettings(settings)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert!(!runtime.library_tracks()[0].location.is_missing());
 
@@ -4162,7 +4167,7 @@ fn a_library_opened_under_an_unreachable_root_waits_for_it_to_be_checked() {
     settings.library.honor_sort_tags = !settings.library.honor_sort_tags;
     assert_eq!(
         runtime.handle_command(ApplicationCommand::UpdateSettings(settings)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert!(!runtime.library_tracks()[0].location.is_missing());
@@ -4326,7 +4331,7 @@ fn play_track_recovers_availability_when_file_reappears() {
         track_id: id,
         queue: library_queue(&runtime),
     }));
-    assert_eq!(second, Ok(()));
+    assert_eq!(second, Ok(CommandOutcome::Done));
     assert!(!runtime.library_tracks()[0].location.is_missing());
 
     let reloaded = store
@@ -4409,7 +4414,7 @@ fn reference_relocation_preserves_authoritative_track_identity_and_library_data(
             track_id: id,
             replacement_path: replacement_path.clone(),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let relocated = store.track(id).expect("load row").expect("track exists");
@@ -4528,7 +4533,7 @@ fn the_missing_tracks_of_a_moved_folder_are_found_and_relocated_together() {
     relocations.push((track_id(43), root.join("New/Other/gone.flac")));
     assert_eq!(
         runtime.handle_command(ApplicationCommand::RelocateMissingTracks { relocations }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let location = |id| {
@@ -4575,7 +4580,7 @@ fn managed_relocation_copies_external_replacement_into_owned_layout() {
             track_id: id,
             replacement_path: replacement_path.clone(),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let relocated = store.track(id).expect("load row").expect("track exists");
@@ -4615,7 +4620,7 @@ fn runtime_scan_keeps_missing_tracks_visible() {
         runtime.handle_command(ApplicationCommand::ScanLibrary {
             library_path: root.clone()
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let tracks = runtime.library_tracks();
@@ -4647,7 +4652,7 @@ fn runtime_loads_and_saves_with_settings_store() {
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::UpdateSettings(updated_settings.clone())),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.settings(), &updated_settings);
 }
@@ -4877,7 +4882,7 @@ fn runtime_plays_tracks_through_playback_service() {
             track_id,
             queue: library_queue(&runtime),
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.playback_state(),
@@ -5156,7 +5161,7 @@ fn runtime_cycles_shuffle_mode_without_playback_service() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::CycleShuffleMode
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -5171,7 +5176,7 @@ fn runtime_cycles_shuffle_mode_without_playback_service() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::CycleShuffleMode
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Smart);
 
@@ -5179,7 +5184,7 @@ fn runtime_cycles_shuffle_mode_without_playback_service() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::CycleShuffleMode
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Off);
 }
@@ -5200,7 +5205,7 @@ fn runtime_persists_shuffle_cycle_to_settings_store() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::CycleShuffleMode
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.settings().playback.shuffle_mode, ShuffleMode::Pure);
 
@@ -5208,7 +5213,7 @@ fn runtime_persists_shuffle_cycle_to_settings_store() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::SetShuffleMode(ShuffleMode::Off)
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.settings().playback.shuffle_mode, ShuffleMode::Off);
 }
@@ -5232,7 +5237,7 @@ fn runtime_sets_shuffle_mode_without_playback_service() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::SetShuffleMode(ShuffleMode::Pure)
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Pure);
 
@@ -5240,7 +5245,7 @@ fn runtime_sets_shuffle_mode_without_playback_service() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::SetShuffleMode(ShuffleMode::Off)
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Off);
 }
@@ -5253,7 +5258,7 @@ fn runtime_cycles_repeat_without_playback_service() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::CycleRepeatMode
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -5273,7 +5278,7 @@ fn now_playing_reports_playback_options() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::CycleShuffleMode
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -5314,11 +5319,11 @@ fn runtime_play_next_track_skips_missing_tracks() {
             track_id: track_id(1),
             queue: library_queue(&runtime),
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -5343,14 +5348,14 @@ fn repeat_one_replays_a_finished_track_but_lets_the_user_skip() {
             track_id: track_id(1),
             queue: library_queue(&runtime),
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     for _ in 0..2 {
         assert_eq!(
             runtime.handle_command(ApplicationCommand::Playback(
                 PlaybackCommand::CycleRepeatMode
             )),
-            Ok(())
+            Ok(CommandOutcome::Done)
         );
     }
     assert_eq!(runtime.playback_options().repeat_mode, RepeatMode::One);
@@ -5362,12 +5367,12 @@ fn repeat_one_replays_a_finished_track_but_lets_the_user_skip() {
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::Seek(
             std::time::Duration::from_secs(30)
         ))),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         playing(&runtime),
@@ -5379,7 +5384,7 @@ fn repeat_one_replays_a_finished_track_but_lets_the_user_skip() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::SkipCurrentTrack
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         playing(&runtime).map(|(track_id, _)| track_id),
@@ -5439,7 +5444,7 @@ fn repopulate_queue_widens_searched_results_so_auto_advance_continues() {
                 ordered_track_ids: vec![track_id(1)],
             },
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     // Clearing the search widens the queue to the whole library.
@@ -5447,7 +5452,7 @@ fn repopulate_queue_widens_searched_results_so_auto_advance_continues() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::RepopulateQueue(library_queue(&runtime))
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     // The playing track and transport are untouched — no reload.
     assert_eq!(
@@ -5462,7 +5467,7 @@ fn repopulate_queue_widens_searched_results_so_auto_advance_continues() {
     // stopping at the end of the one-track search queue.
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.playback_state(),
@@ -5485,13 +5490,13 @@ fn play_queue_track_starts_upcoming_entry_without_rebuilding_the_queue() {
             track_id: track_id(1),
             queue: library_queue(&runtime),
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::PlayQueueTrack(playable(2))
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.playback_state(),
@@ -5511,7 +5516,7 @@ fn play_queue_track_starts_upcoming_entry_without_rebuilding_the_queue() {
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.playback_state(),
@@ -5534,7 +5539,7 @@ fn change_playback_options(
             track_ids: track_ids.iter().copied().map(track_id).collect(),
             change,
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 }
 
@@ -5642,7 +5647,7 @@ fn a_date_added_set_by_hand_is_kept_in_the_library_and_told_to_the_views() {
             track_ids: vec![track_id(1), track_id(3), track_id(9)],
             date_added: discovered,
         }),
-        Ok(()),
+        Ok(CommandOutcome::Done),
         "track 9 is not in the library"
     );
 
@@ -5664,6 +5669,55 @@ fn a_date_added_set_by_hand_is_kept_in_the_library_and_told_to_the_views() {
     );
 
     std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
+fn play_statistics_carried_over_replace_the_counts_and_dates_but_not_the_date_added() {
+    let added = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    let mut track = test_track(track_id(1), "a.flac");
+    track.statistics = PlayStatistics::added_at(added);
+    track.statistics.record_play(added);
+    let (mut runtime, store) = runtime_holding(vec![track]);
+    let _ = runtime.take_library_changes();
+    // The library keeps whole seconds.
+    let played = std::time::UNIX_EPOCH + std::time::Duration::new(1_400_000_000, 250);
+    let skipped = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_300_000_000);
+
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::SetPlayStatistics {
+            track_id: track_id(1),
+            play_count: 42,
+            skip_count: 3,
+            last_played_at: Some(played),
+            last_skipped_at: Some(skipped),
+        }),
+        Ok(CommandOutcome::Done)
+    );
+
+    let expected = PlayStatistics {
+        play_count: 42,
+        skip_count: 3,
+        last_played_at: Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_400_000_000)),
+        last_skipped_at: Some(skipped),
+        date_added_at: Some(added),
+    };
+    assert_eq!(runtime.library_tracks()[0].statistics, expected);
+    assert_eq!(store.tracks().expect("tracks")[0].statistics, expected);
+    assert_eq!(
+        runtime.take_library_changes().tracks,
+        TrackChanges::from([(track_id(1), fields_changed(TrackFields::STATISTICS))])
+    );
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::SetPlayStatistics {
+            track_id: track_id(9),
+            play_count: 1,
+            skip_count: 0,
+            last_played_at: None,
+            last_skipped_at: None,
+        }),
+        Err(ApplicationRuntimeError::TrackUnavailable),
+        "track 9 is not in the library"
+    );
 }
 
 #[test]
@@ -5793,7 +5847,7 @@ fn a_track_removed_from_the_library_leaves_no_playback_options_behind() {
         runtime.handle_command(ApplicationCommand::RemoveTracksFromLibrary {
             track_ids: vec![track_id(2)],
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     // The next track imported can be given the id 2.
@@ -5901,7 +5955,7 @@ fn shuffling_a_list_starts_on_a_track_the_shuffle_does_not_skip() {
         }))
     };
 
-    assert_eq!(shuffle_the_library(&mut runtime), Ok(()));
+    assert_eq!(shuffle_the_library(&mut runtime), Ok(CommandOutcome::Done));
     assert_eq!(runtime.playback_state().playable(), Some(playable(3)));
     assert_eq!(upcoming_tracks(&runtime), &[]);
 
@@ -5910,7 +5964,7 @@ fn shuffling_a_list_starts_on_a_track_the_shuffle_does_not_skip() {
         .handle_command(ApplicationCommand::Playback(PlaybackCommand::Stop))
         .expect("stop");
     change_playback_options(&mut runtime, &[3], skipped_when_shuffling(true));
-    assert_eq!(shuffle_the_library(&mut runtime), Ok(()));
+    assert_eq!(shuffle_the_library(&mut runtime), Ok(CommandOutcome::Done));
     assert_eq!(runtime.playback_state(), PlaybackState::Stopped);
 
     std::fs::remove_dir_all(root).expect("remove test library");
@@ -6031,7 +6085,7 @@ fn play_list_starts_the_first_track_in_order_with_shuffle_off() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::SetShuffleMode(ShuffleMode::Smart)
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -6042,7 +6096,7 @@ fn play_list_starts_the_first_track_in_order_with_shuffle_off() {
             },
             shuffle: false,
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Off);
@@ -6073,7 +6127,7 @@ fn play_list_shuffled_starts_anywhere_in_the_list_with_pure_shuffle() {
             },
             shuffle: true,
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Pure);
@@ -6100,7 +6154,7 @@ fn play_list_without_a_playable_track_changes_nothing() {
             },
             shuffle: true,
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(runtime.playback_options().shuffle_mode, ShuffleMode::Off);
@@ -6122,19 +6176,19 @@ fn repopulate_queue_preserves_curated_up_next_before_widened_continuation() {
                 ordered_track_ids: vec![track_id(1)],
             },
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::EnqueueLast(
             vec![track_id(3)]
         ))),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::RepopulateQueue(library_queue(&runtime))
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let preview = runtime.playback_queue_upcoming_preview(10);
@@ -6166,7 +6220,7 @@ fn repopulate_queue_is_left_alone_when_playing_track_absent_from_request() {
                 ordered_track_ids: vec![track_id(1), track_id(2)],
             },
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     // A repopulate request that does not contain the playing track (the
@@ -6179,13 +6233,13 @@ fn repopulate_queue_is_left_alone_when_playing_track_absent_from_request() {
                 ordered_track_ids: vec![track_id(3)],
             })
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     // The original [1, 2] queue is intact, so Next still advances to 2.
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.playback_state(),
@@ -6225,21 +6279,21 @@ fn assert_repopulate_queue_never_widens(source: PlaybackQueueSource) {
                 ordered_track_ids: vec![track_id(1), track_id(2)],
             },
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::RepopulateQueue(library_queue(&runtime))
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     // The album queue is intact: Next reaches the album's second track,
     // and a further Next stops rather than spilling into track 3.
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.playback_state(),
@@ -6250,7 +6304,7 @@ fn assert_repopulate_queue_never_widens(source: PlaybackQueueSource) {
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playback_state(), PlaybackState::Stopped);
 
@@ -6268,7 +6322,7 @@ fn repopulate_queue_is_a_noop_when_nothing_is_playing() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::RepopulateQueue(library_queue(&runtime))
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playback_state(), PlaybackState::Stopped);
 
@@ -6301,7 +6355,7 @@ fn play_from_library_in_order(
                 ordered_track_ids,
             },
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 }
 
@@ -6322,7 +6376,7 @@ fn resort_queue_follows_the_view_that_defined_the_queue() {
                 ordered_track_ids: vec![track_id(3), track_id(2), track_id(1)],
             }
         ))),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(upcoming_track_ids(&runtime), vec![track_id(1)]);
 
@@ -6335,7 +6389,7 @@ fn resort_queue_follows_the_view_that_defined_the_queue() {
                 ordered_track_ids: vec![track_id(2), track_id(3), track_id(1)],
             }
         ))),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(upcoming_track_ids(&runtime), vec![track_id(1)]);
 
@@ -6351,7 +6405,9 @@ fn tracks_added_to_the_playing_playlist_join_its_queue() {
             name: "Mix".to_owned(),
             parent_folder_id: None,
         }),
-        Ok(())
+        Ok(CommandOutcome::Created(PlaylistItem::Playlist(
+            playlist_id(1)
+        )))
     );
     let playlist_id = runtime.playlists()[0].id;
     assert_eq!(
@@ -6359,7 +6415,7 @@ fn tracks_added_to_the_playing_playlist_join_its_queue() {
             playlist_id,
             track_ids: vec![track_id(2), track_id(1)],
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayTrack {
@@ -6369,7 +6425,7 @@ fn tracks_added_to_the_playing_playlist_join_its_queue() {
                 ordered_track_ids: vec![track_id(2), track_id(1)],
             },
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -6377,7 +6433,7 @@ fn tracks_added_to_the_playing_playlist_join_its_queue() {
             playlist_id,
             track_ids: vec![track_id(3)],
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(upcoming_track_ids(&runtime), vec![track_id(1), track_id(3)]);
@@ -6441,13 +6497,13 @@ fn runtime_play_previous_track_skips_missing_tracks() {
             track_id: track_id(3),
             queue: library_queue(&runtime),
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::PlayPreviousTrack
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -6495,14 +6551,14 @@ fn runtime_adjacent_playback_moves_past_tracks_found_missing_on_the_way() {
             track_id: track_id(1),
             queue: library_queue(&runtime),
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     std::fs::remove_file(root.join("b.flac")).expect("delete the second track's file");
     std::fs::remove_file(root.join("c.flac")).expect("delete the third track's file");
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack)),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     playing(&runtime, 4);
     for id in [2, 3] {
@@ -6515,7 +6571,7 @@ fn runtime_adjacent_playback_moves_past_tracks_found_missing_on_the_way() {
         runtime.handle_command(ApplicationCommand::Playback(
             PlaybackCommand::PlayPreviousTrack
         )),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     // Nothing playable lies before the fourth track any more: playback
     // stops there, as it does at the start of any queue.
@@ -6545,7 +6601,7 @@ fn runtime_set_rating_writes_metadata_and_updates_store_cache() {
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::SetRating { track_id, rating }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -6592,7 +6648,7 @@ fn runtime_set_rating_applies_optimistic_update_and_reports_tag_write_failure() 
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::SetRating { track_id, rating }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -6667,7 +6723,7 @@ fn a_fetched_cover_is_not_applied_over_artwork_set_since_the_fetch_began() {
             track_id,
             artwork: None,
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(fetched()),
@@ -6681,7 +6737,7 @@ fn a_fetched_cover_is_not_applied_over_artwork_set_since_the_fetch_began() {
             artwork: crate::test_artwork::valid_artwork(),
             fetched_at: fetched_at.next(),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     std::fs::remove_dir_all(root).expect("remove test library");
 }
@@ -6708,7 +6764,7 @@ fn setting_or_clearing_artwork_updates_the_held_track() {
             track_id,
             artwork: Some(crate::test_artwork::valid_artwork()),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(has_embedded_artwork(&runtime), Some(true));
 
@@ -6718,7 +6774,7 @@ fn setting_or_clearing_artwork_updates_the_held_track() {
             track_id,
             artwork: None,
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(has_embedded_artwork(&runtime), Some(false));
 
@@ -6786,7 +6842,7 @@ fn runtime_update_metadata_writes_tags_and_updates_store_cache() {
             track_id,
             change: Box::new(change.clone()),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let writes = metadata_service.metadata_writes();
@@ -6842,7 +6898,7 @@ fn metadata_edit_updates_the_search_index_immediately() {
                 ..MetadataChange::default()
             }),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert!(
@@ -6892,7 +6948,7 @@ fn managed_metadata_update_moves_file_when_planned_path_changes() {
             track_id,
             change: Box::new(change.clone()),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let destination_path = root.join("Artist/Album/03 Song.flac");
@@ -6970,7 +7026,7 @@ fn managed_metadata_update_skips_a_path_another_track_holds_without_its_file() {
                 ..MetadataChange::default()
             }),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -7024,7 +7080,7 @@ fn managed_metadata_update_keeps_file_in_place_for_non_path_fields() {
             track_id,
             change: Box::new(change.clone()),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert!(track_path.exists());
@@ -7075,7 +7131,7 @@ fn runtime_update_metadata_applies_optimistic_update_and_reports_tag_write_failu
             track_id,
             change: Box::new(change.clone()),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     let writes = metadata_service.metadata_writes();
@@ -7235,13 +7291,13 @@ fn runtime_removes_tracks_from_library_and_stops_playback() {
             track_id: removed_id,
             queue: library_queue(&runtime),
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::RemoveTracksFromLibrary {
             track_ids: vec![removed_id],
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert!(runtime.library_tracks().is_empty());
@@ -7283,7 +7339,7 @@ fn runtime_removes_a_batch_of_tracks_from_library_and_queue() {
             track_id: track_id(1),
             queue: library_queue(&runtime),
         })),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playback_queue_next_track_id(), Some(playable(2)));
 
@@ -7291,7 +7347,7 @@ fn runtime_removes_a_batch_of_tracks_from_library_and_queue() {
         runtime.handle_command(ApplicationCommand::RemoveTracksFromLibrary {
             track_ids: vec![track_id(3), track_id(2)],
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(runtime.library_tracks(), std::slice::from_ref(&kept));
@@ -7619,7 +7675,7 @@ fn removed_tracks_leave_the_playlists_that_listed_them_as_in_the_store() {
         runtime.handle_command(ApplicationCommand::RemoveTracksFromLibrary {
             track_ids: vec![track_id(2)],
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -7651,7 +7707,9 @@ fn a_playlist_entry_change_is_published() {
             name: "Favorites".to_owned(),
             parent_folder_id: None,
         }),
-        Ok(())
+        Ok(CommandOutcome::Created(PlaylistItem::Playlist(
+            playlist_id(1)
+        )))
     );
     let playlist_id = runtime.playlists()[0].id;
     assert!(
@@ -7664,7 +7722,7 @@ fn a_playlist_entry_change_is_published() {
             playlist_id,
             track_ids: vec![track_id(1)],
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
 
     assert_eq!(
@@ -7699,7 +7757,7 @@ fn a_managed_edit_publishes_when_its_retarget_commits_not_when_it_is_accepted() 
                 ..MetadataChange::default()
             }),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert!(
         runtime.take_library_changes().tracks.is_empty(),
@@ -7832,7 +7890,7 @@ fn pending_managed_metadata_retarget_blocks_structural_library_operations_only()
             track_id,
             rating: Rating::new(4).expect("rating"),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         runtime.handle_command(ApplicationCommand::UpdateMetadata {
@@ -7842,7 +7900,7 @@ fn pending_managed_metadata_retarget_blocks_structural_library_operations_only()
                 ..MetadataChange::default()
             }),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(
         store
@@ -7879,7 +7937,7 @@ fn runtime_move_to_trash_succeeds_when_file_is_already_missing() {
         runtime.handle_command(ApplicationCommand::MoveTrackToTrash {
             track_id: trashed_id,
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert!(runtime.library_tracks().is_empty());
     assert_eq!(store.track(trashed_id), Ok(None));
@@ -7899,7 +7957,9 @@ fn runtime_creates_renames_and_deletes_playlists() {
             name: "  Favorites  ".to_owned(),
             parent_folder_id: None,
         }),
-        Ok(())
+        Ok(CommandOutcome::Created(PlaylistItem::Playlist(
+            playlist_id(1)
+        )))
     );
     let playlist_id = playlist_id(1);
     assert_eq!(runtime.playlists()[0].name, "Favorites");
@@ -7916,13 +7976,13 @@ fn runtime_creates_renames_and_deletes_playlists() {
             playlist_id,
             name: "Road".to_owned(),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playlists()[0].name, "Road");
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::DeletePlaylist { playlist_id }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert!(runtime.playlists().is_empty());
     assert_eq!(store.playlist(playlist_id), Ok(None));
@@ -8000,7 +8060,7 @@ fn runtime_updates_playlist_entries_in_store_and_cache() {
             playlist_id,
             track_ids: vec![track_id(2), track_id(1), track_id(2)],
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_playlist_track_ids(
         runtime.playlists(),
@@ -8014,7 +8074,7 @@ fn runtime_updates_playlist_entries_in_store_and_cache() {
             track_ids: vec![track_id(1)],
             new_position: 0,
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_playlist_track_ids(
         runtime.playlists(),
@@ -8027,7 +8087,7 @@ fn runtime_updates_playlist_entries_in_store_and_cache() {
             playlist_id,
             track_ids: vec![track_id(2)],
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_playlist_track_ids(runtime.playlists(), playlist_id, &[track_id(1)]);
     assert_playlist_track_ids(
@@ -8069,7 +8129,7 @@ fn runtime_move_playlist_entries_relocates_a_contiguous_block_atomically() {
             playlist_id,
             track_ids: (1..=5).map(track_id).collect(),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_playlist_track_ids(
         runtime.playlists(),
@@ -8092,7 +8152,7 @@ fn runtime_move_playlist_entries_relocates_a_contiguous_block_atomically() {
             track_ids: vec![track_id(3), track_id(4)],
             new_position: 0,
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_playlist_track_ids(
         runtime.playlists(),
@@ -8119,7 +8179,7 @@ fn runtime_move_playlist_entries_relocates_a_contiguous_block_atomically() {
             track_ids: vec![track_id(1), track_id(4)],
             new_position: u32::MAX,
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_playlist_track_ids(
         runtime.playlists(),
@@ -8207,7 +8267,7 @@ fn runtime_creates_renames_and_deletes_playlist_folders() {
             name: "  Mixes  ".to_owned(),
             parent_folder_id: None,
         }),
-        Ok(())
+        Ok(CommandOutcome::Created(PlaylistItem::Folder(folder_id(1))))
     );
     let folder_id = folder_id(1);
     assert_eq!(runtime.playlist_folders().len(), 1);
@@ -8219,13 +8279,13 @@ fn runtime_creates_renames_and_deletes_playlist_folders() {
             folder_id,
             name: "Long Drives".to_owned(),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playlist_folders()[0].name, "Long Drives");
 
     assert_eq!(
         runtime.handle_command(ApplicationCommand::DeletePlaylistFolder { folder_id }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert!(runtime.playlist_folders().is_empty());
     assert_eq!(store.playlist_folder(folder_id), Ok(None));
@@ -8242,7 +8302,7 @@ fn a_list_keeps_the_picture_chosen_for_it_until_it_returns_to_album_artwork() {
             name: "Mixes".to_owned(),
             parent_folder_id: None,
         }),
-        Ok(())
+        Ok(CommandOutcome::Created(PlaylistItem::Folder(folder_id(1))))
     );
     let item = PlaylistItem::Folder(folder_id(1));
     let picture = crate::test_artwork::valid_artwork();
@@ -8253,7 +8313,7 @@ fn a_list_keeps_the_picture_chosen_for_it_until_it_returns_to_album_artwork() {
             item,
             picture: Some(picture.clone()),
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playlist_item_picture(item), Ok(Some(picture)));
     assert_eq!(
@@ -8275,7 +8335,7 @@ fn a_list_keeps_the_picture_chosen_for_it_until_it_returns_to_album_artwork() {
             item,
             picture: None,
         }),
-        Ok(())
+        Ok(CommandOutcome::Done)
     );
     assert_eq!(runtime.playlist_item_picture(item), Ok(None));
 }

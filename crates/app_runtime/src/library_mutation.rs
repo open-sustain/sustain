@@ -495,6 +495,19 @@ impl ApplicationRuntime {
     }
 
     pub(super) fn reset_play_count(&mut self, track_id: TrackId) -> ApplicationRuntimeResult<()> {
+        self.set_play_statistics(track_id, 0, 0, None, None)
+    }
+
+    /// See [`sustain_domain::ApplicationCommand::SetPlayStatistics`]. The
+    /// dates keep their whole seconds, which is what the library stores.
+    pub(super) fn set_play_statistics(
+        &mut self,
+        track_id: TrackId,
+        play_count: u64,
+        skip_count: u64,
+        last_played_at: Option<SystemTime>,
+        last_skipped_at: Option<SystemTime>,
+    ) -> ApplicationRuntimeResult<()> {
         self.ensure_no_background_library_task()?;
         let library_store = self
             .library_store
@@ -505,10 +518,9 @@ impl ApplicationRuntime {
             .ok_or(ApplicationRuntimeError::TrackUnavailable)?;
 
         let mut track = self.library_tracks[track_index].clone();
-        track.statistics.play_count = 0;
-        track.statistics.skip_count = 0;
-        track.statistics.last_played_at = None;
-        track.statistics.last_skipped_at = None;
+        track
+            .statistics
+            .set_listening(play_count, skip_count, last_played_at, last_skipped_at);
         library_store
             .update_track_statistics(track_id, &track.statistics)
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;

@@ -2082,6 +2082,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
+name = "sustain-agent-cli"
+version = "0.11.0-beta.13"
+dependencies = [
+ "async-channel",
+ "image",
+ "serde_json",
+ "sustain-app-runtime",
+ "sustain-artwork",
+ "sustain-library-store",
+ "sustain-metadata",
+ "sustain-settings",
+]
+
+[[package]]
 name = "sustain-analysis"
 version = "0.11.0-beta.13"
 dependencies = [
@@ -2114,6 +2128,7 @@ version = "0.11.0-beta.13"
 dependencies = [
  "directories",
  "rustix",
+ "sustain-agent-cli",
  "sustain-app-runtime",
  "sustain-cd-import",
  "sustain-encode",

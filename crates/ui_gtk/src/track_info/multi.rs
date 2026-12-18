@@ -204,7 +204,7 @@ fn dispatch_batch_metadata_change(
             track_id: *track_id,
             change: Box::new(change.clone()),
         }) {
-            Ok(()) => succeeded += 1,
+            Ok(_) => succeeded += 1,
             Err(error) => {
                 failed += 1;
                 if first_error.is_none() {

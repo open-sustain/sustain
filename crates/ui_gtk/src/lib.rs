@@ -534,37 +534,97 @@ pub fn application_is_running(application_id: &str) -> Result<bool, glib::Error>
 /// one still starting up. With no primary on the bus it reports
 /// [`ForwardedActivation::NoWindowToRaise`].
 pub fn forward_activate(application_id: &str) -> ForwardedActivation {
+    let parameters = activation_parameters(
+        std::env::var("XDG_ACTIVATION_TOKEN").ok(),
+        std::env::var("DESKTOP_STARTUP_ID").ok(),
+    );
+    match call_running_application(
+        application_id,
+        "org.freedesktop.Application",
+        "Activate",
+        &parameters,
+    ) {
+        Ok(Some(_)) => ForwardedActivation::Forwarded,
+        Ok(None) => ForwardedActivation::NoWindowToRaise,
+        Err(error) => ForwardedActivation::Failed(error),
+    }
+}
+
+/// What became of a request that the running Sustain quit.
+#[derive(Debug)]
+pub enum QuitRequest {
+    /// The running Sustain took the request: it quits as its Quit menu
+    /// item makes it, once it has finished what it was doing.
+    Sent,
+    /// No Sustain window is running to take it.
+    NoWindow,
+    /// The session bus could not be reached, or did not take the message.
+    Failed(glib::Error),
+}
+
+/// Ask the running Sustain that owns `application_id` to quit, by
+/// activating its `app.quit` action as the Quit menu item does, then
+/// return. Returns once Sustain has taken the request, not once it has
+/// quit.
+pub fn request_quit(application_id: &str) -> QuitRequest {
+    match call_running_application(
+        application_id,
+        "org.gtk.Actions",
+        "Activate",
+        &quit_parameters(),
+    ) {
+        Ok(Some(_)) => QuitRequest::Sent,
+        Ok(None) => QuitRequest::NoWindow,
+        Err(error) => QuitRequest::Failed(error),
+    }
+}
+
+/// The `(sava{sv})` argument of `org.gtk.Actions.Activate` that activates
+/// `app.quit`: the action's name, its parameter (it takes none) and the
+/// platform data (none).
+fn quit_parameters() -> glib::Variant {
+    glib::Variant::tuple_from_iter([
+        shortcuts::QUIT_ACTION.to_variant(),
+        Vec::<glib::Variant>::new().to_variant(),
+        glib::VariantDict::new(None).end(),
+    ])
+}
+
+/// Call `method` of `interface` on the running Sustain that owns
+/// `application_id`, at the object path GApplication exports itself at.
+/// `Ok(None)` when no Sustain owns `application_id`. This process only
+/// calls it; it never registers `application_id`, and never starts a
+/// Sustain to take the call.
+fn call_running_application(
+    application_id: &str,
+    interface: &str,
+    method: &str,
+    parameters: &glib::Variant,
+) -> Result<Option<glib::Variant>, glib::Error> {
     let connection =
-        match gtk::gio::bus_get_sync(gtk::gio::BusType::Session, gtk::gio::Cancellable::NONE) {
-            Ok(connection) => connection,
-            Err(error) => return ForwardedActivation::Failed(error),
-        };
-    // The object path GApplication exports itself at.
+        gtk::gio::bus_get_sync(gtk::gio::BusType::Session, gtk::gio::Cancellable::NONE)?;
     let object_path = format!("/{}", application_id.replace('.', "/").replace('-', "_"));
     match connection.call_sync(
         Some(application_id),
         &object_path,
-        "org.freedesktop.Application",
-        "Activate",
-        Some(&activation_parameters(
-            std::env::var("XDG_ACTIVATION_TOKEN").ok(),
-            std::env::var("DESKTOP_STARTUP_ID").ok(),
-        )),
+        interface,
+        method,
+        Some(parameters),
         None,
         gtk::gio::DBusCallFlags::NO_AUTO_START,
         -1,
         gtk::gio::Cancellable::NONE,
     ) {
-        Ok(_) => ForwardedActivation::Forwarded,
+        Ok(reply) => Ok(Some(reply)),
         // The name has no owner: `dbus-daemon` and `dbus-broker` say so
         // under different names.
         Err(error)
             if error.matches(gtk::gio::DBusError::ServiceUnknown)
                 || error.matches(gtk::gio::DBusError::NameHasNoOwner) =>
         {
-            ForwardedActivation::NoWindowToRaise
+            Ok(None)
         }
-        Err(error) => ForwardedActivation::Failed(error),
+        Err(error) => Err(error),
     }
 }
 
@@ -600,8 +660,20 @@ fn start_mpris(
 
 #[cfg(test)]
 mod activation_tests {
-    use super::activation_parameters;
+    use super::{activation_parameters, quit_parameters};
     use gtk::glib;
+
+    #[test]
+    fn a_quit_request_activates_the_quit_action_without_a_parameter() {
+        let parameters = quit_parameters();
+
+        assert_eq!(parameters.type_().as_str(), "(sava{sv})");
+        assert_eq!(
+            parameters.child_value(0).str(),
+            Some(crate::shortcuts::QUIT_ACTION)
+        );
+        assert_eq!(parameters.child_value(1).n_children(), 0);
+    }
 
     #[test]
     fn an_activation_carries_the_platform_data_activate_takes() {

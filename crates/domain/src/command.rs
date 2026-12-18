@@ -99,6 +99,17 @@ pub enum ApplicationCommand {
     ResetPlayCount {
         track_id: TrackId,
     },
+    /// Take these as the track's play and skip counts and the dates of
+    /// its last play and skip, in place of the ones it has, as a library
+    /// carried over from another player holds them. The listening
+    /// history is left as it is: it records plays, and none was made.
+    SetPlayStatistics {
+        track_id: TrackId,
+        play_count: u64,
+        skip_count: u64,
+        last_played_at: Option<SystemTime>,
+        last_skipped_at: Option<SystemTime>,
+    },
     /// Take `date_added` as when `track_ids` were added to the library,
     /// in place of the date each has. All of them change or none does.
     SetDateAdded {
