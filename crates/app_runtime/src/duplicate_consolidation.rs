@@ -17,7 +17,7 @@ use std::{
 
 use sustain_domain::{
     DuplicateArtworkQuality, DuplicateConsolidationRequest, DuplicateGroup, DuplicateMatchMode,
-    RecordingEvidence, RecordingIdentity, Track, TrackId, TrackRelativePath,
+    LibraryManagementMode, RecordingEvidence, RecordingIdentity, Track, TrackId, TrackRelativePath,
     VerifiedDuplicateMerge, duplicate_groups, highest_quality_duplicate_artwork,
     plan_duplicate_consolidation,
 };
@@ -33,7 +33,8 @@ use crate::{
         ManagedLibraryFilesystemValidator,
         file_ops::{
             FileContentVersion, FileIdentity, PinnedFilePath, RegularFileCapability,
-            open_regular_file, path_refers_to_capability, publish_file_capability,
+            open_regular_file, path_refers_to_capability,
+            prune_empty_ancestor_directories_for_sources, publish_file_capability,
             publish_pinned_file_without_overwrite, regular_file_capability_from_file,
             regular_file_identity, remove_file_and_sync_parent,
             remove_pinned_regular_file_matching_capability,
@@ -52,6 +53,9 @@ const JOURNAL_HEADER: &str = "# sustain duplicate consolidation journal v1";
 pub struct DuplicateConsolidationSummary {
     pub removed_tracks: usize,
     pub cleanup_failed: bool,
+    /// A folder the merge emptied in an organized library could not be
+    /// removed.
+    pub empty_directory_cleanup_failed: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -86,6 +90,12 @@ impl VerifiedDuplicateBatchSummary {
 
     pub fn cleanup_failed(&self) -> bool {
         self.merges.iter().any(|merge| merge.summary.cleanup_failed)
+    }
+
+    pub fn empty_directory_cleanup_failed(&self) -> bool {
+        self.merges
+            .iter()
+            .any(|merge| merge.summary.empty_directory_cleanup_failed)
     }
 }
 
@@ -176,8 +186,9 @@ impl ApplicationRuntime {
             None,
         )?;
 
+        let management_mode = self.settings.library.management_mode;
         if let Some(writer) = self.metadata_writer() {
-            if writer.consolidate_duplicate_tracks(request) {
+            if writer.consolidate_duplicate_tracks(request, management_mode) {
                 return Ok(());
             }
             let error = ApplicationRuntimeError::DuplicateConsolidationFailed;
@@ -194,6 +205,7 @@ impl ApplicationRuntime {
             store.as_ref(),
             metadata_service.as_ref(),
             &self.managed_library_filesystem_validator,
+            management_mode,
             &request,
         );
         let command_outcome = outcome.as_ref().map(|_| ()).map_err(Clone::clone);
@@ -281,8 +293,14 @@ impl ApplicationRuntime {
         )?;
 
         let recording_identities = self.recording_identities.clone();
+        let management_mode = self.settings.library.management_mode;
         if let Some(writer) = self.metadata_writer() {
-            if writer.consolidate_verified_duplicates(merges, recording_identities, cancellation) {
+            if writer.consolidate_verified_duplicates(
+                merges,
+                recording_identities,
+                cancellation,
+                management_mode,
+            ) {
                 return Ok(());
             }
             let error = ApplicationRuntimeError::DuplicateConsolidationFailed;
@@ -298,6 +316,7 @@ impl ApplicationRuntime {
                 store: store.as_ref(),
                 metadata_service: metadata_service.as_ref(),
                 filesystem_validator: &self.managed_library_filesystem_validator,
+                management_mode,
                 recording_identities: &recording_identities,
                 cancellation: &cancellation,
             },
@@ -337,6 +356,9 @@ impl ApplicationRuntime {
                     severity,
                     crate::notifications::verified_duplicate_outcome_text(&summary),
                 );
+                if summary.empty_directory_cleanup_failed() {
+                    self.push_managed_library_cleanup_warning();
+                }
             }
             Err(error) => {
                 self.push_ephemeral_notification(
@@ -416,6 +438,9 @@ impl ApplicationRuntime {
                     severity,
                     body,
                 );
+                if result.summary.empty_directory_cleanup_failed {
+                    self.push_managed_library_cleanup_warning();
+                }
             }
             Err(error) => {
                 self.push_ephemeral_notification(
@@ -434,6 +459,7 @@ pub(crate) struct VerifiedDuplicateBatchContext<'batch> {
     pub(crate) store: &'batch dyn LibraryStore,
     pub(crate) metadata_service: &'batch dyn MetadataService,
     pub(crate) filesystem_validator: &'batch ManagedLibraryFilesystemValidator,
+    pub(crate) management_mode: LibraryManagementMode,
     pub(crate) recording_identities: &'batch Arc<Mutex<RecordingIdentityCache>>,
     pub(crate) cancellation: &'batch AtomicBool,
 }
@@ -500,6 +526,7 @@ fn consolidate_verified_duplicate(
         context.store,
         context.metadata_service,
         context.filesystem_validator,
+        context.management_mode,
         &merge.request(artwork_track_id),
     )
     .map_err(|_| VerifiedMergeRefusal::Failed)
@@ -551,6 +578,7 @@ pub(crate) fn consolidate_duplicate_tracks(
     store: &dyn LibraryStore,
     metadata_service: &dyn MetadataService,
     filesystem_validator: &ManagedLibraryFilesystemValidator,
+    management_mode: LibraryManagementMode,
     request: &DuplicateConsolidationRequest,
 ) -> ApplicationRuntimeResult<DuplicateConsolidationResult> {
     filesystem_validator
@@ -605,12 +633,27 @@ pub(crate) fn consolidate_duplicate_tracks(
         .flush_durable()
         .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
     let cleanup_failed = cleanup_committed(library_root, &journal).is_err();
+    // In a library Sustain keeps organized, the folders the removed files
+    // leave empty go too, as they do when a track is moved to the trash.
+    let empty_directory_cleanup_failed = management_mode
+        == LibraryManagementMode::CopyAddedFilesIntoLibrary
+        && prune_empty_ancestor_directories_for_sources(
+            library_root,
+            &journal
+                .entries
+                .iter()
+                .filter(|entry| entry.track_id != journal.survivor_id)
+                .map(|entry| entry.source.resolve(library_root))
+                .collect::<Vec<_>>(),
+        )
+        .failed;
     Ok(DuplicateConsolidationResult {
         survivor_id: plan.survivor.id,
         removed_track_ids: plan.removed_track_ids,
         summary: DuplicateConsolidationSummary {
             removed_tracks: journal.entries.len().saturating_sub(1),
             cleanup_failed,
+            empty_directory_cleanup_failed,
         },
     })
 }
@@ -1417,6 +1460,7 @@ mod tests {
                 &store,
                 &service,
                 &ManagedLibraryFilesystemValidator::default(),
+                LibraryManagementMode::CopyAddedFilesIntoLibrary,
                 &DuplicateConsolidationRequest {
                     track_ids: vec![track_id(1), track_id(2)],
                     audio_track_id: track_id(1),
@@ -1491,6 +1535,7 @@ mod tests {
                 &store,
                 &metadata,
                 &ManagedLibraryFilesystemValidator::default(),
+                LibraryManagementMode::CopyAddedFilesIntoLibrary,
                 &DuplicateConsolidationRequest {
                     track_ids: vec![track_id(1), track_id(2)],
                     audio_track_id: track_id(1),
@@ -1540,6 +1585,7 @@ mod tests {
             &store,
             &metadata,
             &ManagedLibraryFilesystemValidator::default(),
+            LibraryManagementMode::CopyAddedFilesIntoLibrary,
             &DuplicateConsolidationRequest {
                 track_ids: vec![track_id(1), track_id(2)],
                 audio_track_id: track_id(1),
@@ -1570,6 +1616,67 @@ mod tests {
         assert_eq!(store.track(track_id(2)), Ok(None));
         assert!(!journal_path(&root).exists());
         fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    /// Merge a survivor at the library root with a duplicate alone in
+    /// `Artist/Album/`, the library managed as `mode`, and say whether the
+    /// duplicate's `Artist` folder is still there.
+    fn duplicate_folder_left_after_merge(label: &str, mode: LibraryManagementMode) -> bool {
+        let root = test_root(label);
+        fs::create_dir_all(root.join("Artist/Album")).expect("create the duplicate's folders");
+        fs::write(root.join("keep.flac"), b"audio").expect("write survivor");
+        fs::write(root.join("Artist/Album/remove.flac"), b"duplicate").expect("write duplicate");
+        let store = SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store");
+        let survivor = track(1, "keep.flac", "Title");
+        store.save_track(survivor.clone()).expect("save survivor");
+        store
+            .save_track(track(2, "Artist/Album/remove.flac", "Title"))
+            .expect("save duplicate");
+        let metadata = FixedMetadata {
+            persisted: InitialTags {
+                metadata: survivor.metadata,
+                rating: Rating::unrated(),
+                has_embedded_artwork: false,
+            },
+        };
+
+        let result = consolidate_duplicate_tracks(
+            &root,
+            &store,
+            &metadata,
+            &ManagedLibraryFilesystemValidator::default(),
+            mode,
+            &DuplicateConsolidationRequest {
+                track_ids: vec![track_id(1), track_id(2)],
+                audio_track_id: track_id(1),
+                metadata: sustain_domain::DuplicateMetadataSelection::from_track(track_id(1)),
+                artwork_track_id: track_id(1),
+                rating_track_id: track_id(1),
+            },
+        )
+        .expect("consolidate");
+
+        assert!(!result.summary.empty_directory_cleanup_failed);
+        assert!(!root.join("Artist/Album/remove.flac").exists());
+        let left = root.join("Artist").exists();
+        fs::remove_dir_all(root).expect("cleanup");
+        left
+    }
+
+    #[test]
+    fn a_merge_in_an_organized_library_removes_the_folders_it_empties() {
+        assert!(!duplicate_folder_left_after_merge(
+            "organized",
+            LibraryManagementMode::CopyAddedFilesIntoLibrary
+        ));
+    }
+
+    #[test]
+    fn a_merge_in_a_library_kept_in_place_leaves_its_folders() {
+        assert!(duplicate_folder_left_after_merge(
+            "in-place",
+            LibraryManagementMode::ReferenceFilesInPlace
+        ));
     }
 
     #[test]
@@ -1803,6 +1910,7 @@ mod tests {
                 &store,
                 &FailingMetadata,
                 &ManagedLibraryFilesystemValidator::default(),
+                LibraryManagementMode::CopyAddedFilesIntoLibrary,
                 &DuplicateConsolidationRequest {
                     track_ids: vec![track_id(1), track_id(2)],
                     audio_track_id: track_id(1),
@@ -1847,6 +1955,7 @@ mod tests {
                 &store,
                 &FailingMetadata,
                 &ManagedLibraryFilesystemValidator::default(),
+                LibraryManagementMode::CopyAddedFilesIntoLibrary,
                 &DuplicateConsolidationRequest {
                     track_ids: vec![track_id(1), track_id(2)],
                     audio_track_id: track_id(1),
@@ -1972,6 +2081,7 @@ mod tests {
                     store: &self.store,
                     metadata_service: &self.metadata,
                     filesystem_validator: &ManagedLibraryFilesystemValidator::default(),
+                    management_mode: LibraryManagementMode::CopyAddedFilesIntoLibrary,
                     recording_identities: &self.cache,
                     cancellation: &self.cancellation,
                 },

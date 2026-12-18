@@ -291,6 +291,7 @@ fn merged(removed_tracks: usize, cleanup_failed: bool) -> DuplicateConsolidation
         summary: DuplicateConsolidationSummary {
             removed_tracks,
             cleanup_failed,
+            empty_directory_cleanup_failed: false,
         },
     }
 }

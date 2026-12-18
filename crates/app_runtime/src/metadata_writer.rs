@@ -191,11 +191,13 @@ enum MetadataWriterCommand {
     },
     ConsolidateDuplicateTracks {
         request: DuplicateConsolidationRequest,
+        management_mode: LibraryManagementMode,
     },
     ConsolidateVerifiedDuplicates {
         merges: Vec<VerifiedDuplicateMerge>,
         recording_identities: Arc<Mutex<RecordingIdentityCache>>,
         cancellation: Arc<AtomicBool>,
+        management_mode: LibraryManagementMode,
     },
     ReplaceTrackAudioFromYoutube {
         track_id: TrackId,
@@ -301,9 +303,13 @@ impl MetadataWriter {
     pub(crate) fn consolidate_duplicate_tracks(
         &self,
         request: DuplicateConsolidationRequest,
+        management_mode: LibraryManagementMode,
     ) -> bool {
         self.sender
-            .send(MetadataWriterCommand::ConsolidateDuplicateTracks { request })
+            .send(MetadataWriterCommand::ConsolidateDuplicateTracks {
+                request,
+                management_mode,
+            })
             .is_ok()
     }
 
@@ -312,12 +318,14 @@ impl MetadataWriter {
         merges: Vec<VerifiedDuplicateMerge>,
         recording_identities: Arc<Mutex<RecordingIdentityCache>>,
         cancellation: Arc<AtomicBool>,
+        management_mode: LibraryManagementMode,
     ) -> bool {
         self.sender
             .send(MetadataWriterCommand::ConsolidateVerifiedDuplicates {
                 merges,
                 recording_identities,
                 cancellation,
+                management_mode,
             })
             .is_ok()
     }
@@ -667,7 +675,10 @@ fn apply_command(
             *active = true;
             true
         }
-        MetadataWriterCommand::ConsolidateDuplicateTracks { request } => {
+        MetadataWriterCommand::ConsolidateDuplicateTracks {
+            request,
+            management_mode,
+        } => {
             let outcome = library_path
                 .as_deref()
                 .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)
@@ -677,6 +688,7 @@ fn apply_command(
                         library_store,
                         metadata_service,
                         managed_library_filesystem_validator,
+                        management_mode,
                         &request,
                     )
                 });
@@ -693,6 +705,7 @@ fn apply_command(
             merges,
             recording_identities,
             cancellation,
+            management_mode,
         } => {
             let outcome = library_path
                 .as_deref()
@@ -705,6 +718,7 @@ fn apply_command(
                             store: library_store,
                             metadata_service,
                             filesystem_validator: managed_library_filesystem_validator,
+                            management_mode,
                             recording_identities: &recording_identities,
                             cancellation: &cancellation,
                         },
