@@ -1031,16 +1031,24 @@ fn connect_row_activation(
     let gesture = gtk::GestureClick::new();
     gesture.set_button(gdk::BUTTON_PRIMARY);
     let on_click = on_activate.clone();
-    gesture.connect_pressed(move |gesture, n_press, _x, _y| {
+    gesture.connect_pressed(move |gesture, n_press, x, y| {
+        let Some(row) = gesture.widget() else {
+            return;
+        };
+        // A press on a button in the row, such as Eject, is the button's.
+        // A button acts when the press is released: claimed here, the press
+        // would open the row and take the click from the button.
+        if lands_on_button(&row, x, y) {
+            gesture.set_state(gtk::EventSequenceState::Denied);
+            return;
+        }
         gesture.set_state(gtk::EventSequenceState::Claimed);
         let activation = if n_press == 2 {
             RowActivation::OpenAndPlay
         } else {
             RowActivation::Open
         };
-        if let Some(row) = gesture.widget() {
-            on_click(&row, activation);
-        }
+        on_click(&row, activation);
     });
     row.add_controller(gesture);
 
@@ -1053,6 +1061,21 @@ fn connect_row_activation(
         })),
     ));
     row.add_controller(keys);
+}
+
+/// Whether the point (`x`, `y`) of `row` is on a button inside it.
+fn lands_on_button(row: &gtk::Widget, x: f64, y: f64) -> bool {
+    let mut target = row.pick(x, y, gtk::PickFlags::DEFAULT);
+    while let Some(widget) = target {
+        if &widget == row {
+            return false;
+        }
+        if widget.is::<gtk::Button>() {
+            return true;
+        }
+        target = widget.parent();
+    }
+    false
 }
 
 /// Builds a standalone top-level sidebar row (Music, Artists, Devices, …).
@@ -1103,8 +1126,9 @@ fn sidebar_eject_button(on_eject: impl Fn() + 'static) -> gtk::Button {
     eject.add_css_class("playlist-sidebar-eject");
     eject.set_tooltip_text(Some(&gettext("Eject")));
     eject.set_valign(gtk::Align::Center);
-    // The button's own activation, so Enter ejects as a click does. Its press is claimed before the row's gesture sees it, so a
-    // click ejects without also opening the row.
+    // The button's own activation, so Enter ejects as a click does. The
+    // row leaves a press on the button to it, so a click ejects without
+    // also opening the row.
     eject.connect_clicked(move |_| on_eject());
     eject
 }
@@ -1827,7 +1851,8 @@ mod tests {
 
     use super::{
         PlaylistSidebar, RowActivation, SidebarDeviceEntry, SidebarSelection, build_row_factory,
-        build_standalone_sidebar_row, connect_row_activation, sidebar_eject_button,
+        build_standalone_sidebar_row, build_standalone_sidebar_row_parts, connect_row_activation,
+        lands_on_button, sidebar_eject_button,
     };
     use sustain_app_runtime::{
         ConnectedDevice, DeviceKind, DeviceTarget, PlaylistTreeNode, RawTocTrack, SyncDeviceId,
@@ -2171,6 +2196,39 @@ mod tests {
             }
 
             assert_eq!(ejected.get(), 1);
+            window.destroy();
+        });
+    }
+
+    /// A press on a row's Eject button is left to the button, which acts
+    /// on release; a press anywhere else in the row opens it.
+    #[test]
+    fn a_press_on_the_eject_button_is_the_button_s() {
+        crate::test_support::with_gtk(|| {
+            let parts = build_standalone_sidebar_row_parts("iPod", "multimedia-player-symbolic");
+            let eject = sidebar_eject_button(|| {});
+            parts.content.append(&eject);
+            let window = gtk::Window::new();
+            window.set_default_size(240, 40);
+            window.set_child(Some(&parts.row));
+            window.present();
+            let context = glib::MainContext::default();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while eject.width() == 0 && std::time::Instant::now() < deadline {
+                context.iteration(false);
+            }
+            let row = parts.row.upcast_ref::<gtk::Widget>();
+            let centre = |widget: &gtk::Widget| {
+                let bounds = widget.compute_bounds(row).expect("bounds in the row");
+                (
+                    f64::from(bounds.x() + bounds.width() / 2.0),
+                    f64::from(bounds.y() + bounds.height() / 2.0),
+                )
+            };
+
+            let (x, y) = centre(eject.upcast_ref());
+            assert!(lands_on_button(row, x, y));
+            assert!(!lands_on_button(row, 2.0, y));
             window.destroy();
         });
     }
