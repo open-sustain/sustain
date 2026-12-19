@@ -3,8 +3,8 @@
 Sustain has a command line made for AI agents, such as Claude Code or Codex:
 `sustain agent`. Through it, an agent you ask can tidy the library for you:
 rename titles, unify genre spellings, fill in missing fields, merge
-duplicates, embed covers it found, or bring over play counts and playlists
-from another player.
+duplicates, embed covers it found, swap in better copies of your songs, or
+bring over play counts and playlists from another player.
 
 The agent decides what to change. Sustain checks each change and makes it
 the way an edit made in its window is made: the library database changes
@@ -34,6 +34,8 @@ Then say what you want, for example:
   them."
 - "Merge the duplicates in my library, keeping the best-quality file of
   each."
+- "Find my MP3s under 192 kbps, buy lossless copies of them, and swap them
+  in." Each track keeps its tags, cover, rating, plays and playlists.
 
 ## How the library stays safe
 
@@ -53,6 +55,10 @@ Then say what you want, for example:
 - **A merge cannot be undone.** Merging duplicates deletes the files of the
   tracks that leave the library, as Sustain's merge dialog does. Covers
   embedded or removed are not undone either.
+- **A replaced file goes to the trash.** `replace-audio` copies the new file
+  into the library and moves the old one to the trash, where you can still
+  find it. Sustain checks only that the new file is audio, so the dry run
+  shows the length and bitrate of both, for the agent to compare.
 
 Play and skip counts, last played and skipped dates, date added, the checked
 state and the playback options stay in the database, as they do when you
@@ -66,6 +72,7 @@ file's tags too.
 | `sustain agent edit` | Changes track fields, from one JSON line per track. |
 | `sustain agent artwork` | Embeds an image as the cover of tracks, or removes their cover. |
 | `sustain agent merge` | Merges duplicate tracks into one. |
+| `sustain agent replace-audio` | Replaces the audio of tracks with better copies, keeping the tracks. |
 | `sustain agent playlist` | Creates playlist folders and playlists, and adds tracks to playlists. |
 | `sustain agent close` | Quits the Sustain open on the library and waits until it has exited. |
 | `sustain agent schema` | Lists every field and every input, as JSON. |
@@ -99,5 +106,6 @@ exports.
 Run the commands through Flatpak:
 `flatpak run io.github.open_sustain.sustain agent --help`. The database is
 then in `~/.var/app/io.github.open_sustain.sustain/data/sustain/`, as the
-help says. An image given to `artwork` must be under your home folder, where
-the Flatpak can read it.
+help says. An image given to `artwork`, or an audio file given to
+`replace-audio`, must be under your home folder, where the Flatpak can read
+it.

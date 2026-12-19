@@ -12,6 +12,10 @@ pub enum CommandOutcome {
     Done,
     /// The command made this playlist, folder or smart playlist.
     Created(PlaylistItem),
+    /// The command replaced a track's audio before returning;
+    /// `original_retained` says the original file could not go to the
+    /// trash and is still in the library folder.
+    AudioReplaced { original_retained: bool },
 }
 
 impl ApplicationRuntime {
@@ -177,6 +181,9 @@ impl ApplicationRuntime {
             }
             ApplicationCommand::ReplaceTrackAudioFromYoutube { track_id, url } => {
                 self.request_youtube_audio_replacement(track_id, url)?;
+            }
+            ApplicationCommand::ReplaceTrackAudio { track_id, audio } => {
+                return self.replace_track_audio_from_file(track_id, &audio);
             }
             ApplicationCommand::ConsolidateDuplicateTracks(request) => {
                 self.consolidate_duplicate_tracks(request)?;

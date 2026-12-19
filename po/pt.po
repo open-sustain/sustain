@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-17 12:07+0100\n"
+"POT-Creation-Date: 2026-12-19 13:14+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Portuguese\n"
@@ -92,7 +92,7 @@ msgstr "Já está em curso uma sincronização de dispositivo."
 msgid "A folder cannot be moved inside itself."
 msgstr "Uma pasta não pode ser movida para dentro de si própria."
 
-#: crates/app_runtime/src/lib.rs:1310
+#: crates/app_runtime/src/lib.rs:1314
 #, rust-format
 msgid ""
 "A managed-library metadata edit could not finish safely. Sustain retained "
@@ -129,7 +129,7 @@ msgstr "Ficheiro de áudio AIFF"
 msgid "About"
 msgstr "Acerca"
 
-#: crates/ui_gtk/src/shortcuts.rs:781
+#: crates/ui_gtk/src/shortcuts.rs:784
 #, rust-format
 msgid "About Sustain"
 msgstr "Sobre o Sustain"
@@ -291,7 +291,7 @@ msgstr "Já está em curso outra tarefa em segundo plano."
 msgid "Appearance"
 msgstr "Aspeto"
 
-#: crates/ui_gtk/src/shortcuts.rs:685
+#: crates/ui_gtk/src/shortcuts.rs:688
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Application"
@@ -340,7 +340,7 @@ msgstr "Capa obtida. A guardá-la no ficheiro de áudio."
 msgid "Artwork is embedded in the audio file."
 msgstr "A capa está incorporada no ficheiro de áudio."
 
-#: crates/app_runtime/src/lib.rs:1233
+#: crates/app_runtime/src/lib.rs:1237
 #, rust-format
 msgid "Artwork updated."
 msgstr "Capa atualizada."
@@ -411,7 +411,7 @@ msgstr "O BPM tem de ser um número superior a 0 e no máximo {max}."
 msgid "BPM range"
 msgstr "Intervalo de BPM"
 
-#: crates/app_runtime/src/lib.rs:3401
+#: crates/app_runtime/src/lib.rs:3405
 #, rust-format
 msgid ""
 "Background BPM analysis is enabled. These tracks are already queued by the "
@@ -420,7 +420,7 @@ msgstr ""
 "A análise de BPM em segundo plano está ativada. Estas faixas já estão na "
 "fila da passagem global."
 
-#: crates/app_runtime/src/lib.rs:3407
+#: crates/app_runtime/src/lib.rs:3411
 #, rust-format
 msgid ""
 "Background audio analysis is enabled. These tracks are already queued by the "
@@ -429,7 +429,7 @@ msgstr ""
 "A análise de áudio em segundo plano está ativada. Estas faixas já estão na "
 "fila da passagem global."
 
-#: crates/app_runtime/src/lib.rs:3404
+#: crates/app_runtime/src/lib.rs:3408
 #, rust-format
 msgid ""
 "Background key detection is enabled. These tracks are already queued by the "
@@ -647,7 +647,7 @@ msgstr "Fechar"
 msgid "Close window"
 msgstr "Fechar janela"
 
-#: crates/app_runtime/src/lib.rs:2897
+#: crates/app_runtime/src/lib.rs:2901
 #, rust-format
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr ""
@@ -708,7 +708,7 @@ msgstr "Consolidar faixas duplicadas"
 msgid "Consolidate to single track"
 msgstr "Consolidar numa única faixa"
 
-#: crates/app_runtime/src/duplicate_consolidation.rs:175
+#: crates/app_runtime/src/duplicate_consolidation.rs:185
 #, rust-format
 msgid "Consolidating duplicate tracks..."
 msgstr "A consolidar faixas duplicadas…"
@@ -752,12 +752,12 @@ msgstr "A copiar faixas ({completed}/{total})…"
 msgid "Could not copy the files: {error}."
 msgstr "Não foi possível copiar os ficheiros: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1695
+#: crates/ui_gtk/src/main_window.rs:1714
 #, rust-format
 msgid "Could not eject the device."
 msgstr "Não foi possível ejetar o dispositivo."
 
-#: crates/ui_gtk/src/main_window.rs:1655
+#: crates/ui_gtk/src/main_window.rs:1674
 #, rust-format
 msgid "Could not eject the disc."
 msgstr "Não foi possível ejetar o disco."
@@ -768,7 +768,7 @@ msgstr "Não foi possível ejetar o disco."
 msgid "Could not fetch cover art."
 msgstr "Não foi possível obter a capa."
 
-#: crates/ui_gtk/src/main_window.rs:1679
+#: crates/ui_gtk/src/main_window.rs:1698
 #, rust-format
 msgid "Could not find the mounted device to eject."
 msgstr "Não foi possível encontrar o dispositivo montado a ejetar."
@@ -783,7 +783,7 @@ msgstr "Não foi possível abrir o Discogs: {error}."
 msgid "Could not plan the device sync: {detail}"
 msgstr "Não foi possível planear a sincronização do dispositivo: {detail}"
 
-#: crates/ui_gtk/src/main_window.rs:1572
+#: crates/ui_gtk/src/main_window.rs:1591
 #, rust-format
 msgid "Could not reach MusicBrainz; using fallback CD metadata."
 msgstr ""
@@ -810,12 +810,12 @@ msgstr "Não foi possível procurar dispositivos Android: {error}"
 msgid "Could not show the file's folder: {error}."
 msgstr "Não foi possível mostrar a pasta do ficheiro: {error}."
 
-#: crates/ui_gtk/src/main_window.rs:1710
+#: crates/ui_gtk/src/main_window.rs:1729
 #, rust-format
 msgid "Could not unmount the device."
 msgstr "Não foi possível desmontar o dispositivo."
 
-#: crates/ui_gtk/src/command_controller.rs:59
+#: crates/ui_gtk/src/command_controller.rs:61
 #, rust-format
 msgid "Could not use the selected artwork: {error}."
 msgstr "Não foi possível usar a capa selecionada: {error}."
@@ -1022,7 +1022,7 @@ msgstr "Documentação"
 msgid "Download and Replace"
 msgstr "Transferir e substituir"
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:80
+#: crates/app_runtime/src/youtube_audio_replacement.rs:52
 #, rust-format
 msgid "Downloading replacement audio from YouTube..."
 msgstr "A transferir o áudio de substituição do YouTube…"
@@ -1130,14 +1130,14 @@ msgstr ""
 msgid "Enhanced Shuffle will choose the next track."
 msgstr "A reprodução aleatória melhorada vai escolher a faixa seguinte."
 
-#: crates/app_runtime/src/lib.rs:2798
+#: crates/app_runtime/src/lib.rs:2802
 #, rust-format
 msgid "Enhanced Shuffle: failed to persist the rebuilt index."
 msgstr ""
 "Reprodução aleatória melhorada: não foi possível guardar o índice "
 "reconstruído."
 
-#: crates/app_runtime/src/lib.rs:2784
+#: crates/app_runtime/src/lib.rs:2788
 #, rust-format
 msgid "Enhanced Shuffle: failed to serialise the rebuilt index."
 msgstr ""
@@ -1188,7 +1188,7 @@ msgstr ""
 msgid "Features:"
 msgstr "Funcionalidades:"
 
-#: crates/ui_gtk/src/now_playing.rs:629
+#: crates/ui_gtk/src/now_playing.rs:635
 #, rust-format
 msgid "Fetch artwork"
 msgstr "Obter capa"
@@ -1208,7 +1208,7 @@ msgstr "Obter letras em falta"
 msgid "Fetch missing tags"
 msgstr "Obter etiquetas em falta"
 
-#: crates/ui_gtk/src/now_playing.rs:705
+#: crates/ui_gtk/src/now_playing.rs:711
 #: crates/ui_gtk/src/track_info/artwork.rs:565
 #, rust-format
 msgid "Fetching artwork…"
@@ -1308,12 +1308,12 @@ msgstr "Género"
 msgid "Grouping"
 msgstr "Agrupamento"
 
-#: crates/ui_gtk/src/shortcuts.rs:192
+#: crates/ui_gtk/src/shortcuts.rs:195
 #, rust-format
 msgid "Help"
 msgstr "Ajuda"
 
-#: crates/ui_gtk/src/titlebar.rs:104
+#: crates/ui_gtk/src/titlebar.rs:105
 #, rust-format
 msgid "High volume"
 msgstr "Volume alto"
@@ -1397,7 +1397,7 @@ msgstr "Incluir na reprodução automática"
 msgid "Innocuous"
 msgstr "Inofensivo"
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:230
+#: crates/app_runtime/src/youtube_audio_replacement.rs:161
 #, rust-format
 msgid "Install yt-dlp and FFmpeg before replacing audio from YouTube."
 msgstr ""
@@ -1464,7 +1464,7 @@ msgstr "Deteção de tonalidade"
 msgid "Key must be a musical key, such as Am, F#, or 8A."
 msgstr "A tonalidade tem de ser uma tonalidade musical, como Am, F# ou 8A."
 
-#: crates/ui_gtk/src/shortcuts.rs:194
+#: crates/ui_gtk/src/shortcuts.rs:197
 #, rust-format
 msgid "Keyboard shortcuts"
 msgstr "Atalhos de teclado"
@@ -1527,7 +1527,7 @@ msgstr "Deixados como estão: {groups}."
 msgid "Library"
 msgstr "Biblioteca"
 
-#: crates/ui_gtk/src/shortcuts.rs:679
+#: crates/ui_gtk/src/shortcuts.rs:682
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Library"
@@ -1678,7 +1678,7 @@ msgstr "Mostra a vista Histórico na secção Biblioteca da coluna esquerda."
 msgid "Lists the Statistics view in the left column's Library section."
 msgstr "Mostra a vista Estatísticas na secção Biblioteca da coluna esquerda."
 
-#: crates/app_runtime/src/lib.rs:1084
+#: crates/app_runtime/src/lib.rs:1088
 #, rust-format
 msgid "Loading library…"
 msgstr "A carregar a biblioteca…"
@@ -1750,7 +1750,7 @@ msgstr ""
 "Procura letras sincronizadas e simples no LRClib para as faixas que não têm "
 "nenhuma. Nunca substitui letras já existentes."
 
-#: crates/ui_gtk/src/titlebar.rs:103
+#: crates/ui_gtk/src/titlebar.rs:104
 #, rust-format
 msgid "Low volume"
 msgstr "Volume baixo"
@@ -1792,7 +1792,7 @@ msgstr "Vista principal da biblioteca com o tema escuro do sistema"
 msgid "Main library view in the system light theme"
 msgstr "Vista principal da biblioteca com o tema claro do sistema"
 
-#: crates/ui_gtk/src/titlebar.rs:129
+#: crates/ui_gtk/src/titlebar.rs:130
 #, rust-format
 msgid "Main menu"
 msgstr "Menu principal"
@@ -1876,7 +1876,7 @@ msgstr "Géneros preferidos"
 msgid "Most played genres"
 msgstr "Géneros mais ouvidos"
 
-#: crates/ui_gtk/src/shortcuts.rs:240 crates/ui_gtk/src/track_context.rs:409
+#: crates/ui_gtk/src/shortcuts.rs:243 crates/ui_gtk/src/track_context.rs:409
 #: crates/ui_gtk/src/track_context.rs:1003
 #: crates/ui_gtk/src/track_context.rs:1005
 #, rust-format
@@ -1963,7 +1963,7 @@ msgstr "Faixa seguinte"
 msgid "Next track (Ctrl+])"
 msgstr "Faixa seguinte (Ctrl+])"
 
-#: crates/ui_gtk/src/titlebar.rs:68
+#: crates/ui_gtk/src/titlebar.rs:69
 #, rust-format
 msgid "Next, right-click to display the queue"
 msgstr "Seguinte; clique direito para mostrar a fila"
@@ -2248,7 +2248,7 @@ msgstr "Paranoico"
 msgid "Paste Artwork"
 msgstr "Colar capa"
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:228
+#: crates/app_runtime/src/youtube_audio_replacement.rs:159
 #, rust-format
 msgid "Paste a valid YouTube URL."
 msgstr "Cole um URL válido do YouTube."
@@ -2324,12 +2324,12 @@ msgstr "Reproduzir álbum"
 msgid "Play count"
 msgstr "Reproduções"
 
-#: crates/ui_gtk/src/titlebar.rs:65
+#: crates/ui_gtk/src/titlebar.rs:66
 #, rust-format
 msgid "Play/Pause"
 msgstr "Reproduzir/Pausa"
 
-#: crates/ui_gtk/src/shortcuts.rs:674
+#: crates/ui_gtk/src/shortcuts.rs:677
 #, rust-format
 msgctxt "shortcuts group"
 msgid "Playback"
@@ -2416,7 +2416,7 @@ msgstr "Faixa anterior"
 msgid "Previous track (Ctrl+[)"
 msgstr "Faixa anterior (Ctrl+[)"
 
-#: crates/ui_gtk/src/titlebar.rs:61
+#: crates/ui_gtk/src/titlebar.rs:62
 #, rust-format
 msgid "Previous, right-click to display the earlier tracks"
 msgstr "Anterior; clique direito para mostrar as faixas anteriores"
@@ -2441,63 +2441,63 @@ msgstr "Eliminar o histórico de audição?"
 msgid "Quality"
 msgstr "Qualidade"
 
-#: crates/app_runtime/src/lib.rs:3464
+#: crates/app_runtime/src/lib.rs:3468
 #, rust-format
 msgid "Queued {count} track for BPM analysis."
 msgid_plural "Queued {count} tracks for BPM analysis."
 msgstr[0] "{count} faixa na fila para análise de BPM."
 msgstr[1] "{count} faixas na fila para análise de BPM."
 
-#: crates/app_runtime/src/lib.rs:3479
+#: crates/app_runtime/src/lib.rs:3483
 #, rust-format
 msgid "Queued {count} track for analysis."
 msgid_plural "Queued {count} tracks for analysis."
 msgstr[0] "{count} faixa na fila para análise."
 msgstr[1] "{count} faixas na fila para análise."
 
-#: crates/app_runtime/src/lib.rs:3561
+#: crates/app_runtime/src/lib.rs:3565
 #, rust-format
 msgid "Queued {count} track for artwork retrieval."
 msgid_plural "Queued {count} tracks for artwork retrieval."
 msgstr[0] "{count} faixa na fila para obtenção de capa."
 msgstr[1] "{count} faixas na fila para obtenção de capa."
 
-#: crates/app_runtime/src/lib.rs:3474
+#: crates/app_runtime/src/lib.rs:3478
 #, rust-format
 msgid "Queued {count} track for audio analysis."
 msgid_plural "Queued {count} tracks for audio analysis."
 msgstr[0] "{count} faixa na fila para análise de áudio."
 msgstr[1] "{count} faixas na fila para análise de áudio."
 
-#: crates/app_runtime/src/lib.rs:3469
+#: crates/app_runtime/src/lib.rs:3473
 #, rust-format
 msgid "Queued {count} track for key detection."
 msgid_plural "Queued {count} tracks for key detection."
 msgstr[0] "{count} faixa na fila para deteção de tonalidade."
 msgstr[1] "{count} faixas na fila para deteção de tonalidade."
 
-#: crates/app_runtime/src/lib.rs:3556
+#: crates/app_runtime/src/lib.rs:3560
 #, rust-format
 msgid "Queued {count} track for lyrics retrieval."
 msgid_plural "Queued {count} tracks for lyrics retrieval."
 msgstr[0] "{count} faixa na fila para obtenção de letra."
 msgstr[1] "{count} faixas na fila para obtenção de letra."
 
-#: crates/app_runtime/src/lib.rs:3571
+#: crates/app_runtime/src/lib.rs:3575
 #, rust-format
 msgid "Queued {count} track for online retrieval."
 msgid_plural "Queued {count} tracks for online retrieval."
 msgstr[0] "{count} faixa na fila para obtenção online."
 msgstr[1] "{count} faixas na fila para obtenção online."
 
-#: crates/app_runtime/src/lib.rs:3566
+#: crates/app_runtime/src/lib.rs:3570
 #, rust-format
 msgid "Queued {count} track for tag enrichment."
 msgid_plural "Queued {count} tracks for tag enrichment."
 msgstr[0] "{count} faixa na fila para enriquecimento de etiquetas."
 msgstr[1] "{count} faixas na fila para enriquecimento de etiquetas."
 
-#: crates/ui_gtk/src/shortcuts.rs:191
+#: crates/ui_gtk/src/shortcuts.rs:194
 #, rust-format
 msgid "Quit Sustain"
 msgstr "Sair do Sustain"
@@ -2524,14 +2524,12 @@ msgstr "Pesquisa em tempo real com colunas ordenáveis e personalizáveis"
 msgid "Rebuilding the Enhanced Shuffle index…"
 msgstr "A reconstruir o índice da reprodução aleatória melhorada…"
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:48
+#: crates/app_runtime/src/audio_replacement.rs:251
 #, rust-format
 msgid ""
-"Recovered an interrupted YouTube audio replacement, but retained the "
-"previous pathname because its identity could not be proven."
-msgstr ""
-"Foi recuperada uma substituição de áudio do YouTube interrompida, mas o "
-"caminho anterior foi mantido porque não foi possível provar a sua identidade."
+"Recovered an interrupted audio replacement, but retained the previous "
+"pathname because its identity could not be proven."
+msgstr "Foi recuperada uma substituição de áudio interrompida, mas o caminho anterior foi mantido porque não foi possível provar a sua identidade."
 
 #: crates/ui_gtk/src/statistics.rs:431
 #, rust-format
@@ -2568,7 +2566,7 @@ msgstr "Remover da lista de reprodução"
 msgid "Remove from queue"
 msgstr "Remover da fila"
 
-#: crates/ui_gtk/src/shortcuts.rs:244
+#: crates/ui_gtk/src/shortcuts.rs:247
 #, rust-format
 msgid "Remove from the playlist, or from the library"
 msgstr "Remover da lista de reprodução ou da biblioteca"
@@ -2605,7 +2603,7 @@ msgstr "Repetir"
 msgid "Replace Audio from YouTube"
 msgstr "Substituir áudio a partir do YouTube"
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:164
+#: crates/app_runtime/src/youtube_audio_replacement.rs:123
 #, rust-format
 msgid ""
 "Replacement installed, but the previous audio file could not be moved to "
@@ -2695,7 +2693,7 @@ msgstr "Taxa de amostragem"
 msgid "Save library path and scan now"
 msgstr "Guardar o caminho da biblioteca e analisar agora"
 
-#: crates/app_runtime/src/lib.rs:2870
+#: crates/app_runtime/src/lib.rs:2874
 #, rust-format
 msgid "Saved columns could not be read; default columns are shown."
 msgstr ""
@@ -2748,7 +2746,7 @@ msgstr "A procurar faixas duplicadas…"
 msgid "Scanning library..."
 msgstr "A analisar a biblioteca…"
 
-#: crates/ui_gtk/src/titlebar.rs:114
+#: crates/ui_gtk/src/titlebar.rs:115
 #, rust-format
 msgid "Search"
 msgstr "Pesquisar"
@@ -2793,7 +2791,7 @@ msgstr ""
 "tempo e a tempo duplo. Alargue-o para música muito lenta ou rápida; reduza-o "
 "se os resultados tendem a ficar em metade ou no dobro do tempo esperado."
 
-#: crates/ui_gtk/src/preferences/mod.rs:201 crates/ui_gtk/src/shortcuts.rs:198
+#: crates/ui_gtk/src/preferences/mod.rs:201 crates/ui_gtk/src/shortcuts.rs:201
 #, rust-format
 msgid "Settings"
 msgstr "Definições"
@@ -2854,7 +2852,7 @@ msgstr "Mostrar letra"
 msgid "Show or hide the sidebar"
 msgstr "Mostrar ou ocultar a barra lateral"
 
-#: crates/ui_gtk/src/shortcuts.rs:766
+#: crates/ui_gtk/src/shortcuts.rs:769
 #, rust-format
 msgid "Show sidebar"
 msgstr "Mostrar barra lateral"
@@ -2991,7 +2989,7 @@ msgstr ""
 "sincronizadas na mesma, mas essa informação faltará nos leitores Pioneer. "
 "Execute primeiro Analisar para preencher as lacunas."
 
-#: crates/ui_gtk/src/command_controller.rs:98
+#: crates/ui_gtk/src/command_controller.rs:100
 #: crates/ui_gtk/src/track_info/multi.rs:221
 #, rust-format
 msgid "Some selected tracks could not be updated."
@@ -3140,7 +3138,7 @@ msgstr ""
 "O Sustain manteve ficheiros de recuperação porque a limpeza não pôde "
 "terminar em segurança."
 
-#: crates/ui_gtk/src/shortcuts.rs:670
+#: crates/ui_gtk/src/shortcuts.rs:673
 #, rust-format
 msgid "Sustain shortcuts"
 msgstr "Atalhos do Sustain"
@@ -3247,21 +3245,21 @@ msgid "That folder could not be opened; the library folder is unchanged."
 msgstr ""
 "Não foi possível abrir essa pasta; a pasta de biblioteca não é alterada."
 
-#: crates/app_runtime/src/lib.rs:3493
+#: crates/app_runtime/src/lib.rs:3497
 #, rust-format
 msgid "That track already has BPM analysis — nothing to queue."
 msgid_plural "All {count} tracks already have BPM analysis — nothing to queue."
 msgstr[0] "Essa faixa já tem análise de BPM — nada a pôr na fila."
 msgstr[1] "As {count} faixas já têm análise de BPM — nada a pôr na fila."
 
-#: crates/app_runtime/src/lib.rs:3508
+#: crates/app_runtime/src/lib.rs:3512
 #, rust-format
 msgid "That track already has analysis — nothing to queue."
 msgid_plural "All {count} tracks already have analysis — nothing to queue."
 msgstr[0] "Essa faixa já está analisada — nada a pôr na fila."
 msgstr[1] "As {count} faixas já estão analisadas — nada a pôr na fila."
 
-#: crates/app_runtime/src/lib.rs:3503
+#: crates/app_runtime/src/lib.rs:3507
 #, rust-format
 msgid "That track already has audio analysis — nothing to queue."
 msgid_plural ""
@@ -3269,7 +3267,7 @@ msgid_plural ""
 msgstr[0] "Essa faixa já tem análise de áudio — nada a pôr na fila."
 msgstr[1] "As {count} faixas já têm análise de áudio — nada a pôr na fila."
 
-#: crates/app_runtime/src/lib.rs:3498
+#: crates/app_runtime/src/lib.rs:3502
 #, rust-format
 msgid "That track already has key detection — nothing to queue."
 msgid_plural ""
@@ -3283,13 +3281,13 @@ msgstr[1] ""
 msgid "The CD could not be imported."
 msgstr "Não foi possível importar o CD."
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:242
+#: crates/app_runtime/src/youtube_audio_replacement.rs:173
 #, rust-format
 msgid "The YouTube audio download exceeded Sustain's time limit."
 msgstr ""
 "A transferência do áudio do YouTube excedeu o limite de tempo do Sustain."
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:245
+#: crates/app_runtime/src/youtube_audio_replacement.rs:176
 #, rust-format
 msgid "The YouTube audio download was cancelled."
 msgstr "A transferência do áudio do YouTube foi cancelada."
@@ -3367,21 +3365,16 @@ msgid "The disc is being imported. Play it once the import is done."
 msgstr ""
 "O disco está a ser importado. Reproduza-o quando a importação terminar."
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:239
+#: crates/app_runtime/src/youtube_audio_replacement.rs:170
 #, rust-format
 msgid "The downloaded YouTube replacement exceeded Sustain's size limit."
 msgstr ""
 "A substituição transferida do YouTube excede o limite de tamanho do Sustain."
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:130
+#: crates/app_runtime/src/youtube_audio_replacement.rs:103
 #, rust-format
 msgid "The downloaded audio could not be published safely."
 msgstr "Não foi possível publicar o áudio transferido em segurança."
-
-#: crates/app_runtime/src/notifications.rs:1147
-#, rust-format
-msgid "The downloaded audio could not safely replace this track."
-msgstr "O áudio transferido não pôde substituir esta faixa em segurança."
 
 #: crates/app_runtime/src/notifications.rs:1086
 #, rust-format
@@ -3447,7 +3440,7 @@ msgstr ""
 msgid "The library database could not be updated."
 msgstr "Não foi possível atualizar a base de dados da biblioteca."
 
-#: crates/app_runtime/src/lib.rs:1124
+#: crates/app_runtime/src/lib.rs:1128
 #, rust-format
 msgid "The music library could not be loaded."
 msgstr "Não foi possível carregar a biblioteca de música."
@@ -3456,6 +3449,11 @@ msgstr "Não foi possível carregar a biblioteca de música."
 #, rust-format
 msgid "The music library is still loading."
 msgstr "A biblioteca de música ainda está a carregar."
+
+#: crates/app_runtime/src/notifications.rs:1147
+#, rust-format
+msgid "The new audio could not safely replace this track."
+msgstr "O novo áudio não pôde substituir esta faixa em segurança."
 
 #: crates/ui_gtk/src/smart_playlist_editor/model.rs:436
 #, rust-format
@@ -3696,7 +3694,7 @@ msgid ""
 msgstr ""
 "Esta capa foi encontrada online. A faixa mantém a sua a menos que a use."
 
-#: crates/ui_gtk/src/main_window.rs:1719
+#: crates/ui_gtk/src/main_window.rs:1738
 #, rust-format
 msgid "This device cannot be ejected by the desktop."
 msgstr "Este dispositivo não pode ser ejetado pelo ambiente de trabalho."
@@ -3835,7 +3833,7 @@ msgstr "Número da faixa"
 msgid "Track Total"
 msgstr "Total de faixas"
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:170
+#: crates/app_runtime/src/youtube_audio_replacement.rs:128
 #, rust-format
 msgid "Track audio replaced from YouTube."
 msgstr "Áudio da faixa substituído a partir do YouTube."
@@ -3951,7 +3949,7 @@ msgstr "Vários artistas"
 msgid "Version {version}"
 msgstr "Versão {version}"
 
-#: crates/ui_gtk/src/shortcuts.rs:683
+#: crates/ui_gtk/src/shortcuts.rs:686
 #, rust-format
 msgctxt "shortcuts group"
 msgid "View"
@@ -3977,7 +3975,7 @@ msgstr "Ver como lista"
 msgid "Views"
 msgstr "Vistas"
 
-#: crates/ui_gtk/src/titlebar.rs:101
+#: crates/ui_gtk/src/titlebar.rs:102
 #, rust-format
 msgid "Volume"
 msgstr "Volume"
@@ -4071,7 +4069,7 @@ msgstr "Não foi possível carregar as suas definições."
 msgid "Your settings could not be saved."
 msgstr "Não foi possível guardar as suas definições."
 
-#: crates/ui_gtk/src/now_playing.rs:631
+#: crates/ui_gtk/src/now_playing.rs:637
 #, rust-format
 msgid "Zoom artwork"
 msgstr "Ampliar capa"
@@ -4434,14 +4432,14 @@ msgstr "lista inteligente sem título"
 msgid "value"
 msgstr "valor"
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:233
+#: crates/app_runtime/src/youtube_audio_replacement.rs:164
 #, rust-format
 msgid "yt-dlp could not download usable audio from that YouTube URL."
 msgstr ""
 "O yt-dlp não conseguiu transferir áudio utilizável a partir desse URL do "
 "YouTube."
 
-#: crates/app_runtime/src/youtube_audio_replacement.rs:236
+#: crates/app_runtime/src/youtube_audio_replacement.rs:167
 #, rust-format
 msgid "yt-dlp returned an unsupported or unsafe audio file."
 msgstr "O yt-dlp devolveu um ficheiro de áudio não suportado ou inseguro."
@@ -4552,14 +4550,14 @@ msgid_plural "{count} duplicate groups"
 msgstr[0] "{count} grupo de duplicados"
 msgstr[1] "{count} grupos de duplicados"
 
-#: crates/app_runtime/src/duplicate_consolidation.rs:395
+#: crates/app_runtime/src/duplicate_consolidation.rs:428
 #, rust-format
 msgid "{count} duplicate track consolidated."
 msgid_plural "{count} duplicate tracks consolidated."
 msgstr[0] "{count} faixa duplicada consolidada."
 msgstr[1] "{count} faixas duplicadas consolidadas."
 
-#: crates/app_runtime/src/duplicate_consolidation.rs:383
+#: crates/app_runtime/src/duplicate_consolidation.rs:416
 #, rust-format
 msgid ""
 "{count} duplicate track consolidated. Sustain retained recovery files "

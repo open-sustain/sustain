@@ -37,11 +37,11 @@ pub use sustain_domain::{
     SmartPlaylistMatchKind, SmartPlaylistMatcher, SmartPlaylistNumberField,
     SmartPlaylistNumberOperator, SmartPlaylistRule, SmartPlaylistRuleSet, SmartPlaylistTextField,
     SmartPlaylistTextOperator, SmartShuffleEntropy, Spellings, SyncDevice, SyncDeviceId,
-    SyncedLyrics, SystemMonotonicClock, Track, TrackAvailability, TrackColumnEntry,
-    TrackColumnLayout, TrackColumnLayoutScope, TrackColumnSort, TrackContentHash, TrackFields,
-    TrackId, TrackLocation, TrackMetadata, TrackPlaybackOptions, TrackPlaybackOptionsChange,
-    TrackRelativePath, UiSettings, UiSidebarSelection, UiWindowSize, UserSettings,
-    VerifiedDuplicateMerge, ViewAs, VolumeAdjustment, VolumePercent, WaveformSegment,
+    SyncedLyrics, SystemMonotonicClock, Track, TrackAudioProperties, TrackAvailability,
+    TrackColumnEntry, TrackColumnLayout, TrackColumnLayoutScope, TrackColumnSort, TrackContentHash,
+    TrackFields, TrackId, TrackLocation, TrackMetadata, TrackPlaybackOptions,
+    TrackPlaybackOptionsChange, TrackRelativePath, UiSettings, UiSidebarSelection, UiWindowSize,
+    UserSettings, VerifiedDuplicateMerge, ViewAs, VolumeAdjustment, VolumePercent, WaveformSegment,
     WaveformSegments, YearCount, YearRetrospective, compare_optional_text,
     compute_library_statistics, default_duplicate_merge_choices, default_sort_name,
     duplicate_audio_quality, effective_sort_key, highest_quality_duplicate_artwork,
@@ -101,6 +101,9 @@ pub(crate) fn track_artist_name(track: &Track) -> Option<&str> {
 }
 
 mod audio_cd_playback;
+mod audio_replacement;
+pub use audio_replacement::AudioReplacementSource;
+mod audio_replacement_journal;
 pub(crate) mod candidate_fetcher;
 mod cd_import;
 mod commands;
@@ -144,7 +147,6 @@ mod track_conversion;
 mod track_playback_options;
 mod track_reconciliation;
 mod youtube_audio_downloader;
-mod youtube_audio_journal;
 mod youtube_audio_replacement;
 pub use device_plan_scheduler::{
     DeviceMountIdentity, DevicePlanGeneration, DevicePlanResult, DevicePlanScheduler,
@@ -183,9 +185,9 @@ pub use managed_library::{
     ManagedLibraryFilesystemError, run_library_import_task, run_library_import_task_with_progress,
 };
 pub use metadata_writer::{
-    DuplicateConsolidationWriterResult, ManagedMetadataRetargetResult, MetadataWriteKind,
-    MetadataWriteOutcome, MetadataWriteResult, MetadataWriterEvent, MissingTrackRelocationResult,
-    VerifiedDuplicateBatchResult, YoutubeAudioReplacementResult,
+    AudioReplacementResult, DuplicateConsolidationWriterResult, ManagedMetadataRetargetResult,
+    MetadataWriteKind, MetadataWriteOutcome, MetadataWriteResult, MetadataWriterEvent,
+    MissingTrackRelocationResult, VerifiedDuplicateBatchResult,
 };
 pub use notifications::{
     EPHEMERAL_NOTIFICATION_DURATION, ImportFailureReport, NOTIFICATION_QUEUE_HARD_CAP,
@@ -255,7 +257,7 @@ pub enum ApplicationRuntimeError {
     SettingsLoadFailed,
     SettingsSaveFailed,
     YoutubeAudioDownloadUnavailable,
-    YoutubeAudioReplacementFailed,
+    AudioReplacementFailed,
     YoutubeAudioReplacementNotEligible,
     TrackRelocationFailed,
     TrackReplacementAlreadyInLibrary,
@@ -567,7 +569,7 @@ pub struct ApplicationRuntime {
     youtube_audio_downloader: Option<youtube_audio_downloader::YoutubeAudioDownloader>,
     youtube_audio_download_result_sink: Option<async_channel::Sender<YoutubeAudioDownloadResult>>,
     youtube_audio_replacement_notification_ids: BTreeMap<TrackId, NotificationId>,
-    pending_youtube_audio_replacements: BTreeMap<TrackId, usize>,
+    pending_audio_replacements: BTreeMap<TrackId, usize>,
     remote_metadata_service: Option<Arc<dyn RemoteMetadataService>>,
     candidate_fetcher: Option<candidate_fetcher::CandidateFetcher>,
     artwork_fetch_result_sink: Option<async_channel::Sender<ArtworkFetchResult>>,
@@ -877,7 +879,7 @@ impl ApplicationRuntime {
             youtube_audio_downloader: None,
             youtube_audio_download_result_sink: None,
             youtube_audio_replacement_notification_ids: BTreeMap::new(),
-            pending_youtube_audio_replacements: BTreeMap::new(),
+            pending_audio_replacements: BTreeMap::new(),
             remote_metadata_service: None,
             candidate_fetcher: None,
             artwork_fetch_result_sink: None,
@@ -976,11 +978,11 @@ impl ApplicationRuntime {
                 library_store.as_ref(),
                 &self.managed_library_filesystem_validator,
             )?;
-            let outcome = youtube_audio_journal::recover_youtube_replacement_journal(
+            let outcome = audio_replacement_journal::recover_audio_replacement_journal(
                 library_path,
                 library_store.as_ref(),
             )?;
-            self.report_youtube_replacement_recovery(outcome);
+            self.report_audio_replacement_recovery(outcome);
         }
         self.library_tracks = library_scan::load_library_tracks(library_store.as_ref())?;
         self.checked_library_root = library_store
@@ -1038,11 +1040,11 @@ impl ApplicationRuntime {
                 library_store.as_ref(),
                 &self.managed_library_filesystem_validator,
             )?;
-            let outcome = youtube_audio_journal::recover_youtube_replacement_journal(
+            let outcome = audio_replacement_journal::recover_audio_replacement_journal(
                 library_path,
                 library_store.as_ref(),
             )?;
-            self.report_youtube_replacement_recovery(outcome);
+            self.report_audio_replacement_recovery(outcome);
         }
         self.library_tracks.clear();
         self.adopt_track_playback_options(HashMap::new());
@@ -1277,8 +1279,8 @@ impl ApplicationRuntime {
             MetadataWriterEvent::VerifiedDuplicateConsolidation(result) => {
                 self.apply_verified_duplicate_batch_result(result);
             }
-            MetadataWriterEvent::YoutubeAudioReplacement(result) => {
-                self.apply_youtube_audio_replacement_result(result);
+            MetadataWriterEvent::AudioReplacement(result) => {
+                self.apply_audio_replacement_result(result);
             }
         }
     }

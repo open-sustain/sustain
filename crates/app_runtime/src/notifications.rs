@@ -72,7 +72,7 @@ pub enum NotificationCategory {
     /// A Song Info lookup of the track's lyrics (#482).
     LyricsFetch,
     MetadataWrite,
-    YoutubeAudioReplacement,
+    AudioReplacement,
     /// Playback transport failures that happen asynchronously after the
     /// backend accepted a play request.
     Playback,
@@ -1143,8 +1143,8 @@ pub fn runtime_error_text(error: &ApplicationRuntimeError) -> String {
         ApplicationRuntimeError::YoutubeAudioDownloadUnavailable => {
             gettext("YouTube audio replacement is not available.")
         }
-        ApplicationRuntimeError::YoutubeAudioReplacementFailed => {
-            gettext("The downloaded audio could not safely replace this track.")
+        ApplicationRuntimeError::AudioReplacementFailed => {
+            gettext("The new audio could not safely replace this track.")
         }
         ApplicationRuntimeError::YoutubeAudioReplacementNotEligible => gettext(
             "YouTube replacement is available only for present tracks at or below 192 kbps.",

@@ -291,7 +291,7 @@ fn create(
         };
         match runtime.handle_command(command) {
             Ok(CommandOutcome::Created(created)) => Some(created),
-            Ok(CommandOutcome::Done) => {
+            Ok(_) => {
                 return Err(format!("Sustain did not say which {kind} it created"));
             }
             Err(error) => return Err(error_name(&error)),

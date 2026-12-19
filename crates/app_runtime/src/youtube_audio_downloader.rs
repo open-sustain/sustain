@@ -22,8 +22,9 @@ use std::{
 use rustix::process::{Pid, Signal, kill_process_group};
 use sustain_domain::TrackId;
 use sustain_metadata::audio_format_from_path;
-use tempfile::TempDir;
 use url::Url;
+
+use crate::audio_replacement::StagedAudio;
 
 const MAX_YOUTUBE_DOWNLOAD_RUNTIME: Duration = Duration::from_secs(5 * 60);
 const MAX_YOUTUBE_STAGED_BYTES: u64 = 64 * 1024 * 1024;
@@ -31,12 +32,6 @@ const MAX_YOUTUBE_OUTPUT_PATH_BYTES: u64 = 4096;
 const MAX_YOUTUBE_STAGED_ENTRIES: usize = 1024;
 const YOUTUBE_DOWNLOAD_POLL_INTERVAL: Duration = Duration::from_millis(100);
 pub(crate) const MAX_YOUTUBE_REPLACEMENT_DURATION: Duration = Duration::from_secs(20 * 60);
-
-#[derive(Debug)]
-pub(crate) struct StagedYoutubeAudio {
-    pub(crate) _directory: TempDir,
-    pub(crate) path: PathBuf,
-}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum YoutubeAudioDownloadError {
@@ -52,7 +47,7 @@ pub(crate) enum YoutubeAudioDownloadError {
 #[derive(Debug)]
 pub struct YoutubeAudioDownloadResult {
     pub(crate) track_id: TrackId,
-    pub(crate) outcome: Result<StagedYoutubeAudio, YoutubeAudioDownloadError>,
+    pub(crate) outcome: Result<StagedAudio, YoutubeAudioDownloadError>,
 }
 
 struct YoutubeAudioDownloadRequest {
@@ -121,7 +116,7 @@ impl Drop for YoutubeAudioDownloader {
 fn download(
     url: &str,
     shutdown_requested: &AtomicBool,
-) -> Result<StagedYoutubeAudio, YoutubeAudioDownloadError> {
+) -> Result<StagedAudio, YoutubeAudioDownloadError> {
     download_with_limits(
         url,
         shutdown_requested,
@@ -137,7 +132,7 @@ fn download_with_limits(
     executable: &Path,
     max_runtime: Duration,
     max_staged_bytes: u64,
-) -> Result<StagedYoutubeAudio, YoutubeAudioDownloadError> {
+) -> Result<StagedAudio, YoutubeAudioDownloadError> {
     let video_url = canonical_youtube_video_url(url)?;
     if shutdown_requested.load(Ordering::Relaxed) {
         return Err(YoutubeAudioDownloadError::Cancelled);
@@ -248,7 +243,7 @@ fn download_with_limits(
         return Err(YoutubeAudioDownloadError::OutputRejected);
     }
 
-    Ok(StagedYoutubeAudio {
+    Ok(StagedAudio {
         _directory: directory,
         path,
     })
@@ -363,6 +358,8 @@ mod tests {
         sync::atomic::AtomicBool,
         time::{Duration, Instant},
     };
+
+    use tempfile::TempDir;
 
     use super::*;
 

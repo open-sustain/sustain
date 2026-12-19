@@ -7827,7 +7827,7 @@ fn a_retarget_that_fails_after_committing_still_publishes_the_committed_row() {
 fn a_pending_youtube_replacement_blocks_a_library_root_change() {
     let root = unique_test_directory();
     let mut runtime = three_track_playback_runtime(&root);
-    runtime.register_pending_youtube_audio_replacement(track_id(1));
+    runtime.register_pending_audio_replacement(track_id(1));
 
     let mut settings = runtime.settings().clone();
     settings.library.path = Some(root.join("other-root"));

@@ -369,22 +369,12 @@ fn retarget_managed_metadata_with_persist(
     change: &MetadataChange,
     persist_moved_track: impl FnOnce(&Track) -> StoreResult<()>,
 ) -> ApplicationRuntimeResult<ManagedMetadataRetargetOutcome> {
-    managed_library_filesystem_validator
-        .validate(library_path)
-        .map_err(ApplicationRuntimeError::ManagedLibraryFilesystemUnsupported)?;
-    recover_library_consolidation_journal(
+    let mut track = present_managed_track(
         library_path,
         library_store,
         managed_library_filesystem_validator,
+        track_id,
     )?;
-
-    let mut track = library_store
-        .track(track_id)
-        .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?
-        .ok_or(ApplicationRuntimeError::TrackUnavailable)?;
-    if track.location.is_missing() {
-        return Err(ApplicationRuntimeError::TrackUnavailable);
-    }
     track.metadata.apply_change(change);
 
     let plan = plan_managed_track_retarget(library_path, library_store, track)?;
@@ -394,7 +384,75 @@ fn retarget_managed_metadata_with_persist(
             .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?;
         return Ok(ManagedMetadataRetargetOutcome::default());
     };
+    move_planned_track(
+        library_path,
+        library_store,
+        planned_move,
+        persist_moved_track,
+    )
+}
 
+/// Move `track_id`'s file to the place its library fields give it in an
+/// organized library, when it is elsewhere and that place is free: a
+/// track whose audio was replaced took a numbered name beside the
+/// original, and the original's name is free once the original is gone.
+pub(crate) fn move_managed_track_to_organized_place(
+    library_path: &Path,
+    library_store: &dyn sustain_library_store::LibraryStore,
+    managed_library_filesystem_validator: &ManagedLibraryFilesystemValidator,
+    track_id: TrackId,
+) -> ApplicationRuntimeResult<()> {
+    let track = present_managed_track(
+        library_path,
+        library_store,
+        managed_library_filesystem_validator,
+        track_id,
+    )?;
+    let Some(planned_move) = plan_managed_track_retarget(library_path, library_store, track)?
+    else {
+        return Ok(());
+    };
+    move_planned_track(library_path, library_store, planned_move, |moved_track| {
+        library_store.update_track_location(moved_track.id, &moved_track.location)
+    })
+    .map(|_| ())
+}
+
+/// `track_id`, present in the managed library at `library_path`, once an
+/// interrupted reorganization of it is recovered.
+fn present_managed_track(
+    library_path: &Path,
+    library_store: &dyn sustain_library_store::LibraryStore,
+    managed_library_filesystem_validator: &ManagedLibraryFilesystemValidator,
+    track_id: TrackId,
+) -> ApplicationRuntimeResult<Track> {
+    managed_library_filesystem_validator
+        .validate(library_path)
+        .map_err(ApplicationRuntimeError::ManagedLibraryFilesystemUnsupported)?;
+    recover_library_consolidation_journal(
+        library_path,
+        library_store,
+        managed_library_filesystem_validator,
+    )?;
+    let track = library_store
+        .track(track_id)
+        .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?
+        .ok_or(ApplicationRuntimeError::TrackUnavailable)?;
+    if track.location.is_missing() {
+        return Err(ApplicationRuntimeError::TrackUnavailable);
+    }
+    Ok(track)
+}
+
+/// Move a track's file as `planned_move` says, under the consolidation
+/// journal, and record its new place with `persist_moved_track`; the file
+/// moves back when the record fails.
+fn move_planned_track(
+    library_path: &Path,
+    library_store: &dyn sustain_library_store::LibraryStore,
+    planned_move: consolidation::PlannedLibraryConsolidationMove,
+    persist_moved_track: impl FnOnce(&Track) -> StoreResult<()>,
+) -> ApplicationRuntimeResult<ManagedMetadataRetargetOutcome> {
     write_consolidation_journal(library_path, std::slice::from_ref(&planned_move))?;
 
     let source = open_consolidation_recovery_source(&planned_move)?;

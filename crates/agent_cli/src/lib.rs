@@ -19,6 +19,7 @@ mod fields;
 mod input;
 mod merge;
 mod playlists;
+mod replace_audio;
 mod report;
 mod undo;
 mod value;
@@ -64,6 +65,7 @@ enum Action {
     },
     Merge(Input),
     Playlist(Input),
+    ReplaceAudio(Input),
 }
 
 /// Where a command reads its lines from.
@@ -92,13 +94,14 @@ impl AgentCommand {
             "help" | "--help" | "-h" => simple(Self::Help),
             "schema" => simple(Self::Schema),
             "close" => simple(Self::Close),
-            "edit" | "merge" | "playlist" => {
+            "edit" | "merge" | "playlist" | "replace-audio" => {
                 options.only(&["--file", "--dry-run"])?;
                 let input = options.input();
                 let action = match command.as_str() {
                     "edit" => Action::Edit(input),
                     "merge" => Action::Merge(input),
-                    _ => Action::Playlist(input),
+                    "playlist" => Action::Playlist(input),
+                    _ => Action::ReplaceAudio(input),
                 };
                 Ok(Self::Change(LibraryChange {
                     action,
@@ -303,6 +306,7 @@ enum Work {
     Artwork(artwork::ArtworkRequest),
     Merge(Vec<merge::MergeLine>),
     Playlist(Vec<playlists::PlaylistLine>),
+    ReplaceAudio(Vec<replace_audio::ReplaceAudioLine>),
 }
 
 impl LibraryChange {
@@ -316,6 +320,9 @@ impl LibraryChange {
             }
             Action::Playlist(input) => {
                 Work::Playlist(playlists::parse(&read(&input, stdin)?).map_err(invalid)?)
+            }
+            Action::ReplaceAudio(input) => {
+                Work::ReplaceAudio(replace_audio::parse(&read(&input, stdin)?).map_err(invalid)?)
             }
             Action::Artwork { track_ids, image } => Work::Artwork(artwork::ArtworkRequest {
                 track_ids,
@@ -382,6 +389,7 @@ impl PreparedChange {
             Work::Artwork(request) => artwork::run(request, runtime, self.dry_run),
             Work::Merge(lines) => merge::run(lines, runtime, self.dry_run),
             Work::Playlist(lines) => playlists::run(lines, runtime, self.dry_run),
+            Work::ReplaceAudio(lines) => replace_audio::run(lines, runtime, self.dry_run),
         };
         let mut ran = match ran {
             Ok(ran) => ran,
@@ -511,6 +519,16 @@ COMMANDS
       playlists keep their places. The other tracks leave the library and
       their files are DELETED. A choice left out is made as Sustain's merge
       dialog makes it. A merge cannot be undone: dry-run it first.
+  replace-audio [--file F] [--dry-run]
+      Replace the audio of tracks with better copies, keeping the tracks: their
+      tags, cover, rating, plays, skips and playlists. One JSON object per line:
+        {{\"id\":42,\"audio\":\"/home/me/new/42.flac\",\"expect\":{{\"relative_path\":\"A/B/01 X.mp3\"}}}}
+      `audio` is the absolute path of the new file, which is copied, not moved;
+      a file that is already a track's is refused: merge the two tracks instead.
+      `expect` is the relative_path you read. The copy gets the track's tags
+      and cover, and the old file goes to the trash. Sustain only checks that
+      the new file is audio: compare the lengths and bitrates the dry run
+      prints before you replace.
   playlist [--file F] [--dry-run]
       Create folders and playlists, or add tracks to a playlist. One JSON
       object per line:
@@ -583,6 +601,20 @@ pub fn schema() -> Report {
                     "rating": "optional",
                     "metadata": "optional: {field: track id} for the fields where merge_chooses",
                 },
+            },
+            "replace-audio": {
+                "input": "one JSON object per line",
+                "line": {
+                    "id": "track id",
+                    "audio": "the absolute path of the new audio file",
+                    "expect": "{\"relative_path\": the track's relative_path as read}",
+                },
+                "rules": [
+                    "one line per track, and one per file",
+                    "a file that is already a track's is refused: merge instead",
+                    "the new file is copied, not moved",
+                    "the replaced file goes to the trash",
+                ],
             },
             "playlist": {
                 "input": "one JSON object per line",
@@ -660,6 +692,19 @@ mod tests {
             Some(AgentCommand::Change(LibraryChange {
                 action: Action::Merge(Input::Stdin),
                 dry_run: false,
+            }))
+        );
+        assert_eq!(
+            parse(&[
+                "replace-audio",
+                "--file",
+                "replacements.ndjson",
+                "--dry-run"
+            ])
+            .ok(),
+            Some(AgentCommand::Change(LibraryChange {
+                action: Action::ReplaceAudio(Input::File(PathBuf::from("replacements.ndjson"))),
+                dry_run: true,
             }))
         );
         assert!(

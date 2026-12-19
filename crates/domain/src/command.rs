@@ -177,6 +177,14 @@ pub enum ApplicationCommand {
         track_id: TrackId,
         url: String,
     },
+    /// Replace this row's audio with a copy of the file at `audio`, without
+    /// changing its library identity: its library fields, rating, play
+    /// statistics and playlists stay, its analysis starts over, and the
+    /// original file goes to the trash.
+    ReplaceTrackAudio {
+        track_id: TrackId,
+        audio: PathBuf,
+    },
     ConsolidateDuplicateTracks(DuplicateConsolidationRequest),
     /// Merge each previewed group the audio verified as one recording, one
     /// group at a time, cancellable between merges. A group whose tracks

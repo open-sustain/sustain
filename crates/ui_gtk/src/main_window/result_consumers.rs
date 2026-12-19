@@ -206,7 +206,7 @@ pub(super) fn install_metadata_writer_event_consumer(
                 | sustain_app_runtime::MetadataWriterEvent::DuplicateConsolidation(_)
                 | sustain_app_runtime::MetadataWriterEvent::VerifiedDuplicateProgress { .. }
                 | sustain_app_runtime::MetadataWriterEvent::VerifiedDuplicateConsolidation(_)
-                | sustain_app_runtime::MetadataWriterEvent::YoutubeAudioReplacement(_) => None,
+                | sustain_app_runtime::MetadataWriterEvent::AudioReplacement(_) => None,
             };
             let mirror_track_id = match &event {
                 sustain_app_runtime::MetadataWriterEvent::Mirror(result)
@@ -224,7 +224,7 @@ pub(super) fn install_metadata_writer_event_consumer(
                 | sustain_app_runtime::MetadataWriterEvent::DuplicateConsolidation(_)
                 | sustain_app_runtime::MetadataWriterEvent::VerifiedDuplicateProgress { .. }
                 | sustain_app_runtime::MetadataWriterEvent::VerifiedDuplicateConsolidation(_)
-                | sustain_app_runtime::MetadataWriterEvent::YoutubeAudioReplacement(_) => None,
+                | sustain_app_runtime::MetadataWriterEvent::AudioReplacement(_) => None,
             };
             let merges = event.committed_duplicate_merges().to_vec();
             // Captured before the runtime reloads the library: the removed

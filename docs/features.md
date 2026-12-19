@@ -1654,8 +1654,9 @@ copying.
 
 `sustain agent` lets an AI agent change the library for the user: retitle
 tracks, unify genres, fill in fields, set ratings and listening statistics,
-embed covers, merge duplicates, and create playlist folders and playlists,
-which also brings a library over from iTunes or Rhythmbox.
+embed covers, merge duplicates, replace the audio of tracks with better
+copies, and create playlist folders and playlists, which also brings a
+library over from iTunes or Rhythmbox.
 `sustain agent --help` gives the agent the rules first: it reads the
 database directly, read-only, and changes the library only through the
 commands, never by writing to the database or the files.
@@ -1668,7 +1669,10 @@ of each field it changes; a track changed since is refused, a field already
 as asked is done, so a file runs again safely. A dry run prints what would
 change. Each `edit` run saves the lines that undo it beside the database.
 A merge deletes the files of the tracks it removes, as the merge dialog
-does. The commands that change the library refuse to run while Sustain is
+does. `replace-audio` copies a new file into the library in place of a
+track's audio: the track keeps its tags, cover, rating, statistics and
+playlists, a managed library gives the new file the old one's place, and
+the old file goes to the trash. The commands that change the library refuse to run while Sustain is
 open on it; `sustain agent close` quits it, as its Quit menu item does,
 and waits until it has exited. Every command prints one JSON object and
 exits with a status that tells done, refused, Sustain open, and partly

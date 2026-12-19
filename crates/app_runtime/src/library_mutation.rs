@@ -712,7 +712,7 @@ impl ApplicationRuntime {
     pub(crate) fn has_pending_track_file_work(&self) -> bool {
         self.has_pending_managed_metadata_retarget()
             || self.has_pending_missing_track_relocation()
-            || self.has_pending_youtube_audio_replacement()
+            || self.has_pending_audio_replacement()
     }
 
     /// Wake the durable outbox worker. Tests and headless callers that do not

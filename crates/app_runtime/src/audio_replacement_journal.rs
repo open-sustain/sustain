@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-//! Crash recovery for YouTube audio replacement publication.
+//! Crash recovery for the publication of a track's replacement audio.
 
 use std::{
     fs,
@@ -27,12 +27,12 @@ use crate::{
     },
 };
 
-const JOURNAL_FILE_NAME: &str = ".sustain-youtube-replacement-journal";
-const JOURNAL_HEADER: &str = "# sustain youtube audio replacement journal v1";
+const JOURNAL_FILE_NAME: &str = ".sustain-audio-replacement-journal";
+const JOURNAL_HEADER: &str = "# sustain audio replacement journal v1";
 const MAX_JOURNAL_BYTES: u64 = 16 * 1024;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct YoutubeReplacementJournalEntry {
+pub(crate) struct AudioReplacementJournalEntry {
     pub(crate) track_id: TrackId,
     pub(crate) original_identity: FileIdentity,
     pub(crate) original_relative_path: TrackRelativePath,
@@ -42,39 +42,39 @@ pub(crate) struct YoutubeReplacementJournalEntry {
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub(crate) struct YoutubeReplacementRecoveryOutcome {
+pub(crate) struct AudioReplacementRecoveryOutcome {
     pub(crate) original_retained: bool,
 }
 
-pub(crate) fn write_youtube_replacement_journal(
+pub(crate) fn write_audio_replacement_journal(
     library_root: &Path,
-    entry: &YoutubeReplacementJournalEntry,
+    entry: &AudioReplacementJournalEntry,
 ) -> ApplicationRuntimeResult<()> {
     if regular_file_identity(&entry.original_relative_path.resolve(library_root))
         != Ok(entry.original_identity)
         || !path_entry_is_missing(&entry.replacement_relative_path.resolve(library_root))?
     {
-        return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+        return Err(ApplicationRuntimeError::AudioReplacementFailed);
     }
 
     let journal_path = journal_path(library_root);
     if !path_entry_is_missing(&journal_path)? {
-        return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+        return Err(ApplicationRuntimeError::AudioReplacementFailed);
     }
     let temporary_path = temporary_journal_path(library_root);
     let result = (|| {
         let temporary = PinnedFilePath::existing_parent(&temporary_path)
-            .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+            .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
         let mut file = temporary
             .create_new_file()
-            .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+            .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
         let temporary_capability = regular_file_capability_from_file(
             file.try_clone()
-                .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?,
+                .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?,
         )
-        .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+        .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
         writeln!(file, "{JOURNAL_HEADER}")
-            .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+            .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
         writeln!(
             file,
             "replace\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
@@ -86,15 +86,15 @@ pub(crate) fn write_youtube_replacement_journal(
             encode_relative_path(&entry.original_relative_path),
             encode_relative_path(&entry.replacement_relative_path),
         )
-        .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+        .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
         file.flush()
-            .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+            .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
         file.sync_all()
-            .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+            .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
         let journal = PinnedFilePath::existing_parent(&journal_path)
-            .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+            .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
         publish_pinned_file_without_overwrite(&temporary, &journal, &temporary_capability)
-            .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)
+            .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)
     })();
     if result.is_err() {
         let _ = remove_file_and_sync_parent(&temporary_path);
@@ -102,7 +102,7 @@ pub(crate) fn write_youtube_replacement_journal(
     result
 }
 
-pub(crate) fn remove_youtube_replacement_journal_if_present(
+pub(crate) fn remove_audio_replacement_journal_if_present(
     library_root: &Path,
 ) -> ApplicationRuntimeResult<()> {
     let path = journal_path(library_root);
@@ -110,38 +110,38 @@ pub(crate) fn remove_youtube_replacement_journal_if_present(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Ok(_) => {
             let journal = open_regular_file(&path)
-                .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+                .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
             remove_regular_file_matching_capability(&path, &journal)
-                .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)
+                .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)
         }
-        Err(_) => Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed),
+        Err(_) => Err(ApplicationRuntimeError::AudioReplacementFailed),
     }
 }
 
-pub(crate) fn recover_youtube_replacement_journal(
+pub(crate) fn recover_audio_replacement_journal(
     library_root: &Path,
     store: &dyn LibraryStore,
-) -> ApplicationRuntimeResult<YoutubeReplacementRecoveryOutcome> {
-    recover_youtube_replacement_journal_with(library_root, store)
+) -> ApplicationRuntimeResult<AudioReplacementRecoveryOutcome> {
+    recover_audio_replacement_journal_with(library_root, store)
 }
 
-fn recover_youtube_replacement_journal_with(
+fn recover_audio_replacement_journal_with(
     library_root: &Path,
     store: &dyn LibraryStore,
-) -> ApplicationRuntimeResult<YoutubeReplacementRecoveryOutcome> {
+) -> ApplicationRuntimeResult<AudioReplacementRecoveryOutcome> {
     let path = journal_path(library_root);
     match fs::symlink_metadata(&path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(YoutubeReplacementRecoveryOutcome::default());
+            return Ok(AudioReplacementRecoveryOutcome::default());
         }
         Ok(_) => {}
-        Err(_) => return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed),
+        Err(_) => return Err(ApplicationRuntimeError::AudioReplacementFailed),
     }
-    let entry = read_youtube_replacement_journal(library_root)?;
+    let entry = read_audio_replacement_journal(library_root)?;
     let track = store
         .track(entry.track_id)
         .map_err(|_| ApplicationRuntimeError::LibraryStoreFailed)?
-        .ok_or(ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+        .ok_or(ApplicationRuntimeError::AudioReplacementFailed)?;
     let original_path = entry.original_relative_path.resolve(library_root);
     let replacement_path = entry.replacement_relative_path.resolve(library_root);
     let original = inspect_path(&original_path, entry.original_identity)?;
@@ -159,7 +159,7 @@ fn recover_youtube_replacement_journal_with(
 
     let original_retained = if original_is_authoritative {
         if !matches!(original, JournalPathState::Expected(_)) {
-            return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+            return Err(ApplicationRuntimeError::AudioReplacementFailed);
         }
         store
             .flush_durable()
@@ -170,13 +170,13 @@ fn recover_youtube_replacement_journal_with(
                 remove_matching_file(&replacement_path, identity)?;
             }
             JournalPathState::Unexpected => {
-                return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+                return Err(ApplicationRuntimeError::AudioReplacementFailed);
             }
         }
         false
     } else if replacement_is_authoritative {
         if !matches!(replacement, JournalPathState::Expected(_)) {
-            return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+            return Err(ApplicationRuntimeError::AudioReplacementFailed);
         }
         store
             .flush_durable()
@@ -190,21 +190,21 @@ fn recover_youtube_replacement_journal_with(
             JournalPathState::Unexpected => true,
         }
     } else {
-        return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+        return Err(ApplicationRuntimeError::AudioReplacementFailed);
     };
 
-    remove_youtube_replacement_journal_if_present(library_root)?;
-    Ok(YoutubeReplacementRecoveryOutcome { original_retained })
+    remove_audio_replacement_journal_if_present(library_root)?;
+    Ok(AudioReplacementRecoveryOutcome { original_retained })
 }
 
 fn remove_matching_file(path: &Path, identity: FileIdentity) -> ApplicationRuntimeResult<()> {
-    let source = open_regular_file(path)
-        .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+    let source =
+        open_regular_file(path).map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
     if source.identity() != identity {
-        return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+        return Err(ApplicationRuntimeError::AudioReplacementFailed);
     }
     remove_regular_file_matching_capability(path, &source)
-        .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)
+        .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -232,7 +232,7 @@ fn inspect_replacement_path(
         Ok(source) => {
             let mut file = source
                 .try_clone_file()
-                .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+                .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
             if file
                 .metadata()
                 .map(|metadata| metadata.len())
@@ -250,39 +250,39 @@ fn inspect_replacement_path(
     }
 }
 
-fn read_youtube_replacement_journal(
+fn read_audio_replacement_journal(
     library_root: &Path,
-) -> ApplicationRuntimeResult<YoutubeReplacementJournalEntry> {
+) -> ApplicationRuntimeResult<AudioReplacementJournalEntry> {
     let file = open_regular_file(&journal_path(library_root))
         .and_then(|journal| {
             journal
                 .try_clone_file()
                 .map_err(|_| FileMoveError::SourceUnavailable)
         })
-        .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+        .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
     let mut contents = String::new();
     file.take(MAX_JOURNAL_BYTES + 1)
         .read_to_string(&mut contents)
-        .map_err(|_| ApplicationRuntimeError::YoutubeAudioReplacementFailed)?;
+        .map_err(|_| ApplicationRuntimeError::AudioReplacementFailed)?;
     if contents.len() as u64 > MAX_JOURNAL_BYTES {
-        return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+        return Err(ApplicationRuntimeError::AudioReplacementFailed);
     }
     let mut lines = contents.lines();
     if lines.next() != Some(JOURNAL_HEADER) {
-        return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+        return Err(ApplicationRuntimeError::AudioReplacementFailed);
     }
     let mut parts = lines
         .next()
-        .ok_or(ApplicationRuntimeError::YoutubeAudioReplacementFailed)?
+        .ok_or(ApplicationRuntimeError::AudioReplacementFailed)?
         .split('\t');
-    let entry = YoutubeReplacementJournalEntry {
+    let entry = AudioReplacementJournalEntry {
         track_id: match parts.next() {
             Some("replace") => parts
                 .next()
                 .and_then(|value| value.parse::<i64>().ok())
                 .and_then(TrackId::new)
-                .ok_or(ApplicationRuntimeError::YoutubeAudioReplacementFailed)?,
-            _ => return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed),
+                .ok_or(ApplicationRuntimeError::AudioReplacementFailed)?,
+            _ => return Err(ApplicationRuntimeError::AudioReplacementFailed),
         },
         original_identity: FileIdentity {
             device: parse_u64(parts.next())?,
@@ -291,19 +291,19 @@ fn read_youtube_replacement_journal(
         replacement_content_hash: parts
             .next()
             .and_then(TrackContentHash::new)
-            .ok_or(ApplicationRuntimeError::YoutubeAudioReplacementFailed)?,
+            .ok_or(ApplicationRuntimeError::AudioReplacementFailed)?,
         replacement_size_bytes: parse_u64(parts.next())?,
         original_relative_path: parts
             .next()
             .and_then(decode_relative_path)
-            .ok_or(ApplicationRuntimeError::YoutubeAudioReplacementFailed)?,
+            .ok_or(ApplicationRuntimeError::AudioReplacementFailed)?,
         replacement_relative_path: parts
             .next()
             .and_then(decode_relative_path)
-            .ok_or(ApplicationRuntimeError::YoutubeAudioReplacementFailed)?,
+            .ok_or(ApplicationRuntimeError::AudioReplacementFailed)?,
     };
     if parts.next().is_some() || lines.any(|line| !line.trim().is_empty()) {
-        return Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed);
+        return Err(ApplicationRuntimeError::AudioReplacementFailed);
     }
     Ok(entry)
 }
@@ -312,14 +312,14 @@ fn path_entry_is_missing(path: &Path) -> ApplicationRuntimeResult<bool> {
     match fs::symlink_metadata(path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(true),
         Ok(_) => Ok(false),
-        Err(_) => Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed),
+        Err(_) => Err(ApplicationRuntimeError::AudioReplacementFailed),
     }
 }
 
 fn parse_u64(value: Option<&str>) -> ApplicationRuntimeResult<u64> {
     value
         .and_then(|value| value.parse().ok())
-        .ok_or(ApplicationRuntimeError::YoutubeAudioReplacementFailed)
+        .ok_or(ApplicationRuntimeError::AudioReplacementFailed)
 }
 
 fn journal_path(library_root: &Path) -> PathBuf {
@@ -332,7 +332,7 @@ fn temporary_journal_path(library_root: &Path) -> PathBuf {
         .map(|duration| duration.as_nanos())
         .unwrap_or_default();
     library_root.join(format!(
-        ".sustain-youtube-replacement-journal-{}-{unique}.tmp",
+        ".sustain-audio-replacement-journal-{}-{unique}.tmp",
         std::process::id()
     ))
 }
@@ -385,11 +385,11 @@ mod tests {
         symlink(external.path(), journal_path(root.path())).expect("create journal symlink");
 
         assert_eq!(
-            recover_youtube_replacement_journal(
+            recover_audio_replacement_journal(
                 root.path(),
                 &SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store")
             ),
-            Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed)
+            Err(ApplicationRuntimeError::AudioReplacementFailed)
         );
     }
 
@@ -400,11 +400,11 @@ mod tests {
             .expect("create journal FIFO");
 
         assert_eq!(
-            recover_youtube_replacement_journal(
+            recover_audio_replacement_journal(
                 root.path(),
                 &SqliteLibraryStore::open_in_memory().expect("in-memory SQLite store")
             ),
-            Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed)
+            Err(ApplicationRuntimeError::AudioReplacementFailed)
         );
     }
 
@@ -412,10 +412,10 @@ mod tests {
     fn recovery_rolls_back_published_copy_when_sqlite_still_names_original() {
         let fixture = Fixture::new();
 
-        let outcome = recover_youtube_replacement_journal_with(fixture.root.path(), &fixture.store)
+        let outcome = recover_audio_replacement_journal_with(fixture.root.path(), &fixture.store)
             .expect("recover");
 
-        assert_eq!(outcome, YoutubeReplacementRecoveryOutcome::default());
+        assert_eq!(outcome, AudioReplacementRecoveryOutcome::default());
         assert!(fixture.original_path.exists());
         assert!(!fixture.replacement_path.exists());
         assert!(!journal_path(fixture.root.path()).exists());
@@ -425,10 +425,10 @@ mod tests {
     fn recovery_clears_intent_when_copy_was_not_published() {
         let fixture = Fixture::intent_only();
 
-        let outcome = recover_youtube_replacement_journal_with(fixture.root.path(), &fixture.store)
+        let outcome = recover_audio_replacement_journal_with(fixture.root.path(), &fixture.store)
             .expect("recover");
 
-        assert_eq!(outcome, YoutubeReplacementRecoveryOutcome::default());
+        assert_eq!(outcome, AudioReplacementRecoveryOutcome::default());
         assert!(fixture.original_path.exists());
         assert!(!fixture.replacement_path.exists());
         assert!(!journal_path(fixture.root.path()).exists());
@@ -439,7 +439,7 @@ mod tests {
         let fixture = Fixture::new();
         fixture.rebind_to_replacement();
 
-        let outcome = recover_youtube_replacement_journal_with(fixture.root.path(), &fixture.store)
+        let outcome = recover_audio_replacement_journal_with(fixture.root.path(), &fixture.store)
             .expect("recover");
 
         assert!(outcome.original_retained);
@@ -455,7 +455,7 @@ mod tests {
         fs::remove_file(&fixture.original_path).expect("remove original");
         fs::write(&fixture.original_path, b"unrelated bytes").expect("replace original path");
 
-        let outcome = recover_youtube_replacement_journal_with(fixture.root.path(), &fixture.store)
+        let outcome = recover_audio_replacement_journal_with(fixture.root.path(), &fixture.store)
             .expect("recover");
 
         assert!(outcome.original_retained);
@@ -474,8 +474,8 @@ mod tests {
         fs::write(&fixture.replacement_path, b"unrelated bytes!!").expect("replace destination");
 
         assert_eq!(
-            recover_youtube_replacement_journal_with(fixture.root.path(), &fixture.store),
-            Err(ApplicationRuntimeError::YoutubeAudioReplacementFailed)
+            recover_audio_replacement_journal_with(fixture.root.path(), &fixture.store),
+            Err(ApplicationRuntimeError::AudioReplacementFailed)
         );
         assert!(journal_path(fixture.root.path()).exists());
     }
@@ -519,9 +519,9 @@ mod tests {
                     file_modified_at: None,
                 })
                 .expect("save track");
-            write_youtube_replacement_journal(
+            write_audio_replacement_journal(
                 root.path(),
-                &YoutubeReplacementJournalEntry {
+                &AudioReplacementJournalEntry {
                     track_id,
                     original_identity: regular_file_identity(&original_path)
                         .expect("original identity"),

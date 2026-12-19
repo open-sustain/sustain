@@ -349,3 +349,87 @@ fn artwork_is_embedded_in_the_files_of_the_tracks() {
             .is_some()
     );
 }
+
+#[test]
+fn a_replacement_dry_run_compares_the_two_files_and_changes_nothing() {
+    let mut library = Library::with_files(&[("a.flac", FLAC)]);
+    let id = library.track("a.flac");
+    let new_copy = library.folder.join("new.ogg");
+    std::fs::copy(test_file_path(OGG), &new_copy).expect("stage the new copy");
+    let input = json!({
+        "id": id.get(),
+        "audio": new_copy.display().to_string(),
+        "expect": { "relative_path": "a.flac" },
+    })
+    .to_string();
+
+    let report = library.agent(&["replace-audio", "--dry-run"], &input);
+
+    assert_eq!(report.status, ExitStatus::Success, "{}", report.text());
+    let planned = &report.output["to_replace"][0];
+    assert_eq!(planned["id"], json!(id.get()));
+    assert_eq!(planned["current"]["format"], json!("flac"));
+    assert_eq!(planned["replacement"]["format"], json!("ogg"));
+    assert!(planned["replacement"]["duration_ms"].is_i64());
+    assert!(planned["duration_difference_ms"].is_i64());
+    let track = library.runtime.library_track(id).expect("the track");
+    assert_eq!(track.location.relative_path.as_path(), Path::new("a.flac"));
+    assert!(library.music().join("a.flac").exists());
+    assert!(new_copy.exists());
+}
+
+#[test]
+fn a_replacement_read_elsewhere_or_with_a_file_that_is_no_new_audio_is_refused() {
+    let mut library = Library::with_files(&[("a.flac", FLAC), ("b.flac", FLAC)]);
+    let (a, b) = (library.track("a.flac"), library.track("b.flac"));
+    let new_copy = library.folder.join("new.ogg");
+    std::fs::copy(test_file_path(OGG), &new_copy).expect("stage the new copy");
+    let not_audio = library.folder.join("notes.mp3");
+    std::fs::write(&not_audio, "not audio").expect("write a file that is not audio");
+    let other_track = library.music().join("a.flac");
+    let input = [
+        json!({
+            "id": a.get(),
+            "audio": new_copy.display().to_string(),
+            "expect": { "relative_path": "elsewhere/a.flac" },
+        }),
+        json!({
+            "id": b.get(),
+            "audio": not_audio.display().to_string(),
+            "expect": { "relative_path": "b.flac" },
+        }),
+    ]
+    .map(|line| line.to_string())
+    .join("\n");
+
+    let report = library.agent(&["replace-audio"], &input);
+
+    assert_eq!(report.status, ExitStatus::Incomplete, "{}", report.text());
+    let refused = report.output["refused"].as_array().expect("refused lines");
+    assert_eq!(refused[0]["reason"], json!("track_changed"));
+    assert_eq!(refused[0]["detail"]["relative_path"], json!("a.flac"));
+    assert_eq!(refused[1]["reason"], json!("not_audio"));
+    assert_eq!(report.output["replaced"], json!([]));
+
+    let report = library.agent(
+        &["replace-audio"],
+        &json!({
+            "id": b.get(),
+            "audio": other_track.display().to_string(),
+            "expect": { "relative_path": "b.flac" },
+        })
+        .to_string(),
+    );
+
+    assert_eq!(report.status, ExitStatus::Incomplete, "{}", report.text());
+    assert_eq!(
+        report.output["refused"][0]["reason"],
+        json!("audio_is_a_track")
+    );
+    assert_eq!(
+        report.output["refused"][0]["detail"]["track"],
+        json!(a.get())
+    );
+    assert!(library.music().join("a.flac").exists());
+    assert!(library.music().join("b.flac").exists());
+}

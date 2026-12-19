@@ -38,6 +38,7 @@ use sustain_metadata::{MetadataError, MetadataService, TagWrite};
 
 use crate::{
     ApplicationRuntimeError,
+    audio_replacement::{AudioReplacementSource, StagedAudio, replace_track_audio},
     duplicate_consolidation::{
         DuplicateConsolidationResult, VerifiedDuplicateBatchContext, VerifiedDuplicateBatchSummary,
         consolidate_duplicate_tracks, consolidate_verified_duplicates,
@@ -46,8 +47,6 @@ use crate::{
     library_mutation::relocate_missing_track_with_store,
     managed_library::{ManagedLibraryFilesystemValidator, retarget_managed_metadata},
     recording_evidence::RecordingIdentityCache,
-    youtube_audio_downloader::StagedYoutubeAudio,
-    youtube_audio_replacement::replace_track_audio_from_youtube,
 };
 
 const DRAIN_BATCH_SIZE: usize = 64;
@@ -129,8 +128,9 @@ pub struct VerifiedDuplicateBatchResult {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct YoutubeAudioReplacementResult {
+pub struct AudioReplacementResult {
     pub track_id: TrackId,
+    pub source: AudioReplacementSource,
     pub outcome: Result<(), ApplicationRuntimeError>,
     pub original_retained: bool,
 }
@@ -149,7 +149,7 @@ pub enum MetadataWriterEvent {
         total: usize,
     },
     VerifiedDuplicateConsolidation(VerifiedDuplicateBatchResult),
-    YoutubeAudioReplacement(YoutubeAudioReplacementResult),
+    AudioReplacement(AudioReplacementResult),
 }
 
 impl MetadataWriterEvent {
@@ -169,7 +169,7 @@ impl MetadataWriterEvent {
             | Self::ManagedRetarget(_)
             | Self::MissingTrackRelocation(_)
             | Self::VerifiedDuplicateProgress { .. }
-            | Self::YoutubeAudioReplacement(_) => &[],
+            | Self::AudioReplacement(_) => &[],
         }
     }
 }
@@ -199,9 +199,10 @@ enum MetadataWriterCommand {
         cancellation: Arc<AtomicBool>,
         management_mode: LibraryManagementMode,
     },
-    ReplaceTrackAudioFromYoutube {
+    ReplaceTrackAudio {
         track_id: TrackId,
-        staged: StagedYoutubeAudio,
+        staged: StagedAudio,
+        source: AudioReplacementSource,
         management_mode: LibraryManagementMode,
     },
     SetLibraryPath(Option<PathBuf>),
@@ -330,16 +331,18 @@ impl MetadataWriter {
             .is_ok()
     }
 
-    pub(crate) fn replace_track_audio_from_youtube(
+    pub(crate) fn replace_track_audio(
         &self,
         track_id: TrackId,
-        staged: StagedYoutubeAudio,
+        staged: StagedAudio,
+        source: AudioReplacementSource,
         management_mode: LibraryManagementMode,
     ) -> bool {
         self.sender
-            .send(MetadataWriterCommand::ReplaceTrackAudioFromYoutube {
+            .send(MetadataWriterCommand::ReplaceTrackAudio {
                 track_id,
                 staged,
+                source,
                 management_mode,
             })
             .is_ok()
@@ -740,22 +743,25 @@ fn apply_command(
             *active = true;
             true
         }
-        MetadataWriterCommand::ReplaceTrackAudioFromYoutube {
+        MetadataWriterCommand::ReplaceTrackAudio {
             track_id,
             staged,
+            source,
             management_mode,
         } => {
             let outcome = library_path
                 .as_deref()
                 .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)
                 .and_then(|library_path| {
-                    replace_track_audio_from_youtube(
+                    replace_track_audio(
                         library_path,
                         management_mode,
                         library_store,
                         metadata_service,
+                        managed_library_filesystem_validator,
                         track_id,
                         staged,
+                        source,
                         crate::freedesktop_trash::trash_regular_file,
                     )
                 });
@@ -764,8 +770,9 @@ fn apply_command(
                 .is_ok_and(|outcome| outcome.original_retained);
             emit_event(
                 result_sink,
-                MetadataWriterEvent::YoutubeAudioReplacement(YoutubeAudioReplacementResult {
+                MetadataWriterEvent::AudioReplacement(AudioReplacementResult {
                     track_id,
+                    source,
                     outcome: outcome.map(|_| ()),
                     original_retained,
                 }),
