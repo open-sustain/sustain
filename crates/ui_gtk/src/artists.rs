@@ -29,7 +29,8 @@ use sustain_app_runtime::{
 use sustain_i18n::{gettext, npgettext, phrase_list, plural_count, tr_format};
 
 use crate::albums::{
-    AlbumTrackViewModel, HiddenChanges, album_track, group_albums, replace_tracks_in_albums,
+    AlbumMenu, AlbumTrackSelection, AlbumTrackViewModel, HiddenChanges, album_track, group_albums,
+    replace_tracks_in_albums,
 };
 use crate::artwork_loader::{ArtworkLoader, ArtworkSource};
 use crate::backdrop_blur::BackdropBlur;
@@ -74,8 +75,11 @@ struct SectionServices {
     playback_changed: PlaybackChangedCallback,
     locate_missing_track: LocateMissingTrackCallback,
     artwork_loader: ArtworkLoader,
-    list_player: ListPlayer,
+    /// A cover's menu, which also plays an album from its header.
+    album_menu: AlbumMenu,
     palettes: SectionPalettes,
+    /// The tracks selected in the shown artist's albums, over all of them.
+    track_selection: AlbumTrackSelection,
 }
 
 /// What a row of the artist list shows.
@@ -133,6 +137,10 @@ struct Inner {
     /// The queue the selected artist's tracks play in, which every album
     /// section shown holds.
     artist_queue: RefCell<Option<Rc<PlaybackQueueRequest>>>,
+    /// The tracks selected in the album sections, and the artist they are
+    /// of: showing another artist selects none.
+    track_selection: AlbumTrackSelection,
+    track_selection_artist: RefCell<Option<sustain_app_runtime::CollationKey>>,
     /// Recomputes the status pill's summary, which follows the selected
     /// artist. Set once, by [`ArtistsView::set_summary_refresh`].
     summary_refresh: OnceCell<VisibleSummaryRefreshCallback>,
@@ -167,14 +175,16 @@ impl ArtistsView {
     ) -> Self {
         let list_player = ListPlayer::new(&command_controller, &playback_changed);
         let services = SectionServices {
+            album_menu: AlbumMenu::new(list_player.clone(), context_menu.clone()),
             context_menu,
             command_controller,
             playback_changed,
             locate_missing_track,
             artwork_loader: artwork_loader.clone(),
-            list_player: list_player.clone(),
             palettes: SectionPalettes::default(),
+            track_selection: AlbumTrackSelection::default(),
         };
+        let track_selection = services.track_selection.clone();
 
         let root = gtk::Paned::new(gtk::Orientation::Horizontal);
         root.add_css_class("artists-view");
@@ -228,6 +238,7 @@ impl ArtistsView {
         album_scroller.set_vexpand(true);
         album_scroller.set_hexpand(true);
         album_scroller.set_child(Some(&album_list));
+        track_selection.clear_on_press_beside(&album_scroller);
         // The albums scroll under the header, frosted as the top bar is.
         // The page starts below the top bar, as the Playlists view does:
         // two frosted bars stacked over the same scrolling albums would
@@ -292,6 +303,8 @@ impl ArtistsView {
                 layout_sync_queued: Cell::new(false),
                 playing_track_id: Cell::new(None),
                 artist_queue: RefCell::new(None),
+                track_selection,
+                track_selection_artist: RefCell::new(None),
                 summary_refresh: OnceCell::new(),
             }),
         };
@@ -341,6 +354,50 @@ impl ArtistsView {
     /// The table of the selected artist's songs, while the view shows one.
     pub(crate) fn shown_table(&self) -> Option<&TrackTable> {
         (self.inner.view_as.get() != ViewAs::Albums).then_some(&self.inner.songs)
+    }
+
+    /// The selected artist's tracks, in the order the view shows them.
+    pub(crate) fn ordered_track_ids(&self) -> Vec<TrackId> {
+        match self.shown_table() {
+            Some(songs) => songs.ordered_track_ids(),
+            None => self
+                .inner
+                .artist_queue
+                .borrow()
+                .as_ref()
+                .map(|queue| queue.ordered_track_ids.clone())
+                .unwrap_or_default(),
+        }
+    }
+
+    /// The selected tracks, in the order the view shows them.
+    pub(crate) fn selected_track_ids(&self) -> Vec<TrackId> {
+        match self.shown_table() {
+            Some(songs) => songs.selected_track_ids(),
+            None => self
+                .inner
+                .track_selection
+                .selected_in(&self.ordered_track_ids()),
+        }
+    }
+
+    pub(crate) fn select_all(&self) {
+        match self.shown_table() {
+            Some(songs) => songs.select_all(),
+            None => self
+                .inner
+                .track_selection
+                .select_all(&self.ordered_track_ids()),
+        }
+    }
+
+    pub(crate) fn unselect_all(&self) {
+        match self.shown_table() {
+            Some(songs) => songs.unselect_all(),
+            None => {
+                self.inner.track_selection.clear();
+            }
+        }
     }
 
     /// Bring the songs table to the selected artist's songs, as the albums
@@ -539,6 +596,14 @@ impl ArtistsView {
     /// none is selected.
     fn show_selected_artist(&self) {
         let inner = &self.inner;
+        // Listing the artists anew, after a library change, unselects the
+        // artist shown before selecting them again: the tracks selected in
+        // their albums stay selected.
+        let artist = self.selected_artist_key();
+        if artist.is_some() && *inner.track_selection_artist.borrow() != artist {
+            inner.track_selection.clear();
+            inner.track_selection_artist.replace(artist);
+        }
         let shown_content = {
             let artists = inner.artists.borrow();
             let shown = inner.shown.borrow();
@@ -1119,7 +1184,7 @@ mod tests {
             &songs,
             runtime.clone(),
             crate::test_support::artwork_loader(),
-            crate::test_support::list_player(runtime.clone()),
+            crate::test_support::album_menu(runtime.clone()),
         );
         let view = super::ArtistsView::new(
             runtime.clone(),
@@ -1263,7 +1328,7 @@ mod tests {
                     ),
                     runtime.clone(),
                     crate::test_support::artwork_loader(),
-                    crate::test_support::list_player(runtime.clone()),
+                    crate::test_support::album_menu(runtime.clone()),
                 ),
                 None,
             );

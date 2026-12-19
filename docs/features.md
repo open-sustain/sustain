@@ -281,8 +281,9 @@ slider, the scroll wheel, and the arrow keys, Page Up, Page Down, Home
 and End on the strip flip through the albums, each selecting its
 album's first row in the table; selecting a row brings its album to the
 centre. Double-clicking a cover flips to it and plays its whole album,
-every row of it in the table. The stage follows the light or dark
-appearance.
+every row of it in the table; right-clicking a cover offers the album's
+menu, as a tile of the Albums grid does. The stage follows the light or
+dark appearance.
 
 ### Music as albums — *iTunes-adjacent*
 Music shown as albums is a full-width album-cover grid. Tiles group by album title and album artist (the track artist when no
@@ -295,10 +296,25 @@ tile again closes it, leaving the plain grid. Double-clicking a tile,
 or pressing Enter on it, opens the album and plays it; right-clicking it
 offers Play, Shuffle,
 and, while a track plays, Play Next and Add to Queue for the whole
-album. The search shows an album when
+album, then **Album Info**, which opens Song Info for all its tracks to
+edit them together. The search shows an album when
 each of its words is in the album's title, artist or year, and when it
 finds one of the album's songs, as it would in the list: searching a
 song's title shows the album it is on.
+
+### Selecting tracks in albums — *iTunes-adjacent*
+The open album's tracks, and those of the Artists view's albums, can be
+selected as a list's rows are: a click selects a track, Ctrl-click adds
+or removes one, Shift-click selects the tracks from the last one clicked,
+across both columns and, in the Artists view, across the artist's albums.
+Up and Down move the selection to the track before or after, and extend
+it with Shift. A selected track is faintly outlined in the colour of the
+album's text rather than filled with the accent colour. Right-clicking a
+selected track opens the track menu for the selection, and a track
+outside it for that track alone; Song Info (`Ctrl+I`), Show in Folder,
+Select All and Select None act on the selection. Escape, a click beside
+the tracks, playing a track (a double-click leaves none selected), and
+opening another album or artist select no track.
 
 ### Playlists as albums — *iTunes-adjacent*
 A playlist, smart playlist or folder shown as albums keeps its header
@@ -324,7 +340,8 @@ sides widens the artist list, whose width the next launch restores. A
 track plays from that track on through the artist's albums.
 Double-clicking an artist, or pressing Enter on it, plays their albums;
 right-clicking it offers Play, Shuffle and, while a track plays, Play
-Next and Add to Queue. The search filters artists the way it filters
+Next and Add to Queue. Right-clicking an album's cover offers the album's
+menu, Album Info included, as in the Albums grid. The search filters artists the way it filters
 the Albums grid: searching an artist's name shows all their albums,
 searching an album's title or year, or one of its songs, shows only
 that album. Shown as a

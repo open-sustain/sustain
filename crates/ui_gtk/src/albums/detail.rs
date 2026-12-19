@@ -193,10 +193,6 @@ pub(crate) fn palette_css(scope: &str, palette: ArtworkPalette) -> String {
         {scope} .album-track-table .track-table-status-missing {{
             color: {foreground};
         }}
-
-        {scope} listview.album-track-table > row:focus-visible {{
-            outline-color: {foreground};
-        }}
         "#,
     )
 }

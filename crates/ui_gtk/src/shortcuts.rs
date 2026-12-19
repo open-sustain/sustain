@@ -315,33 +315,11 @@ fn install_get_info(context: &GlobalShortcutContext) {
         playback_changed: context.playback_changed.clone(),
         artwork_loader: &context.artwork_loader,
     });
-    let songs_table = context.songs_table.clone();
-    let artists_view = context.artists_view.clone();
-    let playlists_page = context.playlists_page.clone();
-    let duplicates_view = context.duplicates_view.clone();
-    let history_view = context.history_view.clone();
-    let content_stack = context.content_stack.clone();
+    let shown = ShownSelection::new(context);
     let track_context_invocation = context.track_context_invocation.clone();
     action.connect_activate(move |_action, _parameter| {
         let invocation = track_context_invocation.current().unwrap_or_else(|| {
-            TrackActionInvocation::for_selection(
-                current_view_selection(
-                    &content_stack,
-                    &songs_table,
-                    &artists_view,
-                    &playlists_page,
-                    &duplicates_view,
-                    &history_view,
-                ),
-                current_view_order(
-                    &content_stack,
-                    &songs_table,
-                    &artists_view,
-                    &playlists_page,
-                    &duplicates_view,
-                    &history_view,
-                ),
-            )
+            TrackActionInvocation::for_selection(shown.selected(), shown.order())
         });
         if invocation.selected_track_ids.is_empty() {
             return;
@@ -360,27 +338,12 @@ fn install_show_in_folder(context: &GlobalShortcutContext) {
         &context.runtime,
         &context.window.clone().upcast::<gtk::Window>(),
     );
-    let songs_table = context.songs_table.clone();
-    let artists_view = context.artists_view.clone();
-    let playlists_page = context.playlists_page.clone();
-    let duplicates_view = context.duplicates_view.clone();
-    let history_view = context.history_view.clone();
-    let content_stack = context.content_stack.clone();
+    let shown = ShownSelection::new(context);
     let track_context_invocation = context.track_context_invocation.clone();
     action.connect_activate(move |_action, _parameter| {
-        let invocation = track_context_invocation.current().unwrap_or_else(|| {
-            TrackActionInvocation::for_selection(
-                current_view_selection(
-                    &content_stack,
-                    &songs_table,
-                    &artists_view,
-                    &playlists_page,
-                    &duplicates_view,
-                    &history_view,
-                ),
-                Vec::new(),
-            )
-        });
+        let invocation = track_context_invocation
+            .current()
+            .unwrap_or_else(|| TrackActionInvocation::for_selection(shown.selected(), Vec::new()));
         if invocation.selected_track_ids.is_empty() {
             return;
         }
@@ -528,25 +491,11 @@ fn install_select_all(
     context: &GlobalShortcutContext,
     focus_aware_actions: &mut Vec<gio::SimpleAction>,
 ) {
-    let songs_table = context.songs_table.clone();
-    let artists_view = context.artists_view.clone();
-    let playlists_page = context.playlists_page.clone();
-    let duplicates_view = context.duplicates_view.clone();
-    let history_view = context.history_view.clone();
-    let content_stack = context.content_stack.clone();
+    let shown = ShownSelection::new(context);
     install_focus_aware_action(
         &context.app,
         SELECT_ALL,
-        move || {
-            select_all_in_current_view(
-                &content_stack,
-                &songs_table,
-                &artists_view,
-                &playlists_page,
-                &duplicates_view,
-                &history_view,
-            );
-        },
+        move || shown.select_all(),
         focus_aware_actions,
     );
 }
@@ -555,31 +504,11 @@ fn install_select_none(
     context: &GlobalShortcutContext,
     focus_aware_actions: &mut Vec<gio::SimpleAction>,
 ) {
-    let songs_table = context.songs_table.clone();
-    let artists_view = context.artists_view.clone();
-    let playlists_page = context.playlists_page.clone();
-    let duplicates_view = context.duplicates_view.clone();
-    let history_view = context.history_view.clone();
-    let content_stack = context.content_stack.clone();
+    let shown = ShownSelection::new(context);
     install_focus_aware_action(
         &context.app,
         SELECT_NONE,
-        move || match content_stack.visible_child_name().as_deref() {
-            Some(SONGS_VIEW) => songs_table.unselect_all(),
-            Some(ARTISTS_VIEW) => {
-                if let Some(table) = artists_view.shown_table() {
-                    table.unselect_all();
-                }
-            }
-            Some(PLAYLISTS_VIEW) => {
-                if let Some(table) = playlists_page.shown_table() {
-                    table.unselect_all();
-                }
-            }
-            Some(DUPLICATES_VIEW) => duplicates_view.unselect_all(),
-            Some(HISTORY_VIEW) => history_view.unselect_all(),
-            _ => {}
-        },
+        move || shown.unselect_all(),
         focus_aware_actions,
     );
 }
@@ -869,78 +798,81 @@ fn jump_to_current_track(
     songs_table.reveal_track(track_id);
 }
 
-fn select_all_in_current_view(
-    content_stack: &ContentStack,
-    songs_table: &TrackTable,
-    artists_view: &ArtistsView,
-    playlists_page: &PlaylistsPage,
-    duplicates_view: &DuplicatesView,
-    history_view: &HistoryView,
-) {
-    match content_stack.visible_child_name().as_deref() {
-        Some(SONGS_VIEW) => songs_table.select_all(),
-        Some(ARTISTS_VIEW) => {
-            if let Some(table) = artists_view.shown_table() {
-                table.select_all();
-            }
-        }
-        Some(PLAYLISTS_VIEW) => {
-            if let Some(table) = playlists_page.shown_table() {
-                table.select_all();
-            }
-        }
-        Some(DUPLICATES_VIEW) => duplicates_view.select_all(),
-        Some(HISTORY_VIEW) => history_view.select_all(),
-        _ => {}
-    }
+/// The tracks selected in the view the window shows, which Song Info,
+/// Show in Folder, Select All and Select None act on: a table's rows, or
+/// the tracks of the albums shown. A view listing no tracks selects none.
+#[derive(Clone)]
+struct ShownSelection {
+    content_stack: ContentStack,
+    songs_table: TrackTable,
+    albums_view: AlbumsView,
+    artists_view: ArtistsView,
+    playlists_page: PlaylistsPage,
+    duplicates_view: DuplicatesView,
+    history_view: HistoryView,
 }
 
-/// Returns the selection from whichever track table is visible right now.
-/// The Albums grid is intentionally excluded — it does not expose a
-/// per-track selection model, so Song Info / Show in Folder are no-ops
-/// in that mode. Callers must tolerate an empty vector for any non-track
-/// view.
-fn current_view_selection(
-    content_stack: &ContentStack,
-    songs_table: &TrackTable,
-    artists_view: &ArtistsView,
-    playlists_page: &PlaylistsPage,
-    duplicates_view: &DuplicatesView,
-    history_view: &HistoryView,
-) -> Vec<sustain_app_runtime::TrackId> {
-    match content_stack.visible_child_name().as_deref() {
-        Some(SONGS_VIEW) => songs_table.selected_track_ids(),
-        Some(ARTISTS_VIEW) => artists_view
-            .shown_table()
-            .map_or_else(Vec::new, TrackTable::selected_track_ids),
-        Some(PLAYLISTS_VIEW) => playlists_page
-            .shown_table()
-            .map_or_else(Vec::new, TrackTable::selected_track_ids),
-        Some(DUPLICATES_VIEW) => duplicates_view.selected_track_ids(),
-        Some(HISTORY_VIEW) => history_view.selected_track_ids(),
-        _ => Vec::new(),
+impl ShownSelection {
+    fn new(context: &GlobalShortcutContext) -> Self {
+        Self {
+            content_stack: context.content_stack.clone(),
+            songs_table: context.songs_table.clone(),
+            albums_view: context.albums_view.clone(),
+            artists_view: context.artists_view.clone(),
+            playlists_page: context.playlists_page.clone(),
+            duplicates_view: context.duplicates_view.clone(),
+            history_view: context.history_view.clone(),
+        }
     }
-}
 
-fn current_view_order(
-    content_stack: &ContentStack,
-    songs_table: &TrackTable,
-    artists_view: &ArtistsView,
-    playlists_page: &PlaylistsPage,
-    duplicates_view: &DuplicatesView,
-    history_view: &HistoryView,
-) -> Vec<sustain_app_runtime::TrackId> {
-    match content_stack.visible_child_name().as_deref() {
-        Some(SONGS_VIEW) => songs_table.ordered_track_ids(),
-        Some(ARTISTS_VIEW) => artists_view
-            .shown_table()
-            .map_or_else(Vec::new, TrackTable::ordered_track_ids),
-        Some(PLAYLISTS_VIEW) => playlists_page
-            .shown_table()
-            .map_or_else(Vec::new, TrackTable::ordered_track_ids),
-        Some(DUPLICATES_VIEW) => duplicates_view.ordered_track_ids(),
-        Some(HISTORY_VIEW) => history_view.ordered_track_ids(),
-        _ => Vec::new(),
+    /// The selected tracks, in the order the view shows them.
+    fn selected(&self) -> Vec<sustain_app_runtime::TrackId> {
+        match self.content_stack.visible_child_name().as_deref() {
+            Some(SONGS_VIEW) => self.songs_table.selected_track_ids(),
+            Some(ALBUMS_VIEW) => self.albums_view.selected_track_ids(),
+            Some(ARTISTS_VIEW) => self.artists_view.selected_track_ids(),
+            Some(PLAYLISTS_VIEW) => self.playlists_page.selected_track_ids(),
+            Some(DUPLICATES_VIEW) => self.duplicates_view.selected_track_ids(),
+            Some(HISTORY_VIEW) => self.history_view.selected_track_ids(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The tracks the view shows, in its order.
+    fn order(&self) -> Vec<sustain_app_runtime::TrackId> {
+        match self.content_stack.visible_child_name().as_deref() {
+            Some(SONGS_VIEW) => self.songs_table.ordered_track_ids(),
+            Some(ALBUMS_VIEW) => self.albums_view.ordered_track_ids(),
+            Some(ARTISTS_VIEW) => self.artists_view.ordered_track_ids(),
+            Some(PLAYLISTS_VIEW) => self.playlists_page.ordered_track_ids(),
+            Some(DUPLICATES_VIEW) => self.duplicates_view.ordered_track_ids(),
+            Some(HISTORY_VIEW) => self.history_view.ordered_track_ids(),
+            _ => Vec::new(),
+        }
+    }
+
+    fn select_all(&self) {
+        match self.content_stack.visible_child_name().as_deref() {
+            Some(SONGS_VIEW) => self.songs_table.select_all(),
+            Some(ALBUMS_VIEW) => self.albums_view.select_all(),
+            Some(ARTISTS_VIEW) => self.artists_view.select_all(),
+            Some(PLAYLISTS_VIEW) => self.playlists_page.select_all(),
+            Some(DUPLICATES_VIEW) => self.duplicates_view.select_all(),
+            Some(HISTORY_VIEW) => self.history_view.select_all(),
+            _ => {}
+        }
+    }
+
+    fn unselect_all(&self) {
+        match self.content_stack.visible_child_name().as_deref() {
+            Some(SONGS_VIEW) => self.songs_table.unselect_all(),
+            Some(ALBUMS_VIEW) => self.albums_view.unselect_all(),
+            Some(ARTISTS_VIEW) => self.artists_view.unselect_all(),
+            Some(PLAYLISTS_VIEW) => self.playlists_page.unselect_all(),
+            Some(DUPLICATES_VIEW) => self.duplicates_view.unselect_all(),
+            Some(HISTORY_VIEW) => self.history_view.unselect_all(),
+            _ => {}
+        }
     }
 }
 

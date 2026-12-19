@@ -94,6 +94,37 @@ impl PlaylistsPage {
         }
     }
 
+    /// The list's tracks, in the order the page shows them: the table's,
+    /// or the open album's.
+    pub(crate) fn ordered_track_ids(&self) -> Vec<TrackId> {
+        match self.shown_table() {
+            Some(table) => table.ordered_track_ids(),
+            None => self.albums.ordered_track_ids(),
+        }
+    }
+
+    /// The selected tracks, in the order the page shows them.
+    pub(crate) fn selected_track_ids(&self) -> Vec<TrackId> {
+        match self.shown_table() {
+            Some(table) => table.selected_track_ids(),
+            None => self.albums.selected_track_ids(),
+        }
+    }
+
+    pub(crate) fn select_all(&self) {
+        match self.shown_table() {
+            Some(table) => table.select_all(),
+            None => self.albums.select_all(),
+        }
+    }
+
+    pub(crate) fn unselect_all(&self) {
+        match self.shown_table() {
+            Some(table) => table.unselect_all(),
+            None => self.albums.unselect_all(),
+        }
+    }
+
     /// The grid showing the list's tracks as albums.
     pub(crate) fn albums(&self) -> &AlbumsView {
         &self.albums
@@ -147,7 +178,7 @@ mod tests {
                     &table,
                     runtime.clone(),
                     crate::test_support::artwork_loader(),
-                    crate::test_support::list_player(runtime.clone()),
+                    crate::test_support::album_menu(runtime.clone()),
                 ),
                 crate::test_support::albums_view(AlbumsSource::List, runtime, &gtk::Window::new()),
                 ViewAs::Albums,

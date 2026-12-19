@@ -563,21 +563,12 @@ impl TrackRowContextMenu {
         true
     }
 
-    pub(crate) fn popup_at(
-        &self,
-        track_ids: Vec<TrackId>,
-        displayed_track_ids: Vec<TrackId>,
-        anchor: &impl IsA<gtk::Widget>,
-        x: f64,
-        y: f64,
-    ) {
-        if track_ids.is_empty() {
-            return;
-        }
-
-        self.popup_at_parent(track_ids, displayed_track_ids, anchor, anchor, x, y);
-    }
-
+    /// Pop the menu for `track_ids` up at `x`, `y` in `anchor`, the
+    /// popover a child of `popover_parent`. The parent must lay out its
+    /// children with a layout manager, a box or a cell: the layout manager
+    /// sizes the popover anew as its content asks, and a list or grid
+    /// view, laying out its rows itself, never does, so its menus keep
+    /// whatever size they first measured (#507).
     pub(crate) fn popup_at_parent(
         &self,
         track_ids: Vec<TrackId>,
@@ -1320,7 +1311,14 @@ mod tests {
                 Rc::new(|_playlist_id, _track_ids| {}),
             );
 
-            menu.popup_at(vec![track_id(4)], vec![track_id(4)], &anchor, 0.0, 0.0);
+            menu.popup_at_parent(
+                vec![track_id(4)],
+                vec![track_id(4)],
+                &anchor,
+                &anchor,
+                0.0,
+                0.0,
+            );
             let popover = descendant_of_type(anchor.upcast_ref(), "GtkPopoverMenu")
                 .expect("track context popover was parented to the anchor");
             popover
@@ -1347,7 +1345,14 @@ mod tests {
                 TrackContextInvocationState::default(),
             );
 
-            menu.popup_at(vec![track_id(4)], vec![track_id(4)], &anchor, 0.0, 0.0);
+            menu.popup_at_parent(
+                vec![track_id(4)],
+                vec![track_id(4)],
+                &anchor,
+                &anchor,
+                0.0,
+                0.0,
+            );
             let popover = descendant_of_type(anchor.upcast_ref(), "GtkPopoverMenu")
                 .expect("track context popover was parented to the anchor")
                 .downcast::<gtk::Popover>()
@@ -1398,7 +1403,14 @@ mod tests {
                 TrackContextInvocationState::default(),
             );
 
-            menu.popup_at(vec![track_id(4)], vec![track_id(4)], &anchor, 0.0, 0.0);
+            menu.popup_at_parent(
+                vec![track_id(4)],
+                vec![track_id(4)],
+                &anchor,
+                &anchor,
+                0.0,
+                0.0,
+            );
             let popover = descendant_of_type(anchor.upcast_ref(), "GtkPopoverMenu")
                 .expect("track context popover was parented to the anchor");
             let copy =

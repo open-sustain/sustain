@@ -37,10 +37,10 @@ use sustain_i18n::gettext;
 
 use crate::SharedRuntime;
 use crate::albums::{
-    AlbumKey, AlbumViewModel, album_queue_request, group_album_runs, group_albums,
+    AlbumKey, AlbumMenu, AlbumViewModel, album_queue_request, group_album_runs, group_albums,
 };
 use crate::artwork_loader::ArtworkLoader;
-use crate::list_playback::{ListPlaybackAction, ListPlayer};
+use crate::list_playback::ListPlaybackAction;
 use crate::track_table::TrackTable;
 use stage::CarouselStage;
 
@@ -62,7 +62,8 @@ struct CarouselInner {
     table: TrackTable,
     runtime: SharedRuntime,
     artwork_loader: ArtworkLoader,
-    list_player: ListPlayer,
+    /// A cover's menu, which also plays a double-clicked album.
+    album_menu: AlbumMenu,
     /// The strip, built the first time it is shown: a pane never viewed
     /// as a carousel holds nothing of it, and nothing follows its table.
     strip: OnceCell<Strip>,
@@ -81,6 +82,9 @@ struct CarouselInner {
 struct Strip {
     root: gtk::Box,
     stage: CarouselStage,
+    /// The stage under its caption, which parents a cover's menu: the
+    /// stage lays out no children.
+    stage_with_caption: gtk::Overlay,
     title: gtk::Label,
     artist: gtk::Label,
     slider: gtk::Scale,
@@ -122,6 +126,7 @@ impl Strip {
         Self {
             root,
             stage,
+            stage_with_caption,
             title,
             artist,
             slider,
@@ -180,7 +185,7 @@ impl Carousel {
         table: &TrackTable,
         runtime: SharedRuntime,
         artwork_loader: ArtworkLoader,
-        list_player: ListPlayer,
+        album_menu: AlbumMenu,
     ) -> Self {
         let paned = gtk::Paned::new(gtk::Orientation::Vertical);
         paned.set_end_child(Some(&table.widget()));
@@ -195,7 +200,7 @@ impl Carousel {
                 table: table.clone(),
                 runtime,
                 artwork_loader,
-                list_player,
+                album_menu,
                 strip: OnceCell::new(),
                 albums: RefCell::new(CarouselAlbums::default()),
                 stale: Cell::new(true),
@@ -269,6 +274,10 @@ impl Carousel {
         strip.stage.connect_activated({
             let weak = weak.clone();
             move |album| with(&weak, |inner| inner.activated(album))
+        });
+        strip.stage.connect_menu_requested({
+            let weak = weak.clone();
+            move |album, x, y| with(&weak, |inner| inner.menu_requested(&weak, album, x, y))
         });
         strip.slider.connect_value_changed({
             let weak = weak.clone();
@@ -428,33 +437,60 @@ impl CarouselInner {
     }
 
     /// A cover on the stage was double-clicked: plays its whole album as
-    /// the table lists it, not only the cover's run, through the same
-    /// list-playback path as the Albums grid.
+    /// the table lists it, through the same list-playback path as the
+    /// Albums grid.
     fn activated(&self, album: usize) {
         let Some(key) = self.albums.borrow().keys.get(album).cloned() else {
             return;
         };
-        let queue = {
-            let runtime = self.runtime.borrow();
-            let settings = runtime.settings();
-            let tracks: Vec<_> = self
-                .table
-                .ordered_track_ids()
-                .iter()
-                .filter_map(|track_id| runtime.library_track(*track_id))
-                .collect();
-            group_albums(
-                tracks,
-                settings.library_path(),
-                settings.library.honor_sort_tags,
-            )
-            .into_iter()
-            .find(|album| album.key == key)
-            .map(|album| album_queue_request(&album))
-        };
-        if let Some(queue) = queue {
-            self.list_player.perform(queue, ListPlaybackAction::Play);
+        if let Some(queue) = self.album_queue(&key) {
+            self.album_menu
+                .list_player()
+                .perform(queue, ListPlaybackAction::Play);
         }
+    }
+
+    /// A cover on the stage was right-clicked at `x`, `y`: pops its
+    /// album's menu up there.
+    fn menu_requested(&self, weak: &Weak<Self>, album: usize, x: f64, y: f64) {
+        let Some(key) = self.albums.borrow().keys.get(album).cloned() else {
+            return;
+        };
+        let strip = self.strip();
+        let Some(point) = strip.stage.compute_point(
+            &strip.stage_with_caption,
+            &gtk::graphene::Point::new(x as f32, y as f32),
+        ) else {
+            return;
+        };
+        let weak = weak.clone();
+        self.album_menu.popup(
+            strip.stage_with_caption.upcast_ref(),
+            f64::from(point.x()),
+            f64::from(point.y()),
+            Rc::new(move || weak.upgrade()?.album_queue(&key)),
+        );
+    }
+
+    /// The whole album `key` names as the table lists it, not only one run
+    /// of it on the strip.
+    fn album_queue(&self, key: &AlbumKey) -> Option<sustain_app_runtime::PlaybackQueueRequest> {
+        let runtime = self.runtime.borrow();
+        let settings = runtime.settings();
+        let tracks: Vec<_> = self
+            .table
+            .ordered_track_ids()
+            .iter()
+            .filter_map(|track_id| runtime.library_track(*track_id))
+            .collect();
+        group_albums(
+            tracks,
+            settings.library_path(),
+            settings.library.honor_sort_tags,
+        )
+        .into_iter()
+        .find(|album| album.key == *key)
+        .map(|album| album_queue_request(&album))
     }
 }
 
@@ -477,6 +513,7 @@ mod tests {
     use sustain_app_runtime::{PlayableId, PlaybackState, ShuffleMode, Track, TrackId};
 
     use super::Carousel;
+    use crate::albums::AlbumMenu;
     use crate::command_controller::UiCommandController;
     use crate::list_playback::ListPlayer;
     use crate::track_table::{TrackTableRow, build_track_table};
@@ -516,7 +553,7 @@ mod tests {
                 &table,
                 runtime.clone(),
                 crate::test_support::artwork_loader(),
-                crate::test_support::list_player(runtime),
+                crate::test_support::album_menu(runtime),
             );
 
             carousel.set_shown(false);
@@ -553,7 +590,7 @@ mod tests {
                 &table,
                 runtime.clone(),
                 crate::test_support::artwork_loader(),
-                crate::test_support::list_player(runtime),
+                crate::test_support::album_menu(runtime),
             );
             let window = gtk::Window::new();
             window.set_child(Some(carousel.widget()));
@@ -649,7 +686,7 @@ mod tests {
                 &table,
                 runtime.clone(),
                 crate::test_support::artwork_loader(),
-                crate::test_support::list_player(runtime),
+                crate::test_support::album_menu(runtime),
             );
             let window = gtk::Window::new();
             window.set_child(Some(carousel.widget()));
@@ -704,7 +741,14 @@ mod tests {
                 &table,
                 runtime.clone(),
                 crate::test_support::artwork_loader(),
-                player,
+                AlbumMenu::new(
+                    player,
+                    crate::track_context::TrackRowContextMenu::new(
+                        crate::track_context::TrackContextActionSet::new(Vec::new()),
+                        gtk::Window::new(),
+                        crate::track_context::TrackContextInvocationState::default(),
+                    ),
+                ),
             );
             let window = gtk::Window::new();
             window.set_default_size(1000, 600);

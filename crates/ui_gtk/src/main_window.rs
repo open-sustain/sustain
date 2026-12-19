@@ -31,7 +31,7 @@ use super::{
     ShowAlbumAction, ShowAlbumHolder, SmartPlaylistTrackStatus, SmartShuffleRebuildResultReceiver,
     TrackUpdatedReceiver, YoutubeAudioDownloadResultReceiver,
     accent::install_accent_css,
-    albums::{AlbumsSource, AlbumsView},
+    albums::{AlbumMenu, AlbumsSource, AlbumsView},
     app_css::install_app_css,
     appearance::apply_appearance,
     artists::ArtistsView,
@@ -522,7 +522,7 @@ pub(crate) fn build_main_window(
         &artist_songs_table,
         runtime.clone(),
         artwork_loader.clone(),
-        list_player.clone(),
+        AlbumMenu::new(list_player.clone(), context_menu.clone()),
     );
     let artists_view = ArtistsView::new(
         runtime.clone(),
@@ -588,7 +588,7 @@ pub(crate) fn build_main_window(
     let playlists_table = build_track_table(
         Vec::new(),
         Some(playlist_track_activated),
-        Some(playlist_context_menu),
+        Some(playlist_context_menu.clone()),
         Some(rating_changed),
         Some(playlist_row_reorder),
         Some(playlists_inline_edit),
@@ -612,7 +612,7 @@ pub(crate) fn build_main_window(
         runtime.clone(),
         command_controller.clone(),
         playback_changed.clone(),
-        context_menu,
+        context_menu.clone(),
         locate_missing_track.clone(),
         artwork_loader.clone(),
     );
@@ -623,7 +623,7 @@ pub(crate) fn build_main_window(
         &playlists_table,
         runtime.clone(),
         artwork_loader.clone(),
-        list_player.clone(),
+        AlbumMenu::new(list_player.clone(), playlist_context_menu.clone()),
     );
     let playlists_page = PlaylistsPage::new(
         &playlists_header,
@@ -645,7 +645,7 @@ pub(crate) fn build_main_window(
         &songs_table,
         runtime.clone(),
         artwork_loader.clone(),
-        list_player.clone(),
+        AlbumMenu::new(list_player.clone(), context_menu.clone()),
     );
     music_carousel.set_shown(initial_ui_settings.music_view_as == ViewAs::Carousel);
     songs_drop_overlay.set_child(Some(music_carousel.widget()));

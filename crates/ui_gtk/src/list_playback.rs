@@ -167,22 +167,38 @@ impl ListPlayer {
         y: f64,
         queue: Rc<dyn Fn() -> Option<PlaybackQueueRequest>>,
     ) {
-        const GROUP: &str = "list-playback";
         let action_group = gio::SimpleActionGroup::new();
-        let menu = self.menu_section(&action_group, GROUP, queue);
-        anchor.insert_action_group(GROUP, Some(&action_group));
-        let popover = gtk::PopoverMenu::from_model(Some(&menu));
-        popover.set_has_arrow(false);
-        popover.set_parent(anchor);
-        popover.set_pointing_to(Some(&gtk::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
-        // Unparented once the picked action has run, which follows the
-        // closing.
-        popover.connect_closed(|popover| {
-            let popover = popover.clone();
-            gtk::glib::idle_add_local_once(move || popover.unparent());
-        });
-        popover.popup();
+        let menu = self.menu_section(&action_group, LIST_MENU_GROUP, queue);
+        popup_list_menu(anchor, x, y, &menu, &action_group);
     }
+}
+
+/// The name a list's menu reaches its actions by.
+pub(crate) const LIST_MENU_GROUP: &str = "list-playback";
+
+/// Pop `menu` up at `x`, `y` in `anchor`, its actions in `action_group`,
+/// which it reaches as [`LIST_MENU_GROUP`]. `anchor` lays its children out
+/// with a layout manager, as the parent of any menu must (see
+/// [`crate::track_context::TrackRowContextMenu::popup_at_parent`]).
+pub(crate) fn popup_list_menu(
+    anchor: &gtk::Widget,
+    x: f64,
+    y: f64,
+    menu: &gio::Menu,
+    action_group: &gio::SimpleActionGroup,
+) {
+    anchor.insert_action_group(LIST_MENU_GROUP, Some(action_group));
+    let popover = gtk::PopoverMenu::from_model(Some(menu));
+    popover.set_has_arrow(false);
+    popover.set_parent(anchor);
+    popover.set_pointing_to(Some(&gtk::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+    // Unparented once the picked action has run, which follows the
+    // closing.
+    popover.connect_closed(|popover| {
+        let popover = popover.clone();
+        gtk::glib::idle_add_local_once(move || popover.unparent());
+    });
+    popover.popup();
 }
 
 #[cfg(test)]

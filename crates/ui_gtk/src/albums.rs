@@ -33,6 +33,7 @@ use model::album_subtitle;
 
 mod cover;
 mod detail;
+mod menu;
 mod model;
 mod track_list;
 
@@ -43,11 +44,12 @@ use detail::{
     apply_palette_class, install_palette_provider,
 };
 pub(crate) use detail::{detail_icon_button, palette_css};
+pub(crate) use menu::AlbumMenu;
 pub(crate) use model::{
     AlbumKey, AlbumTrackViewModel, AlbumViewModel, album_track, artist_count, group_album_runs,
     group_albums, list_cover_source, replace_tracks_in_albums,
 };
-pub(crate) use track_list::AlbumTrackListView;
+pub(crate) use track_list::{AlbumTrackListView, AlbumTrackSelection};
 
 /// The tracks an album grid groups, and where the grid sits.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -93,7 +95,8 @@ pub(crate) struct AlbumsView {
     runtime: SharedRuntime,
     command_controller: SharedCommandController,
     playback_changed: PlaybackChangedCallback,
-    list_player: ListPlayer,
+    /// A cover's menu, which also plays a double-clicked album.
+    album_menu: AlbumMenu,
     context_menu: TrackRowContextMenu,
     locate_missing_track: LocateMissingTrackCallback,
     /// All grouped albums from the most recent group pass, unfiltered.
@@ -107,6 +110,8 @@ pub(crate) struct AlbumsView {
     albums: Rc<RefCell<Vec<AlbumViewModel>>>,
     search_text: Rc<RefCell<String>>,
     selected_album: Rc<RefCell<Option<AlbumKey>>>,
+    /// The tracks selected in the open album's track lists.
+    track_selection: AlbumTrackSelection,
     /// Currently bound virtual rows. Selection changes refresh these widgets
     /// in place so the manual row pool does not rebuild off-screen tiles.
     realized_rows: Rc<RefCell<HashMap<usize, gtk::Box>>>,
@@ -304,7 +309,10 @@ impl AlbumsView {
             content,
             row_store,
             runtime,
-            list_player: ListPlayer::new(&command_controller, &playback_changed),
+            album_menu: AlbumMenu::new(
+                ListPlayer::new(&command_controller, &playback_changed),
+                context_menu.clone(),
+            ),
             command_controller,
             playback_changed,
             context_menu,
@@ -313,6 +321,7 @@ impl AlbumsView {
             albums: Rc::new(RefCell::new(Vec::new())),
             search_text: Rc::new(RefCell::new(String::new())),
             selected_album: Rc::new(RefCell::new(None)),
+            track_selection: AlbumTrackSelection::default(),
             realized_rows: Rc::new(RefCell::new(HashMap::new())),
             row_widgets: Rc::new(RefCell::new(HashMap::new())),
             row_pool: Rc::new(RefCell::new(Vec::new())),
@@ -640,6 +649,28 @@ impl AlbumsView {
         Some(album_queue_request(album))
     }
 
+    /// The tracks of the open album, in its order; none while no album is
+    /// open.
+    pub(crate) fn ordered_track_ids(&self) -> Vec<TrackId> {
+        self.album_queue(self.selected_album.borrow().as_ref())
+            .map(|queue| queue.ordered_track_ids)
+            .unwrap_or_default()
+    }
+
+    /// The tracks selected in the open album, in its order.
+    pub(crate) fn selected_track_ids(&self) -> Vec<TrackId> {
+        self.track_selection.selected_in(&self.ordered_track_ids())
+    }
+
+    /// Select every track of the open album.
+    pub(crate) fn select_all(&self) {
+        self.track_selection.select_all(&self.ordered_track_ids());
+    }
+
+    pub(crate) fn unselect_all(&self) {
+        self.track_selection.clear();
+    }
+
     /// The queue of the album leading the grid in its current
     /// (search-filtered) ordering, as its Play button would play it: what
     /// the Albums view plays from its start, from the top-bar Play button
@@ -705,6 +736,7 @@ impl AlbumsView {
             self.tile_list_position_for_album_with_detail(&album_key, previous_detail_tile_row);
 
         *self.selected_album.borrow_mut() = Some(album_key.clone());
+        self.track_selection.clear();
 
         if let Some(row_position) = previous_row {
             self.refresh_row_widget(row_position, AlbumRowRefresh::Normal);
@@ -727,6 +759,7 @@ impl AlbumsView {
         let detail_tile_row = self.tile_row_index_for_album(&album_key);
         let tile_row = self.tile_list_position_for_album_with_detail(&album_key, detail_tile_row);
         self.selected_album.borrow_mut().take();
+        self.track_selection.clear();
         // The tile row comes before its detail row, so removing the detail
         // leaves its position as it was.
         if let Some(row_position) = tile_row {
@@ -1495,6 +1528,7 @@ impl AlbumsView {
         arrow_row.set_valign(gtk::Align::Start);
         arrow_row.set_can_target(false);
         shell.add_overlay(&arrow_row);
+        self.track_selection.clear_on_press_beside(&shell);
 
         content.append(&left);
         content.append(&artwork_column);
@@ -1545,6 +1579,7 @@ impl AlbumsView {
         let track_list = |tracks: &[AlbumTrackViewModel]| {
             let list = AlbumTrackListView::new(
                 self.context_menu.clone(),
+                self.track_selection.clone(),
                 self.command_controller.clone(),
                 self.playback_changed.clone(),
                 self.locate_missing_track.clone(),
@@ -1707,7 +1742,9 @@ impl AlbumTileSlot {
             let view = view.clone();
             Rc::new(move || {
                 if let Some(queue) = view.album_queue(bound_album_key.borrow().as_ref()) {
-                    view.list_player.perform(queue, ListPlaybackAction::Play);
+                    view.album_menu
+                        .list_player()
+                        .perform(queue, ListPlaybackAction::Play);
                 }
             })
         };
@@ -1755,7 +1792,7 @@ impl AlbumTileSlot {
             // scrolls.
             let album_key = bound_album_key_for_menu.borrow().clone();
             let view = view_for_menu.clone();
-            view_for_menu.list_player.popup_menu(
+            view_for_menu.album_menu.popup(
                 &anchor,
                 x,
                 y,

@@ -725,10 +725,8 @@ button.playlists-header-icon-button:focus {
 /* Album-view track list. A dense virtualized list living inside an
    album-detail panel; the panel paints its own background (or an
    artwork-derived palette tint), so the list must stay fully transparent.
-   Album-view rows are not selectable (nothing acts on a selection here),
-   so no selected-state styling is needed — only the speaker / warning
-   status icons, double-click activation and right-click context menus
-   surface state. */
+   GTK's own row selection is not used: the selected tracks are marked on
+   the row box, `.album-track-selected`, below. */
 listview.album-track-table,
 listview.album-track-table > row,
 listview.album-track-table > row:hover,
@@ -749,29 +747,39 @@ listview.album-track-table > row:focus {
 }
 
 .album-track-row {
-    min-height: 32px;
-    /* Symmetric left/right padding gives the track number and duration
-       columns breathing room from the listview edges, and (combined
-       with the uniform focus-outline inset below) leaves the focus
-       ring visibly standing off from the row's content on both sides. */
-    padding: 0 6px;
+    /* With the margin, 32px a row, as before rows could be selected: the
+       margin keeps the outlines of selected rows that follow each other
+       apart. */
+    min-height: 30px;
+    margin: 1px 0;
+    border-radius: 6px;
+    /* Padding gives the track number and duration columns breathing room
+       from the listview edges, and from the outline of a selected row:
+       more on the right, where the duration ends flush, so that it stands
+       about as far from the outline as the text does from its top and
+       bottom. */
+    padding: 0 8px 0 6px;
     /* Modest font bump (~+1pt at default 10pt base) so the dense album
        track list is comfortable to read without dominating the rest of
        the panel. font-size cascades to the label children. */
     font-size: 1.1em;
 }
 
-/* Keyboard focus ring on album-view rows. Kept for accessibility (the
-   row can also be activated with Enter, so users need a focus cue), but
-   recoloured to the panel/artwork's contrast colour rather than the
-   accent so it reads on top of any background. The palette provider
-   (album_detail_palette_css) overrides outline-color with the artwork's
-   computed contrast colour. No border-radius: GTK4's outline rendering
-   draws rectangular corners regardless of border-radius, so requesting
-   one is just dead CSS. */
+/* A selected track (#507), outlined in the colour of the row's text: the
+   theme's, or the cover's contrast colour on an album tinted in its
+   colours. A faint outline rather than the accent fill of a table row,
+   which would clash with the cover's colours.
+
+   The selection is also the keyboard's cursor, the arrow keys moving it,
+   so the rows draw no focus ring: a ring beside the outline would mark
+   the same row twice. */
+.album-track-row.album-track-selected {
+    box-shadow: inset 0 0 0 1px alpha(currentColor, 0.35);
+    background-color: alpha(currentColor, 0.08);
+}
+
 listview.album-track-table > row:focus-visible {
-    outline: 1px solid @theme_fg_color;
-    outline-offset: -3px;
+    outline: none;
 }
 
 /* Speaker icon for the currently playing track in the Albums view. The

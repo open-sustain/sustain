@@ -64,6 +64,7 @@ enum Mover {
 type MovedCallback = Box<dyn Fn(usize)>;
 type ArrivedCallback = Box<dyn Fn(usize)>;
 type ActivatedCallback = Box<dyn Fn(usize)>;
+type MenuRequestedCallback = Box<dyn Fn(usize, f64, f64)>;
 
 mod imp {
     use super::*;
@@ -103,6 +104,7 @@ mod imp {
         pub(super) moved: OnceCell<MovedCallback>,
         pub(super) arrived: OnceCell<ArrivedCallback>,
         pub(super) activated: OnceCell<ActivatedCallback>,
+        pub(super) menu_requested: OnceCell<MenuRequestedCallback>,
     }
 
     #[glib::object_subclass]
@@ -173,6 +175,20 @@ impl CarouselStage {
     pub(super) fn connect_activated(&self, activated: impl Fn(usize) + 'static) {
         let first = self.imp().activated.set(Box::new(activated)).is_ok();
         assert!(first, "a stage tells one listener of its activations");
+    }
+
+    /// Calls `menu_requested` with the album whose cover was
+    /// right-clicked, and where, in the stage. Call once.
+    pub(super) fn connect_menu_requested(
+        &self,
+        menu_requested: impl Fn(usize, f64, f64) + 'static,
+    ) {
+        let first = self
+            .imp()
+            .menu_requested
+            .set(Box::new(menu_requested))
+            .is_ok();
+        assert!(first, "a stage tells one listener of its menu requests");
     }
 
     /// The album the stage glides to, or rests at.
@@ -634,6 +650,23 @@ impl CarouselStage {
             move |_gesture, presses, x, y| stage.pointer_released(presses, x, y)
         ));
         self.add_controller(click);
+
+        let context_click = gtk::GestureClick::new();
+        context_click.set_button(gdk::BUTTON_SECONDARY);
+        context_click.connect_pressed(glib::clone!(
+            #[weak(rename_to = stage)]
+            self,
+            move |gesture, _presses, x, y| {
+                let Some(album) = stage.cover_at(x, y) else {
+                    return;
+                };
+                gesture.set_state(gtk::EventSequenceState::Claimed);
+                if let Some(menu_requested) = stage.imp().menu_requested.get() {
+                    menu_requested(album, x, y);
+                }
+            }
+        ));
+        self.add_controller(context_click);
 
         let scroll = gtk::EventControllerScroll::new(
             gtk::EventControllerScrollFlags::BOTH_AXES | gtk::EventControllerScrollFlags::DISCRETE,

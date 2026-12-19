@@ -182,6 +182,18 @@ pub(crate) fn list_player(runtime: crate::SharedRuntime) -> crate::list_playback
     )
 }
 
+/// An album menu over `runtime`, offering no track action.
+pub(crate) fn album_menu(runtime: crate::SharedRuntime) -> crate::albums::AlbumMenu {
+    crate::albums::AlbumMenu::new(
+        list_player(runtime),
+        crate::track_context::TrackRowContextMenu::new(
+            crate::track_context::TrackContextActionSet::new(Vec::new()),
+            gtk::Window::new(),
+            crate::track_context::TrackContextInvocationState::default(),
+        ),
+    )
+}
+
 /// An album grid over `source` of `runtime`'s library, its context menu
 /// on `window`, its callbacks doing nothing.
 pub(crate) fn albums_view(

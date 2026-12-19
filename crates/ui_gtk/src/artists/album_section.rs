@@ -114,6 +114,31 @@ impl ArtistAlbumSection {
 
         let cover = build_cover_widget(COVER_SIZE, "album-cover");
         apply_cover_texture(&cover, None, COVER_SIZE);
+        let context_click = gtk::GestureClick::new();
+        context_click.set_button(gtk::gdk::BUTTON_SECONDARY);
+        let section_for_menu = section.downgrade();
+        let album_menu = services.album_menu.clone();
+        context_click.connect_pressed(move |gesture, _, x, y| {
+            let (Some(cover), Some(section)) = (gesture.widget(), section_for_menu.upgrade())
+            else {
+                return;
+            };
+            gesture.set_state(gtk::EventSequenceState::Claimed);
+            // The album the section shows when an item is picked: the
+            // section is reused as the list scrolls.
+            let section = section.downgrade();
+            album_menu.popup(
+                &cover,
+                x,
+                y,
+                Rc::new(move || {
+                    let section = section.upgrade()?;
+                    let bound = section.imp().bound.borrow();
+                    bound.as_ref().map(|(album, _)| album_queue_request(album))
+                }),
+            );
+        });
+        cover.add_controller(context_click);
         section.append(&cover);
 
         let column = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -143,7 +168,7 @@ impl ArtistAlbumSection {
         ] {
             let button = detail_icon_button(icon, &tooltip);
             let section = section.downgrade();
-            let list_player = services.list_player.clone();
+            let list_player = services.album_menu.list_player().clone();
             button.connect_clicked(move |_| {
                 let Some(section) = section.upgrade() else {
                     return;
@@ -174,6 +199,7 @@ impl ArtistAlbumSection {
         let track_list = || {
             let list = AlbumTrackListView::new(
                 services.context_menu.clone(),
+                services.track_selection.clone(),
                 services.command_controller.clone(),
                 services.playback_changed.clone(),
                 services.locate_missing_track.clone(),
