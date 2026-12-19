@@ -648,6 +648,8 @@ struct BackgroundJobsSettingsDocument {
     unknown: toml::Table,
     #[serde(default)]
     resource_usage: BackgroundResourceUsageDocument,
+    #[serde(default)]
+    analyze_on_battery: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
@@ -843,6 +845,7 @@ impl SettingsDocument {
                 resource_usage: BackgroundResourceUsageDocument::from_domain(
                     settings.background_jobs.resource_usage,
                 ),
+                analyze_on_battery: settings.background_jobs.analyze_on_battery,
             },
             encoding: EncodingSettingsDocument {
                 unknown: previous.encoding.unknown,
@@ -918,6 +921,7 @@ impl SettingsDocument {
             },
             background_jobs: BackgroundJobsSettings {
                 resource_usage: self.background_jobs.resource_usage.into_domain(),
+                analyze_on_battery: self.background_jobs.analyze_on_battery,
             },
             encoding: EncodingSettings {
                 profile: self.encoding.profile.into_domain(),
@@ -1404,17 +1408,18 @@ mod tests {
     }
 
     #[test]
-    fn toml_settings_store_round_trips_background_jobs_resource_usage() {
-        for usage in [
-            BackgroundResourceUsage::Innocuous,
-            BackgroundResourceUsage::Balanced,
-            BackgroundResourceUsage::Aggressive,
+    fn toml_settings_store_round_trips_background_jobs() {
+        for (usage, analyze_on_battery) in [
+            (BackgroundResourceUsage::Innocuous, true),
+            (BackgroundResourceUsage::Balanced, false),
+            (BackgroundResourceUsage::Aggressive, true),
         ] {
             let path = unique_settings_path();
             let store = TomlSettingsStore::new(&path);
             let settings = UserSettings {
                 background_jobs: BackgroundJobsSettings {
                     resource_usage: usage,
+                    analyze_on_battery,
                 },
                 ..UserSettings::default()
             };

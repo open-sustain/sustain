@@ -597,7 +597,10 @@ pub struct ApplicationRuntime {
     // other's body/severity; cleared when analysis resumes.
     analysis_persistence_error_id: Option<NotificationId>,
     /// The notice that the battery holds background analysis back
-    /// (#425), shown while tracks wait for mains power.
+    /// (#425). It is told once while tracks wait for mains power, not
+    /// kept on screen: a lasting notice shows a turning spinner, work
+    /// the paused analysis is not doing, which would also keep the
+    /// window drawing on battery.
     analysis_paused_on_battery_id: Option<NotificationId>,
     /// Whether the computer runs on battery, as the desktop last said.
     on_battery: bool,
@@ -1604,7 +1607,7 @@ impl ApplicationRuntime {
                 processor_count: priority::available_processors(),
                 library_path: self.library_root.clone(),
                 analyzer_versions: sustain_analysis::ANALYZER_VERSIONS,
-                initial_on_battery: self.on_battery,
+                initial_held_back_by_battery: self.analysis_held_back_by_battery(),
             },
         );
         self.analysis_scheduler = Some(scheduler);
@@ -1727,11 +1730,10 @@ impl ApplicationRuntime {
                 if !paused_on_battery {
                     self.dismiss_analysis_paused_on_battery();
                 } else if self.analysis_paused_on_battery_id.is_none() {
-                    let id = self.push_persistent_notification(
+                    let id = self.push_ephemeral_notification(
                         NotificationCategory::AnalysisBackground,
                         NotificationSeverity::Info,
                         notifications::analysis_paused_on_battery_text(),
-                        false,
                     );
                     self.analysis_paused_on_battery_id = Some(id);
                 }
@@ -1740,17 +1742,29 @@ impl ApplicationRuntime {
     }
 
     /// Say whether the computer runs on battery, which holds background
-    /// analysis back until it runs on mains power again (#425).
+    /// analysis back until it runs on mains power again (#425), unless the
+    /// settings let it run on battery (#509).
     pub fn set_on_battery(&mut self, on_battery: bool) {
         if self.on_battery == on_battery {
             return;
         }
         self.on_battery = on_battery;
-        if !on_battery {
+        self.update_analysis_battery_hold();
+    }
+
+    fn analysis_held_back_by_battery(&self) -> bool {
+        self.on_battery && !self.settings.background_jobs.analyze_on_battery
+    }
+
+    /// Tell the analysis scheduler whether the battery holds background
+    /// analysis back, after the power source or the setting changed.
+    fn update_analysis_battery_hold(&mut self) {
+        let held_back = self.analysis_held_back_by_battery();
+        if !held_back {
             self.dismiss_analysis_paused_on_battery();
         }
         if let Some(scheduler) = self.analysis_scheduler() {
-            scheduler.set_on_battery(on_battery);
+            scheduler.set_held_back_by_battery(held_back);
         }
     }
 

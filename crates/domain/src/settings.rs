@@ -428,6 +428,10 @@ impl BackgroundResourceUsage {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct BackgroundJobsSettings {
     pub resource_usage: BackgroundResourceUsage,
+    /// Whether background analysis runs on battery as on mains power. Off,
+    /// it waits for mains power (#425, #509); analysis the user asks for
+    /// runs either way.
+    pub analyze_on_battery: bool,
 }
 
 /// Audio encoding profile of the files Sustain creates: the tracks it rips

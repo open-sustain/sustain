@@ -1128,11 +1128,12 @@ notification lane.
 
 On battery the background sweep pauses: the tracks being analysed
 finish, and the rest wait for mains power, when the sweep resumes on
-its own. While tracks wait, the status pill says "Analysis paused on
-battery." An Analyze run asked for from a playlist or a track still
-goes ahead. Sustain learns the power source from UPower, as the
-desktop's battery indicator does; without UPower it analyses as on
-mains power.
+its own. When tracks start waiting, the status pill says "Analysis
+paused on battery." for a moment. An Analyze run asked for from a
+playlist or a track still goes ahead. **Analyze on battery**, in
+Preferences › Analysis, lets the sweep run on battery too. Sustain
+learns the power source from UPower, as the desktop's battery
+indicator does; without UPower it analyses as on mains power.
 
 ---
 

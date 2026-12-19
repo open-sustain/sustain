@@ -5721,18 +5721,22 @@ fn play_statistics_carried_over_replace_the_counts_and_dates_but_not_the_date_ad
 }
 
 #[test]
-fn analysis_held_back_on_battery_is_announced_until_mains_power_returns() {
+fn analysis_held_back_on_battery_is_told_once_while_the_hold_lasts() {
     let mut runtime = ApplicationRuntime::with_settings_store(Box::new(TestSettingsStore::new(
         UserSettings::default(),
     )))
     .expect("load settings");
     let announced = |runtime: &ApplicationRuntime| {
-        runtime
-            .notifications()
-            .persistent_stack()
-            .iter()
-            .filter(|notice| notice.body == crate::notifications::analysis_paused_on_battery_text())
-            .count()
+        let notices = runtime.notifications();
+        let is_pause = |notice: &&crate::Notification| {
+            notice.body == crate::notifications::analysis_paused_on_battery_text()
+        };
+        assert_eq!(
+            notices.persistent_stack().iter().filter(is_pause).count(),
+            0,
+            "a lasting notice would turn its spinner while nothing works"
+        );
+        notices.ephemeral_queue().iter().filter(is_pause).count()
     };
     let idle = |paused_on_battery| crate::AnalysisProgress::Idle {
         completed: 0,
@@ -5752,6 +5756,22 @@ fn analysis_held_back_on_battery_is_announced_until_mains_power_returns() {
 
     runtime.set_on_battery(false);
     assert_eq!(announced(&runtime), 0, "mains power ends the pause");
+
+    runtime.set_on_battery(true);
+    runtime.apply_analysis_progress(idle(true));
+    assert_eq!(announced(&runtime), 1, "a new pause is told again");
+
+    let mut settings = runtime.settings().clone();
+    settings.background_jobs.analyze_on_battery = true;
+    assert_eq!(
+        runtime.handle_command(ApplicationCommand::UpdateSettings(settings)),
+        Ok(CommandOutcome::Done)
+    );
+    assert_eq!(
+        announced(&runtime),
+        0,
+        "letting analysis run on battery ends the pause"
+    );
 }
 
 #[test]

@@ -99,17 +99,54 @@ pub(super) fn build(command_controller: SharedCommandController) -> gtk::Widget 
     // the background sweep.
     content.append(&build_bpm_range_section(command_controller.clone()));
 
-    // Separator + resource-usage slider. The separator keeps the
-    // analysis settings above — what to compute, and the BPM window —
-    // visually distinct from the resource knob that governs how
-    // aggressively the background pool runs.
+    // Separator, then how the background pool runs: the resource-usage
+    // slider and the battery switch. The separator keeps the analysis
+    // settings above — what to compute, and the BPM window — visually
+    // distinct from them.
     let separator = gtk::Separator::new(gtk::Orientation::Horizontal);
     separator.add_css_class("preference-section-separator");
     content.append(&separator);
 
-    content.append(&build_resource_usage_slider(command_controller));
+    content.append(&build_resource_usage_slider(command_controller.clone()));
+    content.append(&build_battery_switch(command_controller));
 
     content.upcast()
+}
+
+/// Whether background analysis runs on battery, or waits for mains power
+/// (#509).
+fn build_battery_switch(command_controller: SharedCommandController) -> gtk::Widget {
+    let held = {
+        let command_controller = command_controller.clone();
+        move || {
+            command_controller
+                .runtime()
+                .borrow()
+                .settings()
+                .background_jobs
+                .analyze_on_battery
+        }
+    };
+    let row = build_switch_row(
+        &gettext("Analyze on battery"),
+        &gettext(
+            "Background analysis waits for mains power, to spare the battery. \
+         Turn this on to let it run on battery too. Analysis you start from a \
+         menu runs either way.",
+        ),
+        held(),
+    );
+    connect_setting_switch(
+        &row.switch,
+        move |requested_state| {
+            let mut settings = command_controller.runtime().borrow().settings().clone();
+            settings.background_jobs.analyze_on_battery = requested_state;
+            // A refusal is reported once by `UiCommandController`.
+            let _result = command_controller.dispatch(ApplicationCommand::UpdateSettings(settings));
+        },
+        held,
+    );
+    row.container.upcast()
 }
 
 #[derive(Clone, Copy)]

@@ -104,6 +104,7 @@ impl ApplicationRuntime {
                 let previous_analysis = self.settings.analysis;
                 let previous_online = self.settings.online;
                 let previous_resource_usage = self.settings.background_jobs.resource_usage;
+                let previous_analyze_on_battery = self.settings.background_jobs.analyze_on_battery;
                 if settings.library.path != previous_library_path {
                     self.forget_checked_library_root()?;
                 }
@@ -159,6 +160,9 @@ impl ApplicationRuntime {
                     && let Some(scheduler) = self.analysis_scheduler()
                 {
                     scheduler.update_resource_usage(self.settings.background_jobs.resource_usage);
+                }
+                if self.settings.background_jobs.analyze_on_battery != previous_analyze_on_battery {
+                    self.update_analysis_battery_hold();
                 }
             }
             ApplicationCommand::ScanLibrary { library_path } => {

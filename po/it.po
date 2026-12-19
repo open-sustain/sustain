@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-19 13:14+0100\n"
+"POT-Creation-Date: 2026-12-19 18:56+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Italian\n"
@@ -92,7 +92,7 @@ msgstr "Una sincronizzazione del dispositivo è già in corso."
 msgid "A folder cannot be moved inside itself."
 msgstr "Una cartella non può essere spostata dentro sé stessa."
 
-#: crates/app_runtime/src/lib.rs:1314
+#: crates/app_runtime/src/lib.rs:1329
 #, rust-format
 msgid ""
 "A managed-library metadata edit could not finish safely. Sustain retained "
@@ -169,7 +169,7 @@ msgstr "Aggiunta dei brani…"
 msgid "Adventurous"
 msgstr "Avventuroso"
 
-#: crates/ui_gtk/src/preferences/analysis_tab.rs:448
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:485
 #, rust-format
 msgid "Aggressive"
 msgstr "Aggressivo"
@@ -255,6 +255,11 @@ msgstr ""
 "Analisi in pausa: il database della libreria ha rifiutato una scrittura "
 "({detail})."
 
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:131
+#, rust-format
+msgid "Analyze on battery"
+msgstr "Analizza a batteria"
+
 #: crates/app_runtime/src/notifications.rs:617
 #, rust-format
 msgid "Analyzed {completed} track"
@@ -339,7 +344,7 @@ msgstr "Copertina recuperata. Salvataggio nel file audio in corso."
 msgid "Artwork is embedded in the audio file."
 msgstr "La copertina è incorporata nel file audio."
 
-#: crates/app_runtime/src/lib.rs:1237
+#: crates/app_runtime/src/lib.rs:1252
 #, rust-format
 msgid "Artwork updated."
 msgstr "Copertina aggiornata."
@@ -405,12 +410,12 @@ msgstr "Rilevamento BPM"
 msgid "BPM must be a number above 0 and at most {max}."
 msgstr "I BPM devono essere un numero maggiore di 0 e al massimo {max}."
 
-#: crates/ui_gtk/src/preferences/analysis_tab.rs:269
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:306
 #, rust-format
 msgid "BPM range"
 msgstr "Intervallo BPM"
 
-#: crates/app_runtime/src/lib.rs:3405
+#: crates/app_runtime/src/lib.rs:3431
 #, rust-format
 msgid ""
 "Background BPM analysis is enabled. These tracks are already queued by the "
@@ -419,7 +424,15 @@ msgstr ""
 "L'analisi BPM in background è attiva. Questi brani sono già in coda nella "
 "scansione globale."
 
-#: crates/app_runtime/src/lib.rs:3411
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:133
+#, rust-format
+msgid ""
+"Background analysis waits for mains power, to spare the battery. Turn this "
+"on to let it run on battery too. Analysis you start from a menu runs either "
+"way."
+msgstr "L’analisi in background attende l’alimentazione di rete per risparmiare la batteria. Attiva questa opzione per eseguirla anche a batteria. L’analisi avviata da un menu viene eseguita comunque."
+
+#: crates/app_runtime/src/lib.rs:3437
 #, rust-format
 msgid ""
 "Background audio analysis is enabled. These tracks are already queued by the "
@@ -428,7 +441,7 @@ msgstr ""
 "L'analisi audio in background è attiva. Questi brani sono già in coda nella "
 "scansione globale."
 
-#: crates/app_runtime/src/lib.rs:3408
+#: crates/app_runtime/src/lib.rs:3434
 #, rust-format
 msgid ""
 "Background key detection is enabled. These tracks are already queued by the "
@@ -437,12 +450,12 @@ msgstr ""
 "Il rilevamento della tonalità in background è attivo. Questi brani sono già "
 "in coda nella scansione globale."
 
-#: crates/ui_gtk/src/preferences/analysis_tab.rs:407
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:444
 #, rust-format
 msgid "Background resource usage"
 msgstr "Uso delle risorse in background"
 
-#: crates/ui_gtk/src/preferences/analysis_tab.rs:447
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:484
 #: crates/ui_gtk/src/preferences/encoding_tab.rs:63
 #: crates/ui_gtk/src/preferences/shuffle_tab.rs:195
 #, rust-format
@@ -647,7 +660,7 @@ msgstr "Chiudi"
 msgid "Close window"
 msgstr "Chiudi finestra"
 
-#: crates/app_runtime/src/lib.rs:2901
+#: crates/app_runtime/src/lib.rs:2927
 #, rust-format
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr ""
@@ -1081,7 +1094,7 @@ msgstr "Ogni brano mantiene la propria copertina."
 msgid "Edit…"
 msgstr "Modifica…"
 
-#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1104
+#: crates/ui_gtk/src/cd_import_panel.rs:320 crates/ui_gtk/src/sidebar.rs:1127
 #, rust-format
 msgid "Eject"
 msgstr "Espelli"
@@ -1129,13 +1142,13 @@ msgstr ""
 msgid "Enhanced Shuffle will choose the next track."
 msgstr "La riproduzione casuale migliorata sceglierà il brano successivo."
 
-#: crates/app_runtime/src/lib.rs:2802
+#: crates/app_runtime/src/lib.rs:2828
 #, rust-format
 msgid "Enhanced Shuffle: failed to persist the rebuilt index."
 msgstr ""
 "Riproduzione casuale migliorata: impossibile salvare l'indice ricostruito."
 
-#: crates/app_runtime/src/lib.rs:2788
+#: crates/app_runtime/src/lib.rs:2814
 #, rust-format
 msgid "Enhanced Shuffle: failed to serialise the rebuilt index."
 msgstr ""
@@ -1389,7 +1402,7 @@ msgstr "Importazione CD…"
 msgid "Include in automatic playback"
 msgstr "Includi nella riproduzione automatica"
 
-#: crates/ui_gtk/src/preferences/analysis_tab.rs:446
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:483
 #, rust-format
 msgid "Innocuous"
 msgstr "Innocuo"
@@ -1675,7 +1688,7 @@ msgid "Lists the Statistics view in the left column's Library section."
 msgstr ""
 "Mostra la vista Statistiche nella sezione Libreria della colonna sinistra."
 
-#: crates/app_runtime/src/lib.rs:1088
+#: crates/app_runtime/src/lib.rs:1103
 #, rust-format
 msgid "Loading library…"
 msgstr "Caricamento della libreria…"
@@ -1807,7 +1820,7 @@ msgstr ""
 "Abbina i brani su MusicBrainz in base ai loro tag e compila i campi "
 "mancanti. Non sovrascrive mai un tag già impostato."
 
-#: crates/ui_gtk/src/preferences/analysis_tab.rs:291
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:328
 #, rust-format
 msgid "Maximum"
 msgstr "Massimo"
@@ -1852,7 +1865,7 @@ msgstr "Unione dei duplicati verificati ({completed}/{total})…"
 msgid "Mini player"
 msgstr "Mini player"
 
-#: crates/ui_gtk/src/preferences/analysis_tab.rs:284
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:321
 #, rust-format
 msgid "Minimum"
 msgstr "Minimo"
@@ -2286,7 +2299,7 @@ msgstr ""
 "mantenuto un unico file consolidato."
 
 #: crates/ui_gtk/src/artists.rs:1022 crates/ui_gtk/src/list_playback.rs:58
-#: crates/ui_gtk/src/playlists_header.rs:106 crates/ui_gtk/src/sidebar.rs:1518
+#: crates/ui_gtk/src/playlists_header.rs:106 crates/ui_gtk/src/sidebar.rs:1542
 #, rust-format
 msgctxt "playback control"
 msgid "Play"
@@ -2437,56 +2450,56 @@ msgstr "Eliminare la cronologia d’ascolto?"
 msgid "Quality"
 msgstr "Qualità"
 
-#: crates/app_runtime/src/lib.rs:3468
+#: crates/app_runtime/src/lib.rs:3494
 #, rust-format
 msgid "Queued {count} track for BPM analysis."
 msgid_plural "Queued {count} tracks for BPM analysis."
 msgstr[0] "{count} brano in coda per l'analisi BPM."
 msgstr[1] "{count} brani in coda per l'analisi BPM."
 
-#: crates/app_runtime/src/lib.rs:3483
+#: crates/app_runtime/src/lib.rs:3509
 #, rust-format
 msgid "Queued {count} track for analysis."
 msgid_plural "Queued {count} tracks for analysis."
 msgstr[0] "{count} brano in coda per l'analisi."
 msgstr[1] "{count} brani in coda per l'analisi."
 
-#: crates/app_runtime/src/lib.rs:3565
+#: crates/app_runtime/src/lib.rs:3591
 #, rust-format
 msgid "Queued {count} track for artwork retrieval."
 msgid_plural "Queued {count} tracks for artwork retrieval."
 msgstr[0] "{count} brano in coda per il recupero della copertina."
 msgstr[1] "{count} brani in coda per il recupero della copertina."
 
-#: crates/app_runtime/src/lib.rs:3478
+#: crates/app_runtime/src/lib.rs:3504
 #, rust-format
 msgid "Queued {count} track for audio analysis."
 msgid_plural "Queued {count} tracks for audio analysis."
 msgstr[0] "{count} brano in coda per l'analisi audio."
 msgstr[1] "{count} brani in coda per l'analisi audio."
 
-#: crates/app_runtime/src/lib.rs:3473
+#: crates/app_runtime/src/lib.rs:3499
 #, rust-format
 msgid "Queued {count} track for key detection."
 msgid_plural "Queued {count} tracks for key detection."
 msgstr[0] "{count} brano in coda per il rilevamento della tonalità."
 msgstr[1] "{count} brani in coda per il rilevamento della tonalità."
 
-#: crates/app_runtime/src/lib.rs:3560
+#: crates/app_runtime/src/lib.rs:3586
 #, rust-format
 msgid "Queued {count} track for lyrics retrieval."
 msgid_plural "Queued {count} tracks for lyrics retrieval."
 msgstr[0] "{count} brano in coda per il recupero del testo."
 msgstr[1] "{count} brani in coda per il recupero del testo."
 
-#: crates/app_runtime/src/lib.rs:3575
+#: crates/app_runtime/src/lib.rs:3601
 #, rust-format
 msgid "Queued {count} track for online retrieval."
 msgid_plural "Queued {count} tracks for online retrieval."
 msgstr[0] "{count} brano in coda per il recupero online."
 msgstr[1] "{count} brani in coda per il recupero online."
 
-#: crates/app_runtime/src/lib.rs:3570
+#: crates/app_runtime/src/lib.rs:3596
 #, rust-format
 msgid "Queued {count} track for tag enrichment."
 msgid_plural "Queued {count} tracks for tag enrichment."
@@ -2525,7 +2538,9 @@ msgstr "Ricostruzione dell'indice della riproduzione casuale migliorata…"
 msgid ""
 "Recovered an interrupted audio replacement, but retained the previous "
 "pathname because its identity could not be proven."
-msgstr "È stata recuperata una sostituzione audio interrotta, ma è stato mantenuto il percorso precedente perché non è stato possibile verificarne l'identità."
+msgstr ""
+"È stata recuperata una sostituzione audio interrotta, ma è stato mantenuto "
+"il percorso precedente perché non è stato possibile verificarne l'identità."
 
 #: crates/ui_gtk/src/statistics.rs:431
 #, rust-format
@@ -2688,7 +2703,7 @@ msgstr "Frequenza di campionamento"
 msgid "Save library path and scan now"
 msgstr "Salva il percorso della libreria e analizza ora"
 
-#: crates/app_runtime/src/lib.rs:2874
+#: crates/app_runtime/src/lib.rs:2900
 #, rust-format
 msgid "Saved columns could not be read; default columns are shown."
 msgstr ""
@@ -2775,7 +2790,7 @@ msgstr ""
 "Le scelte sensate sono preselezionate. Scelte implicite: riproduzioni e "
 "salti vengono sommati, la data di aggiunta più vecchia viene conservata."
 
-#: crates/ui_gtk/src/preferences/analysis_tab.rs:299
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:336
 #, rust-format
 msgid ""
 "Sets the tempo window Sustain uses when folding half-time and double-time "
@@ -2879,7 +2894,7 @@ msgstr ""
 
 #: crates/ui_gtk/src/artists.rs:1027 crates/ui_gtk/src/list_playback.rs:59
 #: crates/ui_gtk/src/now_playing.rs:268
-#: crates/ui_gtk/src/playlists_header.rs:112 crates/ui_gtk/src/sidebar.rs:1521
+#: crates/ui_gtk/src/playlists_header.rs:112 crates/ui_gtk/src/sidebar.rs:1545
 #, rust-format
 msgctxt "playback control"
 msgid "Shuffle"
@@ -3242,14 +3257,14 @@ msgstr ""
 "Non è stato possibile aprire quella cartella; la cartella della libreria "
 "resta invariata."
 
-#: crates/app_runtime/src/lib.rs:3497
+#: crates/app_runtime/src/lib.rs:3523
 #, rust-format
 msgid "That track already has BPM analysis — nothing to queue."
 msgid_plural "All {count} tracks already have BPM analysis — nothing to queue."
 msgstr[0] "Quel brano ha già l'analisi BPM: niente da accodare."
 msgstr[1] "Tutti i {count} brani hanno già l'analisi BPM: niente da accodare."
 
-#: crates/app_runtime/src/lib.rs:3512
+#: crates/app_runtime/src/lib.rs:3538
 #, rust-format
 msgid "That track already has analysis — nothing to queue."
 msgid_plural "All {count} tracks already have analysis — nothing to queue."
@@ -3257,7 +3272,7 @@ msgstr[0] "Quel brano è già stato analizzato: niente da accodare."
 msgstr[1] ""
 "Tutti i {count} brani sono già stati analizzati: niente da accodare."
 
-#: crates/app_runtime/src/lib.rs:3507
+#: crates/app_runtime/src/lib.rs:3533
 #, rust-format
 msgid "That track already has audio analysis — nothing to queue."
 msgid_plural ""
@@ -3266,7 +3281,7 @@ msgstr[0] "Quel brano ha già l'analisi audio: niente da accodare."
 msgstr[1] ""
 "Tutti i {count} brani hanno già l'analisi audio: niente da accodare."
 
-#: crates/app_runtime/src/lib.rs:3502
+#: crates/app_runtime/src/lib.rs:3528
 #, rust-format
 msgid "That track already has key detection — nothing to queue."
 msgid_plural ""
@@ -3445,7 +3460,7 @@ msgstr ""
 msgid "The library database could not be updated."
 msgstr "Impossibile aggiornare il database della libreria."
 
-#: crates/app_runtime/src/lib.rs:1128
+#: crates/app_runtime/src/lib.rs:1143
 #, rust-format
 msgid "The music library could not be loaded."
 msgstr "Impossibile caricare la libreria musicale."
@@ -3942,7 +3957,7 @@ msgstr "Usa questa copertina"
 msgid "Use the image, or the image file, on the clipboard (Ctrl+V)"
 msgstr "Usa l’immagine, o il file immagine, negli appunti (Ctrl+V)"
 
-#: crates/ui_gtk/src/preferences/analysis_tab.rs:533
+#: crates/ui_gtk/src/preferences/analysis_tab.rs:570
 #, rust-format
 msgid "Uses {workers} of {total} core on this machine."
 msgid_plural "Uses {workers} of {total} cores on this machine."

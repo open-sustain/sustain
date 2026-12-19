@@ -167,12 +167,12 @@ fn deterministic_config(
         processor_count: 1,
         library_path,
         analyzer_versions: VERSIONS,
-        initial_on_battery: false,
+        initial_held_back_by_battery: false,
     }
 }
 
 #[test]
-fn on_battery_the_sweep_waits_for_mains_power() {
+fn the_sweep_held_back_by_the_battery_waits_until_released() {
     let temp = TempDir::new().expect("temp dir");
     let library_root = temp.path().to_path_buf();
     let store: Arc<dyn LibraryStore> =
@@ -182,7 +182,7 @@ fn on_battery_the_sweep_waits_for_mains_power() {
         .expect("save track");
     let (sink, rx) = capturing_sink();
     let scheduler = AnalysisScheduler::start(AnalysisSchedulerConfig {
-        initial_on_battery: true,
+        initial_held_back_by_battery: true,
         ..deterministic_config(
             ok_analyzer(),
             sink,
@@ -219,7 +219,7 @@ fn on_battery_the_sweep_waits_for_mains_power() {
         "the track waits"
     );
 
-    scheduler.set_on_battery(false);
+    scheduler.set_held_back_by_battery(false);
     let resumed = wait_for(&rx, Duration::from_secs(2), |progress| {
         matches!(progress, SchedulerProgress::Idle { completed: 1, .. })
     });
@@ -840,7 +840,7 @@ fn assert_track_updated_after(analyzer: AnalyzerFn) {
         processor_count: 1,
         library_path: Some(library_root),
         analyzer_versions: VERSIONS,
-        initial_on_battery: false,
+        initial_held_back_by_battery: false,
     });
 
     let observed = notify_rx
@@ -1456,7 +1456,7 @@ fn idle_supervisor_state() -> super::SupervisorState {
         total: None,
         explicit_queue: std::collections::VecDeque::new(),
         pending_persistence_error: None,
-        on_battery: false,
+        held_back_by_battery: false,
         background_swept_dry: false,
     }
 }

@@ -53,9 +53,10 @@
 //!    settings, so a user can ask for audio analysis on a single
 //!    playlist while keeping audio analysis globally off.
 //!
-//! On battery the background sweep holds back, as if every capability
-//! were off (#425): the tracks being analysed finish, the rest wait for
-//! mains power. Explicit runs go on, since the user asked for them.
+//! While the battery holds it back — on battery, unless the settings let
+//! analysis run there (#425, #509) — the background sweep holds back, as
+//! if every capability were off: the tracks being analysed finish, the
+//! rest wait. Explicit runs go on, since the user asked for them.
 //!
 //! The explicit queue is drained ahead of the background query, and a
 //! newly submitted explicit run preempts background items that have
@@ -198,8 +199,9 @@ pub struct AnalysisSchedulerConfig {
     pub processor_count: usize,
     pub library_path: Option<PathBuf>,
     pub analyzer_versions: AnalyzerVersions,
-    /// Whether the computer runs on battery as the scheduler starts.
-    pub initial_on_battery: bool,
+    /// Whether the battery holds the background sweep back as the
+    /// scheduler starts.
+    pub initial_held_back_by_battery: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -207,9 +209,9 @@ enum SchedulerCommand {
     SettingsChanged(AnalysisSettings),
     ResourceUsageChanged(BackgroundResourceUsage),
     LibraryPathChanged(Option<PathBuf>),
-    /// The computer went on battery, or back on mains power.
-    PowerSourceChanged {
-        on_battery: bool,
+    /// The battery started or stopped holding the background sweep back.
+    BatteryHoldChanged {
+        held_back: bool,
     },
     /// "Look for new work" — the set of tracks needing analysis may
     /// have grown (see `ApplicationRuntime::wake_background_sweeps`).
@@ -269,12 +271,13 @@ impl AnalysisScheduler {
         let _ = self.sender.send(SchedulerCommand::Wake);
     }
 
-    /// Tell the supervisor whether the computer runs on battery, which
-    /// holds the background sweep back.
-    pub fn set_on_battery(&self, on_battery: bool) {
+    /// Tell the supervisor whether the battery holds the background sweep
+    /// back: the computer runs on battery, and the settings do not let
+    /// analysis run there.
+    pub fn set_held_back_by_battery(&self, held_back: bool) {
         let _ = self
             .sender
-            .send(SchedulerCommand::PowerSourceChanged { on_battery });
+            .send(SchedulerCommand::BatteryHoldChanged { held_back });
     }
 
     /// Enqueue a user-initiated batch of tracks for analysis, each with
@@ -613,8 +616,8 @@ struct SupervisorState {
     /// explicit wake — never re-running expensive DSP against a store
     /// that will reject the result again.
     pending_persistence_error: Option<String>,
-    /// Whether the computer runs on battery.
-    on_battery: bool,
+    /// Whether the battery holds the background sweep back.
+    held_back_by_battery: bool,
     /// The last background sweep found no track beyond those being
     /// analysed. What is due grows only with a command (new tracks, other
     /// settings), so the sweep, which reads the whole library, is not
@@ -624,9 +627,9 @@ struct SupervisorState {
 
 impl SupervisorState {
     /// What the background sweep analyses: what the settings enable, or
-    /// nothing while the computer runs on battery.
+    /// nothing while the battery holds it back.
     fn background_capabilities(&self) -> AnalysisCapabilities {
-        if self.on_battery {
+        if self.held_back_by_battery {
             AnalysisCapabilities::default()
         } else {
             capabilities_from(&self.settings)
@@ -646,7 +649,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
         processor_count,
         library_path,
         analyzer_versions,
-        initial_on_battery,
+        initial_held_back_by_battery,
     } = config;
 
     let mut state = SupervisorState {
@@ -659,7 +662,7 @@ fn supervisor_loop(receiver: mpsc::Receiver<SchedulerCommand>, config: AnalysisS
         total: None,
         explicit_queue: VecDeque::new(),
         pending_persistence_error: None,
-        on_battery: initial_on_battery,
+        held_back_by_battery: initial_held_back_by_battery,
         background_swept_dry: false,
     };
 
@@ -1301,7 +1304,7 @@ fn held_back_on_battery(
     analyzer_versions: AnalyzerVersions,
 ) -> bool {
     let wanted = capabilities_from(&state.settings);
-    state.on_battery
+    state.held_back_by_battery
         && state.library_path.is_some()
         && !wanted.is_empty()
         && library_store
@@ -1437,8 +1440,8 @@ fn apply_command(
         SchedulerCommand::LibraryPathChanged(path) => {
             state.library_path = path;
         }
-        SchedulerCommand::PowerSourceChanged { on_battery } => {
-            state.on_battery = on_battery;
+        SchedulerCommand::BatteryHoldChanged { held_back } => {
+            state.held_back_by_battery = held_back;
         }
         SchedulerCommand::ExplicitRun { work } => {
             // A track already queued (the user double-clicked) is not
