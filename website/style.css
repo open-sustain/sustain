@@ -361,7 +361,8 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
   content: "";
 }
 
-/* The two features Sustain stands out for lead the section, side by side. */
+/* The features Sustain stands out for lead the section: two side by side,
+   then one across the whole row. */
 .feature-highlights {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
@@ -380,6 +381,7 @@ h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 0.4rem; }
 .feature--highlight .feature-icon { grid-row: span 2; }
 .feature--highlight h3 { align-self: center; font-size: 1.2rem; }
 .feature--highlight p { grid-column: 2; margin-top: 0.4rem; }
+.feature--wide { grid-column: 1 / -1; }
 
 /* ───────────────── What you don't get ───────────────── */
 /* Two lists side by side: what may come, and what won't. */
