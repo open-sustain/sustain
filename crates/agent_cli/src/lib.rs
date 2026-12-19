@@ -543,7 +543,8 @@ COMMANDS
       `expect` is the relative_path you read. The copy gets the track's tags
       and cover, and the old file goes to the trash. Sustain only checks that
       the new file is audio: compare the lengths and bitrates the dry run
-      prints before you replace.
+      prints before you replace. The current length is the library's, which
+      keeps whole seconds; the new file's is read to the millisecond.
   playlist [--file F] [--dry-run]
       Create folders and playlists, or add tracks to a playlist. One JSON
       object per line:
