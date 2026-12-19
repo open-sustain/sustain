@@ -21,9 +21,9 @@ use sustain_metadata::hash_file_content;
 
 use crate::{
     ApplicationRuntime, ApplicationRuntimeError, ApplicationRuntimeResult, ImportFailureReport,
-    LibraryConsolidationResult, LibraryConsolidationTask, LibraryImportResult, LibraryImportTask,
-    NotificationAction, NotificationCategory, NotificationSeverity, library_task::LibraryTaskKind,
-    notifications,
+    LibraryConsolidationResult, LibraryConsolidationTask, LibraryImportFiles, LibraryImportResult,
+    LibraryImportTask, NotificationAction, NotificationCategory, NotificationSeverity,
+    library_task::LibraryTaskKind, notifications,
 };
 
 mod capabilities;
@@ -103,6 +103,28 @@ impl ApplicationRuntime {
             managed_library_filesystem_validator: self.managed_library_filesystem_validator.clone(),
             cancellation_requested,
         })
+    }
+
+    /// The files adding `paths` to the library would consider, found as
+    /// [`run_library_import_task`] finds them, without adding anything.
+    pub fn library_import_files(
+        &self,
+        paths: Vec<PathBuf>,
+    ) -> ApplicationRuntimeResult<LibraryImportFiles> {
+        let management_mode = self.settings.library.management_mode;
+        let library_path = match management_mode {
+            LibraryManagementMode::CopyAddedFilesIntoLibrary => self.library_root.as_deref(),
+            LibraryManagementMode::ReferenceFilesInPlace => self.settings.library.path.as_deref(),
+        }
+        .ok_or(ApplicationRuntimeError::LibraryPathUnavailable)?;
+        Ok(import::discover_import_files(
+            paths,
+            management_mode,
+            library_path,
+            &self.library_tracks,
+            &AtomicBool::new(false),
+        )
+        .into())
     }
 
     /// Publishes the import's tracks and reports its outcome. The files

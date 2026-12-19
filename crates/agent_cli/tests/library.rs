@@ -433,3 +433,57 @@ fn a_replacement_read_elsewhere_or_with_a_file_that_is_no_new_audio_is_refused()
     assert!(library.music().join("a.flac").exists());
     assert!(library.music().join("b.flac").exists());
 }
+
+#[test]
+fn adding_a_folder_says_the_files_it_would_add_then_the_tracks_it_made() {
+    let mut library = Library::with_files(&[("a.flac", FLAC)]);
+    let bought = library.music().join("Bought");
+    std::fs::create_dir_all(&bought).expect("create the new folder");
+    std::fs::copy(test_file_path(OGG), bought.join("sine.ogg")).expect("copy the new file");
+    let outside = library.folder.join("outside.flac");
+    std::fs::copy(test_file_path(FLAC), &outside).expect("copy a file outside the library");
+    let input = [&bought, &outside]
+        .map(|path| json!({ "path": path.display().to_string() }).to_string())
+        .join("\n");
+
+    let dry_run = library.agent(&["add", "--dry-run"], &input);
+
+    assert_eq!(dry_run.status, ExitStatus::Success, "{}", dry_run.text());
+    assert_eq!(dry_run.output["found"].as_array().map(Vec::len), Some(2));
+    assert_eq!(library.runtime.library_tracks().len(), 1);
+
+    let report = library.agent(&["add"], &input);
+
+    // A library that references its files cannot point outside its folder.
+    assert_eq!(report.status, ExitStatus::Incomplete, "{}", report.text());
+    assert_eq!(
+        report.output["failed"][0]["reason"],
+        json!("OutsideLibraryFolder")
+    );
+    let added = &report.output["added"][0];
+    assert_eq!(added["relative_path"], json!("Bought/sine.ogg"));
+    let id = TrackId::new(added["id"].as_i64().expect("the new track's id")).expect("an id");
+    assert_eq!(library.track("Bought/sine.ogg"), id);
+
+    let again = library.agent(
+        &["add"],
+        &json!({ "path": bought.display().to_string() }).to_string(),
+    );
+    assert_eq!(again.status, ExitStatus::Success, "{}", again.text());
+    assert_eq!(again.output["added"], json!([]));
+    assert_eq!(again.output["already_in_library"], json!(1));
+}
+
+#[test]
+fn adding_a_path_where_nothing_is_changes_nothing() {
+    let mut library = Library::with_files(&[("a.flac", FLAC)]);
+    let missing = library.folder.join("missing");
+
+    let report = library.agent(
+        &["add"],
+        &json!({ "path": missing.display().to_string() }).to_string(),
+    );
+
+    assert_eq!(report.status, ExitStatus::InvalidInput, "{}", report.text());
+    assert_eq!(library.runtime.library_tracks().len(), 1);
+}

@@ -21,15 +21,15 @@ use std::{
 };
 
 use sustain_domain::{
-    ManagedTrackPathInput, ManagedTrackPathPlanner, PlayStatistics, Track, TrackContentHash,
-    TrackLocation,
+    LibraryManagementMode, ManagedTrackPathInput, ManagedTrackPathPlanner, PlayStatistics, Track,
+    TrackContentHash, TrackLocation,
 };
 use sustain_metadata::{InitialTags, hash_file_content, is_audio_name_for};
 
 use crate::{
     ApplicationRuntimeError, ApplicationRuntimeResult, ImportFailure, ImportFailureReason,
-    LibraryImportProgress, LibraryImportResult, LibraryImportSummary, LibraryImportTask,
-    library_scan,
+    LibraryImportFiles, LibraryImportProgress, LibraryImportResult, LibraryImportSummary,
+    LibraryImportTask, library_scan,
 };
 
 use super::{
@@ -170,10 +170,11 @@ impl LibraryImportContext<'_> {
             .validate(&library_path)
             .map_err(ApplicationRuntimeError::ManagedLibraryFilesystemUnsupported)?;
 
-        let DiscoveredFiles { files, failures } = collect_supported_audio_files(
+        let DiscoveredFiles { files, failures } = discover_import_files(
             paths,
+            self.management_mode,
             &library_path,
-            &HashSet::new(),
+            &self.existing_tracks,
             self.cancellation_requested.as_ref(),
         );
         let mut state = ManagedImportState {
@@ -346,20 +347,14 @@ impl LibraryImportContext<'_> {
         let canonical_library_path = fs::canonicalize(&library_path)
             .map_err(|_| ApplicationRuntimeError::LibraryImportFailed)?;
 
-        // The names the library holds tracks by, so a file it holds under a
-        // name the walk passes by is still told apart from a new one.
-        let known: HashSet<PathBuf> = self
-            .existing_tracks
-            .iter()
-            .map(|track| track.location.absolute_path(&library_path))
-            .collect();
         let DiscoveredFiles {
             files,
             mut failures,
-        } = collect_supported_audio_files(
+        } = discover_import_files(
             paths,
+            self.management_mode,
             &library_path,
-            &known,
+            &self.existing_tracks,
             self.cancellation_requested.as_ref(),
         );
         let total_files = files.len();
@@ -805,9 +800,49 @@ impl LibraryContentIndex {
 
 /// The supported audio files under the paths an import was given, and the
 /// paths it could not look into.
-struct DiscoveredFiles {
+pub(crate) struct DiscoveredFiles {
     files: Vec<DiscoveredFile>,
     failures: Vec<ImportFailure>,
+}
+
+impl From<DiscoveredFiles> for LibraryImportFiles {
+    fn from(discovered: DiscoveredFiles) -> Self {
+        Self {
+            files: discovered
+                .files
+                .iter()
+                .map(|file| file.first_name().to_path_buf())
+                .collect(),
+            unreadable: discovered
+                .failures
+                .into_iter()
+                .map(|failure| failure.path)
+                .collect(),
+        }
+    }
+}
+
+/// The files an import of `paths` in `management_mode` brings in, as it
+/// finds them under `library_path`: the library folder by its real path
+/// when the library is organized, as configured when it references its
+/// files. A referenced library tells the files it holds apart by the
+/// names it holds them by, so a file it holds under a name the walk
+/// passes by is still told apart from a new one.
+pub(crate) fn discover_import_files(
+    paths: Vec<PathBuf>,
+    management_mode: LibraryManagementMode,
+    library_path: &Path,
+    existing_tracks: &[Track],
+    cancellation: &AtomicBool,
+) -> DiscoveredFiles {
+    let known: HashSet<PathBuf> = match management_mode {
+        LibraryManagementMode::CopyAddedFilesIntoLibrary => HashSet::new(),
+        LibraryManagementMode::ReferenceFilesInPlace => existing_tracks
+            .iter()
+            .map(|track| track.location.absolute_path(library_path))
+            .collect(),
+    };
+    collect_supported_audio_files(paths, library_path, &known, cancellation)
 }
 
 /// A file an import found, under every supported audio name it reached

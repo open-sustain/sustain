@@ -3,8 +3,8 @@
 Sustain has a command line made for AI agents, such as Claude Code or Codex:
 `sustain agent`. Through it, an agent you ask can tidy the library for you:
 rename titles, unify genre spellings, fill in missing fields, merge
-duplicates, embed covers it found, swap in better copies of your songs, or
-bring over play counts and playlists from another player.
+duplicates, embed covers it found, add music, swap in better copies of your
+songs, or bring over play counts and playlists from another player.
 
 The agent decides what to change. Sustain checks each change and makes it
 the way an edit made in its window is made: the library database changes
@@ -69,6 +69,7 @@ file's tags too.
 
 | Command | What it does |
 |---------|--------------|
+| `sustain agent add` | Adds audio files or folders to the library, as Add to Library does. |
 | `sustain agent edit` | Changes track fields, from one JSON line per track. |
 | `sustain agent artwork` | Embeds an image as the cover of tracks, or removes their cover. |
 | `sustain agent merge` | Merges duplicate tracks into one. |
@@ -84,7 +85,8 @@ itself: `sustain --database ~/test/library.sqlite agent edit --dry-run`.
 
 An agent can bring a library over from iTunes, Apple Music or Rhythmbox:
 
-1. Point Sustain at the music files and let it scan them, then quit it.
+1. Bring the music files into Sustain: point it at their folder and let it
+   scan them, then quit it, or have the agent add them with `add`.
 2. Have the agent read the other player's export (iTunes' `Library.xml`,
    Rhythmbox's `rhythmdb.xml`) and match each of its tracks to a track of
    Sustain's database, by path. It should report every track it cannot
@@ -106,6 +108,6 @@ exports.
 Run the commands through Flatpak:
 `flatpak run io.github.open_sustain.sustain agent --help`. The database is
 then in `~/.var/app/io.github.open_sustain.sustain/data/sustain/`, as the
-help says. An image given to `artwork`, or an audio file given to
-`replace-audio`, must be under your home folder, where the Flatpak can read
-it.
+help says. An image given to `artwork`, or a file or folder given to `add`
+or `replace-audio`, must be under your home folder, where the Flatpak can
+read it.

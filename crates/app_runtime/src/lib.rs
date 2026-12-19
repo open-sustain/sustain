@@ -435,6 +435,18 @@ pub struct LibraryImportResult {
     pub failures: Vec<ImportFailure>,
 }
 
+/// The files adding some paths to the library would consider, found as
+/// the import finds them, without adding anything.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct LibraryImportFiles {
+    /// The supported audio files, each by the name the import reads it
+    /// by. Those the library already holds are among them: adding them
+    /// skips them.
+    pub files: Vec<PathBuf>,
+    /// The files and folders that could not be looked into.
+    pub unreadable: Vec<PathBuf>,
+}
+
 /// A file, or a folder, that an import could not bring into the library.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ImportFailure {

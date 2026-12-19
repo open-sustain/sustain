@@ -13,6 +13,7 @@
 //!
 //! Every command prints one JSON object and exits with an [`ExitStatus`].
 
+mod add;
 mod artwork;
 mod edit;
 mod fields;
@@ -58,6 +59,7 @@ pub struct LibraryChange {
 
 #[derive(Debug, Eq, PartialEq)]
 enum Action {
+    Add(Input),
     Edit(Input),
     Artwork {
         track_ids: Vec<TrackId>,
@@ -94,10 +96,11 @@ impl AgentCommand {
             "help" | "--help" | "-h" => simple(Self::Help),
             "schema" => simple(Self::Schema),
             "close" => simple(Self::Close),
-            "edit" | "merge" | "playlist" | "replace-audio" => {
+            "add" | "edit" | "merge" | "playlist" | "replace-audio" => {
                 options.only(&["--file", "--dry-run"])?;
                 let input = options.input();
                 let action = match command.as_str() {
+                    "add" => Action::Add(input),
                     "edit" => Action::Edit(input),
                     "merge" => Action::Merge(input),
                     "playlist" => Action::Playlist(input),
@@ -302,6 +305,7 @@ pub struct PreparedChange {
 
 #[derive(Debug)]
 enum Work {
+    Add(Vec<add::AddLine>),
     Edit(Vec<edit::EditLine>),
     Artwork(artwork::ArtworkRequest),
     Merge(Vec<merge::MergeLine>),
@@ -314,6 +318,7 @@ impl LibraryChange {
     /// takes its lines from there.
     pub fn prepare(self, stdin: impl Read) -> Result<PreparedChange, Report> {
         let work = match self.action {
+            Action::Add(input) => Work::Add(add::parse(&read(&input, stdin)?).map_err(invalid)?),
             Action::Edit(input) => Work::Edit(edit::parse(&read(&input, stdin)?).map_err(invalid)?),
             Action::Merge(input) => {
                 Work::Merge(merge::parse(&read(&input, stdin)?).map_err(invalid)?)
@@ -385,6 +390,7 @@ impl PreparedChange {
         runtime.set_metadata_writer_event_sink(sender);
         let mut undo = UndoLog::new(undo_directory.to_path_buf());
         let ran = match self.work {
+            Work::Add(lines) => add::run(lines, runtime, self.dry_run),
             Work::Edit(lines) => edit::run(&lines, runtime, self.dry_run, &mut undo),
             Work::Artwork(request) => artwork::run(request, runtime, self.dry_run),
             Work::Merge(lines) => merge::run(lines, runtime, self.dry_run),
@@ -499,6 +505,15 @@ THE LIBRARY, AND HOW TO CHANGE IT (read this first)
     `sustain agent close`.
 
 COMMANDS
+  add [--file F] [--dry-run]
+      Add audio files to the library, as Add to Library does. One JSON object
+      per line, naming a file or a folder of them:
+        {{\"path\":\"/home/me/Downloads/Album\"}}
+      A library Sustain keeps organized copies the files in and leaves them
+      where they are; one that references its files only adds those in the
+      library folder. Files the library already holds are skipped. Sustain
+      reads their tags now, once: fix them afterwards with edit. The new
+      tracks are printed with their ids.
   edit [--file F] [--dry-run]
       Change track fields. One JSON object per line, on standard input or in F:
         {{\"id\":42,\"expect\":{{\"title\":\"X - Dub Mix\"}},\"set\":{{\"title\":\"X (Dub Mix)\"}}}}
@@ -579,6 +594,14 @@ pub fn schema() -> Report {
             "note": "A track without a row there plays with volume_adjustment_percent 0, start_ms null, stop_ms null and skip_when_shuffling 0.",
         },
         "commands": {
+            "add": {
+                "input": "one JSON object per line",
+                "line": { "path": "the absolute path of an audio file or a folder" },
+                "rules": [
+                    "an organized library copies the files in; one that references its files adds only those in the library folder",
+                    "files the library already holds are skipped",
+                ],
+            },
             "edit": {
                 "input": "one JSON object per line",
                 "line": { "id": "track id", "expect": "{field: value read}", "set": "{field: new value}" },
@@ -685,6 +708,13 @@ mod tests {
             Some(AgentCommand::Change(LibraryChange {
                 action: Action::Edit(Input::File(PathBuf::from("lines.ndjson"))),
                 dry_run: true,
+            }))
+        );
+        assert_eq!(
+            parse(&["add", "--file", "paths.ndjson"]).ok(),
+            Some(AgentCommand::Change(LibraryChange {
+                action: Action::Add(Input::File(PathBuf::from("paths.ndjson"))),
+                dry_run: false,
             }))
         );
         assert_eq!(
