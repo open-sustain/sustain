@@ -15,6 +15,7 @@ use lofty::{
     file::FileType,
     probe::Probe,
 };
+use std::io::Seek;
 
 pub(crate) fn repair_malformed_tag_read_error(
     path: &Path,
@@ -239,6 +240,44 @@ fn leading_id3v2_has_extended_header(path: &Path) -> MetadataResult<bool> {
         && flags & ID3V2_EXTENDED_HEADER_FLAG != 0)
 }
 
+/// Where the ID3v2 tags that open the file at `path` end, when there are two
+/// or more back to back: the layout lofty's MPEG reader merges into one tag.
+fn stacked_id3v2_tags_end(path: &Path) -> MetadataResult<Option<u64>> {
+    let mut file = std::fs::File::open(path).map_err(|_| MetadataError::WriteFailed)?;
+    let mut end = 0_u64;
+    let mut tags = 0;
+    loop {
+        let mut header = [0_u8; ID3V2_HEADER_SIZE];
+        match file.read_exact(&mut header) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => break,
+            Err(_) => return Err(MetadataError::WriteFailed),
+        }
+        // A size lofty cannot read fails the read of the file on its own.
+        let size = match (&header[..3], parse_synchsafe_u32(&header[6..10])) {
+            (b"ID3", Ok(size)) => size,
+            _ => break,
+        };
+        let footer = header[3] == 4 && header[5] & ID3V2_4_FOOTER_FLAG != 0;
+        let tag_len = ID3V2_HEADER_SIZE + size + if footer { ID3V2_HEADER_SIZE } else { 0 };
+        end += tag_len as u64;
+        tags += 1;
+        file.seek(io::SeekFrom::Start(end))
+            .map_err(|_| MetadataError::WriteFailed)?;
+    }
+    Ok((tags > 1).then_some(end))
+}
+
+/// Removes the first `len` bytes of the file at `path`.
+fn remove_leading_bytes(path: &Path, len: u64) -> MetadataResult<()> {
+    let bytes = fs::read(path).map_err(|_| MetadataError::WriteFailed)?;
+    let start = usize::try_from(len)
+        .ok()
+        .filter(|start| *start <= bytes.len())
+        .ok_or(MetadataError::WriteFailed)?;
+    fs::write(path, &bytes[start..]).map_err(|_| MetadataError::WriteFailed)
+}
+
 /// Removes the extended header of the ID3v2.4 tag that opens the file at
 /// `path`, keeping the tag's frames, padding and footer and every byte
 /// after the tag.
@@ -321,6 +360,13 @@ pub(crate) fn atomic_save_lofty(
         if has_extended_header {
             remove_leading_id3v2_4_extended_header(temp_path)?;
         }
+        // lofty reads stacked ID3v2 tags as one, but its save replaces only
+        // the first, so the tags after it would still read over the edit
+        // (#510). The tag being saved holds every frame lofty read from
+        // them: removing them all leaves it the file's one tag.
+        if is_mp3 && let Some(end) = stacked_id3v2_tags_end(temp_path)? {
+            remove_leading_bytes(temp_path, end)?;
+        }
         match save(temp_path) {
             Ok(()) => return Ok(()),
             // lofty re-detects the format on write and reports `UnknownFormat`
@@ -332,8 +378,8 @@ pub(crate) fn atomic_save_lofty(
             Err(_) => return Err(MetadataError::WriteFailed),
         }
 
-        // An MP3 that carries stacked ID3v2 tags or oversized padding between
-        // its tag and its audio pushes the first frame past lofty's window, so
+        // An MP3 that carries oversized padding between its tag and its
+        // audio pushes the first frame past lofty's window, so
         // lofty refuses to rewrite it even though it read it fine via the file
         // extension. Heal such a file by compacting its leading region down to
         // the audio stream, then let lofty write a single clean tag (#193
@@ -358,9 +404,9 @@ pub(crate) fn atomic_save_lofty(
 /// elsewhere in the region errs on the same safe side.
 ///
 /// Returns `Ok(true)` when a leading region was removed, `Ok(false)` when the
-/// first frame is already at offset 0 (so there was nothing to heal and the
-/// caller's prior write failure had a different cause), and `Err` when no
-/// audio frame could be located or the region holds an APE tag. The first frame is found by validating a
+/// first frame is already at offset 0 (so there was nothing to heal), and
+/// `Err` when no audio frame could be located or the region holds an APE
+/// tag. The first frame is found by validating a
 /// chained run of frames (see [`mpeg_frame`]) rather than scanning for a lone
 /// sync, so the cut never lands inside the audio; the byte-exact tail copy is
 /// what makes this a heal rather than a re-encode.

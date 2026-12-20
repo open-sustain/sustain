@@ -1543,6 +1543,95 @@ fn write_rating_heals_an_mp3_with_stacked_id3v2_tags() {
 }
 
 #[test]
+fn a_write_to_an_mp3_with_stacked_id3v2_tags_reads_back_as_written() {
+    // Windows Media Player's v2.3 tag, then a ripper's v2.4 tag right
+    // behind it, and an ID3v1 tag at the end (#510). lofty reads the two
+    // ID3v2 tags as one, the later frames winning, and writes the first.
+    let priv_frame = |owner: &str, data: &[u8]| {
+        let mut content = owner.as_bytes().to_vec();
+        content.push(0x00);
+        content.extend_from_slice(data);
+        id3v2_3_frame("PRIV", &content)
+    };
+    let mut fixture = id3v2_3_tag(
+        &[
+            priv_frame("WM/MediaClassPrimaryID", &[0xbc; 16]),
+            priv_frame("WM/MediaClassSecondaryID", &[0x00; 16]),
+            priv_frame("PeakValue", &[0xff, 0x7f, 0x00, 0x00]),
+            priv_frame("AverageLevel", &[0x3f, 0x12, 0x00, 0x00]),
+            id3v2_3_text_frame("TCON", "Other"),
+        ]
+        .concat(),
+    );
+    let second_tag = [
+        id3v2_4_text_frame("TIT2", "Old Title"),
+        id3v2_4_text_frame("TCON", "Funk"),
+        id3v2_4_text_frame("TRCK", "6/12"),
+    ]
+    .concat();
+    fixture.extend_from_slice(b"ID3");
+    fixture.extend_from_slice(&[0x04, 0x00, 0x00]);
+    fixture.extend_from_slice(&synchsafe_size(second_tag.len() as u32));
+    fixture.extend_from_slice(&second_tag);
+    let audio = mpeg_audio_frames(6);
+    fixture.extend_from_slice(&audio);
+    let mut id3v1 = b"TAG".to_vec();
+    id3v1.resize(127, 0x00);
+    id3v1.push(12);
+    fixture.extend_from_slice(&id3v1);
+
+    let root = unique_test_directory();
+    fs::create_dir_all(&root).expect("create test directory");
+    let path = root.join("stacked.mp3");
+    fs::write(&path, &fixture).expect("write fixture");
+
+    LoftyMetadataService
+        .write_tags(
+            &path,
+            TagWrite {
+                metadata: MetadataChange {
+                    title: FieldChange::Set("New Title".to_owned()),
+                    genre: FieldChange::Set("Soul".to_owned()),
+                    ..MetadataChange::default()
+                },
+                ..TagWrite::default()
+            },
+        )
+        .expect("write to stacked tags");
+
+    let tags = LoftyMetadataService
+        .read_persisted_tags(&path)
+        .expect("re-read written tags");
+    assert_eq!(tags.metadata.title.as_deref(), Some("New Title"));
+    assert_eq!(tags.metadata.genre.as_deref(), Some("Soul"));
+    assert_eq!(
+        tags.metadata.track_number,
+        Some(6),
+        "the later tag's frames are kept"
+    );
+    assert_eq!(tags.metadata.track_total, Some(12));
+
+    let written = fs::read(&path).expect("read written file");
+    let audio_start =
+        super::mpeg_frame::first_audio_frame_offset(&written).expect("written file has audio");
+    assert_eq!(
+        written[..audio_start]
+            .windows(3)
+            .filter(|window| window == b"ID3")
+            .count(),
+        1,
+        "one ID3v2 tag is left"
+    );
+    assert_eq!(
+        &written[audio_start..],
+        [audio, id3v1].concat().as_slice(),
+        "audio and ID3v1 tag kept byte for byte"
+    );
+
+    fs::remove_dir_all(root).expect("remove test directory");
+}
+
+#[test]
 fn the_first_frame_is_found_past_padding_that_follows_a_tag_over_a_mebibyte() {
     // A valid tag carrying large artwork, then junk before the audio.
     let mut fixture = id3v2_3_tag(&vec![0x00; 2 * 1024 * 1024]);
