@@ -508,8 +508,8 @@ summarising the playlist.
 ### Playlist position column — *iTunes-adjacent*
 In regular playlists (List view), the fixed leading **#** column displays
 each song's one-based saved position in the playlist alongside the playing,
-missing and skipped-when-shuffling indicators, keeping room for five digits
-at the active song list size. Each song retains its saved slot when sorted
+missing and skipped-when-shuffling indicators, sizing cleanly to the
+playlist's length at the active song list size. Each song retains its saved slot when sorted
 by another column or filtered by search; clicking **#** ascending returns to
 manual play order and re-enables drag-and-drop reordering, while clicking it
 again reverses the order and disables reordering. Smart playlists, folders

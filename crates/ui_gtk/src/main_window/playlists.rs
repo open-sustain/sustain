@@ -451,21 +451,25 @@ fn rebuild_playlists_view(
     update: RowSetUpdate,
 ) {
     let rows_profile = sustain_profiler::ProfileScope::start();
-    let (rows, changes_at, header_state) = {
+    let (rows, changes_at, header_state, position_digits) = {
         let runtime = runtime.borrow();
         let PlaylistTableRows {
             rows,
             changes_at,
             album_cover,
+            position_digits,
         } = playlist_table_rows_for(&runtime, sidebar_selection, search_text);
         let summary = TrackSummary::of_rows(&rows);
         let header_state =
             playlists_header_state_for(&runtime, sidebar_selection, summary, album_cover);
-        (rows, changes_at, header_state)
+        (rows, changes_at, header_state, position_digits)
     };
     let row_count = rows.len();
     sustain_profiler::profile_mark!(rows_profile, "playlist rows built ({} rows)", row_count);
     refresh_context.reevaluation_alarm.set(changes_at);
+    refresh_context
+        .playlists_table
+        .set_playlist_position_digits(position_digits);
     let summary = TrackSummary::of_rows(&rows);
     refresh_context.playlists_header.set_state(header_state);
     refresh_context.status_bar.update_summary(Some(summary));
@@ -548,6 +552,8 @@ struct PlaylistTableRows {
     /// The cover of the album most of the list's tracks come from, all of
     /// them whatever the search shows: a sidebar item's own.
     album_cover: Option<ArtworkSource>,
+    /// Digit count needed for the playlist's highest unfiltered 1-based slot.
+    position_digits: usize,
 }
 
 fn playlist_table_rows_for(
@@ -616,6 +622,12 @@ fn playlist_table_rows_for(
         _ => return PlaylistTableRows::default(),
     };
 
+    let position_digits = candidates
+        .iter()
+        .filter_map(|(_, position)| *position)
+        .max()
+        .map(|max_pos| (u64::from(max_pos) + 1).ilog10() as usize + 1)
+        .unwrap_or(0);
     let album_cover = match selection {
         Some(SidebarSelection::Item(_)) => list_cover_source(
             candidates.iter().map(|(track, _)| track),
@@ -635,6 +647,7 @@ fn playlist_table_rows_for(
         rows,
         changes_at,
         album_cover,
+        position_digits,
     }
 }
 

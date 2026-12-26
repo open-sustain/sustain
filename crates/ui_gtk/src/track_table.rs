@@ -15,9 +15,10 @@ use super::track_context::TrackRowContextMenu;
 use crate::track_summary::TrackSummary;
 pub(crate) use cells::row_track_id;
 use cells::{
-    FillerBindings, RatingBindings, RefreshScope, STATUS_COLUMN_WIDTH, StatusBindings,
-    TextBindings, build_filler_column, build_rating_cell_factory, build_status_column,
-    build_text_cell_factory, install_context_menu, playlist_position_column_width,
+    FillerBindings, MIN_PLAYLIST_POSITION_DIGITS, RatingBindings, RefreshScope,
+    STATUS_COLUMN_WIDTH, StatusBindings, TextBindings, build_filler_column,
+    build_rating_cell_factory, build_status_column, build_text_cell_factory, install_context_menu,
+    playlist_position_column_width,
 };
 use columns::{TRACK_TABLE_COLUMNS, TrackTableColumn, history_table_columns};
 use drag_drop::{RowReorderHooks, install_row_reorder_drop_target, install_tracks_drag_source};
@@ -110,6 +111,7 @@ pub(crate) struct TrackTable {
     selection: gtk::MultiSelection,
     playing_track_id: Rc<Cell<Option<TrackId>>>,
     show_playlist_position: Rc<Cell<bool>>,
+    playlist_position_digits: Rc<Cell<usize>>,
     check_column: gtk::ColumnViewColumn,
     check_bindings: cells::CheckBindings,
     status_bindings: StatusBindings,
@@ -1059,11 +1061,21 @@ impl TrackTable {
         }
     }
 
+    /// Update the digit budget of the `#` column (e.g. from a playlist's
+    /// unfiltered maximum position) so short lists stay compact while 1,000+
+    /// and 10,000+ track playlists grow cleanly without clipping.
+    pub(crate) fn set_playlist_position_digits(&self, digits: usize) {
+        let digits = digits.max(MIN_PLAYLIST_POSITION_DIGITS);
+        if self.playlist_position_digits.replace(digits) != digits {
+            self.refresh_status_column_width();
+        }
+    }
+
     /// Re-size the leading column for the active font size when playlist
     /// positions are shown, or keep it at the icon-only width otherwise.
     pub(crate) fn refresh_status_column_width(&self) {
         let wanted = if self.show_playlist_position.get() {
-            playlist_position_column_width()
+            playlist_position_column_width(self.playlist_position_digits.get())
         } else {
             STATUS_COLUMN_WIDTH
         };
@@ -1308,6 +1320,8 @@ fn build_track_table_with_columns(
 
     let playing_track_id: Rc<Cell<Option<TrackId>>> = Rc::new(Cell::new(None));
     let show_playlist_position: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let playlist_position_digits: Rc<Cell<usize>> =
+        Rc::new(Cell::new(MIN_PLAYLIST_POSITION_DIGITS));
     let status_bindings = StatusBindings::default();
     let text_bindings = TextBindings::default();
     let rating_bindings = RatingBindings::default();
@@ -1468,6 +1482,7 @@ fn build_track_table_with_columns(
         selection,
         playing_track_id,
         show_playlist_position,
+        playlist_position_digits,
         check_column,
         check_bindings: cells::CheckBindings::default(),
         status_bindings,
@@ -2739,10 +2754,34 @@ mod tests {
                     .collect::<Vec<_>>()
             };
 
-            // Open playlist: 1 C, 2 A, 3 B with all three status icons intact.
+            // Open playlist: 1 C, 2 A, 3 B with all three status icons intact,
+            // and the icon sits snug beside its position number (no wide gap).
             assert_eq!(visible_names(), vec!["C", "A", "B"]);
             assert_eq!(visible_positions(), vec!["1", "2", "3"]);
             assert!(status_sort_is_active(&table.table, &table.status_column));
+            let playing_icon = crate::test_support::descendants(&table.widget())
+                .into_iter()
+                .filter_map(|widget| widget.downcast::<gtk::Image>().ok())
+                .find(|icon| {
+                    icon.is_mapped()
+                        && icon.icon_name().as_deref() == Some("audio-volume-high-symbolic")
+                })
+                .expect("playing status icon");
+            let playing_label = playing_icon
+                .next_sibling()
+                .and_downcast::<gtk::Label>()
+                .expect("adjacent position label");
+            let icon_bounds = playing_icon
+                .compute_bounds(&table.widget())
+                .expect("icon bounds");
+            let label_bounds = playing_label
+                .compute_bounds(&table.widget())
+                .expect("label bounds");
+            let gap = label_bounds.x() - (icon_bounds.x() + icon_bounds.width());
+            assert!(
+                (0.0..=8.0).contains(&gap),
+                "expected icon snug beside number, got gap={gap}"
+            );
             assert_eq!(
                 visible_status_icons(),
                 vec![
@@ -2811,7 +2850,13 @@ mod tests {
             assert_eq!(visible_names(), vec!["C", "A"]);
             assert_eq!(visible_positions(), vec!["1", "2"]);
 
-            // Column width follows the active Song list size preference.
+            // Column width widens for 5-digit playlists and follows Song list size.
+            let three_digit_width = table.status_column.fixed_width();
+            table.set_playlist_position_digits(5);
+            assert!(
+                table.status_column.fixed_width() > three_digit_width,
+                "5-digit playlists get a wider column than 3-digit ones"
+            );
             let defaults = UiSettings::default();
             let mut widths = Vec::new();
             for size in [ListSize::Small, ListSize::Medium, ListSize::Large] {

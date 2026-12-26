@@ -18,6 +18,7 @@ use crate::table_cell::TableCell;
 use crate::track_context::{TrackContextActionId, TrackRowContextMenu};
 
 pub(super) const STATUS_COLUMN_WIDTH: i32 = 26;
+pub(super) const MIN_PLAYLIST_POSITION_DIGITS: usize = 3;
 const STATUS_ICON_SIZE: i32 = 14;
 const STATUS_POSITION_START_MARGIN: i32 = 6;
 const STATUS_POSITION_ICON_GAP: i32 = 4;
@@ -270,17 +271,19 @@ fn refresh_check(item: &gtk::ListItem, button: &gtk::CheckButton) {
 struct StatusBinding {
     list_item: glib::WeakRef<gtk::ListItem>,
     content: glib::WeakRef<gtk::Box>,
+    pair: glib::WeakRef<gtk::Box>,
     icon: glib::WeakRef<gtk::Image>,
     position: glib::WeakRef<gtk::Label>,
 }
 
 impl CellBinding for StatusBinding {
-    type Live = (gtk::ListItem, gtk::Box, gtk::Image, gtk::Label);
+    type Live = (gtk::ListItem, gtk::Box, gtk::Box, gtk::Image, gtk::Label);
 
     fn upgrade(&self) -> Option<Self::Live> {
         Some((
             self.list_item.upgrade()?,
             self.content.upgrade()?,
+            self.pair.upgrade()?,
             self.icon.upgrade()?,
             self.position.upgrade()?,
         ))
@@ -294,7 +297,7 @@ impl StatusBindings {
     /// Re-derive every bound status icon: the playing track or a missing
     /// flag changed, the row payloads did not.
     pub(super) fn refresh_icons(&self, playing_track_id: Option<TrackId>) {
-        self.0.for_each_live(|_, (list_item, _, icon, _)| {
+        self.0.for_each_live(|_, (list_item, _, _, icon, _)| {
             refresh_status_icon(&list_item, &icon, playing_track_id);
         });
     }
@@ -308,11 +311,12 @@ impl StatusBindings {
         show_playlist_position: bool,
     ) {
         self.0
-            .for_each_live(|_, (list_item, content, icon, position)| {
+            .for_each_live(|_, (list_item, content, pair, icon, position)| {
                 if scope.includes(&list_item) {
                     refresh_status_cell(
                         &list_item,
                         &content,
+                        &pair,
                         &icon,
                         &position,
                         playing_track_id,
@@ -443,15 +447,18 @@ pub(super) fn build_status_column(
 }
 
 /// Width of the leading `#` column in regular playlists: room for a status
-/// icon plus five tabular digits at the active song-list font size.
-pub(super) fn playlist_position_column_width() -> i32 {
+/// icon right beside `digits` (at least [`MIN_PLAYLIST_POSITION_DIGITS`])
+/// tabular digits at the active song-list font size.
+pub(super) fn playlist_position_column_width(digits: usize) -> i32 {
+    let digits = digits.max(MIN_PLAYLIST_POSITION_DIGITS);
     let probe = gtk::Label::new(None);
     probe.add_css_class("track-table-playlist-position");
     probe.add_css_class("track-table-playlist-position-sample");
-    let digits_width = ["00000", "88888", "99999"]
+    let digits_width = ['0', '8', '9']
         .into_iter()
-        .map(|sample| {
-            probe.set_text(sample);
+        .map(|digit| {
+            let sample: String = std::iter::repeat_n(digit, digits).collect();
+            probe.set_text(&sample);
             probe.measure(gtk::Orientation::Horizontal, -1).1
         })
         .max()
@@ -623,23 +630,30 @@ fn build_status_cell_factory(
         content.set_hexpand(true);
         content.set_valign(gtk::Align::Center);
 
+        // `pair` holds the icon directly beside the position number so the
+        // two stay snug together when right-aligned in regular playlists,
+        // and centered when icon-only elsewhere.
+        let pair = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        pair.set_hexpand(true);
+        pair.set_halign(gtk::Align::Center);
+        pair.set_valign(gtk::Align::Center);
+
         let icon = gtk::Image::new();
         icon.set_pixel_size(STATUS_ICON_SIZE);
         icon.set_halign(gtk::Align::Center);
         icon.set_valign(gtk::Align::Center);
-        icon.set_hexpand(true);
         icon.add_css_class("track-table-status-icon");
 
         let position = gtk::Label::new(None);
         position.set_xalign(1.0);
         position.set_valign(gtk::Align::Center);
-        position.set_hexpand(true);
         position.set_single_line_mode(true);
         position.add_css_class("track-table-playlist-position");
         position.set_visible(false);
 
-        content.append(&icon);
-        content.append(&position);
+        pair.append(&icon);
+        pair.append(&position);
+        content.append(&pair);
         cell.append(&content);
 
         list_item.set_child(Some(&cell));
@@ -647,6 +661,7 @@ fn build_status_cell_factory(
         bindings_for_setup.0.push(StatusBinding {
             list_item: list_item.downgrade(),
             content: content.downgrade(),
+            pair: pair.downgrade(),
             icon: icon.downgrade(),
             position: position.downgrade(),
         });
@@ -666,7 +681,10 @@ fn build_status_cell_factory(
         let Some(content) = cell.first_child().and_downcast::<gtk::Box>() else {
             return;
         };
-        let Some(icon) = content.first_child().and_downcast::<gtk::Image>() else {
+        let Some(pair) = content.first_child().and_downcast::<gtk::Box>() else {
+            return;
+        };
+        let Some(icon) = pair.first_child().and_downcast::<gtk::Image>() else {
             return;
         };
         let Some(position) = icon.next_sibling().and_downcast::<gtk::Label>() else {
@@ -675,6 +693,7 @@ fn build_status_cell_factory(
         refresh_status_cell(
             list_item,
             &content,
+            &pair,
             &icon,
             &position,
             playing_for_bind.get(),
@@ -792,6 +811,7 @@ fn refresh_rating_cell(list_item: &gtk::ListItem, stars: &RatingStars) {
 fn refresh_status_cell(
     list_item: &gtk::ListItem,
     content: &gtk::Box,
+    pair: &gtk::Box,
     icon: &gtk::Image,
     position: &gtk::Label,
     playing_track_id: Option<TrackId>,
@@ -802,13 +822,11 @@ fn refresh_status_cell(
     if show_playlist_position != was_showing {
         if show_playlist_position {
             content.add_css_class("track-table-status-with-position");
-            icon.set_hexpand(false);
-            icon.set_halign(gtk::Align::Start);
+            pair.set_halign(gtk::Align::End);
             position.set_visible(true);
         } else {
             content.remove_css_class("track-table-status-with-position");
-            icon.set_hexpand(true);
-            icon.set_halign(gtk::Align::Center);
+            pair.set_halign(gtk::Align::Center);
             position.set_visible(false);
             if !position.text().is_empty() {
                 position.set_text("");
