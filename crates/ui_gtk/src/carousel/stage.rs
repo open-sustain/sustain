@@ -162,9 +162,9 @@ impl CarouselStage {
         assert!(first, "a stage tells one listener of its moves");
     }
 
-    /// Calls `arrived` with the album the user chose once its cover comes
-    /// to the centre: at once for a step to the next album, and only where
-    /// the flipping ends for a run of albums flipped past. Call once.
+    /// Calls `arrived` with the album the user chose once the glide settles
+    /// at its target: never mid-animation, and only where the flipping ends
+    /// for a run of albums flipped past. Call once.
     pub(super) fn connect_arrived(&self, arrived: impl Fn(usize) + 'static) {
         let first = self.imp().arrived.set(Box::new(arrived)).is_ok();
         assert!(first, "a stage tells one listener of its arrivals");
@@ -224,7 +224,7 @@ impl CarouselStage {
         self.set_covers(covers, target);
         // The same albums, at rest at the user's choice.
         self.imp().arrival_owed.set(arrival_owed);
-        self.arrive_if_at_centre();
+        self.arrive();
     }
 
     /// Whether the user's choice of the target is still on its way to the
@@ -282,15 +282,13 @@ impl CarouselStage {
         }
     }
 
-    /// Tells of the user's choice once its cover is the one at the centre.
-    fn arrive_if_at_centre(&self) {
+    /// Tells of the user's choice once the glide has finished at its target.
+    fn arrive(&self) {
         let imp = self.imp();
-        let target = imp.target.get();
-        if (target as f64 - imp.position.get()).abs() < 0.5
-            && imp.arrival_owed.replace(false)
+        if imp.arrival_owed.replace(false)
             && let Some(arrived) = imp.arrived.get()
         {
-            arrived(target);
+            arrived(imp.target.get());
         }
     }
 
@@ -328,7 +326,6 @@ impl CarouselStage {
             return glib::ControlFlow::Break;
         }
         imp.position.set(next);
-        self.arrive_if_at_centre();
         self.load_near_centre();
         self.queue_draw();
         glib::ControlFlow::Continue
@@ -337,7 +334,7 @@ impl CarouselStage {
     /// At rest at the target: its covers are loaded, and the centre's
     /// detail texture asked for.
     fn settle(&self) {
-        self.arrive_if_at_centre();
+        self.arrive();
         self.load_near_centre();
         self.load_detail();
         self.queue_draw();
@@ -742,4 +739,61 @@ fn face_rect(width: f32, height: f32, angle: f64) -> graphene::Rect {
         -width / 2.0
     };
     graphene::Rect::new(x, -height, width, height)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use super::*;
+
+    #[test]
+    fn arrived_fires_only_when_the_glide_finishes() {
+        crate::test_support::with_gtk(|| {
+            let stage = CarouselStage::new(crate::test_support::artwork_loader());
+            let arrived = Rc::new(RefCell::new(Vec::new()));
+            stage.connect_arrived({
+                let arrived = arrived.clone();
+                move |album| arrived.borrow_mut().push(album)
+            });
+            stage.set_covers(vec![None, None, None], 0);
+
+            // Simulate an in-flight glide toward album 1 without relying on a
+            // real compositor frame clock.
+            let imp = stage.imp();
+            imp.target.set(1);
+            imp.position.set(0.0);
+            imp.gliding.set(true);
+            imp.arrival_owed.set(true);
+            imp.last_frame_time.set(Some(0));
+
+            // After 90 ms the cover is ~63% of the way (distance < 0.5 from
+            // target), still gliding: `arrived` must NOT fire yet.
+            assert_eq!(stage.glide_frame(90_000), glib::ControlFlow::Continue);
+            assert!(
+                (1.0 - imp.position.get()).abs() < 0.5,
+                "position passed the old 0.5 midpoint"
+            );
+            assert!(imp.gliding.get());
+            assert!(stage.arrival_owed());
+            assert!(
+                arrived.borrow().is_empty(),
+                "mid-glide frames must not select the table row"
+            );
+
+            // Step frames until the glide settles.
+            let mut time = 90_000;
+            while stage.glide_frame(time + 16_667) == glib::ControlFlow::Continue {
+                time += 16_667;
+                assert!(
+                    arrived.borrow().is_empty(),
+                    "arrived must stay silent while gliding"
+                );
+            }
+            assert!(!imp.gliding.get());
+            assert!(!stage.arrival_owed());
+            assert_eq!(*arrived.borrow(), vec![1]);
+        });
+    }
 }

@@ -10,7 +10,7 @@
 //! rows, in the order the table first meets each, so it follows the
 //! table's sort and search. Strip and table follow each other: selecting a
 //! row brings its album to the centre, and flipping to an album selects
-//! its first row once its cover reaches the centre, leaving keyboard focus
+//! its first row once the glide finishes, leaving keyboard focus
 //! on the strip. The albums flipped past on the way are not selected.
 //!
 //! The strip is built the first time it is shown, and only then starts
