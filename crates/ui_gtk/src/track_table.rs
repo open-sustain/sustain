@@ -2755,7 +2755,7 @@ mod tests {
             };
 
             // Open playlist: 1 C, 2 A, 3 B with all three status icons intact,
-            // and the icon sits snug beside its position number (no wide gap).
+            // speaker aligned left with comfortable separation from the number.
             assert_eq!(visible_names(), vec!["C", "A", "B"]);
             assert_eq!(visible_positions(), vec!["1", "2", "3"]);
             assert!(status_sort_is_active(&table.table, &table.status_column));
@@ -2771,17 +2771,9 @@ mod tests {
                 .next_sibling()
                 .and_downcast::<gtk::Label>()
                 .expect("adjacent position label");
-            let icon_bounds = playing_icon
-                .compute_bounds(&table.widget())
-                .expect("icon bounds");
-            let label_bounds = playing_label
-                .compute_bounds(&table.widget())
-                .expect("label bounds");
-            let gap = label_bounds.x() - (icon_bounds.x() + icon_bounds.width());
-            assert!(
-                (0.0..=8.0).contains(&gap),
-                "expected icon snug beside number, got gap={gap}"
-            );
+            assert_eq!(playing_icon.halign(), gtk::Align::Start);
+            assert_eq!(playing_label.halign(), gtk::Align::End);
+            assert!(playing_label.hexpands());
             assert_eq!(
                 visible_status_icons(),
                 vec![
@@ -2851,11 +2843,11 @@ mod tests {
             assert_eq!(visible_positions(), vec!["1", "2"]);
 
             // Column width widens for 5-digit playlists and follows Song list size.
-            let three_digit_width = table.status_column.fixed_width();
+            let min_width = table.status_column.fixed_width();
             table.set_playlist_position_digits(5);
             assert!(
-                table.status_column.fixed_width() > three_digit_width,
-                "5-digit playlists get a wider column than 3-digit ones"
+                table.status_column.fixed_width() > min_width,
+                "5-digit playlists get a wider column than short ones"
             );
             let defaults = UiSettings::default();
             let mut widths = Vec::new();
