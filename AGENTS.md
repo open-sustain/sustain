@@ -236,6 +236,20 @@ design and analysis notes stay off it. Published pages link to each other with
 relative `.md` links, which work both on GitHub and on the site; a link to a
 file outside `docs/` breaks on the site, so point it at GitHub instead.
 
+# Installing locally
+
+To build and install Sustain locally on the maintainer's Debian desktop, compile
+the translations, package the `.deb`, and install it with `pkexec`:
+
+```sh
+cargo xtask i18n-compile && cargo deb -p sustain-app
+pkexec dpkg -i target/debian/sustain_*.deb
+```
+
+Use `pkexec` (never `sudo`, which fails without a TTY, and never drop a
+shadowing binary into `~/.local/bin`): `pkexec` opens the desktop polkit prompt
+so the maintainer can authorize the install directly.
+
 # Testing on other distributions
 
 CI builds and installs the packages but never launches Sustain outside Debian.
