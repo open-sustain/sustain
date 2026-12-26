@@ -784,6 +784,171 @@ fn show_in_playlist_expands_collapsed_ancestors_switches_to_list_handles_search_
 }
 
 #[test]
+fn shared_playlists_table_switches_leading_column_between_regular_empty_smart_and_folder() {
+    with_gtk(|| {
+        let clock = Arc::new(SettableClock::new(test_now()));
+        let tc = track(1, "C");
+        let ta = track(2, "A");
+        let tb = track(3, "B");
+        let runtime =
+            runtime_with_tracks_and_clock(vec![tc.clone(), ta.clone(), tb.clone()], clock);
+
+        let folder = create_folder(&runtime, "Mixes", None);
+        let regular = create_playlist(&runtime, "Ordered", Some(folder));
+        let empty_regular = create_playlist(&runtime, "Empty", None);
+        runtime
+            .borrow_mut()
+            .handle_command(ApplicationCommand::AddTracksToPlaylist {
+                playlist_id: regular,
+                track_ids: vec![tc.id, ta.id, tb.id],
+            })
+            .expect("populate regular playlist");
+        let smart = create_smart_playlist(
+            &runtime,
+            "All Checked",
+            None,
+            SmartPlaylistRuleSet {
+                match_kind: SmartPlaylistMatchKind::All,
+                rules: vec![SmartPlaylistRule::Bool(
+                    sustain_app_runtime::SmartPlaylistBoolRule {
+                        field: sustain_app_runtime::SmartPlaylistBoolField::Checked,
+                        equals: true,
+                    },
+                )],
+                limit: None,
+            },
+        );
+
+        let app = gtk::Application::builder()
+            .application_id("io.github.open_sustain.sustain.PlaylistPositionSwitchTest")
+            .flags(gtk::gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let view_as = ViewAsChoice::new(&app, ViewAs::List, ViewAs::Albums, ViewAs::List);
+        let playlists_table =
+            build_track_table(Vec::new(), None, None, None, Some(Rc::new(|_| true)), None);
+        let page = PlaylistsPage::new(
+            &PlaylistsHeader::new(&crate::test_support::artwork_loader()),
+            crate::carousel::Carousel::new(
+                &playlists_table,
+                runtime.clone(),
+                crate::test_support::artwork_loader(),
+                crate::test_support::album_menu(runtime.clone()),
+            ),
+            crate::test_support::albums_view(
+                AlbumsSource::List,
+                runtime.clone(),
+                &gtk::Window::new(),
+            ),
+            ViewAs::List,
+        );
+        let content_stack = ContentStack::new(ContentPages {
+            playlists: page.widget().clone().upcast(),
+            ..ContentPages::empty_but_songs(&gtk::Box::new(gtk::Orientation::Vertical, 0))
+        });
+        let playlists_refresh = PlaylistsViewRefreshContext::new(
+            &content_stack,
+            &page,
+            &StatusBar::new(Rc::new(|| {}), Rc::new(|_| {})),
+            &Rc::new(Cell::new(true)),
+            &LocalTimeZoneMonitor::new().expect("time zone monitor"),
+        );
+        let sidebar = PlaylistSidebar::new(runtime.clone(), false);
+        let current_search_text = Rc::new(RefCell::new(String::new()));
+        install_playlists_view_activator(
+            &playlists_refresh,
+            &runtime,
+            &sidebar,
+            &current_search_text,
+        );
+        sidebar.set_selection_changed(sidebar_selection_changed_callback(
+            &runtime,
+            &playlists_table,
+            &PlaylistsColumnsScope::default(),
+            &playlists_refresh,
+            &content_stack,
+            &view_as,
+            Rc::new(|| {}),
+            &current_search_text,
+        ));
+
+        let window = gtk::Window::new();
+        window.set_default_size(800, 320);
+        window.set_child(Some(content_stack.widget()));
+        window.present();
+        let drain = || {
+            let ctx = glib::MainContext::default();
+            for _ in 0..100 {
+                if !ctx.iteration(false) {
+                    break;
+                }
+            }
+        };
+        let visible_positions = || {
+            crate::test_support::descendants(&playlists_table.widget())
+                .into_iter()
+                .filter_map(|widget| widget.downcast::<gtk::Label>().ok())
+                .filter(|label| label.has_css_class("track-table-playlist-position"))
+                .filter(|label| label.is_mapped())
+                .map(|label| label.text().to_string())
+                .collect::<Vec<_>>()
+        };
+        let leading_column = || {
+            crate::test_support::descendants(&playlists_table.widget())
+                .into_iter()
+                .find_map(|widget| widget.downcast::<gtk::ColumnView>().ok())
+                .and_then(|view| view.columns().item(0))
+                .and_downcast::<gtk::ColumnViewColumn>()
+                .expect("leading status column")
+        };
+
+        // Regular playlist: shows `#`, wide width, positions 1..3.
+        sidebar.select_item(PlaylistItem::Playlist(regular));
+        drain();
+        let col = leading_column();
+        assert_eq!(col.title().as_deref(), Some("#"));
+        let wide = col.fixed_width();
+        assert!(wide > 26);
+        assert_eq!(visible_positions(), vec!["1", "2", "3"]);
+
+        // Smart playlist: icon-only, no `#` title, no positions.
+        sidebar.select_item(PlaylistItem::SmartPlaylist(smart));
+        drain();
+        assert_eq!(col.title(), None);
+        assert_eq!(col.fixed_width(), 26);
+        assert!(visible_positions().is_empty());
+
+        // Folder aggregate: icon-only, no `#` title, no positions.
+        sidebar.select_item(PlaylistItem::Folder(folder));
+        drain();
+        assert_eq!(col.title(), None);
+        assert_eq!(col.fixed_width(), 26);
+        assert!(visible_positions().is_empty());
+
+        // Empty regular playlist: still shows `#` header and full width.
+        sidebar.select_item(PlaylistItem::Playlist(empty_regular));
+        drain();
+        assert_eq!(col.title().as_deref(), Some("#"));
+        assert_eq!(col.fixed_width(), wide);
+        assert!(visible_positions().is_empty());
+
+        // Back to populated regular playlist, then filter to B -> shows "3".
+        sidebar.select_item(PlaylistItem::Playlist(regular));
+        *current_search_text.borrow_mut() = "B".to_owned();
+        refresh_playlists_view_if_visible(
+            &runtime,
+            &playlists_refresh,
+            sidebar.current_selection(),
+            "B",
+            RowSetUpdate::Replace,
+        );
+        drain();
+        assert_eq!(visible_positions(), vec!["3"]);
+
+        window.destroy();
+    });
+}
+
+#[test]
 fn show_in_playlist_menu_open_on_ten_thousand_tracks_with_broad_limited_lists() {
     with_gtk(|| {
         let now = test_now();

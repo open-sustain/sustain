@@ -123,7 +123,8 @@ fn list_size_css(song_list: ListSize, sidebar: ListSize) -> String {
     format!(
         r#"
         /* The header takes the rows' text size with them. */
-        columnview.track-table {{
+        columnview.track-table,
+        .track-table-playlist-position-sample {{
             font-size: {song_font}em;
         }}
 

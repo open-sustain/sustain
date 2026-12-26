@@ -48,7 +48,13 @@ pub(super) fn build(
         list_size_choices(),
         |ui| ui.song_list_size,
         |ui, size| ui.song_list_size = size,
-        apply_held_list_sizes,
+        {
+            let view_settings_changed = view_settings_changed.clone();
+            move |ui| {
+                apply_held_list_sizes(ui);
+                view_settings_changed();
+            }
+        },
     ));
     content.append(&build_choice_row(
         command_controller.clone(),
@@ -173,7 +179,7 @@ fn build_choice_row<T: Copy + PartialEq + 'static>(
     choices: Vec<(T, String)>,
     held: fn(&UiSettings) -> T,
     hold: fn(&mut UiSettings, T),
-    apply: fn(&UiSettings),
+    apply: impl Fn(&UiSettings) + 'static,
 ) -> gtk::Widget {
     let container = gtk::Box::new(gtk::Orientation::Vertical, 4);
     container.add_css_class("preference-switch-row");
@@ -209,10 +215,12 @@ fn build_choice_row<T: Copy + PartialEq + 'static>(
     // Set while a refused change presses the held choice again, which
     // toggles the buttons without a new request.
     let syncing = Rc::new(Cell::new(false));
+    let apply = Rc::new(apply);
     for (choice, button) in buttons {
         let command_controller = command_controller.clone();
         let weak_buttons = weak_buttons.clone();
         let syncing = syncing.clone();
+        let apply = apply.clone();
         button.connect_toggled(move |button| {
             if !button.is_active() || syncing.get() {
                 return;

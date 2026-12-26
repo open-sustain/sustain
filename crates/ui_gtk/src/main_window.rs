@@ -1090,9 +1090,11 @@ pub(crate) fn build_main_window(
     let view_settings_changed: ViewSettingsChangedCallback = {
         let sidebar = sidebar.clone();
         let now_playing = now_playing.clone();
+        let playlists_table = playlists_table.clone();
         let runtime = runtime.clone();
         std::rc::Rc::new(move || {
             apply_checkboxes();
+            playlists_table.refresh_status_column_width();
             let now_playing_state = {
                 let runtime = runtime.borrow();
                 let ui = &runtime.settings().ui;

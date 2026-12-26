@@ -395,6 +395,7 @@ pub(super) fn sidebar_selection_changed_callback(
         if regular_playlist_selected {
             layout.sort = None;
         }
+        playlists_table.set_show_playlist_position(regular_playlist_selected);
         playlists_table.apply_layout(&layout);
         if regular_playlist_selected {
             playlists_table.apply_playlist_default_sort();

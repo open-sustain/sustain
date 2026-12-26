@@ -505,6 +505,17 @@ Selecting any row under the PLAYLISTS section opens that playlist's
 track table to the right of the sidebar, with a header strip
 summarising the playlist.
 
+### Playlist position column — *iTunes-adjacent*
+In regular playlists (List view), the fixed leading **#** column displays
+each song's one-based saved position in the playlist alongside the playing,
+missing and skipped-when-shuffling indicators, keeping room for five digits
+at the active song list size. Each song retains its saved slot when sorted
+by another column or filtered by search; clicking **#** ascending returns to
+manual play order and re-enables drag-and-drop reordering, while clicking it
+again reverses the order and disables reordering. Smart playlists, folders
+and non-playlist tables keep the compact icon-only leading column, and the
+album **Track #** metadata column remains independent.
+
 ### Play from the sidebar — *iso-iTunes*
 Double-clicking Music, Artists, a playlist, a smart playlist or
 a folder in the sidebar, or pressing Enter on it, opens it and plays

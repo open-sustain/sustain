@@ -15,9 +15,9 @@ use super::track_context::TrackRowContextMenu;
 use crate::track_summary::TrackSummary;
 pub(crate) use cells::row_track_id;
 use cells::{
-    FillerBindings, RatingBindings, RefreshScope, StatusBindings, TextBindings,
-    build_filler_column, build_rating_cell_factory, build_status_column, build_text_cell_factory,
-    install_context_menu,
+    FillerBindings, RatingBindings, RefreshScope, STATUS_COLUMN_WIDTH, StatusBindings,
+    TextBindings, build_filler_column, build_rating_cell_factory, build_status_column,
+    build_text_cell_factory, install_context_menu, playlist_position_column_width,
 };
 use columns::{TRACK_TABLE_COLUMNS, TrackTableColumn, history_table_columns};
 use drag_drop::{RowReorderHooks, install_row_reorder_drop_target, install_tracks_drag_source};
@@ -109,6 +109,7 @@ pub(crate) struct TrackTable {
     store: gio::ListStore,
     selection: gtk::MultiSelection,
     playing_track_id: Rc<Cell<Option<TrackId>>>,
+    show_playlist_position: Rc<Cell<bool>>,
     check_column: gtk::ColumnViewColumn,
     check_bindings: cells::CheckBindings,
     status_bindings: StatusBindings,
@@ -248,8 +249,11 @@ impl TrackTable {
         self.check_bindings.refresh(scope);
         self.text_bindings.refresh(scope);
         self.rating_bindings.refresh(scope);
-        self.status_bindings
-            .refresh(scope, self.playing_track_id.get());
+        self.status_bindings.refresh(
+            scope,
+            self.playing_track_id.get(),
+            self.show_playlist_position.get(),
+        );
         self.filler_bindings.refresh(scope);
     }
 
@@ -1034,6 +1038,40 @@ impl TrackTable {
         }
     }
 
+    /// Switch the leading status column between icon-only presentation
+    /// (Songs, smart playlists, folders) and the fixed `#` playlist-position
+    /// presentation used by regular playlists (including empty ones).
+    pub(crate) fn set_show_playlist_position(&self, show: bool) {
+        let changed = self.show_playlist_position.replace(show) != show;
+        let wanted_title = show.then_some("#");
+        if self.status_column.title().as_deref() != wanted_title {
+            self.status_column.set_title(wanted_title);
+        }
+        self.refresh_status_column_width();
+        if !show && status_column_is_primary_sort(&self.table, &self.status_column) {
+            let _guard = ApplyLayoutGuard::enter(self.applying_layout.clone());
+            self.table
+                .sort_by_column(None::<&gtk::ColumnViewColumn>, gtk::SortType::Ascending);
+        }
+        if changed {
+            self.status_bindings
+                .refresh(RefreshScope::AllRows, self.playing_track_id.get(), show);
+        }
+    }
+
+    /// Re-size the leading column for the active font size when playlist
+    /// positions are shown, or keep it at the icon-only width otherwise.
+    pub(crate) fn refresh_status_column_width(&self) {
+        let wanted = if self.show_playlist_position.get() {
+            playlist_position_column_width()
+        } else {
+            STATUS_COLUMN_WIDTH
+        };
+        if self.status_column.fixed_width() != wanted {
+            self.status_column.set_fixed_width(wanted);
+        }
+    }
+
     /// Activate the play-order sort on the status column.
     ///
     /// Per iTunes 11 semantics, a regular playlist is always sorted by some
@@ -1169,9 +1207,11 @@ fn play_order_changed(mut positions: Vec<(Option<u32>, Option<u32>)>) -> bool {
     positions.windows(2).any(|pair| pair[0].1 > pair[1].1)
 }
 
-/// Whether `table` shows play order, first track first: its primary sort is
-/// the status column, ascending.
-fn status_sort_is_active(table: &gtk::ColumnView, status_column: &gtk::ColumnViewColumn) -> bool {
+/// Whether `table`'s primary sort column is `status_column`, in either direction.
+fn status_column_is_primary_sort(
+    table: &gtk::ColumnView,
+    status_column: &gtk::ColumnViewColumn,
+) -> bool {
     let Some(column_sorter) = table
         .sorter()
         .and_then(|sorter| sorter.downcast::<gtk::ColumnViewSorter>().ok())
@@ -1183,6 +1223,18 @@ fn status_sort_is_active(table: &gtk::ColumnView, status_column: &gtk::ColumnVie
     };
 
     active_column.as_ptr() as *const () == status_column.as_ptr() as *const ()
+}
+
+/// Whether `table` shows play order, first track first: its primary sort is
+/// the status column, ascending.
+fn status_sort_is_active(table: &gtk::ColumnView, status_column: &gtk::ColumnViewColumn) -> bool {
+    let Some(column_sorter) = table
+        .sorter()
+        .and_then(|sorter| sorter.downcast::<gtk::ColumnViewSorter>().ok())
+    else {
+        return false;
+    };
+    status_column_is_primary_sort(table, status_column)
         && matches!(column_sorter.primary_sort_order(), gtk::SortType::Ascending)
 }
 
@@ -1255,6 +1307,7 @@ fn build_track_table_with_columns(
     table.set_single_click_activate(false);
 
     let playing_track_id: Rc<Cell<Option<TrackId>>> = Rc::new(Cell::new(None));
+    let show_playlist_position: Rc<Cell<bool>> = Rc::new(Cell::new(false));
     let status_bindings = StatusBindings::default();
     let text_bindings = TextBindings::default();
     let rating_bindings = RatingBindings::default();
@@ -1279,7 +1332,11 @@ fn build_track_table_with_columns(
         install_tracks_drag_source(&table, &selection);
     }
 
-    let status_column = build_status_column(playing_track_id.clone(), status_bindings.clone());
+    let status_column = build_status_column(
+        playing_track_id.clone(),
+        show_playlist_position.clone(),
+        status_bindings.clone(),
+    );
     if let Some(drop) = row_reorder {
         // The status column doubles as the play-order sort. Installing the
         // CustomSorter here makes clicking its header equivalent to "sort
@@ -1410,6 +1467,7 @@ fn build_track_table_with_columns(
         store,
         selection,
         playing_track_id,
+        show_playlist_position,
         check_column,
         check_bindings: cells::CheckBindings::default(),
         status_bindings,
@@ -2618,5 +2676,168 @@ mod tests {
             .ok()?;
         let row = row_object.try_borrow::<TrackTableRow>().ok()?;
         Some(row.track_name.clone())
+    }
+
+    #[test]
+    fn playlist_position_column_displays_saved_order_refreshes_and_keeps_status_icons() {
+        crate::test_support::with_gtk(|| {
+            use sustain_app_runtime::{ListSize, UiSettings};
+
+            let positioned = |id: i64, name: &str, pos: u32| {
+                named_row(id, name).with_playlist_position(Some(pos))
+            };
+            let table =
+                build_track_table(Vec::new(), None, None, None, Some(Rc::new(|_| true)), None);
+            let window = gtk::Window::new();
+            window.set_default_size(700, 260);
+            window.set_child(Some(&table.widget()));
+            window.present();
+            drain_main_context();
+
+            // Empty regular playlist still shows the `#` header and full width.
+            table.set_show_playlist_position(true);
+            assert_eq!(table.status_column.title().as_deref(), Some("#"));
+            assert!(
+                table.status_column.fixed_width() > STATUS_COLUMN_WIDTH,
+                "position column has room for five digits plus status icon"
+            );
+
+            // Populate playlist saved as C (0), A (1), B (2).
+            let mut row_c = positioned(1, "C", 0);
+            row_c.skipped_when_shuffling = true;
+            let row_a = positioned(2, "A", 1);
+            let mut row_b = positioned(3, "B", 2);
+            row_b.is_missing = true;
+            table.apply_playlist_default_sort();
+            table.replace_rows(vec![row_c.clone(), row_a.clone(), row_b.clone()]);
+            table.set_playing_track_id(TrackId::new(2));
+            drain_main_context();
+
+            let visible_positions = || {
+                crate::test_support::descendants(&table.widget())
+                    .into_iter()
+                    .filter_map(|widget| widget.downcast::<gtk::Label>().ok())
+                    .filter(|label| label.has_css_class("track-table-playlist-position"))
+                    .filter(|label| label.is_mapped())
+                    .map(|label| label.text().to_string())
+                    .collect::<Vec<_>>()
+            };
+            let visible_status_icons = || {
+                let mut icons = crate::test_support::descendants(&table.widget())
+                    .into_iter()
+                    .filter_map(|widget| widget.downcast::<gtk::Image>().ok())
+                    .filter(|icon| icon.has_css_class("track-table-status-icon"))
+                    .filter(|icon| icon.is_mapped())
+                    .filter_map(|icon| icon.icon_name().map(|name| name.to_string()))
+                    .collect::<Vec<_>>();
+                icons.sort();
+                icons
+            };
+            let visible_names = || {
+                (0..table.store.n_items())
+                    .filter_map(|pos| store_track_name(&table, pos))
+                    .collect::<Vec<_>>()
+            };
+
+            // Open playlist: 1 C, 2 A, 3 B with all three status icons intact.
+            assert_eq!(visible_names(), vec!["C", "A", "B"]);
+            assert_eq!(visible_positions(), vec!["1", "2", "3"]);
+            assert!(status_sort_is_active(&table.table, &table.status_column));
+            assert_eq!(
+                visible_status_icons(),
+                vec![
+                    "audio-volume-high-symbolic",
+                    "dialog-warning-symbolic",
+                    "sustain-skipped-when-shuffling-symbolic",
+                ]
+            );
+
+            // Sort by title ascending: 2 A, 3 B, 1 C; drag-reorder disabled.
+            let title_col = &table
+                .managed_columns
+                .iter()
+                .find(|m| m.column_id == "track_name")
+                .expect("track_name column")
+                .column;
+            table
+                .table
+                .sort_by_column(Some(title_col), gtk::SortType::Ascending);
+            drain_main_context();
+            assert_eq!(visible_names(), vec!["A", "B", "C"]);
+            assert_eq!(visible_positions(), vec!["2", "3", "1"]);
+            assert!(!status_sort_is_active(&table.table, &table.status_column));
+
+            // Filter to B: keeps saved slot "3".
+            table.replace_rows(vec![row_b.clone()]);
+            drain_main_context();
+            assert_eq!(visible_names(), vec!["B"]);
+            assert_eq!(visible_positions(), vec!["3"]);
+
+            // Clear search and click `#` ascending: 1 C, 2 A, 3 B, drag enabled.
+            table.replace_rows(vec![row_c.clone(), row_a.clone(), row_b.clone()]);
+            table
+                .table
+                .sort_by_column(Some(&table.status_column), gtk::SortType::Ascending);
+            drain_main_context();
+            assert_eq!(visible_names(), vec!["C", "A", "B"]);
+            assert_eq!(visible_positions(), vec!["1", "2", "3"]);
+            assert!(status_sort_is_active(&table.table, &table.status_column));
+
+            // Click `#` again (descending): 3 B, 2 A, 1 C, drag disabled.
+            table
+                .table
+                .sort_by_column(Some(&table.status_column), gtk::SortType::Descending);
+            drain_main_context();
+            assert_eq!(visible_names(), vec!["B", "A", "C"]);
+            assert_eq!(visible_positions(), vec!["3", "2", "1"]);
+            assert!(!status_sort_is_active(&table.table, &table.status_column));
+
+            // Restore ascending, move B to top (reconcile): 1 B, 2 C, 3 A.
+            table
+                .table
+                .sort_by_column(Some(&table.status_column), gtk::SortType::Ascending);
+            table.reconcile_rows(vec![
+                positioned(3, "B", 0),
+                positioned(1, "C", 1),
+                positioned(2, "A", 2),
+            ]);
+            drain_main_context();
+            assert_eq!(visible_names(), vec!["B", "C", "A"]);
+            assert_eq!(visible_positions(), vec!["1", "2", "3"]);
+
+            // Remove B (reconcile): bound cells refresh to 1 C, 2 A.
+            table.reconcile_rows(vec![positioned(1, "C", 0), positioned(2, "A", 1)]);
+            drain_main_context();
+            assert_eq!(visible_names(), vec!["C", "A"]);
+            assert_eq!(visible_positions(), vec!["1", "2"]);
+
+            // Column width follows the active Song list size preference.
+            let defaults = UiSettings::default();
+            let mut widths = Vec::new();
+            for size in [ListSize::Small, ListSize::Medium, ListSize::Large] {
+                crate::list_size::apply_list_sizes(size, defaults.sidebar_size);
+                table.refresh_status_column_width();
+                widths.push(table.status_column.fixed_width());
+            }
+            assert!(
+                widths[0] < widths[1] && widths[1] < widths[2],
+                "expected width to grow with font size: {widths:?}"
+            );
+            crate::list_size::apply_list_sizes(defaults.song_list_size, defaults.sidebar_size);
+
+            // Switching to icon-only mode hides numbers, clears `#` title and
+            // shrinks back to STATUS_COLUMN_WIDTH.
+            table.set_show_playlist_position(false);
+            drain_main_context();
+            assert_eq!(table.status_column.title(), None);
+            assert_eq!(table.status_column.fixed_width(), STATUS_COLUMN_WIDTH);
+            assert!(visible_positions().is_empty());
+            assert!(!status_column_is_primary_sort(
+                &table.table,
+                &table.status_column
+            ));
+
+            window.destroy();
+        });
     }
 }
