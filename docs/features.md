@@ -1592,6 +1592,16 @@ retrieval*):
 
 - **Add to Playlist** — submenu listing every regular playlist, each
   labelled with its folder path (`Folder / Playlist`)
+- **Show in Playlist** — *iTunes-adjacent*; for a single library track
+  (in Music, Albums, Artists, Duplicates, History or Playlists), submenu
+  listing every regular playlist and deterministically-evaluated smart
+  playlist containing that song, formatted as `Folder / Playlist` and
+  excluding the playlist currently being viewed as well as Random-limited
+  smart playlists and folders. Hidden when multiple tracks are selected or
+  no other playlist matches. Choosing a destination expands only its
+  ancestor folders in the sidebar, switches Playlists to List view, selects
+  and focuses the song (clearing search only if the active query hides it)
+  and leaves playback untouched.
 - **Play Next** — insert at head of the Up Next queue
 - **Add to Queue** — append to the tail of the Up Next queue
 - **Song Info** — open the multi-tab editor (`Ctrl+I`)

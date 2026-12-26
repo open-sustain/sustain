@@ -103,6 +103,40 @@ impl PlaylistTree {
         }
         nodes
     }
+
+    /// The ancestor folders of `target`, outermost first, or `None` when
+    /// `target` is not in the tree.
+    pub fn ancestors(&self, target: PlaylistItem) -> Option<Vec<PlaylistFolderId>> {
+        let mut path = Vec::new();
+        if self.find_ancestors(None, target, &mut path) {
+            Some(path)
+        } else {
+            None
+        }
+    }
+
+    fn find_ancestors(
+        &self,
+        parent: Option<PlaylistFolderId>,
+        target: PlaylistItem,
+        path: &mut Vec<PlaylistFolderId>,
+    ) -> bool {
+        for node in self.children(parent) {
+            if node.item == target {
+                return true;
+            }
+            if let PlaylistItem::Folder(folder_id) = node.item
+                && !path.contains(&folder_id)
+            {
+                path.push(folder_id);
+                if self.find_ancestors(Some(folder_id), target, path) {
+                    return true;
+                }
+                path.pop();
+            }
+        }
+        false
+    }
 }
 
 /// Orders siblings that share a position: folders, then playlists, then
@@ -222,5 +256,39 @@ mod tests {
             .map(|node| node.name.as_str())
             .collect();
         assert_eq!(under_outer, ["playlist 2", "folder 2", "playlist 3"]);
+    }
+
+    #[test]
+    fn ancestors_returns_outermost_first_and_none_for_missing_items() {
+        let outer = folder(1, None, 0);
+        let inner = folder(2, Some(outer.id), 0);
+        let top = playlist(1, None, 1);
+        let nested = playlist(2, Some(inner.id), 0);
+        let smart = smart_playlist(3, Some(outer.id), 1);
+        let tree = PlaylistTree::new(
+            &[outer.clone(), inner.clone()],
+            &[top.clone(), nested.clone()],
+            std::slice::from_ref(&smart),
+        );
+
+        assert_eq!(tree.ancestors(PlaylistItem::Playlist(top.id)), Some(vec![]));
+        assert_eq!(
+            tree.ancestors(PlaylistItem::Playlist(nested.id)),
+            Some(vec![outer.id, inner.id])
+        );
+        assert_eq!(
+            tree.ancestors(PlaylistItem::SmartPlaylist(smart.id)),
+            Some(vec![outer.id])
+        );
+        assert_eq!(
+            tree.ancestors(PlaylistItem::Folder(inner.id)),
+            Some(vec![outer.id])
+        );
+        assert_eq!(
+            tree.ancestors(PlaylistItem::Playlist(
+                PlaylistId::new(999).expect("positive id")
+            )),
+            None
+        );
     }
 }

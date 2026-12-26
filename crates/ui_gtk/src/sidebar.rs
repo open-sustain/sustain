@@ -876,11 +876,40 @@ impl PlaylistSidebar {
         self.activate_library_row(LibraryRowState::Statistics);
     }
 
-    pub(crate) fn select_item(&self, item: PlaylistItem) {
+    /// Whether `item` exists anywhere in the playlist tree, visible or inside
+    /// a collapsed folder.
+    pub(crate) fn contains_item(&self, item: PlaylistItem) -> bool {
+        self.tree.contains(item)
+    }
+
+    /// Expand only `item`'s ancestor folders and select it without falling back
+    /// to Music when `item` is missing. Returns `true` when `item` was found
+    /// and selected.
+    pub(crate) fn try_select_item(&self, item: PlaylistItem) -> bool {
+        if !self.tree.expand_ancestors(item) {
+            return false;
+        }
+        let Some(position) = row_position(&self.selection, item) else {
+            return false;
+        };
         self.launch_selection.set(None);
         self.library_state.set(LibraryRowState::None);
         self.paint_library_rows();
-        if !select_item(&self.selection, item) {
+        (self.set_playlists_section_collapsed)(false);
+        if self.selection.selected() == position {
+            if let Some(callback) = self.on_selection_changed.borrow().as_ref() {
+                callback(self.current_selection());
+            }
+        } else {
+            self.selection.set_selected(position);
+        }
+        self.list_view
+            .scroll_to(position, gtk::ListScrollFlags::NONE, None);
+        true
+    }
+
+    pub(crate) fn select_item(&self, item: PlaylistItem) {
+        if !self.try_select_item(item) {
             // The playlist no longer exists (e.g. deleted between
             // sessions). Fall back to the default landing surface.
             self.activate_library_row(LibraryRowState::Music);

@@ -3176,6 +3176,36 @@ impl ApplicationRuntime {
         Some(tracks.into_iter().map(|track| track.id).collect())
     }
 
+    /// Every regular playlist and deterministically-evaluated smart playlist
+    /// that currently contains `track_id`, each listed once.
+    ///
+    /// Folders and `Random`-limited smart playlists are omitted: folders are
+    /// organizational containers rather than membership targets, and a
+    /// `Random`-limited list draws a fresh sample on every evaluation.
+    /// Returns an empty list when `track_id` is not in the library.
+    pub fn playlists_containing_track(&self, track_id: TrackId) -> Vec<PlaylistItem> {
+        let Some(track_index) = self.library_track_index(track_id) else {
+            return Vec::new();
+        };
+        let mut matches = Vec::new();
+        for playlist in &self.playlists {
+            if playlist
+                .entries
+                .iter()
+                .any(|entry| entry.track_id == track_id)
+            {
+                matches.push(PlaylistItem::Playlist(playlist.id));
+            }
+        }
+        for smart_playlist in &self.smart_playlists {
+            let matcher = SmartPlaylistMatcher::new(&smart_playlist.rules, self.clock.as_ref());
+            if matcher.selects_track_at(&self.library_tracks, track_index) {
+                matches.push(PlaylistItem::SmartPlaylist(smart_playlist.id));
+            }
+        }
+        matches
+    }
+
     /// How many tracks each playlist, smart playlist and folder lists, as
     /// its view lists them: a playlist counts each of its entries, a
     /// folder each track of its lists once.

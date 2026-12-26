@@ -208,6 +208,42 @@ impl SidebarTree {
         self.fold_rows();
     }
 
+    /// Whether `target` exists anywhere in the tree, visible or inside a
+    /// collapsed folder.
+    pub(super) fn contains(&self, target: PlaylistItem) -> bool {
+        self.snapshot.borrow().ancestors(target).is_some()
+    }
+
+    /// Expand only the ancestor folders of `target` (outermost first) so its
+    /// row becomes visible in the tree model, leaving unrelated collapsed
+    /// folders folded shut. Returns `false` without changing any folder fold
+    /// when `target` is not in the tree.
+    pub(super) fn expand_ancestors(&self, target: PlaylistItem) -> bool {
+        let Some(ancestors) = self.snapshot.borrow().ancestors(target) else {
+            return false;
+        };
+        self.note_shown_folds();
+        {
+            let mut folded = self.folded.borrow_mut();
+            for folder_id in &ancestors {
+                folded.remove(folder_id);
+            }
+        }
+        for folder_id in ancestors {
+            if let Some(position) = row_position(&self.model, PlaylistItem::Folder(folder_id))
+                && let Some(row) = self.model.row(position)
+                && !row.is_expanded()
+            {
+                row.set_expanded(true);
+            }
+        }
+        // `TreeListModel` has `autoexpand = true`, so expanding an ancestor
+        // pops open any folded child folders inside it; fold those back shut
+        // while keeping `target`'s ancestors open.
+        self.fold_rows();
+        true
+    }
+
     /// Take each folder row the tree shows as the user left it, folded or
     /// open.
     fn note_shown_folds(&self) {
@@ -489,6 +525,57 @@ mod tests {
                 tree.model().row(0).and_then(|row| row.item()),
                 first_row_item,
                 "an unchanged row keeps its object"
+            );
+        });
+    }
+
+    #[test]
+    fn expand_ancestors_opens_only_the_targets_path_and_keeps_unrelated_folds() {
+        crate::test_support::with_gtk(|| {
+            let outer = folder(1, "Outer", None, 0);
+            let inner = folder(2, "Inner", Some(outer.id), 0);
+            let nested_sibling = folder(3, "Nested Sibling", Some(outer.id), 1);
+            let top_sibling = folder(4, "Top Sibling", None, 1);
+            let target = playlist(10, "Target", Some(inner.id), 0);
+            let hidden_nested = playlist(11, "Hidden Nested", Some(nested_sibling.id), 0);
+            let hidden_top = playlist(12, "Hidden Top", Some(top_sibling.id), 0);
+
+            let tree = SidebarTree::with_snapshot(PlaylistTree::new(
+                &[
+                    outer.clone(),
+                    inner.clone(),
+                    nested_sibling.clone(),
+                    top_sibling.clone(),
+                ],
+                &[target.clone(), hidden_nested, hidden_top],
+                &[],
+            ));
+            tree.collapse(&HashSet::from([
+                outer.id,
+                inner.id,
+                nested_sibling.id,
+                top_sibling.id,
+            ]));
+            assert_eq!(row_names(&tree), ["Outer", "Top Sibling"]);
+
+            // Missing item leaves every fold untouched.
+            let missing = PlaylistItem::Playlist(PlaylistId::new(999).expect("positive id"));
+            assert!(!tree.contains(missing));
+            assert!(!tree.expand_ancestors(missing));
+            assert_eq!(row_names(&tree), ["Outer", "Top Sibling"]);
+
+            let target_item = PlaylistItem::Playlist(target.id);
+            assert!(tree.contains(target_item));
+            assert!(tree.expand_ancestors(target_item));
+            assert_eq!(
+                row_names(&tree),
+                ["Outer", "Inner", "Target", "Nested Sibling", "Top Sibling"],
+                "only Outer and Inner opened; Nested Sibling and Top Sibling stayed folded"
+            );
+            assert!(row_position(tree.model(), target_item).is_some());
+            assert_eq!(
+                tree.collapsed_folders(),
+                HashSet::from([nested_sibling.id, top_sibling.id])
             );
         });
     }

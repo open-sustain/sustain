@@ -777,3 +777,173 @@ fn a_selection_without_relative_rules_never_changes_with_time() {
         None
     );
 }
+
+#[test]
+fn selects_track_at_agrees_with_select_for_every_deterministic_limit_and_omits_random() {
+    let clock = UtcClock(unix(10_000_000));
+    let make = |id: i64,
+                title: Option<&str>,
+                artist: Option<&str>,
+                album: Option<&str>,
+                genre: Option<&str>,
+                rating: u8,
+                plays: u64,
+                played: Option<u64>,
+                added: Option<u64>| {
+        let mut t = track(id, genre, plays, Some(2020));
+        t.metadata.title = title.map(str::to_owned);
+        t.metadata.artist = artist.map(str::to_owned);
+        t.metadata.album = album.map(str::to_owned);
+        t.rating = Rating::new(rating).expect("valid rating");
+        t.statistics.last_played_at = played.map(unix);
+        t.statistics.date_added_at = added.map(unix);
+        t
+    };
+
+    // Include ties in every field, accents/case differences, None values,
+    // and non-matching tracks interleaved so stable tie-breaking is exercised.
+    let tracks = vec![
+        make(
+            1,
+            Some("Été"),
+            Some("Beta"),
+            Some("B"),
+            Some("Rock"),
+            5,
+            10,
+            Some(500),
+            Some(200),
+        ),
+        make(
+            2,
+            Some("ete"),
+            Some("alpha"),
+            Some("A"),
+            Some("Rock"),
+            5,
+            10,
+            Some(500),
+            Some(200),
+        ),
+        make(
+            3,
+            Some("Alpha"),
+            Some("Alpha"),
+            None,
+            Some("Jazz"),
+            5,
+            99,
+            Some(900),
+            Some(900),
+        ),
+        make(
+            4,
+            None,
+            Some("gamma"),
+            Some("C"),
+            Some("Rock"),
+            3,
+            2,
+            None,
+            None,
+        ),
+        make(
+            5,
+            Some("Delta"),
+            None,
+            Some("B"),
+            Some("Rock"),
+            4,
+            10,
+            Some(100),
+            Some(400),
+        ),
+        make(
+            6,
+            Some("Charlie"),
+            Some("Beta"),
+            Some("A"),
+            Some("Rock"),
+            5,
+            1,
+            Some(800),
+            Some(100),
+        ),
+    ];
+    let rock_rule = vec![SmartPlaylistRule::Text {
+        field: SmartPlaylistTextField::Genre,
+        operator: SmartPlaylistTextOperator::Is,
+        value: "rock".to_owned(),
+    }];
+
+    // Unlimited: matches exactly the Rock tracks.
+    let unlimited = SmartPlaylistRuleSet {
+        match_kind: SmartPlaylistMatchKind::All,
+        rules: rock_rule.clone(),
+        limit: None,
+    };
+    let unlimited_matcher = SmartPlaylistMatcher::new(&unlimited, &clock);
+    for (idx, t) in tracks.iter().enumerate() {
+        assert_eq!(
+            unlimited_matcher.selects_track_at(&tracks, idx),
+            t.metadata.genre.as_deref() == Some("Rock"),
+            "unlimited track {}",
+            t.id.get()
+        );
+    }
+    assert!(!unlimited_matcher.selects_track_at(&tracks, tracks.len()));
+
+    // Random-limited: always false even for matching tracks.
+    let random = SmartPlaylistRuleSet {
+        match_kind: SmartPlaylistMatchKind::All,
+        rules: rock_rule.clone(),
+        limit: Some(SmartPlaylistLimit {
+            count: NonZeroU32::new(3).expect("positive"),
+            selection: SmartPlaylistLimitSelection::Random,
+        }),
+    };
+    let random_matcher = SmartPlaylistMatcher::new(&random, &clock);
+    for idx in 0..tracks.len() {
+        assert!(!random_matcher.selects_track_at(&tracks, idx));
+    }
+
+    // Every deterministic limit selection must match `select` bit-for-bit
+    // across every track and cutoff size.
+    let deterministic = [
+        SmartPlaylistLimitSelection::TitleAscending,
+        SmartPlaylistLimitSelection::ArtistAscending,
+        SmartPlaylistLimitSelection::AlbumAscending,
+        SmartPlaylistLimitSelection::GenreAscending,
+        SmartPlaylistLimitSelection::HighestRating,
+        SmartPlaylistLimitSelection::LowestRating,
+        SmartPlaylistLimitSelection::MostRecentlyPlayed,
+        SmartPlaylistLimitSelection::LeastRecentlyPlayed,
+        SmartPlaylistLimitSelection::MostOftenPlayed,
+        SmartPlaylistLimitSelection::LeastOftenPlayed,
+        SmartPlaylistLimitSelection::MostRecentlyAdded,
+        SmartPlaylistLimitSelection::LeastRecentlyAdded,
+    ];
+    for selection in deterministic {
+        for count in [1, 2, 3, 5] {
+            let rules = SmartPlaylistRuleSet {
+                match_kind: SmartPlaylistMatchKind::All,
+                rules: rock_rule.clone(),
+                limit: Some(SmartPlaylistLimit {
+                    count: NonZeroU32::new(count).expect("positive"),
+                    selection,
+                }),
+            };
+            let matcher = SmartPlaylistMatcher::new(&rules, &clock);
+            let selected_ids: Vec<TrackId> =
+                matcher.select(&tracks).into_iter().map(|t| t.id).collect();
+            for (idx, t) in tracks.iter().enumerate() {
+                assert_eq!(
+                    matcher.selects_track_at(&tracks, idx),
+                    selected_ids.contains(&t.id),
+                    "mismatch for {selection:?} limit {count} on track {}",
+                    t.id.get()
+                );
+            }
+        }
+    }
+}

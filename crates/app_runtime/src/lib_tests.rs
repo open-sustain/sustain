@@ -8833,6 +8833,292 @@ fn a_smart_playlist_selection_knows_when_time_changes_it() {
     assert_eq!(unknown.changes_at, None);
 }
 
+#[test]
+fn playlists_containing_track_covers_regular_and_deterministic_smart_playlists() {
+    use std::num::NonZeroU32;
+    use sustain_domain::PlaylistEntry;
+
+    let store = Arc::new(library_without_starter_set());
+    for (id, genre, plays) in [
+        (1, "Electronic", 50),
+        (2, "Electronic", 10),
+        (3, "Jazz", 90),
+    ] {
+        let mut track = test_track(track_id(id), &format!("track-{id}.flac"));
+        track.metadata.genre = Some(genre.to_owned());
+        track.statistics.play_count = plays;
+        store.save_track(track).expect("save track");
+    }
+
+    let folder_id = PlaylistFolderId::new(1).expect("positive folder id");
+    store
+        .save_playlist_folder(PlaylistFolder {
+            id: folder_id,
+            name: "Sets".to_owned(),
+            parent_folder_id: None,
+            position: 0,
+        })
+        .expect("save folder");
+    // Regular playlist holding track 1 and track 2.
+    let regular_id = PlaylistId::new(1).expect("positive playlist id");
+    store
+        .save_playlist(Playlist {
+            id: regular_id,
+            name: "Warmup".to_owned(),
+            parent_folder_id: Some(folder_id),
+            position: 0,
+            entries: vec![
+                PlaylistEntry {
+                    playlist_id: regular_id,
+                    track_id: track_id(1),
+                    position: 0,
+                },
+                PlaylistEntry {
+                    playlist_id: regular_id,
+                    track_id: track_id(2),
+                    position: 1,
+                },
+            ],
+        })
+        .expect("save regular playlist");
+    // Unlimited smart playlist: Genre is Electronic -> tracks 1 and 2.
+    let electronic_rule = vec![SmartPlaylistRule::Text {
+        field: SmartPlaylistTextField::Genre,
+        operator: SmartPlaylistTextOperator::Is,
+        value: "Electronic".to_owned(),
+    }];
+    store
+        .save_smart_playlist(SmartPlaylist {
+            id: smart_id(1),
+            name: "All Electronic".to_owned(),
+            parent_folder_id: None,
+            position: 1,
+            rules: SmartPlaylistRuleSet {
+                match_kind: SmartPlaylistMatchKind::All,
+                rules: electronic_rule.clone(),
+                limit: None,
+            },
+        })
+        .expect("save unlimited smart playlist");
+    // Deterministic limited smart playlist: Top 1 Electronic by plays -> track 1 only.
+    store
+        .save_smart_playlist(SmartPlaylist {
+            id: smart_id(2),
+            name: "Top Electronic".to_owned(),
+            parent_folder_id: Some(folder_id),
+            position: 1,
+            rules: SmartPlaylistRuleSet {
+                match_kind: SmartPlaylistMatchKind::All,
+                rules: electronic_rule.clone(),
+                limit: Some(SmartPlaylistLimit {
+                    count: NonZeroU32::new(1).expect("positive"),
+                    selection: SmartPlaylistLimitSelection::MostOftenPlayed,
+                }),
+            },
+        })
+        .expect("save limited smart playlist");
+    // Random-limited smart playlist: must always be excluded.
+    store
+        .save_smart_playlist(SmartPlaylist {
+            id: smart_id(3),
+            name: "Random Electronic".to_owned(),
+            parent_folder_id: None,
+            position: 2,
+            rules: SmartPlaylistRuleSet {
+                match_kind: SmartPlaylistMatchKind::All,
+                rules: electronic_rule,
+                limit: Some(SmartPlaylistLimit {
+                    count: NonZeroU32::new(5).expect("positive"),
+                    selection: SmartPlaylistLimitSelection::Random,
+                }),
+            },
+        })
+        .expect("save random smart playlist");
+
+    let runtime = ApplicationRuntime::new()
+        .with_library_services(store, Arc::new(TestMetadataService))
+        .expect("library services initialize");
+
+    // Track 1 makes the deterministic cutoff, omits Random and folders.
+    assert_eq!(
+        runtime.playlists_containing_track(track_id(1)),
+        vec![
+            PlaylistItem::Playlist(regular_id),
+            PlaylistItem::SmartPlaylist(smart_id(1)),
+            PlaylistItem::SmartPlaylist(smart_id(2)),
+        ]
+    );
+    // Track 2 matches the Electronic rule but misses the Top 1 cutoff.
+    assert_eq!(
+        runtime.playlists_containing_track(track_id(2)),
+        vec![
+            PlaylistItem::Playlist(regular_id),
+            PlaylistItem::SmartPlaylist(smart_id(1)),
+        ]
+    );
+    // Track 3 is in no playlist.
+    assert!(runtime.playlists_containing_track(track_id(3)).is_empty());
+    // Non-library track id returns empty.
+    assert!(runtime.playlists_containing_track(track_id(999)).is_empty());
+}
+
+#[test]
+fn playlists_containing_track_handles_ten_thousand_tracks_with_broad_limited_lists() {
+    use std::num::NonZeroU32;
+    use std::time::{Duration, Instant, SystemTime};
+    use sustain_domain::PlaylistEntry;
+
+    let genres = ["Rock", "Electronic", "Jazz", "Classical", "Ambient"];
+    let base_time = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    let tracks: Vec<Track> = (1..=10_000_i64)
+        .map(|id| {
+            let mut track = test_track(track_id(id), &format!("t{id:05}.flac"));
+            track.metadata.title = Some(format!("Song {:05}", 10_001 - id));
+            track.metadata.artist = Some(format!("Artist {:03}", id % 200));
+            track.metadata.genre = Some(genres[(id as usize) % genres.len()].to_owned());
+            track.rating = Rating::new((id % 6) as u8).expect("rating 0..=5");
+            track.statistics.play_count = (id % 250) as u64;
+            track.statistics.last_played_at = Some(base_time + Duration::from_secs(id as u64));
+            track.statistics.date_added_at = Some(base_time + Duration::from_secs((id * 2) as u64));
+            track
+        })
+        .collect();
+    let store = Arc::new(library_without_starter_set());
+    store.save_tracks(&tracks).expect("save 10k tracks");
+
+    // 20 regular playlists (100 entries each).
+    for p in 1..=20_i64 {
+        let pid = PlaylistId::new(p).expect("positive id");
+        let entries = (0..100_i64)
+            .map(|offset| PlaylistEntry {
+                playlist_id: pid,
+                track_id: track_id((p - 1) * 100 + offset + 1),
+                position: offset as u32,
+            })
+            .collect();
+        store
+            .save_playlist(Playlist {
+                id: pid,
+                name: format!("Mix {p}"),
+                parent_folder_id: None,
+                position: p as u32,
+                entries,
+            })
+            .expect("save playlist");
+    }
+
+    // 6 broad deterministic limited smart playlists + 2 unlimited + 2 Random.
+    let all_checked = vec![SmartPlaylistRule::Bool(
+        sustain_domain::SmartPlaylistBoolRule {
+            field: sustain_domain::SmartPlaylistBoolField::Checked,
+            equals: true,
+        },
+    )];
+    let specs = [
+        (1, "All Checked", None),
+        (
+            2,
+            "Top 500 Title",
+            Some(SmartPlaylistLimit {
+                count: NonZeroU32::new(500).expect("positive"),
+                selection: SmartPlaylistLimitSelection::TitleAscending,
+            }),
+        ),
+        (
+            3,
+            "Top 500 Artist",
+            Some(SmartPlaylistLimit {
+                count: NonZeroU32::new(500).expect("positive"),
+                selection: SmartPlaylistLimitSelection::ArtistAscending,
+            }),
+        ),
+        (
+            4,
+            "Top 250 Plays",
+            Some(SmartPlaylistLimit {
+                count: NonZeroU32::new(250).expect("positive"),
+                selection: SmartPlaylistLimitSelection::MostOftenPlayed,
+            }),
+        ),
+        (
+            5,
+            "Top 250 Rating",
+            Some(SmartPlaylistLimit {
+                count: NonZeroU32::new(250).expect("positive"),
+                selection: SmartPlaylistLimitSelection::HighestRating,
+            }),
+        ),
+        (
+            6,
+            "Top 100 Played",
+            Some(SmartPlaylistLimit {
+                count: NonZeroU32::new(100).expect("positive"),
+                selection: SmartPlaylistLimitSelection::MostRecentlyPlayed,
+            }),
+        ),
+        (
+            7,
+            "Top 100 Added",
+            Some(SmartPlaylistLimit {
+                count: NonZeroU32::new(100).expect("positive"),
+                selection: SmartPlaylistLimitSelection::MostRecentlyAdded,
+            }),
+        ),
+        (
+            8,
+            "Random 250",
+            Some(SmartPlaylistLimit {
+                count: NonZeroU32::new(250).expect("positive"),
+                selection: SmartPlaylistLimitSelection::Random,
+            }),
+        ),
+    ];
+    for (id, name, limit) in specs {
+        store
+            .save_smart_playlist(SmartPlaylist {
+                id: smart_id(id),
+                name: name.to_owned(),
+                parent_folder_id: None,
+                position: (20 + id) as u32,
+                rules: SmartPlaylistRuleSet {
+                    match_kind: SmartPlaylistMatchKind::All,
+                    rules: all_checked.clone(),
+                    limit,
+                },
+            })
+            .expect("save smart playlist");
+    }
+
+    let runtime = ApplicationRuntime::new()
+        .with_library_services(store, Arc::new(TestMetadataService))
+        .expect("library services initialize");
+
+    // Track 10_000 has title "Song 00001" (makes TitleAscending, MostRecentlyPlayed,
+    // MostRecentlyAdded) -> worst case linear scans; track 1 misses cutoffs -> early exit.
+    let start_worst = Instant::now();
+    let worst_matches = runtime.playlists_containing_track(track_id(10_000));
+    let worst_elapsed = start_worst.elapsed();
+
+    let start_miss = Instant::now();
+    let miss_matches = runtime.playlists_containing_track(track_id(1));
+    let miss_elapsed = start_miss.elapsed();
+
+    eprintln!(
+        "[PERF] 10k-track playlists_containing_track: top-of-cutoffs={worst_elapsed:?} ({} matches), miss-cutoffs={miss_elapsed:?} ({} matches)",
+        worst_matches.len(),
+        miss_matches.len()
+    );
+    assert!(worst_matches.contains(&PlaylistItem::SmartPlaylist(smart_id(1))));
+    assert!(worst_matches.contains(&PlaylistItem::SmartPlaylist(smart_id(2))));
+    assert!(worst_matches.contains(&PlaylistItem::SmartPlaylist(smart_id(6))));
+    assert!(worst_matches.contains(&PlaylistItem::SmartPlaylist(smart_id(7))));
+    assert!(!worst_matches.contains(&PlaylistItem::SmartPlaylist(smart_id(8))));
+    assert!(miss_matches.contains(&PlaylistItem::Playlist(
+        PlaylistId::new(1).expect("positive")
+    )));
+    assert!(!miss_matches.contains(&PlaylistItem::SmartPlaylist(smart_id(2))));
+}
+
 #[derive(Debug)]
 struct FakeClock {
     now: Mutex<std::time::SystemTime>,

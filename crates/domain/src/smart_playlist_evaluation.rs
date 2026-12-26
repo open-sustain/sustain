@@ -2,7 +2,7 @@
 // Copyright (C) 2026 AnnoyingTechnology
 
 use std::{
-    cmp::Reverse,
+    cmp::{Ordering, Reverse},
     sync::Arc,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -11,7 +11,8 @@ use crate::{
     Calendar, Clock, CollationKey, MusicalKey, SmartPlaylistBoolField, SmartPlaylistDateField,
     SmartPlaylistLimit, SmartPlaylistLimitSelection, SmartPlaylistMatchKind,
     SmartPlaylistNumberField, SmartPlaylistNumberOperator, SmartPlaylistRule, SmartPlaylistRuleSet,
-    SmartPlaylistTextField, SmartPlaylistTextOperator, Track, normalize_search_text,
+    SmartPlaylistTextField, SmartPlaylistTextOperator, Track, compare_optional_text,
+    normalize_search_text,
 };
 
 const SECONDS_PER_DAY: u64 = 86_400;
@@ -89,6 +90,50 @@ impl<'rules> SmartPlaylistMatcher<'rules> {
             apply_limit(&mut matched, limit, self.now);
         }
         matched
+    }
+
+    /// Whether `tracks[target_index]` is selected by this rule set, its
+    /// deterministic limit applied.
+    ///
+    /// Returns `false` for `Random`-limited rule sets (each evaluation draws
+    /// anew) and for out-of-bounds indices. For a deterministic limit, counts
+    /// matching tracks that precede `tracks[target_index]` in the stable
+    /// selection order, short-circuiting as soon as the limit is filled.
+    pub fn selects_track_at(&self, tracks: &[Track], target_index: usize) -> bool {
+        let Some(target) = tracks.get(target_index) else {
+            return false;
+        };
+        let Some(limit) = self.rule_set.limit else {
+            return self.matches(target);
+        };
+        let Some(target_field) = deterministic_field(target, limit.selection) else {
+            return false;
+        };
+        if !self.matches(target) {
+            return false;
+        }
+        let cutoff = limit.count.get() as usize;
+        let mut preceding = 0usize;
+        for (index, candidate) in tracks.iter().enumerate() {
+            if index == target_index {
+                continue;
+            }
+            let Some(candidate_field) = deterministic_field(candidate, limit.selection) else {
+                return false;
+            };
+            let precedes = match candidate_field.cmp(&target_field) {
+                Ordering::Less => true,
+                Ordering::Equal => index < target_index,
+                Ordering::Greater => false,
+            };
+            if precedes && self.matches(candidate) {
+                preceding += 1;
+                if preceding >= cutoff {
+                    return false;
+                }
+            }
+        }
+        true
     }
 
     /// The earliest instant, after the present this matcher read, at
@@ -355,49 +400,121 @@ fn sort_for_selection(
             let seed = random_seed(now);
             tracks.sort_by_key(|track| pseudo_random_key(track.id.get(), seed));
         }
-        SmartPlaylistLimitSelection::TitleAscending => {
-            tracks.sort_by_cached_key(|track| sort_key(track.metadata.title.as_deref()));
-        }
-        SmartPlaylistLimitSelection::ArtistAscending => {
-            tracks.sort_by_cached_key(|track| sort_key(track.metadata.artist.as_deref()));
-        }
-        SmartPlaylistLimitSelection::AlbumAscending => {
-            tracks.sort_by_cached_key(|track| sort_key(track.metadata.album.as_deref()));
-        }
-        SmartPlaylistLimitSelection::GenreAscending => {
-            tracks.sort_by_cached_key(|track| sort_key(track.metadata.genre.as_deref()));
-        }
-        SmartPlaylistLimitSelection::HighestRating => {
-            tracks.sort_by_key(|track| Reverse(track.rating.stars()));
-        }
-        SmartPlaylistLimitSelection::LowestRating => {
-            tracks.sort_by_key(|track| track.rating.stars());
-        }
-        SmartPlaylistLimitSelection::MostRecentlyPlayed => {
-            tracks.sort_by_key(|track| Reverse(track.statistics.last_played_at));
-        }
-        SmartPlaylistLimitSelection::LeastRecentlyPlayed => {
-            tracks.sort_by_key(|track| track.statistics.last_played_at);
-        }
-        SmartPlaylistLimitSelection::MostOftenPlayed => {
-            tracks.sort_by_key(|track| Reverse(track.statistics.play_count));
-        }
-        SmartPlaylistLimitSelection::LeastOftenPlayed => {
-            tracks.sort_by_key(|track| track.statistics.play_count);
-        }
-        SmartPlaylistLimitSelection::MostRecentlyAdded => {
-            tracks.sort_by_key(|track| Reverse(track.statistics.date_added_at));
-        }
-        SmartPlaylistLimitSelection::LeastRecentlyAdded => {
-            tracks.sort_by_key(|track| track.statistics.date_added_at);
+        deterministic => tracks.sort_by_cached_key(|track| {
+            deterministic_field(track, deterministic)
+                .unwrap_or_else(|| unreachable!("non-random selection is deterministic"))
+                .into_owned_key()
+        }),
+    }
+}
+
+/// Borrowed sort value for a deterministic [`SmartPlaylistLimitSelection`].
+/// Single source of truth shared by [`sort_for_selection`] (which materializes
+/// owned keys once per track for `sort_by_cached_key`) and
+/// [`SmartPlaylistMatcher::selects_track_at`] (which compares borrowed values
+/// directly with zero heap allocation).
+#[derive(Eq, PartialEq)]
+enum DeterministicField<'a> {
+    Text(Option<&'a str>),
+    RatingDesc(Reverse<u8>),
+    RatingAsc(u8),
+    TimeDesc(Reverse<Option<SystemTime>>),
+    TimeAsc(Option<SystemTime>),
+    CountDesc(Reverse<u64>),
+    CountAsc(u64),
+}
+
+impl Ord for DeterministicField<'_> {
+    fn cmp(&self, other: &Self) -> Ordering {
+        match (self, other) {
+            (Self::Text(left), Self::Text(right)) => compare_optional_text(*left, *right),
+            (Self::RatingDesc(left), Self::RatingDesc(right)) => left.cmp(right),
+            (Self::RatingAsc(left), Self::RatingAsc(right)) => left.cmp(right),
+            (Self::TimeDesc(left), Self::TimeDesc(right)) => left.cmp(right),
+            (Self::TimeAsc(left), Self::TimeAsc(right)) => left.cmp(right),
+            (Self::CountDesc(left), Self::CountDesc(right)) => left.cmp(right),
+            (Self::CountAsc(left), Self::CountAsc(right)) => left.cmp(right),
+            _ => unreachable!("fields come from the same SmartPlaylistLimitSelection"),
         }
     }
 }
 
-/// The case-insensitive key the limit sorts order by. Allocated once per
-/// track via `sort_by_cached_key`, not once per comparison.
-fn sort_key(value: Option<&str>) -> CollationKey {
-    CollationKey::new(value.unwrap_or_default())
+impl PartialOrd for DeterministicField<'_> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+#[derive(Eq, PartialEq, Ord, PartialOrd)]
+enum DeterministicOwnedKey {
+    Text(CollationKey),
+    RatingDesc(Reverse<u8>),
+    RatingAsc(u8),
+    TimeDesc(Reverse<Option<SystemTime>>),
+    TimeAsc(Option<SystemTime>),
+    CountDesc(Reverse<u64>),
+    CountAsc(u64),
+}
+
+impl DeterministicField<'_> {
+    fn into_owned_key(self) -> DeterministicOwnedKey {
+        match self {
+            Self::Text(value) => {
+                DeterministicOwnedKey::Text(CollationKey::new(value.unwrap_or_default()))
+            }
+            Self::RatingDesc(value) => DeterministicOwnedKey::RatingDesc(value),
+            Self::RatingAsc(value) => DeterministicOwnedKey::RatingAsc(value),
+            Self::TimeDesc(value) => DeterministicOwnedKey::TimeDesc(value),
+            Self::TimeAsc(value) => DeterministicOwnedKey::TimeAsc(value),
+            Self::CountDesc(value) => DeterministicOwnedKey::CountDesc(value),
+            Self::CountAsc(value) => DeterministicOwnedKey::CountAsc(value),
+        }
+    }
+}
+
+fn deterministic_field(
+    track: &Track,
+    selection: SmartPlaylistLimitSelection,
+) -> Option<DeterministicField<'_>> {
+    Some(match selection {
+        SmartPlaylistLimitSelection::Random => return None,
+        SmartPlaylistLimitSelection::TitleAscending => {
+            DeterministicField::Text(track.metadata.title.as_deref())
+        }
+        SmartPlaylistLimitSelection::ArtistAscending => {
+            DeterministicField::Text(track.metadata.artist.as_deref())
+        }
+        SmartPlaylistLimitSelection::AlbumAscending => {
+            DeterministicField::Text(track.metadata.album.as_deref())
+        }
+        SmartPlaylistLimitSelection::GenreAscending => {
+            DeterministicField::Text(track.metadata.genre.as_deref())
+        }
+        SmartPlaylistLimitSelection::HighestRating => {
+            DeterministicField::RatingDesc(Reverse(track.rating.stars()))
+        }
+        SmartPlaylistLimitSelection::LowestRating => {
+            DeterministicField::RatingAsc(track.rating.stars())
+        }
+        SmartPlaylistLimitSelection::MostRecentlyPlayed => {
+            DeterministicField::TimeDesc(Reverse(track.statistics.last_played_at))
+        }
+        SmartPlaylistLimitSelection::LeastRecentlyPlayed => {
+            DeterministicField::TimeAsc(track.statistics.last_played_at)
+        }
+        SmartPlaylistLimitSelection::MostOftenPlayed => {
+            DeterministicField::CountDesc(Reverse(track.statistics.play_count))
+        }
+        SmartPlaylistLimitSelection::LeastOftenPlayed => {
+            DeterministicField::CountAsc(track.statistics.play_count)
+        }
+        SmartPlaylistLimitSelection::MostRecentlyAdded => {
+            DeterministicField::TimeDesc(Reverse(track.statistics.date_added_at))
+        }
+        SmartPlaylistLimitSelection::LeastRecentlyAdded => {
+            DeterministicField::TimeAsc(track.statistics.date_added_at)
+        }
+    })
 }
 
 fn random_seed(now: SystemTime) -> u64 {

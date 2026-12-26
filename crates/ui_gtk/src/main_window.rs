@@ -13,7 +13,7 @@ use gtk::{gio, glib};
 use sustain_app_runtime::{
     CdImportProgress, CdImportRequest, CdImportResult, DeviceTarget, MetadataChange,
     NotificationAction, PlaybackCommand, PlaybackEvent, PlaybackQueueRequest, PlaybackQueueSource,
-    PlaybackState, Playlist, PlaylistEntry, PlaylistFolder, PlaylistFolderId, PlaylistItem, Rating,
+    PlaybackState, PlaylistEntry, PlaylistFolder, PlaylistFolderId, PlaylistItem, Rating,
     TocSnapshot, Track, TrackColumnLayout, TrackColumnLayoutScope, TrackId, TrackMetadata,
     UiSettings, UiSidebarSelection, UiWindowSize, ViewAs, normalize_query,
 };
@@ -85,11 +85,11 @@ use super::{
         connect_titlebar_search, sync_play_pause_icon,
     },
     track_context::{
-        AddToPlaylistCallback, AddToPlaylistEntry, AddToPlaylistProvider, TrackActionCallback,
-        TrackActionInvocation, TrackActionVisibility, TrackAnalyzeEnabledQuery,
-        TrackAnalyzeRunCallback, TrackContextAction, TrackContextActionSet,
-        TrackContextInvocationState, TrackRetrieveBusyQuery, TrackRetrieveRunCallback,
-        TrackRowContextMenu,
+        AddToPlaylistCallback, AddToPlaylistEntry, AddToPlaylistProvider, ShowInPlaylistCallback,
+        ShowInPlaylistEntry, ShowInPlaylistProvider, TrackActionCallback, TrackActionInvocation,
+        TrackActionVisibility, TrackAnalyzeEnabledQuery, TrackAnalyzeRunCallback,
+        TrackContextAction, TrackContextActionSet, TrackContextInvocationState,
+        TrackRetrieveBusyQuery, TrackRetrieveRunCallback, TrackRowContextMenu,
     },
     track_context_ops::{
         GetInfoCallbackContext, add_to_queue_callback, copy_files_callback, get_info_callback,
@@ -138,7 +138,8 @@ use playback::{
 use playlists::{
     PlaylistsViewRefreshContext, add_to_playlist_callback, add_to_playlist_provider,
     install_playlists_header_picture, install_playlists_view_activator,
-    refresh_playlists_view_if_visible, refresh_shown_folder_callback, update_playlists_view_tracks,
+    refresh_playlists_view_if_visible, refresh_shown_folder_callback, show_in_playlist_in_view,
+    show_in_playlist_provider, update_playlists_view_tracks,
 };
 use result_consumers::{
     ArtworkFetchResultConsumerContext, LibraryHydrationResultConsumerContext,
@@ -150,7 +151,7 @@ use result_consumers::{
     install_smart_shuffle_rebuild_result_consumer, install_track_updated_consumer,
     install_youtube_audio_download_result_consumer,
 };
-use search::{SearchWiringContext, install_search_wiring};
+use search::{NavigationSearchClear, SearchWiringContext, install_search_wiring};
 use sidebar_callbacks::{
     sidebar_action_callback, sidebar_analysis_enabled_query, sidebar_analysis_run_callback,
     sidebar_delete_callback, sidebar_edit_smart_playlist_callback, sidebar_move_callback,
@@ -417,6 +418,10 @@ pub(crate) fn build_main_window(
         songs_list_source.clone(),
     );
     let show_album_holder: ShowAlbumHolder = Rc::new(RefCell::new(None));
+    let show_in_playlist_content_stack: Rc<RefCell<Option<ContentStack>>> =
+        Rc::new(RefCell::new(None));
+    let show_in_playlist_holder: Rc<RefCell<Option<ShowInPlaylistCallback>>> =
+        Rc::new(RefCell::new(None));
     let track_context_invocation = TrackContextInvocationState::default();
     let context_actions = track_context_actions(
         &runtime,
@@ -429,6 +434,17 @@ pub(crate) fn build_main_window(
     );
     let add_to_playlist_provider = add_to_playlist_provider(&runtime);
     let add_to_playlist_callback = add_to_playlist_callback(&command_controller);
+    let show_in_playlist_provider =
+        show_in_playlist_provider(&runtime, &sidebar, &show_in_playlist_content_stack);
+    let show_in_playlist_callback: ShowInPlaylistCallback = {
+        let holder = show_in_playlist_holder.clone();
+        Rc::new(move |item, track_id| {
+            let action = holder.borrow().clone();
+            if let Some(action) = action {
+                action(item, track_id);
+            }
+        })
+    };
     let context_menu = TrackRowContextMenu::new(
         context_actions,
         parent_window.clone(),
@@ -437,6 +453,10 @@ pub(crate) fn build_main_window(
     .with_add_to_playlist(
         add_to_playlist_provider.clone(),
         add_to_playlist_callback.clone(),
+    )
+    .with_show_in_playlist(
+        show_in_playlist_provider.clone(),
+        show_in_playlist_callback.clone(),
     )
     .with_analyze_menu(
         track_analyze_run_callback(&runtime),
@@ -464,6 +484,7 @@ pub(crate) fn build_main_window(
         track_context_invocation.clone(),
     )
     .with_add_to_playlist(add_to_playlist_provider, add_to_playlist_callback)
+    .with_show_in_playlist(show_in_playlist_provider, show_in_playlist_callback)
     .with_analyze_menu(
         track_analyze_run_callback(&runtime),
         analysis_enabled_query(&runtime),
@@ -680,6 +701,7 @@ pub(crate) fn build_main_window(
         devices: device_panel.widget().clone().upcast(),
         cd_import: cd_import_panel.widget().clone().upcast(),
     });
+    show_in_playlist_content_stack.replace(Some(content_stack.clone()));
     install_albums_view_activator(&content_stack, &albums_view);
     install_artists_view_activator(&content_stack, &artists_view);
     install_duplicates_view(&content_stack, &sidebar, &duplicates_view);
@@ -975,7 +997,7 @@ pub(crate) fn build_main_window(
         post_hydration_startup: deferred_startup.post_hydration_startup(),
         launch_profile,
     });
-    install_search_wiring(
+    let navigation_search_clear = install_search_wiring(
         &titlebar,
         SearchWiringContext {
             current_search_text: current_search_text.clone(),
@@ -1161,6 +1183,24 @@ pub(crate) fn build_main_window(
         albums_view_for_reveal.reveal_album_for_track(track_id);
     });
     show_album_holder.replace(Some(show_album_action));
+    {
+        let runtime = runtime.clone();
+        let sidebar = sidebar.clone();
+        let view_as = view_as.clone();
+        let playlists_page = playlists_page.clone();
+        let navigation_search_clear = navigation_search_clear.clone();
+        show_in_playlist_holder.replace(Some(Rc::new(move |target, track_id| {
+            show_in_playlist_in_view(
+                &runtime,
+                &sidebar,
+                &view_as,
+                &playlists_page,
+                &navigation_search_clear,
+                target,
+                track_id,
+            );
+        })));
+    }
     install_global_shortcuts(GlobalShortcutContext {
         app: app.clone(),
         window: window.clone(),

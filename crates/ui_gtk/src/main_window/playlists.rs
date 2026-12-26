@@ -509,25 +509,33 @@ fn playlists_header_state_for(
     })
 }
 
-/// The name the playlists header shows for a sidebar item.
-fn playlist_item_title(runtime: &ApplicationRuntime, item: PlaylistItem) -> Option<String> {
+/// Name and parent folder of a sidebar item, looked up by typed identity.
+fn playlist_item_meta(
+    runtime: &ApplicationRuntime,
+    item: PlaylistItem,
+) -> Option<(&str, Option<PlaylistFolderId>)> {
     match item {
         PlaylistItem::Playlist(id) => runtime
             .playlists()
             .iter()
             .find(|playlist| playlist.id == id)
-            .map(|playlist| playlist.name.clone()),
+            .map(|playlist| (playlist.name.as_str(), playlist.parent_folder_id)),
         PlaylistItem::SmartPlaylist(id) => runtime
             .smart_playlists()
             .iter()
             .find(|playlist| playlist.id == id)
-            .map(|playlist| playlist.name.clone()),
+            .map(|playlist| (playlist.name.as_str(), playlist.parent_folder_id)),
         PlaylistItem::Folder(id) => runtime
             .playlist_folders()
             .iter()
             .find(|folder| folder.id == id)
-            .map(|folder| folder.name.clone()),
+            .map(|folder| (folder.name.as_str(), folder.parent_folder_id)),
     }
+}
+
+/// The name the playlists header shows for a sidebar item.
+fn playlist_item_title(runtime: &ApplicationRuntime, item: PlaylistItem) -> Option<String> {
+    playlist_item_meta(runtime, item).map(|(name, _)| name.to_owned())
 }
 
 /// The rows the playlists table shows for a sidebar selection.
@@ -630,26 +638,121 @@ fn playlist_table_rows_for(
     }
 }
 
+fn playlist_folders_by_id(
+    runtime: &ApplicationRuntime,
+) -> HashMap<PlaylistFolderId, &PlaylistFolder> {
+    runtime
+        .playlist_folders()
+        .iter()
+        .map(|folder| (folder.id, folder))
+        .collect()
+}
+
 pub(super) fn add_to_playlist_provider(runtime: &SharedRuntime) -> AddToPlaylistProvider {
     let runtime = runtime.clone();
     Rc::new(move || {
         let runtime = runtime.borrow();
-        let folders: HashMap<PlaylistFolderId, &PlaylistFolder> = runtime
-            .playlist_folders()
-            .iter()
-            .map(|folder| (folder.id, folder))
-            .collect();
+        let folders = playlist_folders_by_id(&runtime);
         let mut entries: Vec<AddToPlaylistEntry> = runtime
             .playlists()
             .iter()
             .map(|playlist| AddToPlaylistEntry {
                 playlist_id: playlist.id,
-                display_path: playlist_display_path(playlist, &folders),
+                display_path: playlist_item_display_path(
+                    &playlist.name,
+                    playlist.parent_folder_id,
+                    &folders,
+                ),
             })
             .collect();
         entries.sort_by_cached_key(|entry| CollationKey::new(&entry.display_path));
         entries
     })
+}
+
+pub(super) fn show_in_playlist_provider(
+    runtime: &SharedRuntime,
+    sidebar: &PlaylistSidebar,
+    content_stack_holder: &Rc<RefCell<Option<ContentStack>>>,
+) -> ShowInPlaylistProvider {
+    let runtime = runtime.clone();
+    let sidebar = sidebar.clone();
+    let content_stack_holder = content_stack_holder.clone();
+    Rc::new(move |track_id| {
+        let current_playlist = content_stack_holder
+            .borrow()
+            .as_ref()
+            .filter(|stack| stack.visible_child_name().as_deref() == Some(PLAYLISTS_VIEW))
+            .and_then(|_| sidebar.current_selection())
+            .and_then(|selection| match selection {
+                SidebarSelection::Item(item) => Some(item),
+                _ => None,
+            });
+        let runtime = runtime.borrow();
+        let folders = playlist_folders_by_id(&runtime);
+        let mut entries: Vec<ShowInPlaylistEntry> = runtime
+            .playlists_containing_track(track_id)
+            .into_iter()
+            .filter(|item| {
+                Some(*item) != current_playlist && !matches!(item, PlaylistItem::Folder(_))
+            })
+            .filter_map(|item| {
+                let (name, parent_folder_id) = playlist_item_meta(&runtime, item)?;
+                Some(ShowInPlaylistEntry {
+                    item,
+                    display_path: playlist_item_display_path(name, parent_folder_id, &folders),
+                })
+            })
+            .collect();
+        entries.sort_by_cached_key(|entry| {
+            (
+                CollationKey::new(&entry.display_path),
+                playlist_destination_tie_break(entry.item),
+            )
+        });
+        entries
+    })
+}
+
+pub(super) fn show_in_playlist_in_view(
+    runtime: &SharedRuntime,
+    sidebar: &PlaylistSidebar,
+    view_as: &ViewAsChoice,
+    playlists_page: &PlaylistsPage,
+    search_clear: &NavigationSearchClear,
+    target: PlaylistItem,
+    track_id: TrackId,
+) {
+    if matches!(target, PlaylistItem::Folder(_))
+        || !sidebar.contains_item(target)
+        || playlist_item_meta(&runtime.borrow(), target).is_none()
+    {
+        return;
+    }
+    view_as.set_playlists(ViewAs::List);
+    if !sidebar.try_select_item(target) {
+        return;
+    }
+    if playlists_page.reveal_track(track_id) {
+        return;
+    }
+    if search_clear.search_is_active()
+        && runtime
+            .borrow()
+            .playlist_item_track_ids(target)
+            .is_some_and(|ids| ids.contains(&track_id))
+    {
+        search_clear.clear();
+        playlists_page.reveal_track(track_id);
+    }
+}
+
+fn playlist_destination_tie_break(item: PlaylistItem) -> (u8, i64) {
+    match item {
+        PlaylistItem::Playlist(id) => (0, id.get()),
+        PlaylistItem::SmartPlaylist(id) => (1, id.get()),
+        PlaylistItem::Folder(id) => (2, id.get()),
+    }
 }
 
 /// Adds tracks to a playlist. A refused addition is reported by the
@@ -670,21 +773,26 @@ pub(super) fn add_to_playlist_callback(
     })
 }
 
-fn playlist_display_path(
-    playlist: &Playlist,
+fn playlist_item_display_path(
+    name: &str,
+    parent_folder_id: Option<PlaylistFolderId>,
     folders: &HashMap<PlaylistFolderId, &PlaylistFolder>,
 ) -> String {
-    let mut segments: Vec<String> = Vec::new();
-    let mut current = playlist.parent_folder_id;
+    let mut segments: Vec<&str> = Vec::new();
+    let mut seen: HashSet<PlaylistFolderId> = HashSet::new();
+    let mut current = parent_folder_id;
     while let Some(folder_id) = current {
+        if !seen.insert(folder_id) {
+            break;
+        }
         let Some(folder) = folders.get(&folder_id) else {
             break;
         };
-        segments.push(folder.name.clone());
+        segments.push(&folder.name);
         current = folder.parent_folder_id;
     }
     segments.reverse();
-    segments.push(playlist.name.clone());
+    segments.push(name);
     segments.join(" / ")
 }
 

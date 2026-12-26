@@ -39,7 +39,37 @@ pub(super) struct SearchWiringContext {
     pub(super) visible_summary_refresh: VisibleSummaryRefreshCallback,
 }
 
-pub(super) fn install_search_wiring(titlebar: &Titlebar, context: SearchWiringContext) {
+/// Clears the shared search box for programmatic navigation (such as Show in
+/// Playlist revealing a track hidden by the active filter) without widening
+/// or replacing the active playback queue.
+#[derive(Clone)]
+pub(super) struct NavigationSearchClear {
+    titlebar: Titlebar,
+    suppress_queue_widening: Rc<Cell<bool>>,
+}
+
+impl NavigationSearchClear {
+    pub(super) fn search_is_active(&self) -> bool {
+        !self.titlebar.search_text().is_empty()
+    }
+
+    pub(super) fn clear(&self) {
+        struct Reset<'a>(&'a Cell<bool>);
+        impl Drop for Reset<'_> {
+            fn drop(&mut self) {
+                self.0.set(false);
+            }
+        }
+        self.suppress_queue_widening.set(true);
+        let _reset = Reset(&self.suppress_queue_widening);
+        self.titlebar.set_search_text("");
+    }
+}
+
+pub(super) fn install_search_wiring(
+    titlebar: &Titlebar,
+    context: SearchWiringContext,
+) -> NavigationSearchClear {
     let SearchWiringContext {
         current_search_text,
         command_controller,
@@ -52,6 +82,8 @@ pub(super) fn install_search_wiring(titlebar: &Titlebar, context: SearchWiringCo
         view_queues,
         visible_summary_refresh,
     } = context;
+    let suppress_queue_widening = Rc::new(Cell::new(false));
+    let suppress_for_handler = suppress_queue_widening.clone();
     connect_titlebar_search(
         titlebar,
         Rc::new(move |new_text| {
@@ -98,7 +130,8 @@ pub(super) fn install_search_wiring(titlebar: &Titlebar, context: SearchWiringCo
             // instead of stopping at the end of the now-gone filtered set
             // (#78). The runtime no-ops when nothing is playing or the
             // playing track is not in the widened list.
-            if normalize_query(&new_text).is_empty()
+            if !suppress_for_handler.get()
+                && normalize_query(&new_text).is_empty()
                 && let Some(request) = view_queues.widened_queue_request()
             {
                 let _ = command_controller.dispatch(ApplicationCommand::Playback(
@@ -107,4 +140,8 @@ pub(super) fn install_search_wiring(titlebar: &Titlebar, context: SearchWiringCo
             }
         }),
     );
+    NavigationSearchClear {
+        titlebar: titlebar.clone(),
+        suppress_queue_widening,
+    }
 }

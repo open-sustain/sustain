@@ -210,6 +210,12 @@ impl ViewAsChoice {
         }
     }
 
+    /// Sets Playlists' View As to `view_as`, announcing the change when it
+    /// differs from the current choice.
+    pub(crate) fn set_playlists(&self, view_as: ViewAs) {
+        self.inner.choose(ViewAsPane::Playlists, view_as);
+    }
+
     /// The page showing Music as its choice says: Carousel is the list's
     /// page, its strip shown.
     pub(crate) fn music_page(&self) -> &'static str {

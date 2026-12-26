@@ -8,7 +8,8 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 use sustain_app_runtime::{
-    AnalysisCapability, AnalysisRunRequest, OnlineCapability, OnlineRunRequest, PlaylistId, TrackId,
+    AnalysisCapability, AnalysisRunRequest, OnlineCapability, OnlineRunRequest, PlaylistId,
+    PlaylistItem, SmartPlaylistId, TrackId,
 };
 use sustain_i18n::{gettext, ngettext, pgettext, plural_count, tr_format};
 
@@ -16,6 +17,8 @@ pub(crate) type TrackActionCallback = Rc<dyn Fn(TrackActionInvocation)>;
 pub(crate) type TrackActionVisibility = Rc<dyn Fn(&[TrackId]) -> bool>;
 pub(crate) type AddToPlaylistProvider = Rc<dyn Fn() -> Vec<AddToPlaylistEntry>>;
 pub(crate) type AddToPlaylistCallback = Rc<dyn Fn(PlaylistId, Vec<TrackId>)>;
+pub(crate) type ShowInPlaylistProvider = Rc<dyn Fn(TrackId) -> Vec<ShowInPlaylistEntry>>;
+pub(crate) type ShowInPlaylistCallback = Rc<dyn Fn(PlaylistItem, TrackId)>;
 /// Invoked when the user picks any entry inside the "Analyze"
 /// submenu of the track context menu. The request carries either
 /// a single capability or the `All` bundle.
@@ -36,6 +39,7 @@ pub(crate) type TrackRetrieveBusyQuery = Rc<dyn Fn() -> bool>;
 pub(crate) type YoutubeAudioReplacementCallback = Rc<dyn Fn(TrackId)>;
 const TRACK_CONTEXT_ACTION_GROUP: &str = "track-context";
 const ADD_TO_PLAYLIST_ACTION: &str = "add-to-playlist";
+const SHOW_IN_PLAYLIST_ACTION: &str = "show-in-playlist";
 
 #[derive(Clone, Debug)]
 pub(crate) struct TrackActionInvocation {
@@ -113,6 +117,18 @@ pub(crate) struct AddToPlaylistEntry {
 struct AddToPlaylistAction {
     provider: AddToPlaylistProvider,
     callback: AddToPlaylistCallback,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct ShowInPlaylistEntry {
+    pub item: PlaylistItem,
+    pub display_path: String,
+}
+
+#[derive(Clone)]
+struct ShowInPlaylistAction {
+    provider: ShowInPlaylistProvider,
+    callback: ShowInPlaylistCallback,
 }
 
 #[derive(Clone)]
@@ -473,6 +489,7 @@ pub(crate) struct TrackRowContextMenu {
     actions: TrackContextActionSet,
     parent_window: gtk::Window,
     add_to_playlist: Option<AddToPlaylistAction>,
+    show_in_playlist: Option<ShowInPlaylistAction>,
     analyze: Option<AnalyzeMenu>,
     retrieve: Option<RetrieveMenu>,
     invocation_state: TrackContextInvocationState,
@@ -488,6 +505,7 @@ impl TrackRowContextMenu {
             actions,
             parent_window,
             add_to_playlist: None,
+            show_in_playlist: None,
             analyze: None,
             retrieve: None,
             invocation_state,
@@ -500,6 +518,18 @@ impl TrackRowContextMenu {
         callback: AddToPlaylistCallback,
     ) -> Self {
         self.add_to_playlist = Some(AddToPlaylistAction { provider, callback });
+        self
+    }
+
+    /// Install the "Show in Playlist" submenu directly below "Add to Playlist".
+    /// Shown only for a single library track when at least one destination
+    /// playlist remains.
+    pub(crate) fn with_show_in_playlist(
+        mut self,
+        provider: ShowInPlaylistProvider,
+        callback: ShowInPlaylistCallback,
+    ) -> Self {
+        self.show_in_playlist = Some(ShowInPlaylistAction { provider, callback });
         self
     }
 
@@ -679,6 +709,16 @@ impl TrackRowContextMenu {
                 ),
             );
         }
+        if let Some(show) = &self.show_in_playlist
+            && invocation.selected_track_ids.len() == 1
+        {
+            let track_id = invocation.selected_track_ids[0];
+            if let Some(submenu) =
+                show_in_playlist_submenu_model(show, action_group, local_action_group, track_id)
+            {
+                root.append_submenu(Some(&gettext("Show in Playlist")), &submenu);
+            }
+        }
 
         let available: Vec<&TrackContextAction> = self
             .actions
@@ -822,6 +862,66 @@ fn add_to_playlist_submenu_model(
     }
 
     menu
+}
+
+fn encode_playlist_destination(item: PlaylistItem) -> Option<(u8, i64)> {
+    match item {
+        PlaylistItem::Playlist(id) => Some((0, id.get())),
+        PlaylistItem::SmartPlaylist(id) => Some((1, id.get())),
+        PlaylistItem::Folder(_) => None,
+    }
+}
+
+fn decode_playlist_destination(target: (u8, i64)) -> Option<PlaylistItem> {
+    match target {
+        (0, id) => PlaylistId::new(id).map(PlaylistItem::Playlist),
+        (1, id) => SmartPlaylistId::new(id).map(PlaylistItem::SmartPlaylist),
+        _ => None,
+    }
+}
+
+fn show_in_playlist_submenu_model(
+    action: &ShowInPlaylistAction,
+    action_group: &gio::SimpleActionGroup,
+    local_action_group: &str,
+    track_id: TrackId,
+) -> Option<gio::Menu> {
+    let entries = (action.provider)(track_id);
+    if entries.is_empty() {
+        return None;
+    }
+
+    let menu = gio::Menu::new();
+    let detailed_action = format!("{local_action_group}.{SHOW_IN_PLAYLIST_ACTION}");
+    for entry in entries {
+        let Some(encoded) = encode_playlist_destination(entry.item) else {
+            continue;
+        };
+        let item = gio::MenuItem::new(Some(&entry.display_path), None);
+        item.set_action_and_target_value(Some(&detailed_action), Some(&encoded.to_variant()));
+        menu.append_item(&item);
+    }
+    if menu.n_items() == 0 {
+        return None;
+    }
+
+    let callback = action.callback.clone();
+    let show_action = gio::SimpleAction::new(
+        SHOW_IN_PLAYLIST_ACTION,
+        Some(<(u8, i64)>::static_variant_type().as_ref()),
+    );
+    show_action.connect_activate(move |_action, parameter| {
+        let Some(item) = parameter
+            .and_then(glib::Variant::get::<(u8, i64)>)
+            .and_then(decode_playlist_destination)
+        else {
+            return;
+        };
+        callback(item, track_id);
+    });
+    action_group.add_action(&show_action);
+
+    Some(menu)
 }
 
 fn analyze_submenu_model(
@@ -1029,15 +1129,15 @@ mod tests {
 
     use gtk::prelude::*;
     use gtk::{gio, glib};
-    use sustain_app_runtime::{PlaylistId, TrackId};
+    use sustain_app_runtime::{PlaylistId, PlaylistItem, SmartPlaylistId, TrackId};
 
     use super::{
-        ADD_TO_PLAYLIST_ACTION, AddToPlaylistAction, AddToPlaylistEntry, TrackActionCallback,
-        TrackActionConfirmation, TrackActionInvocation, TrackActionVisibility, TrackContextAction,
-        TrackContextActionId, TrackContextActionSection, TrackContextActionSet,
-        TrackContextInvocationState, TrackRowContextMenu, TrackSelectionRequirement,
-        add_to_playlist_submenu_model, remove_from_library_confirmation_detail,
-        track_context_popover, trash_confirmation_detail,
+        ADD_TO_PLAYLIST_ACTION, AddToPlaylistAction, AddToPlaylistEntry, SHOW_IN_PLAYLIST_ACTION,
+        ShowInPlaylistEntry, TrackActionCallback, TrackActionConfirmation, TrackActionInvocation,
+        TrackActionVisibility, TrackContextAction, TrackContextActionId, TrackContextActionSection,
+        TrackContextActionSet, TrackContextInvocationState, TrackRowContextMenu,
+        TrackSelectionRequirement, add_to_playlist_submenu_model,
+        remove_from_library_confirmation_detail, track_context_popover, trash_confirmation_detail,
     };
 
     #[test]
@@ -1543,6 +1643,125 @@ mod tests {
         assert!(TrackSelectionRequirement::AtLeastOne.accepts(2));
         assert!(TrackSelectionRequirement::Single.accepts(1));
         assert!(!TrackSelectionRequirement::Single.accepts(2));
+    }
+
+    #[test]
+    fn show_in_playlist_submenu_placement_hiding_and_typed_dispatch() {
+        crate::test_support::with_gtk(|| {
+            let window = gtk::Window::new();
+            let provider_calls = Rc::new(Cell::new(0usize));
+            let activated = Rc::new(RefCell::new(Vec::new()));
+            let p1 = PlaylistItem::Playlist(playlist_id(1));
+            let s1 = PlaylistItem::SmartPlaylist(SmartPlaylistId::new(1).expect("positive id"));
+            let entries = vec![
+                ShowInPlaylistEntry {
+                    item: p1,
+                    display_path: "Folder / Same Name".to_owned(),
+                },
+                ShowInPlaylistEntry {
+                    item: s1,
+                    display_path: "Folder / Same Name".to_owned(),
+                },
+            ];
+            let menu = TrackRowContextMenu::new(
+                TrackContextActionSet::new(Vec::new()),
+                window.clone(),
+                TrackContextInvocationState::default(),
+            )
+            .with_add_to_playlist(
+                Rc::new(|| vec![add_to_playlist_entry(1, "Mix")]),
+                Rc::new(|_, _| {}),
+            )
+            .with_show_in_playlist(
+                {
+                    let provider_calls = provider_calls.clone();
+                    let entries = entries.clone();
+                    Rc::new(move |_| {
+                        provider_calls.set(provider_calls.get() + 1);
+                        entries.clone()
+                    })
+                },
+                {
+                    let activated = activated.clone();
+                    Rc::new(move |item, track_id| {
+                        activated.borrow_mut().push((item, track_id));
+                    })
+                },
+            );
+
+            // Multi-selection hides Show in Playlist without querying the provider.
+            let multi_group = gio::SimpleActionGroup::new();
+            let multi_model = menu.menu_model(
+                &multi_group,
+                "track-context-1",
+                &TrackActionInvocation::for_selection(
+                    vec![track_id(1), track_id(2)],
+                    vec![track_id(1), track_id(2)],
+                ),
+            );
+            assert_eq!(multi_model.n_items(), 1);
+            assert_eq!(provider_calls.get(), 0);
+
+            // Single selection places "Show in Playlist" (no ellipsis) directly
+            // below "Add to Playlist…", with distinct typed targets for regular
+            // and smart playlists sharing raw numeric id 1 and display path.
+            let single_group = gio::SimpleActionGroup::new();
+            let single_model = menu.menu_model(
+                &single_group,
+                "track-context-2",
+                &TrackActionInvocation::for_selection(vec![track_id(7)], vec![track_id(7)]),
+            );
+            assert_eq!(single_model.n_items(), 2);
+            assert_eq!(
+                single_model
+                    .item_attribute_value(0, gio::MENU_ATTRIBUTE_LABEL, None)
+                    .and_then(|v| v.str().map(str::to_owned)),
+                Some("Add to Playlist\u{2026}".to_owned())
+            );
+            assert_eq!(
+                single_model
+                    .item_attribute_value(1, gio::MENU_ATTRIBUTE_LABEL, None)
+                    .and_then(|v| v.str().map(str::to_owned)),
+                Some("Show in Playlist".to_owned())
+            );
+            let submenu = single_model
+                .item_link(1, gio::MENU_LINK_SUBMENU)
+                .expect("Show in Playlist submenu");
+            assert_eq!(submenu.n_items(), 2);
+            let regular_target = submenu
+                .item_attribute_value(0, gio::MENU_ATTRIBUTE_TARGET, None)
+                .expect("regular target");
+            let smart_target = submenu
+                .item_attribute_value(1, gio::MENU_ATTRIBUTE_TARGET, None)
+                .expect("smart target");
+            assert_ne!(regular_target, smart_target);
+            single_group.activate_action(SHOW_IN_PLAYLIST_ACTION, Some(&regular_target));
+            single_group.activate_action(SHOW_IN_PLAYLIST_ACTION, Some(&smart_target));
+            assert_eq!(
+                *activated.borrow(),
+                vec![(p1, track_id(7)), (s1, track_id(7))]
+            );
+
+            // Empty match list hides the submenu completely.
+            let empty_menu = TrackRowContextMenu::new(
+                TrackContextActionSet::new(Vec::new()),
+                window.clone(),
+                TrackContextInvocationState::default(),
+            )
+            .with_add_to_playlist(
+                Rc::new(|| vec![add_to_playlist_entry(1, "Mix")]),
+                Rc::new(|_, _| {}),
+            )
+            .with_show_in_playlist(Rc::new(|_| Vec::new()), Rc::new(|_, _| {}));
+            let empty_group = gio::SimpleActionGroup::new();
+            let empty_model = empty_menu.menu_model(
+                &empty_group,
+                "track-context-3",
+                &TrackActionInvocation::for_selection(vec![track_id(7)], vec![track_id(7)]),
+            );
+            assert_eq!(empty_model.n_items(), 1);
+            window.destroy();
+        });
     }
 
     fn no_op_callback() -> TrackActionCallback {
