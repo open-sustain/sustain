@@ -327,10 +327,10 @@ impl ApplicationRuntime {
         let Some(track_id) = start else {
             return Ok(());
         };
-        let shuffle_mode = if shuffle {
-            ShuffleMode::Pure
-        } else {
-            ShuffleMode::Off
+        let shuffle_mode = match (shuffle, self.playback_queue.options().shuffle_mode) {
+            (false, _) => ShuffleMode::Off,
+            (true, ShuffleMode::Off) => ShuffleMode::Pure,
+            (true, mode) => mode,
         };
         self.handle_playback_command(PlaybackCommand::SetShuffleMode(shuffle_mode))?;
         self.handle_playback_command(PlaybackCommand::PlayTrack { track_id, queue })
@@ -631,12 +631,8 @@ impl ApplicationRuntime {
         let context = self.playback_queue.lazy_pick_context()?;
 
         let skipped = context.skipped_when_shuffling;
-        // The candidate pool is the whole library, so each id resolves to
-        // its live `&Track` by the keyed lookup rather than a linear scan.
-        // Smart Shuffle only runs over library sources, so every playable
-        // here is a library track.
         let seed = self.library_track(context.seed_track_id.library_track_id()?)?;
-        // Candidate pool: every library track, minus missing files so
+        // Candidate pool: the requested list, minus missing files so
         // the picker never proposes something we cannot play, and minus
         // the tracks a shuffle passes over. The picker itself drops the
         // seed and applies the guards.
@@ -661,6 +657,7 @@ impl ApplicationRuntime {
             seed,
             candidates: &candidate_refs,
             played_history: &history_refs,
+            repeat_mode: self.playback_queue.options().repeat_mode,
             entropy: self.settings.playback.smart_shuffle_entropy,
             now: self.clock.now(),
         };

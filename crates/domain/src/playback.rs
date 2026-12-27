@@ -39,8 +39,8 @@ pub enum PlaybackCommand {
         queue: PlaybackQueueRequest,
     },
     /// Play a whole list — a playlist, folder, album — from its start:
-    /// in order with shuffle off, or with Pure shuffle from a random
-    /// track. The Play and Shuffle controls of every list dispatch this.
+    /// in order with shuffle off, or from a random track with the active
+    /// shuffle mode (Pure if shuffle was off).
     /// Neither playback nor the shuffle mode changes when the list holds
     /// no playable track.
     PlayList {
@@ -119,9 +119,7 @@ pub enum PlaybackCommand {
     /// dispatches this on every click.
     CycleShuffleMode,
     /// Explicitly set the shuffle mode without relying on the caller's
-    /// view of the current option state. Used by source-specific Play /
-    /// Shuffle controls that always want a definite outcome (e.g. the
-    /// Album header's "Shuffle" button always wants Pure).
+    /// view of the current option state.
     SetShuffleMode(ShuffleMode),
     /// Advance to the next mode in the repeat cycle
     /// (`Off → All → One → Off`). The transport's repeat button

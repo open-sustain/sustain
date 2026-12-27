@@ -44,17 +44,6 @@ impl PlaybackQueueSource {
             PlaylistItem::Folder(folder_id) => Self::PlaylistFolder(folder_id),
         }
     }
-
-    /// True for queue sources where Smart Shuffle is meaningful — a
-    /// stable library-scale corpus where engagement signals carry across
-    /// sessions. Smart is silently downgraded to pure random for ad-hoc
-    /// sources (Album / Artist / SmartPlaylist / PlaylistFolder / SearchResults /
-    /// Duplicates / History / AudioCd) where
-    /// the candidate pool is intentionally narrow and the user is
-    /// signalling an explicit listening context, not asking for discovery.
-    pub fn supports_smart_shuffle(&self) -> bool {
-        matches!(self, Self::Library | Self::Playlist(_))
-    }
 }
 
 /// Describes the queue the runtime should build when starting playback at a
@@ -363,9 +352,7 @@ impl PlaybackQueue {
 
     /// Whether continuation tracks are selected on demand by Smart Shuffle
     /// rather than materialised ahead of time. UI surfaces use this semantic
-    /// query instead of inspecting the saved shuffle preference: ad-hoc
-    /// sources can preserve `ShuffleMode::Smart` while intentionally using
-    /// an eager Pure layout.
+    /// query because an audio CD uses Pure even when Smart is selected.
     pub fn uses_lazy_continuation(&self) -> bool {
         matches!(&self.layout, PlaybackQueueLayout::Lazy { .. })
     }
@@ -1044,13 +1031,10 @@ enum TrackStep {
     Next,
 }
 
-/// The actual shuffle mode the layout should honour, which downgrades
-/// Smart to Pure for queue sources that do not support it (Album,
-/// SmartPlaylist, SearchResults, Duplicates). The user's stored intent — the
-/// `ShuffleMode` on `PlaybackOptions` — is preserved as-is; this is
-/// only the projection used when laying out the playback sequence.
+/// The picker scores library tracks within the requested source. Disc
+/// tracks have no library identity, so only audio CDs need a fallback.
 fn effective_shuffle_mode(mode: ShuffleMode, source: &PlaybackQueueSource) -> ShuffleMode {
-    if matches!(mode, ShuffleMode::Smart) && !source.supports_smart_shuffle() {
+    if matches!(mode, ShuffleMode::Smart) && matches!(source, PlaybackQueueSource::AudioCd) {
         ShuffleMode::Pure
     } else {
         mode

@@ -11,7 +11,7 @@
 use std::time::SystemTime;
 
 use sustain_domain::{
-    AcousticFeatures, Bpm, PlayStatistics, Rating, SmartShuffleEntropy, Track, TrackId,
+    AcousticFeatures, Bpm, PlayStatistics, Rating, RepeatMode, SmartShuffleEntropy, Track, TrackId,
     TrackLocation, TrackMetadata, TrackRelativePath,
 };
 use sustain_smart_shuffle::affinity::AffinityFeature;
@@ -139,6 +139,7 @@ fn loudness_guard_excludes_a_loud_jump_under_every_exploration_mode() {
             seed: &seed,
             candidates: &candidates,
             played_history: &history,
+            repeat_mode: RepeatMode::Off,
             entropy,
             now: SystemTime::UNIX_EPOCH,
         };
@@ -175,6 +176,7 @@ fn loudness_guard_yields_no_pick_when_the_only_candidate_is_a_loud_jump() {
         seed: &seed,
         candidates: &candidates,
         played_history: &history,
+        repeat_mode: RepeatMode::Off,
         entropy: SmartShuffleEntropy::Adventurous,
         now: SystemTime::UNIX_EPOCH,
     };
@@ -218,6 +220,7 @@ fn loudness_guard_tolerates_the_descent_it_forbids_on_ascent() {
         seed: &seed,
         candidates: &candidates,
         played_history: &history,
+        repeat_mode: RepeatMode::Off,
         entropy: SmartShuffleEntropy::Focused,
         now: SystemTime::UNIX_EPOCH,
     };

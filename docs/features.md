@@ -880,11 +880,12 @@ survives restarts. There is no cold-start gate: Enhanced Shuffle works from
 the first track, degrading gracefully on tracks with sparse metadata or
 no audio analysis.
 
-Enhanced Shuffle applies to the whole library and to regular playlists,
-the stable sets a listener returns to. Playing an album, a smart
-playlist, search results, the Duplicates groups, or an audio CD uses
-Pure shuffle even when Enhanced is the persisted setting, because those
-are narrow or ad-hoc sets the user has chosen for a specific listen.
+Enhanced Shuffle chooses from the list you started playing, including
+albums, artists, regular and smart playlists, folders, search results,
+Duplicates and History. Only Repeat All lets Enhanced Shuffle pick a
+track already played in this queue. Explicit Up Next requests still
+play first. Audio CDs use Pure shuffle because the disc tracks have
+no library records.
 
 ### Play order follows the list — *iso-iTunes*
 Double-clicking a track plays the list it sits in — Music, a playlist, a
@@ -955,9 +956,8 @@ queue popover, title over artist, without the covers. The **Menu** key or
 ### Album-scoped play — *iTunes-adjacent*
 Triggering Play or Shuffle Play from an album (header button, expanded
 track double-click) scopes playback to that album only. Normal album Play
-disables shuffle; Shuffle Play explicitly enables Pure shuffle and,
-like every Shuffle button, starts on a random track rather than the
-first one.
+disables shuffle. Like every Shuffle button, Shuffle Play starts on a
+random track and keeps Enhanced if selected, otherwise it uses Pure.
 
 ### MPRIS / media keys — *Sustain-native*
 A D-Bus MPRIS2 service exposes playback controls to the desktop:

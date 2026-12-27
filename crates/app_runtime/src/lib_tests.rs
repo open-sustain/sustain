@@ -6162,6 +6162,71 @@ fn play_list_shuffled_starts_anywhere_in_the_list_with_pure_shuffle() {
 }
 
 #[test]
+fn shuffle_play_keeps_enhanced_for_search_results_on_advance_and_skip() {
+    let root = unique_test_directory();
+    let mut runtime = three_track_playback_runtime(&root);
+    runtime.settings.playback.smart_shuffle_entropy = sustain_domain::SmartShuffleEntropy::Focused;
+    runtime
+        .handle_command(ApplicationCommand::Playback(
+            PlaybackCommand::SetShuffleMode(ShuffleMode::Smart),
+        ))
+        .expect("enable enhanced shuffle");
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayList {
+            queue: PlaybackQueueRequest {
+                source: library_search_results(),
+                ordered_track_ids: vec![track_id(1), track_id(2)],
+            },
+            shuffle: true,
+        }))
+        .expect("shuffle search results");
+
+    assert_eq!(runtime.settings().playback.shuffle_mode, ShuffleMode::Smart);
+    assert!(runtime.playback_queue.needs_lazy_pick());
+    let first = runtime.playback_state().playable().expect("started");
+    let second = if first == playable(1) {
+        playable(2)
+    } else {
+        playable(1)
+    };
+    assert!([playable(1), playable(2)].contains(&first));
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack))
+        .expect("advance");
+    assert_eq!(runtime.playback_state().playable(), Some(second));
+
+    // Repeat All allows the first result back into the pool on a skip.
+    runtime
+        .handle_command(ApplicationCommand::Playback(
+            PlaybackCommand::CycleRepeatMode,
+        ))
+        .expect("repeat all");
+    runtime
+        .handle_command(ApplicationCommand::Playback(
+            PlaybackCommand::SkipCurrentTrack,
+        ))
+        .expect("skip");
+    assert_eq!(runtime.playback_state().playable(), Some(first));
+
+    // Once repeat is off the exhausted list stops, after explicit requests.
+    runtime.playback_queue.set_repeat_mode(RepeatMode::Off);
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::EnqueueNext(
+            vec![track_id(3)],
+        )))
+        .expect("queue another track");
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack))
+        .expect("play queued track");
+    assert_eq!(runtime.playback_state().playable(), Some(playable(3)));
+    runtime
+        .handle_command(ApplicationCommand::Playback(PlaybackCommand::PlayNextTrack))
+        .expect("end of results");
+    assert_eq!(runtime.playback_state(), PlaybackState::Stopped);
+    std::fs::remove_dir_all(root).expect("remove test library");
+}
+
+#[test]
 fn play_list_without_a_playable_track_changes_nothing() {
     let root = unique_test_directory();
     let mut runtime = three_track_playback_runtime(&root);

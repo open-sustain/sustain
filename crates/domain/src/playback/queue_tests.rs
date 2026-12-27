@@ -3,11 +3,11 @@
 
 use std::collections::HashSet;
 
-use crate::{SmartPlaylistId, TrackId};
+use crate::{PlaylistFolderId, PlaylistId, SmartPlaylistId, TrackId};
 
 use super::{
     PlayableId, PlaybackOptions, PlaybackQueue, PlaybackQueueEntryKind, PlaybackQueueSource,
-    RepeatMode, ShuffleMode, effective_shuffle_mode,
+    RepeatMode, ShuffleMode,
 };
 
 #[test]
@@ -680,51 +680,45 @@ fn lazy_queue_replaying_the_current_entry_keeps_its_place_in_history() {
 }
 
 #[test]
-fn smart_shuffle_downgrades_to_pure_for_ad_hoc_sources() {
-    // Album / SmartPlaylist / SearchResults are explicit listening
-    // contexts; Smart's discovery-oriented signals would be
-    // inappropriate there. The user's setting is preserved (the
-    // `shuffle_mode` option stays `Smart`), but the layout is
-    // built as if Pure was requested.
+fn smart_shuffle_picks_on_demand_within_every_library_source() {
     for source in [
+        PlaybackQueueSource::Library,
         PlaybackQueueSource::Album,
+        PlaybackQueueSource::Artist,
+        PlaybackQueueSource::Playlist(PlaylistId::new(1).expect("valid id")),
         PlaybackQueueSource::SmartPlaylist(SmartPlaylistId::new(1).expect("valid id")),
+        PlaybackQueueSource::PlaylistFolder(PlaylistFolderId::new(1).expect("valid id")),
         PlaybackQueueSource::SearchResults {
             within: Box::new(PlaybackQueueSource::Library),
             query: "abba".to_owned(),
         },
+        PlaybackQueueSource::Duplicates,
+        PlaybackQueueSource::History,
     ] {
-        assert_eq!(
-            effective_shuffle_mode(ShuffleMode::Smart, &source),
-            ShuffleMode::Pure
-        );
-    }
-    // Library and Playlist contexts still honour Smart.
-    assert_eq!(
-        effective_shuffle_mode(ShuffleMode::Smart, &PlaybackQueueSource::Library),
-        ShuffleMode::Smart
-    );
-}
-
-#[test]
-fn only_effective_smart_shuffle_uses_lazy_continuation() {
-    let smart_options = PlaybackOptions {
-        shuffle_mode: ShuffleMode::Smart,
-        repeat_mode: RepeatMode::Off,
-    };
-
-    assert!(queue_with_options(track_id(1), smart_options).uses_lazy_continuation());
-    assert!(
-        !PlaybackQueue::new(
-            PlaybackQueueSource::Album,
-            vec![track_id(1), track_id(2), track_id(3)],
+        let tracks = vec![track_id(1), track_id(2)];
+        let mut queue = PlaybackQueue::new(
+            source,
+            tracks.clone(),
             track_id(1),
-            smart_options,
+            PlaybackOptions {
+                shuffle_mode: ShuffleMode::Smart,
+                repeat_mode: RepeatMode::Off,
+            },
             10,
-        )
-        .uses_lazy_continuation()
-    );
-    assert!(!queue_with_options(track_id(1), PlaybackOptions::default()).uses_lazy_continuation());
+        );
+        assert!(queue.needs_lazy_pick(), "{:?}", queue.source());
+        assert_eq!(
+            queue
+                .lazy_pick_context()
+                .expect("smart queue")
+                .candidate_pool,
+            tracks
+        );
+        queue.set_shuffle_mode(ShuffleMode::Pure, 10);
+        assert_eq!(queue.next_track_id(), Some(track_id(2)));
+        queue.cycle_shuffle_mode(10);
+        assert!(queue.needs_lazy_pick());
+    }
 }
 
 #[test]

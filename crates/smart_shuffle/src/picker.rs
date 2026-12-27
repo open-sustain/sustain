@@ -31,14 +31,14 @@
 use std::collections::HashSet;
 use std::time::SystemTime;
 
-use sustain_domain::{SmartShuffleEntropy, Track, TrackId, compare_optional_text};
+use sustain_domain::{RepeatMode, SmartShuffleEntropy, Track, TrackId, compare_optional_text};
 
 use crate::affinity::{self, AffinityBreakdown, AffinityFeature, NEUTRAL_PRIOR};
 use crate::index::{INDEX_SCHEMA_VERSION, SmartShuffleIndex};
 use crate::rng::SplitMix64;
 
 /// Read-only inputs the runtime hands the picker for one transition.
-/// `candidates` is the library-wide pool (the runtime has already
+/// `candidates` is the source queue’s pool (the runtime has already
 /// dropped unavailable files); `played_history` is this session's
 /// played tracks, **most-recent-last**, used for anti-repetition and
 /// the same-artist streak.
@@ -46,6 +46,9 @@ pub struct PickContext<'a> {
     pub seed: &'a Track,
     pub candidates: &'a [&'a Track],
     pub played_history: &'a [&'a Track],
+    /// Only Repeat All permits a fresh pick from the played history.
+    /// Repeat One replays the current track before consulting the picker.
+    pub repeat_mode: RepeatMode,
     pub entropy: SmartShuffleEntropy,
     pub now: SystemTime,
 }
@@ -82,7 +85,7 @@ const RECENCY_PENALTY_WEIGHT: f32 = 1.0;
 /// A recent *skip* counts as fatigue too, but more softly than a play.
 const SKIP_FATIGUE_FACTOR: f32 = 0.5;
 
-/// Penalty for a candidate already played earlier in this session.
+/// Repeat All penalty for a candidate already played in this queue.
 /// Distinct from recency (which is time-decayed and survives
 /// restarts): this is the "do not loop within the session" guard, and
 /// it does not wait for the play-count threshold to register.
@@ -213,6 +216,7 @@ pub fn pick_next_track(
         .candidates
         .iter()
         .filter(|cand| cand.id != context.seed.id)
+        .filter(|cand| context.repeat_mode == RepeatMode::All || !played_ids.contains(&cand.id))
         .filter(|cand| passes_loudness_guard(index, context.seed, cand))
         .map(|cand| score_candidate(index, &context, cand, &played_ids, &streak))
         .collect();
@@ -672,8 +676,8 @@ mod tests {
     };
 
     use sustain_domain::{
-        Bpm, PlayStatistics, Rating, SmartShuffleEntropy, Track, TrackId, TrackLocation,
-        TrackMetadata, TrackRelativePath,
+        Bpm, PlayStatistics, Rating, RepeatMode, SmartShuffleEntropy, Track, TrackId,
+        TrackLocation, TrackMetadata, TrackRelativePath,
     };
 
     use super::{
@@ -706,6 +710,7 @@ mod tests {
             seed,
             candidates,
             played_history: history,
+            repeat_mode: RepeatMode::Off,
             entropy: SmartShuffleEntropy::Balanced,
             now: SystemTime::UNIX_EPOCH,
         }
