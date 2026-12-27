@@ -31,8 +31,8 @@ in the Flatpak.
 
 ## Summary
 
-- **Apache License 2.0** (`Apache-2.0`) — 160 crate(s)
-- **MIT License** (`MIT`) — 56 crate(s)
+- **Apache License 2.0** (`Apache-2.0`) — 157 crate(s)
+- **MIT License** (`MIT`) — 57 crate(s)
 - **Unicode License v3** (`Unicode-3.0`) — 20 crate(s)
 - **Mozilla Public License 2.0** (`MPL-2.0`) — 17 crate(s)
 - **ISC License** (`ISC`) — 12 crate(s)
@@ -3369,11 +3369,9 @@ Applies to:
 - [regex-lite 0.1.9](https://github.com/rust-lang/regex)
 - [regex-syntax 0.8.10](https://github.com/rust-lang/regex)
 - [regex 1.12.3](https://github.com/rust-lang/regex)
-- [rustc_version 0.4.1](https://github.com/djc/rustc-version-rs)
 - [rustix 1.1.6](https://github.com/bytecodealliance/rustix)
 - [rustls 0.23.46](https://github.com/rustls/rustls)
 - [smallvec 1.15.1](https://github.com/servo/rust-smallvec)
-- [socket2 0.6.5](https://github.com/rust-lang/socket2)
 - [stable_deref_trait 1.2.1](https://github.com/storyyeller/stable_deref_trait)
 - [system-deps 7.0.8](https://github.com/gdesmott/system-deps)
 - [tempfile 3.27.0](https://github.com/Stebalien/tempfile)
@@ -5170,7 +5168,7 @@ Applies to:
 - [directories 6.0.0](https://github.com/soc/directories-rs)
 - [dirs-sys 0.5.0](https://github.com/dirs-dev/dirs-sys-rs)
 - [fdeflate 0.3.7](https://github.com/image-rs/fdeflate)
-- [field-offset 0.3.6](https://github.com/Diggsey/rust-field-offset)
+- [field-offset 0.3.8](https://github.com/Diggsey/rust-field-offset)
 - [image-webp 0.2.4](https://github.com/image-rs/image-webp)
 - [image 0.25.10](https://github.com/image-rs/image)
 - [itoa 1.0.18](https://github.com/dtolnay/itoa)
@@ -5188,7 +5186,6 @@ Applies to:
 - [quote 1.0.45](https://github.com/dtolnay/quote)
 - [ring 0.17.14](https://github.com/briansmith/ring)
 - [rustc-hash 2.1.2](https://github.com/rust-lang/rustc-hash)
-- [semver 1.0.28](https://github.com/dtolnay/semver)
 - [serde 1.0.230](https://github.com/serde-rs/serde)
 - [serde_core 1.0.230](https://github.com/serde-rs/serde)
 - [serde_derive 1.0.230](https://github.com/serde-rs/serde)
@@ -6246,8 +6243,8 @@ DEALINGS IN THE SOFTWARE.
 
 Applies to:
 
-- [zbus 6.6.0](https://github.com/z-galaxy/zbus/)
-- [zbus_macros 6.6.0](https://github.com/z-galaxy/zbus/)
+- [zbus 6.9.0](https://github.com/z-galaxy/zbus/)
+- [zbus_macros 6.9.0](https://github.com/z-galaxy/zbus/)
 - [zbus_utils 6.2.0](https://github.com/z-galaxy/zbus/)
 
 ```text
@@ -6322,7 +6319,44 @@ DEALINGS IN THE SOFTWARE.
 
 Applies to:
 
-- [zruntime 0.2.2](https://github.com/z-galaxy/zruntime)
+- [zocket 0.2.2](https://github.com/z-galaxy/zocket)
+
+```text
+Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+```
+
+---
+
+## MIT License (`MIT`)
+
+Applies to:
+
+- [zruntime 0.2.5](https://github.com/z-galaxy/zruntime)
 
 ```text
 Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
