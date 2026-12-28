@@ -69,6 +69,62 @@ fn techno_acoustics(integrated: f32, onset: f32) -> AcousticFeatures {
     }
 }
 
+/// The same bridge can lead in either direction. Make the current pair
+/// scores identical and vary the seed ID so this tests the distribution
+/// of real picks rather than one lucky draw.
+#[test]
+fn focused_remembers_the_opening_across_a_mixed_genre_bridge() {
+    let opening = track(1, "Jazz", 120);
+    let jazz = track(2, "Jazz", 120);
+    let house = track(3, "House", 120);
+    let count_jazz = |entropy| {
+        (10..210)
+            .filter(|&id| {
+                let bridge = track(id, "Jazz/House", 120);
+                let context = PickContext {
+                    seed: &bridge,
+                    candidates: &[&house, &jazz],
+                    played_history: &[&opening, &bridge],
+                    repeat_mode: RepeatMode::Off,
+                    entropy,
+                    now: SystemTime::UNIX_EPOCH,
+                };
+                pick_next_track(None, context)
+                    .expect("two choices")
+                    .0
+                    .track_id
+                    == jazz.id
+            })
+            .count()
+    };
+    let focused = count_jazz(SmartShuffleEntropy::Focused);
+    let balanced = count_jazz(SmartShuffleEntropy::Balanced);
+    let adventurous = count_jazz(SmartShuffleEntropy::Adventurous);
+    assert!(focused >= 190 && focused > balanced && balanced > adventurous);
+    assert!((70..=130).contains(&adventurous));
+}
+
+#[test]
+fn focused_can_leave_the_opening_style_when_there_are_no_neighbours() {
+    let opening = track(1, "Jazz", 90);
+    let next = track(2, "House", 120);
+    let context = PickContext {
+        seed: &opening,
+        candidates: &[&next],
+        played_history: &[&opening],
+        repeat_mode: RepeatMode::Off,
+        entropy: SmartShuffleEntropy::Focused,
+        now: SystemTime::UNIX_EPOCH,
+    };
+    assert_eq!(
+        pick_next_track(None, context)
+            .expect("still eligible")
+            .0
+            .track_id,
+        next.id
+    );
+}
+
 /// §15 — *bimodal library*: in-cluster pairs must out-score
 /// cross-cluster pairs by a wide margin. Ambient (−23 LUFS, 80 BPM,
 /// sparse, dark) vs techno (−6 LUFS, 130 BPM, busy, bright).

@@ -825,46 +825,41 @@ They are kept in the library only and never written to the file's tags. A
 FLAC or MP3 version made of a track takes its options.
 
 ### Enhanced Shuffle — *Sustain-native*
-An "Enhanced" third state on the transport's shuffle button chooses each
-next track as a *continuation* of the one playing now, rather than
-jumping at random. It is a sequencer, not a recommender, and it does
-no learning: in a hand-curated library every track is already liked,
-so the only question worth answering is whether one track *follows*
-another well — a largely objective, perceptual judgement.
+Choose **Enhanced** on the shuffle button to have Sustain pick each
+next track as you listen. In **Preferences → Shuffle**, Exploration
+controls how closely the music follows the start of the queue.
 
-Each candidate is scored against the currently-playing track by a
-fixed, transparent perceptual metric — a masked weighted sum of
-per-feature similarities. Metadata terms: genre (IDF-weighted, so a
-shared rare genre counts for more than a shared ubiquitous one), tempo
-(log-scaled with octave folding, so 90 and 180 BPM match), musical key
-(circle-of-fifths proximity plus mode), release year (era of
-creation), date added (era of discovery), grouping, composer,
-duration, and artist identity. When the track has been through audio
-analysis, six **acoustic continuity** terms join the sum: loudness
-(integrated LUFS, the heaviest-weighted feature), onset density
-(rhythmic busyness, separating a sparse 120-BPM ambient piece from a
-busy 120-BPM drum-and-bass track), spectral brightness (dark↔bright
-band-energy shape), tonalness (pitched↔noisy), low-band variation (the
-"kick-drum check"), and dynamic range. A feature missing on either
-side — including the acoustic ones on a not-yet-analysed track — is
-masked out rather than guessed, and a coverage term keeps a
-two-feature match from outscoring a ten-feature one.
+- **Focused** favours the opening track’s style, tempo and energy.
+  Its influence halves after twelve transitions and keeps fading.
+  A track tagged Jazz/Fusion can lead into Jazz, even if there are no
+  other Jazz/Fusion tracks.
+- **Balanced** starts with half as much influence from the opener and
+  draws from a wider selection.
+- **Adventurous** follows the track playing now and gives more chances
+  to looser matches. **Pure** shuffles the list without comparing tracks.
 
-Loudness is also a hard, **asymmetric guard**: a candidate whose
-short-term loudness peak sits far above the playing track's is excluded
-outright (going from a quiet master into a brickwalled one startles),
-while the quieter direction — a natural breakdown — is tolerated much
-further. The guard prunes before the candidate pool is formed, so no
-Exploration setting can rescue a catastrophic loudness jump. Small
-candidate-side nudges (a gentle rating prior) and penalties
-(recency/fatigue, a same-artist-streak guard, an anti-album-walk-back)
-shape the final score. The surviving candidates form a bounded pool
-and one is softmax-sampled; both the pool width and the temperature
-are driven by the user-facing **Exploration** preset (Focused /
-Balanced / Adventurous). Picks are deterministic given identical
-inputs, so the `SUSTAIN_LOG_SMART_SHUFFLE=1` debug trace — a full
-per-feature decomposition of every pick — is reproducible after the
-fact.
+All three Enhanced settings compare genre, tempo, musical key, year,
+date added, grouping, composer, duration and artist. A shared genre word
+can connect two different tags. Sustain recognises R&B and treats half
+and double tempos as related. Tracks up to twice as long or half as long
+match equally well on duration. Bigger differences make a jump from a
+song to a full concert recording less likely.
+
+Audio analysis adds loudness, rhythmic activity, the balance of bass,
+midrange and treble, tonalness, bass variation and dynamic range.
+Sustain skips missing measurements. It rules out large jumps in peak
+loudness, allowing more room for a quieter follow-up than a louder one.
+
+Ratings give a small boost to favourites. Recent plays and skips lower a
+track’s chances, as does sharing the current album. A matching artist or
+title in the last five tracks also lowers the score, with the strongest
+effect immediately after a match. These preferences can yield when the
+list is small. There is no genre lock.
+
+Sustain draws from the highest-scoring candidates, giving better matches
+higher odds. With identical inputs the draw is reproducible. Launching
+with `SUSTAIN_LOG_SMART_SHUFFLE=1` logs the opening and current tracks,
+score components and selection probabilities.
 
 The genre IDF weights, the cached per-track acoustic features, and the
 library-derived robust normalization ranges the acoustic terms need are

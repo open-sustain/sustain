@@ -53,9 +53,7 @@ pub struct PlaybackSettings {
     pub shuffle_mode: ShuffleMode,
     /// Smart-shuffle exploration slider (focused / balanced /
     /// adventurous), exposed in the Shuffle preferences tab.
-    /// Controls the candidate pool width and the softmax temperature
-    /// applied to candidate scores; has no effect when Pure shuffle
-    /// is active.
+    /// Only affects Enhanced Shuffle.
     pub smart_shuffle_entropy: SmartShuffleEntropy,
 }
 
@@ -69,31 +67,13 @@ impl Default for PlaybackSettings {
     }
 }
 
-/// User-facing entropy preset for Smart Shuffle. The three stops on
-/// the preferences slider map onto softmax temperatures; higher
-/// entropy widens the distribution, giving lower-scoring candidates
-/// more chance of being chosen.
+/// How closely Enhanced Shuffle follows the opening and current tracks.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum SmartShuffleEntropy {
     Focused,
     #[default]
     Balanced,
     Adventurous,
-}
-
-impl SmartShuffleEntropy {
-    /// Softmax temperature applied to the candidate score
-    /// distribution. Higher = flatter (more exploration); lower =
-    /// peakier (more exploitation of the top-scoring candidate).
-    /// Calibrated empirically — the absolute values are not load-
-    /// bearing, only their order matters.
-    pub const fn temperature(self) -> f32 {
-        match self {
-            Self::Focused => 0.35,
-            Self::Balanced => 0.7,
-            Self::Adventurous => 1.4,
-        }
-    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

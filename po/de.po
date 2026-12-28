@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-26 18:07+0100\n"
+"POT-Creation-Date: 2026-12-28 09:14+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: German\n"
@@ -228,15 +228,6 @@ msgstr ""
 #, rust-format
 msgid "All"
 msgstr "Alle"
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:258
-#, rust-format
-msgid ""
-"Almost always plays the highest-scoring continuation. Predictable picks, "
-"less surprise."
-msgstr ""
-"Spielt fast immer die am besten bewertete Fortsetzung. Vorhersehbare "
-"Auswahl, wenig Überraschung."
 
 #: crates/ui_gtk/src/device_panel.rs:723
 #, rust-format
@@ -472,6 +463,12 @@ msgstr "Ressourcennutzung im Hintergrund"
 msgid "Balanced"
 msgstr "Ausgewogen"
 
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:261
+#, rust-format
+msgid "Balances the feel of the first track with more variety as you listen."
+msgstr ""
+"Greift die Stimmung des ersten Titels auf und sorgt für mehr Abwechslung."
+
 #: crates/ui_gtk/src/device_panel.rs:459
 #, rust-format
 msgid "Beat grid"
@@ -563,15 +560,6 @@ msgstr "Wird abgebrochen …"
 msgid "Carousel"
 msgstr "Karussell"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:266
-#, rust-format
-msgid ""
-"Casts a wider net and spreads picks more evenly across it. More variety, "
-"more deep cuts."
-msgstr ""
-"Wirft ein weiteres Netz aus und verteilt die Auswahl gleichmäßiger. Mehr "
-"Abwechslung, mehr Raritäten."
-
 #: crates/ui_gtk/src/playlists_header.rs:88
 #, rust-format
 msgid "Change Picture"
@@ -648,6 +636,12 @@ msgstr "Ordner auswählen"
 msgid "Choose the CD import format"
 msgstr "CD-Importformat auswählen"
 
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:264
+#, rust-format
+msgid "Chooses from a wider range of tracks that fit the one playing now."
+msgstr ""
+"Wählt aus einer größeren Auswahl an Titeln, die zum aktuellen Titel passen."
+
 #: crates/ui_gtk/src/history.rs:50
 #, rust-format
 msgid "Clear History"
@@ -676,7 +670,7 @@ msgstr ""
 "Spaltenänderungen konnten nicht gespeichert werden und gehen beim Neustart "
 "verloren."
 
-#: crates/ui_gtk/src/track_table.rs:1615
+#: crates/ui_gtk/src/track_table.rs:1627
 #, rust-format
 msgid "Columns"
 msgstr "Spalten"
@@ -1125,12 +1119,12 @@ msgstr "Kodierungseinstellungen"
 msgid "Encoding format"
 msgstr "Kodierungsformat"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:334
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:331
 #, rust-format
 msgid "Enhanced Shuffle index not built yet."
 msgstr "Der Index der erweiterten Zufallswiedergabe ist noch nicht aufgebaut."
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:312
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:309
 #, rust-format
 msgid "Enhanced Shuffle ready."
 msgstr "Erweiterte Zufallswiedergabe ist bereit."
@@ -1197,15 +1191,6 @@ msgstr "FLAC-Audiodatei"
 #, rust-format
 msgid "Fast"
 msgstr "Schnell"
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:262
-#, rust-format
-msgid ""
-"Favours strong continuations but mixes in the occasional looser match. The "
-"default."
-msgstr ""
-"Bevorzugt starke Fortsetzungen, streut aber gelegentlich eine lockerere Wahl "
-"ein. Die Standardeinstellung."
 
 #: data/io.github.open_sustain.sustain.metainfo.xml:25
 msgid "Features:"
@@ -1408,7 +1393,7 @@ msgstr "CD wird importiert ({completed}/{total}) …"
 msgid "Importing CD..."
 msgstr "CD wird importiert …"
 
-#: crates/ui_gtk/src/track_table/cells.rs:212
+#: crates/ui_gtk/src/track_table/cells.rs:213
 #, rust-format
 msgid "Include in automatic playback"
 msgstr "Automatisch abspielen"
@@ -1424,7 +1409,7 @@ msgid "Install yt-dlp and FFmpeg before replacing audio from YouTube."
 msgstr ""
 "Installieren Sie yt-dlp und FFmpeg, bevor Sie Audio von YouTube ersetzen."
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:337
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:334
 #, rust-format
 msgid ""
 "It builds the first time you turn Enhanced Shuffle on, then refreshes "
@@ -1523,7 +1508,7 @@ msgctxt "smart playlist field"
 msgid "Last Skipped"
 msgstr "Zuletzt übersprungen"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:330
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:327
 #, rust-format
 msgid "Last index rebuild: {when}"
 msgstr "Letzter Neuaufbau des Index: {when}"
@@ -2546,7 +2531,7 @@ msgstr "Bewertung"
 msgid "Real-time search with sortable and customizable columns"
 msgstr "Echtzeitsuche mit sortierbaren und anpassbaren Spalten"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:304
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:301
 #, rust-format
 msgid "Rebuilding the Enhanced Shuffle index…"
 msgstr "Der Index der erweiterten Zufallswiedergabe wird neu aufgebaut …"
@@ -2976,7 +2961,7 @@ msgstr "Übersprungen"
 msgid "Skip when shuffling"
 msgstr "Bei Zufallswiedergabe überspringen"
 
-#: crates/ui_gtk/src/track_table/cells.rs:919
+#: crates/ui_gtk/src/track_table/cells.rs:901
 #, rust-format
 msgid "Skipped when shuffling"
 msgstr "Bei Zufallswiedergabe übersprungen"
@@ -3105,6 +3090,15 @@ msgstr "Start"
 msgid "Statistics"
 msgstr "Statistik"
 
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:258
+#, rust-format
+msgid ""
+"Stays close to the style and energy of the first track, with room to drift "
+"over time."
+msgstr ""
+"Bleibt stilistisch und in der Energie nah am ersten Titel und lässt mit der "
+"Zeit mehr Spielraum."
+
 #: crates/ui_gtk/src/track_info/format.rs:98
 #, rust-format
 msgid "Stereo"
@@ -3138,7 +3132,7 @@ msgstr ""
 "seiner Mediathek nötig ist. Trennen Sie den iPod, schließen Sie ihn erneut "
 "an und versuchen Sie es noch einmal."
 
-#: crates/app_runtime/src/playback.rs:853
+#: crates/app_runtime/src/playback.rs:850
 #, rust-format
 msgid ""
 "Sustain could not save listening statistics. The pending play count is "
@@ -3818,7 +3812,7 @@ msgstr "Dieser Titel hat bereits alle Tags, die Abrufen ausfüllt."
 msgid "This track has no embedded artwork."
 msgstr "Dieser Titel hat kein eingebettetes Cover."
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:306
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:303
 #, rust-format
 msgid "This usually takes a moment."
 msgstr "Das dauert normalerweise nur einen Moment."
@@ -4831,7 +4825,7 @@ msgid_plural "{count} tracks failed"
 msgstr[0] "{count} Titel fehlgeschlagen"
 msgstr[1] "{count} Titel fehlgeschlagen"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:322
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:319
 #, rust-format
 msgid "{count} track indexed ({percent}% audio profiled)"
 msgid_plural "{count} tracks indexed ({percent}% audio profiled)"

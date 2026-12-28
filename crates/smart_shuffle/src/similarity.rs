@@ -33,19 +33,9 @@ use sustain_domain::{AcousticFeatures, MusicalKey, Track, normalize_search_text}
 use crate::index::SmartShuffleIndex;
 use crate::index::genre_tokens;
 
-/// IDF-weighted Jaccard over the seed's and candidate's genre tokens.
-///
-/// Plain Jaccard treats every shared token equally; that is wrong —
-/// sharing "Shoegaze" (rare) says far more about continuation than
-/// sharing "Rock" (ubiquitous). We weight each token by its inverse
-/// document frequency: `sim = Σ idf(t) over shared tokens / Σ idf(t)
-/// over the union`. Masked (`None`) when either side has no genre
-/// tokens at all.
-///
-/// `index` is the prepared Smart Shuffle index, the source of the IDF
-/// weights. When it is `None` (no index built yet) every token weighs
-/// `1.0`, degrading gracefully to plain Jaccard rather than refusing
-/// to score.
+/// Cosine similarity of genre token vectors weighted by the square root
+/// of IDF. A shared genre still matters when one tag also names a
+/// subgenre. With no index each distinct token weighs one.
 pub fn genre_similarity(
     seed: &Track,
     cand: &Track,
@@ -63,25 +53,14 @@ pub fn genre_similarity(
             .max(0.0)
     };
 
-    let mut union_weight = 0.0_f32;
-    let mut shared_weight = 0.0_f32;
-    // Union = seed ∪ cand; iterate seed tokens then cand-only tokens.
-    for token in &seed_tokens {
-        let w = weight(token);
-        union_weight += w;
-        if cand_tokens.iter().any(|c| c == token) {
-            shared_weight += w;
-        }
-    }
-    for token in &cand_tokens {
-        if !seed_tokens.iter().any(|s| s == token) {
-            union_weight += weight(token);
-        }
-    }
-    if union_weight <= 0.0 {
-        return None;
-    }
-    Some((shared_weight / union_weight).clamp(0.0, 1.0))
+    let total = |tokens: &[String]| tokens.iter().map(|t| weight(t)).sum::<f32>();
+    let norm = (total(&seed_tokens) * total(&cand_tokens)).sqrt();
+    let shared: f32 = seed_tokens
+        .iter()
+        .filter(|t| cand_tokens.contains(t))
+        .map(|t| weight(t))
+        .sum();
+    (norm > 0.0).then(|| (shared / norm).clamp(0.0, 1.0))
 }
 
 fn dedup(mut tokens: Vec<String>) -> Vec<String> {
@@ -126,20 +105,14 @@ pub fn tempo_similarity(seed: &Track, cand: &Track) -> Option<f32> {
 /// (≈1.25×, 0.32 log2) scores near zero.
 const TEMPO_SIGMA_LOG2: f32 = 0.10;
 
-/// Duration similarity on a log scale. A 3-minute song and a 6-minute
-/// one are one doubling apart (still reasonably close); a 30-second
-/// skit after a 4-minute ballad is far. Low-weight by design — jarring
-/// but rare. Masked when either side lacks a duration.
+/// Allow a factor of two with no cost. Beyond it, distinguish a song
+/// from a skit or a concert recording even when their other tags match.
 pub fn duration_similarity(seed: &Track, cand: &Track) -> Option<f32> {
     let seed_secs = seed.metadata.duration?.as_secs_f32().max(1.0);
     let cand_secs = cand.metadata.duration?.as_secs_f32().max(1.0);
-    let log_distance = (cand_secs / seed_secs).log2().abs();
-    Some(gaussian(log_distance, DURATION_SIGMA_LOG2))
+    let octaves = (cand_secs / seed_secs).log2().abs();
+    Some(gaussian((octaves - 1.0).max(0.0), 1.0))
 }
-
-/// Width of the duration Gaussian, in log2 units. 1.0 means a 2×
-/// length ratio scores ~0.61 and a 4× ratio ~0.14.
-const DURATION_SIGMA_LOG2: f32 = 1.0;
 
 /// Release-year proximity on a fixed calendar scale (the *era of
 /// creation* thread). Gaussian in years: same half-decade is nearly
@@ -357,23 +330,24 @@ pub fn onset_similarity(
     Some(gaussian(delta, ACOUSTIC_NORM_SIGMA))
 }
 
-/// Spectral-brightness (timbral shape) continuity from the low/mid/high
-/// band-energy ratios. The ratios already sum to ≈1, so they are
-/// inherently collection-independent and compared directly: the L1
-/// distance between the two ratio vectors lies in `[0, 2]`, mapped to a
-/// `[0, 1]` similarity. Captures dark↔bright *and* EQ curve (V-shape vs
-/// mid-forward) that a single centroid would miss. Masked when either
-/// track lacks acoustics.
+/// Compare the shape of the spectrum in amplitude space. A treble
+/// change from 1% to 4% of total energy doubles its relative amplitude;
+/// absolute differences in power would barely register it. The Euclidean
+/// distance between square-root band proportions is √2 times Hellinger
+/// distance, with no division or logarithm at silence.
 pub fn brightness_similarity(
     seed: &Track,
     cand: &Track,
     index: Option<&SmartShuffleIndex>,
 ) -> Option<f32> {
     let (seed_a, cand_a) = acoustic_pair(seed, cand, index)?;
-    let [sl, sm, sh] = seed_a.band_ratios();
-    let [cl, cm, ch] = cand_a.band_ratios();
-    let l1 = (sl - cl).abs() + (sm - cm).abs() + (sh - ch).abs();
-    Some((1.0 - 0.5 * l1).clamp(0.0, 1.0))
+    let distance_squared: f32 = seed_a
+        .band_ratios()
+        .into_iter()
+        .zip(cand_a.band_ratios())
+        .map(|(x, y)| (x.max(0.0).sqrt() - y.max(0.0).sqrt()).powi(2))
+        .sum();
+    Some(gaussian(distance_squared.sqrt(), 0.18))
 }
 
 /// Tonalness (pitched↔noisy) continuity. Library-normalized (§8) then a
@@ -531,6 +505,33 @@ mod tests {
         let close = with_genre("House");
         let far = with_genre("Classical");
         assert!(genre_similarity(&seed, &close, None) > genre_similarity(&seed, &far, None));
+    }
+
+    #[test]
+    fn ordinary_song_lengths_match_but_a_full_set_does_not() {
+        let timed = |secs| {
+            track(TrackMetadata {
+                duration: Some(Duration::from_secs(secs)),
+                ..TrackMetadata::default()
+            })
+        };
+        let song = timed(180);
+        assert_eq!(duration_similarity(&song, &timed(360)), Some(1.0));
+        assert!(duration_similarity(&song, &timed(3600)).expect("timed") < 0.05);
+        assert_eq!(
+            duration_similarity(&song, &track(TrackMetadata::default())),
+            None
+        );
+    }
+
+    #[test]
+    fn compound_styles_keep_a_strong_partial_match() {
+        let fusion = with_genre("Jazz/Fusion");
+        let jazz = with_genre("Jazz");
+        let overlap = genre_similarity(&fusion, &jazz, None).expect("tagged");
+        assert!(overlap > 0.5 && overlap < 1.0);
+        assert_eq!(genre_similarity(&jazz, &fusion, None), Some(overlap));
+        assert_eq!(genre_similarity(&with_genre("R&B"), &jazz, None), Some(0.0));
     }
 
     #[test]

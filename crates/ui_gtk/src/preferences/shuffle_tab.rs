@@ -255,17 +255,14 @@ fn value_to_entropy(value: f64) -> SmartShuffleEntropy {
 fn entropy_caption(entropy: SmartShuffleEntropy) -> String {
     match entropy {
         SmartShuffleEntropy::Focused => gettext(
-            "Almost always plays the highest-scoring continuation. \
-             Predictable picks, less surprise.",
+            "Stays close to the style and energy of the first track, with room to drift over time.",
         ),
-        SmartShuffleEntropy::Balanced => gettext(
-            "Favours strong continuations but mixes in the occasional \
-             looser match. The default.",
-        ),
-        SmartShuffleEntropy::Adventurous => gettext(
-            "Casts a wider net and spreads picks more evenly across it. \
-             More variety, more deep cuts.",
-        ),
+        SmartShuffleEntropy::Balanced => {
+            gettext("Balances the feel of the first track with more variety as you listen.")
+        }
+        SmartShuffleEntropy::Adventurous => {
+            gettext("Chooses from a wider range of tracks that fit the one playing now.")
+        }
     }
 }
 

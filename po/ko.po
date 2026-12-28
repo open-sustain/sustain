@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Sustain\n"
 "Report-Msgid-Bugs-To: https://github.com/open-sustain/sustain/issues\n"
-"POT-Creation-Date: 2026-12-26 18:07+0100\n"
+"POT-Creation-Date: 2026-12-28 09:14+0100\n"
 "PO-Revision-Date: 2026-11-16 20:38+0100\n"
 "Last-Translator: Sustain maintainers\n"
 "Language-Team: Korean\n"
@@ -223,15 +223,6 @@ msgstr "여러 아티스트의 곡을 모은 컴필레이션 앨범"
 #, rust-format
 msgid "All"
 msgstr "전체"
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:258
-#, rust-format
-msgid ""
-"Almost always plays the highest-scoring continuation. Predictable picks, "
-"less surprise."
-msgstr ""
-"거의 항상 점수가 가장 높은 이어지는 곡을 재생합니다. 예측 가능한 선택, 적은 "
-"의외성."
 
 #: crates/ui_gtk/src/device_panel.rs:723
 #, rust-format
@@ -462,6 +453,11 @@ msgstr "백그라운드 리소스 사용량"
 msgid "Balanced"
 msgstr "균형"
 
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:261
+#, rust-format
+msgid "Balances the feel of the first track with more variety as you listen."
+msgstr "첫 곡의 분위기를 살리면서 더 다양한 곡을 들려줍니다."
+
 #: crates/ui_gtk/src/device_panel.rs:459
 #, rust-format
 msgid "Beat grid"
@@ -552,14 +548,6 @@ msgstr "취소하는 중…"
 msgid "Carousel"
 msgstr "캐러셀"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:266
-#, rust-format
-msgid ""
-"Casts a wider net and spreads picks more evenly across it. More variety, "
-"more deep cuts."
-msgstr ""
-"더 넓은 범위에서 고르게 선택합니다. 더 다양하고, 숨은 곡이 더 많습니다."
-
 #: crates/ui_gtk/src/playlists_header.rs:88
 #, rust-format
 msgid "Change Picture"
@@ -636,6 +624,11 @@ msgstr "폴더 선택"
 msgid "Choose the CD import format"
 msgstr "CD 가져오기 형식 선택"
 
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:264
+#, rust-format
+msgid "Chooses from a wider range of tracks that fit the one playing now."
+msgstr "현재 재생 중인 곡과 어울리는 곡을 더 넓은 범위에서 고릅니다."
+
 #: crates/ui_gtk/src/history.rs:50
 #, rust-format
 msgid "Clear History"
@@ -662,7 +655,7 @@ msgstr "창 닫기"
 msgid "Column changes could not be saved and will not survive a restart."
 msgstr "열 변경 사항을 저장하지 못했습니다. 다시 시작하면 사라집니다."
 
-#: crates/ui_gtk/src/track_table.rs:1615
+#: crates/ui_gtk/src/track_table.rs:1627
 #, rust-format
 msgid "Columns"
 msgstr "열"
@@ -1103,12 +1096,12 @@ msgstr "인코딩 설정"
 msgid "Encoding format"
 msgstr "인코딩 형식"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:334
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:331
 #, rust-format
 msgid "Enhanced Shuffle index not built yet."
 msgstr "향상된 임의 재생 색인이 아직 만들어지지 않았습니다."
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:312
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:309
 #, rust-format
 msgid "Enhanced Shuffle ready."
 msgstr "향상된 임의 재생 준비 완료."
@@ -1168,14 +1161,6 @@ msgstr "FLAC 오디오 파일"
 #, rust-format
 msgid "Fast"
 msgstr "빠름"
-
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:262
-#, rust-format
-msgid ""
-"Favours strong continuations but mixes in the occasional looser match. The "
-"default."
-msgstr ""
-"강하게 이어지는 곡을 우선하되 가끔 느슨한 선택을 섞습니다. 기본값입니다."
 
 #: data/io.github.open_sustain.sustain.metainfo.xml:25
 msgid "Features:"
@@ -1372,7 +1357,7 @@ msgstr "CD 가져오는 중({completed}/{total})…"
 msgid "Importing CD..."
 msgstr "CD 가져오는 중…"
 
-#: crates/ui_gtk/src/track_table/cells.rs:212
+#: crates/ui_gtk/src/track_table/cells.rs:213
 #, rust-format
 msgid "Include in automatic playback"
 msgstr "자동 재생에 포함"
@@ -1387,7 +1372,7 @@ msgstr "무난함"
 msgid "Install yt-dlp and FFmpeg before replacing audio from YouTube."
 msgstr "YouTube에서 오디오를 교체하려면 먼저 yt-dlp와 FFmpeg를 설치하십시오."
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:337
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:334
 #, rust-format
 msgid ""
 "It builds the first time you turn Enhanced Shuffle on, then refreshes "
@@ -1483,7 +1468,7 @@ msgctxt "smart playlist field"
 msgid "Last Skipped"
 msgstr "마지막 건너뜀"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:330
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:327
 #, rust-format
 msgid "Last index rebuild: {when}"
 msgstr "마지막 색인 재구성: {when}"
@@ -2456,7 +2441,7 @@ msgstr "별점"
 msgid "Real-time search with sortable and customizable columns"
 msgstr "정렬 및 사용자 지정이 가능한 열과 실시간 검색"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:304
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:301
 #, rust-format
 msgid "Rebuilding the Enhanced Shuffle index…"
 msgstr "향상된 임의 재생 색인 재구성 중…"
@@ -2875,7 +2860,7 @@ msgstr "건너뛴 횟수"
 msgid "Skip when shuffling"
 msgstr "임의 재생 시 건너뛰기"
 
-#: crates/ui_gtk/src/track_table/cells.rs:919
+#: crates/ui_gtk/src/track_table/cells.rs:901
 #, rust-format
 msgid "Skipped when shuffling"
 msgstr "임의 재생 시 건너뜀"
@@ -3000,6 +2985,13 @@ msgstr "시작"
 msgid "Statistics"
 msgstr "통계"
 
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:258
+#, rust-format
+msgid ""
+"Stays close to the style and energy of the first track, with room to drift "
+"over time."
+msgstr "첫 곡의 스타일과 에너지를 유지하면서 서서히 변화를 줍니다."
+
 #: crates/ui_gtk/src/track_info/format.rs:98
 #, rust-format
 msgid "Stereo"
@@ -3032,7 +3024,7 @@ msgstr ""
 "Sustain이 이 iPod의 일련번호를 읽지 못했습니다. iPod 보관함에 서명하려면 일련"
 "번호가 필요합니다. iPod을 분리했다가 다시 연결한 뒤 다시 시도하세요."
 
-#: crates/app_runtime/src/playback.rs:853
+#: crates/app_runtime/src/playback.rs:850
 #, rust-format
 msgid ""
 "Sustain could not save listening statistics. The pending play count is "
@@ -3655,7 +3647,7 @@ msgstr "이 트랙에는 가져오기가 채우는 태그가 모두 있습니다
 msgid "This track has no embedded artwork."
 msgstr "이 트랙에는 포함된 아트워크가 없습니다."
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:306
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:303
 #, rust-format
 msgid "This usually takes a moment."
 msgstr "보통 잠시면 끝납니다."
@@ -4612,7 +4604,7 @@ msgid "{count} track failed"
 msgid_plural "{count} tracks failed"
 msgstr[0] "트랙 {count}개 실패"
 
-#: crates/ui_gtk/src/preferences/shuffle_tab.rs:322
+#: crates/ui_gtk/src/preferences/shuffle_tab.rs:319
 #, rust-format
 msgid "{count} track indexed ({percent}% audio profiled)"
 msgid_plural "{count} tracks indexed ({percent}% audio profiled)"

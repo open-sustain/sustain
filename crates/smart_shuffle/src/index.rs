@@ -53,7 +53,9 @@ use crate::SmartShuffleError;
 /// Version 3: the index records which audio analyzer measured the
 /// acoustics it caches, so the runtime can discard an index whose
 /// acoustics an analyzer change made incomparable with current ones.
-pub const INDEX_SCHEMA_VERSION: u32 = 3;
+///
+/// Version 4: retain ampersand compounds such as R&B in the vocabulary.
+pub const INDEX_SCHEMA_VERSION: u32 = 4;
 
 /// Lower percentile for the robust normalization ranges (§8). The 5th
 /// percentile, paired with [`ROBUST_UPPER_PERCENTILE`], ignores the
@@ -330,19 +332,15 @@ fn idf(total: u32, document_frequency: u32) -> f32 {
     ((total + 1.0) / (df + 1.0)).ln() + 1.0
 }
 
-/// Slugify-and-explode a raw `genre` tag into comparable tokens.
-/// ASCII-folded, lowercase; every run of non-alphanumerics becomes a
-/// single separator, the result is split on it, and single-character
-/// tokens are dropped to keep noise low. `"House/Tech"` → `["house",
-/// "tech"]`; `"Alternative Rock"` → `["alternative", "rock"]`;
-/// `"R&B"` → `[]` (both single-char after slugification). Empty for
-/// `None`/blank input.
+/// Keep internal ampersands in genre names such as R&B. Standalone
+/// punctuation in "Drum & Bass" still separates the two words.
 pub fn genre_tokens(genre: Option<&str>) -> Vec<String> {
     let Some(genre) = genre else {
         return Vec::new();
     };
     normalize_search_text(genre)
-        .split(|character: char| !character.is_alphanumeric())
+        .split(|character: char| !character.is_alphanumeric() && character != '&')
+        .map(|token| token.trim_matches('&'))
         .filter(|token| token.chars().count() >= 2)
         .map(str::to_owned)
         .collect()
@@ -397,7 +395,8 @@ mod tests {
             vec!["alternative", "rock"]
         );
         assert_eq!(genre_tokens(Some("Björk")), vec!["bjork"]);
-        assert_eq!(genre_tokens(Some("R&B")), Vec::<String>::new());
+        assert_eq!(genre_tokens(Some("R&B/Soul")), vec!["r&b", "soul"]);
+        assert_eq!(genre_tokens(Some("Drum & Bass")), vec!["drum", "bass"]);
         assert_eq!(genre_tokens(None), Vec::<String>::new());
     }
 

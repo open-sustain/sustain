@@ -21,12 +21,10 @@
 //! final_affinity = affinity · coverage + NEUTRAL_PRIOR · (1 − coverage)
 //! ```
 //!
-//! Weights are fixed, hand-set, perceptually-grounded named constants
-//! (§10), ordered by how jarring the worst-case violation of each
-//! feature is: physical comfort first, then groove, then
-//! harmony/timbre, then cultural/era context, last identity. They are
-//! *starting points committed as named constants, not magic numbers* —
-//! the debug log (§14) is the real calibration instrument.
+//! Weights are fixed. The picker separately accounts for the opening
+//! track and recent repeats, leaving the pair score independent of history.
+
+use std::collections::HashMap;
 
 use sustain_domain::Track;
 
@@ -40,13 +38,8 @@ pub const NEUTRAL_PRIOR: f32 = 0.55;
 
 // --- Affinity weights (§10) -------------------------------------------------
 //
-// Ordered by how jarring the worst-case violation of each feature is:
-// physical comfort (loudness) first, then the cultural/groove core
-// (genre, tempo, onset, brightness), then user intent and harmony/timbre
-// (grouping, key, tonalness), then era and rhythmic character, then the
-// marginal/identity tail. The DSP/timbral terms are masked (and so drop
-// out of the coverage denominator) on tracks the user has not run audio
-// analysis on — exactly like any other absent feature.
+// Duration has a broad plateau. Its weight matters for changes of
+// format (a short song into an hour-long mix), not ordinary song lengths.
 
 const W_LOUDNESS: f32 = 1.40;
 const W_GENRE: f32 = 1.10;
@@ -61,7 +54,7 @@ const W_LOW_BAND: f32 = 0.50;
 const W_DATE_ADDED: f32 = 0.50;
 const W_DYNAMIC_RANGE: f32 = 0.40;
 const W_COMPOSER: f32 = 0.30;
-const W_DURATION: f32 = 0.30;
+const W_DURATION: f32 = 1.20;
 const W_SAME_ARTIST: f32 = 0.20;
 const W_SAME_ALBUM_ARTIST: f32 = 0.15;
 
@@ -89,7 +82,7 @@ pub enum AffinityFeature {
 }
 
 impl AffinityFeature {
-    /// Every feature, in scoring/printing order (the §10 weight rank).
+    /// Every feature in scoring and trace order.
     pub const ALL: [Self; 16] = [
         Self::Loudness,
         Self::Genre,
@@ -151,30 +144,53 @@ impl AffinityFeature {
             Self::SameAlbumArtist => "same_album_artist",
         }
     }
+}
 
-    fn similarity(
-        self,
-        seed: &Track,
-        cand: &Track,
-        index: Option<&SmartShuffleIndex>,
-    ) -> Option<f32> {
-        match self {
-            Self::Loudness => similarity::loudness_similarity(seed, cand, index),
-            Self::Genre => similarity::genre_similarity(seed, cand, index),
-            Self::Tempo => similarity::tempo_similarity(seed, cand),
-            Self::OnsetDensity => similarity::onset_similarity(seed, cand, index),
-            Self::Brightness => similarity::brightness_similarity(seed, cand, index),
-            Self::Grouping => similarity::grouping_similarity(seed, cand),
-            Self::Key => similarity::key_similarity(seed, cand),
-            Self::Tonalness => similarity::tonalness_similarity(seed, cand, index),
-            Self::Year => similarity::year_similarity(seed, cand),
-            Self::LowBandVariation => similarity::low_band_variation_similarity(seed, cand, index),
-            Self::DateAdded => similarity::date_added_similarity(seed, cand),
-            Self::DynamicRange => similarity::dynamic_range_similarity(seed, cand, index),
-            Self::Composer => similarity::composer_similarity(seed, cand),
-            Self::Duration => similarity::duration_similarity(seed, cand),
-            Self::SameArtist => similarity::same_artist(seed, cand),
-            Self::SameAlbumArtist => similarity::same_album_artist(seed, cand),
+/// Compare a pool to one fixed track. Only distinct genre strings need
+/// tokenisation and IDF lookup. The cache borrows live tags for one pick,
+/// so edits take effect immediately without invalidation.
+pub(crate) struct Reference<'a> {
+    seed: &'a Track,
+    index: Option<&'a SmartShuffleIndex>,
+    genres: HashMap<&'a str, Option<f32>>,
+}
+
+impl<'a> Reference<'a> {
+    pub(crate) fn new(index: Option<&'a SmartShuffleIndex>, seed: &'a Track) -> Self {
+        Self {
+            seed,
+            index,
+            genres: HashMap::new(),
+        }
+    }
+
+    pub(crate) fn similarity(&mut self, feature: AffinityFeature, cand: &'a Track) -> Option<f32> {
+        let seed = self.seed;
+        let index = self.index;
+        match feature {
+            AffinityFeature::Loudness => similarity::loudness_similarity(seed, cand, index),
+            AffinityFeature::Genre => *self
+                .genres
+                .entry(cand.metadata.genre.as_deref()?)
+                .or_insert_with(|| similarity::genre_similarity(seed, cand, index)),
+            AffinityFeature::Tempo => similarity::tempo_similarity(seed, cand),
+            AffinityFeature::OnsetDensity => similarity::onset_similarity(seed, cand, index),
+            AffinityFeature::Brightness => similarity::brightness_similarity(seed, cand, index),
+            AffinityFeature::Grouping => similarity::grouping_similarity(seed, cand),
+            AffinityFeature::Key => similarity::key_similarity(seed, cand),
+            AffinityFeature::Tonalness => similarity::tonalness_similarity(seed, cand, index),
+            AffinityFeature::Year => similarity::year_similarity(seed, cand),
+            AffinityFeature::LowBandVariation => {
+                similarity::low_band_variation_similarity(seed, cand, index)
+            }
+            AffinityFeature::DateAdded => similarity::date_added_similarity(seed, cand),
+            AffinityFeature::DynamicRange => {
+                similarity::dynamic_range_similarity(seed, cand, index)
+            }
+            AffinityFeature::Composer => similarity::composer_similarity(seed, cand),
+            AffinityFeature::Duration => similarity::duration_similarity(seed, cand),
+            AffinityFeature::SameArtist => similarity::same_artist(seed, cand),
+            AffinityFeature::SameAlbumArtist => similarity::same_album_artist(seed, cand),
         }
     }
 }
@@ -199,7 +215,7 @@ pub struct FeatureContribution {
 #[derive(Clone, Debug)]
 pub struct AffinityBreakdown {
     /// Per-feature contributions, in [`AffinityFeature::ALL`] order.
-    pub contributions: Vec<FeatureContribution>,
+    pub contributions: [FeatureContribution; AffinityFeature::ALL.len()],
     /// Weighted mean over the *present* features (the raw masked sum).
     pub affinity: f32,
     /// Share of total possible weight that actually voted, in `[0, 1]`.
@@ -210,46 +226,49 @@ pub struct AffinityBreakdown {
 
 /// Compute the affinity of candidate `cand` as a continuation of
 /// `seed`. Returns `None` in the degenerate case where the two tracks
-/// share *no* perceptual feature at all — the caller treats that as a
-/// uniform (Pure-style) draw for this one pick rather than scoring on
-/// nothing (§5).
+/// share no perceptual features. The picker then uses a neutral prior.
 pub fn compute_affinity(
     index: Option<&SmartShuffleIndex>,
     seed: &Track,
     cand: &Track,
 ) -> Option<AffinityBreakdown> {
-    let mut contributions = Vec::with_capacity(AffinityFeature::ALL.len());
-    let mut shared_weight = 0.0_f32;
-    let mut weighted_sum = 0.0_f32;
+    Reference::new(index, seed).affinity(cand)
+}
 
-    for feature in AffinityFeature::ALL {
-        let weight = feature.weight();
-        let similarity = feature.similarity(seed, cand, index);
-        if let Some(value) = similarity {
-            shared_weight += weight;
-            weighted_sum += weight * value;
-        }
-        contributions.push(FeatureContribution {
-            feature,
-            similarity,
-            weight,
+impl<'a> Reference<'a> {
+    pub(crate) fn affinity(&mut self, cand: &'a Track) -> Option<AffinityBreakdown> {
+        let mut shared_weight = 0.0_f32;
+        let mut weighted_sum = 0.0_f32;
+
+        let contributions = AffinityFeature::ALL.map(|feature| {
+            let weight = feature.weight();
+            let similarity = self.similarity(feature, cand);
+            if let Some(value) = similarity {
+                shared_weight += weight;
+                weighted_sum += weight * value;
+            }
+            FeatureContribution {
+                feature,
+                similarity,
+                weight,
+            }
         });
+
+        if shared_weight <= 0.0 {
+            return None;
+        }
+
+        let affinity = weighted_sum / shared_weight;
+        let coverage = (shared_weight / total_affinity_weight()).clamp(0.0, 1.0);
+        let final_affinity = affinity * coverage + NEUTRAL_PRIOR * (1.0 - coverage);
+
+        Some(AffinityBreakdown {
+            contributions,
+            affinity,
+            coverage,
+            final_affinity,
+        })
     }
-
-    if shared_weight <= 0.0 {
-        return None;
-    }
-
-    let affinity = weighted_sum / shared_weight;
-    let coverage = (shared_weight / total_affinity_weight()).clamp(0.0, 1.0);
-    let final_affinity = affinity * coverage + NEUTRAL_PRIOR * (1.0 - coverage);
-
-    Some(AffinityBreakdown {
-        contributions,
-        affinity,
-        coverage,
-        final_affinity,
-    })
 }
 
 #[cfg(test)]
@@ -364,7 +383,7 @@ mod tests {
     fn total_weight_matches_the_feature_table() {
         // Guards against a feature being added to ALL without a weight
         // (or vice versa): the sum must equal the documented constants
-        // (§10), in rank order.
+        // (§10), in trace order.
         let expected = 1.40 // loudness
             + 1.10 // genre
             + 1.10 // tempo
@@ -378,7 +397,7 @@ mod tests {
             + 0.50 // date added
             + 0.40 // dynamic range (LRA)
             + 0.30 // composer
-            + 0.30 // duration
+            + 1.20 // duration
             + 0.20 // same artist
             + 0.15; // same album-artist
         assert!((total_affinity_weight() - expected).abs() < 1e-6);

@@ -1,25 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 AnnoyingTechnology
 
-//! The next-track picker — the four-term, fully transparent pipeline
-//! the design brief (§4) specifies:
+//! The next-track picker scores both the immediate transition and the
+//! fit with the opening track, then samples from the best candidates:
 //!
 //! ```text
 //! 1. eligibility guards   → can Y follow X at all? (hard prune)
-//! 2. perceptual affinity  → how well does Y continue X? (the metric)
+//! 2. perceptual affinity  → how well does Y continue X and the opening?
 //! 3. candidate priors     → small standalone nudges (rating)
 //! 4. candidate penalties  → fatigue / anti-repetition / anti-clump
 //!                ↓
 //!     bounded pool → temperature sampling → full debug log
 //! ```
 //!
-//! Keeping the four terms apart is exactly what the discarded design
-//! got wrong (it folded a standalone "do I like Y" prior into the pair
-//! score at 60%). Here the affinity is *only* the pairwise metric;
-//! rating is a small after-the-fact nudge; fatigue and anti-clump are
-//! separate subtractions; and catastrophic transitions are pruned by
-//! guards *before* the pool is formed, so the Exploration slider can
-//! never "rescue" them.
+//! The opening track guides a run without limiting eligibility.
+//! Only the current track sets the loudness guard, so the listener
+//! can move gradually to a very different sound.
 //!
 //! The picker is deterministic by construction (§14): it seeds its
 //! sampler from the inputs — seed track, recent history, schema
@@ -33,15 +29,15 @@ use std::time::SystemTime;
 
 use sustain_domain::{RepeatMode, SmartShuffleEntropy, Track, TrackId, compare_optional_text};
 
-use crate::affinity::{self, AffinityBreakdown, AffinityFeature, NEUTRAL_PRIOR};
+use crate::affinity::{AffinityFeature, NEUTRAL_PRIOR, Reference, compute_affinity};
 use crate::index::{INDEX_SCHEMA_VERSION, SmartShuffleIndex};
 use crate::rng::SplitMix64;
 
 /// Read-only inputs the runtime hands the picker for one transition.
-/// `candidates` is the source queue’s pool (the runtime has already
+/// `candidates` is the source queue's pool (the runtime has already
 /// dropped unavailable files); `played_history` is this session's
-/// played tracks, **most-recent-last**, used for anti-repetition and
-/// the same-artist streak.
+/// played tracks, **most-recent-last**. The first sets the opening style,
+/// the last few space out artists and titles, and all inform repetition.
 pub struct PickContext<'a> {
     pub seed: &'a Track,
     pub candidates: &'a [&'a Track],
@@ -91,14 +87,9 @@ const SKIP_FATIGUE_FACTOR: f32 = 0.5;
 /// it does not wait for the play-count threshold to register.
 const SESSION_REPEAT_PENALTY: f32 = 0.6;
 
-/// Per-step escalation of the same-artist-streak penalty, applied to a
-/// candidate by the same artist as the current trailing run. Mild, so
-/// Smart feels *less* artist-clumpy than Pure without banning an
-/// artist outright.
-const SAME_ARTIST_STREAK_STEP: f32 = 0.15;
-
-/// Cap on the streak length the penalty escalates over.
-const SAME_ARTIST_STREAK_CAP: u32 = 6;
+/// Damp A/B/A alternation and alternate credits for the same title.
+/// Soft penalties leave single-artist queues playable.
+const RECENT_MATCH_PENALTIES: [f32; 5] = [0.15, 0.11, 0.08, 0.06, 0.04];
 
 /// Anti-album-walk-back: a small penalty for a candidate on the seed's
 /// own album. Same-album affinity is deliberately neutral (§6.3) and
@@ -125,11 +116,8 @@ const LOUDNESS_GUARD_DESCENT_LUFS: f32 = 14.0;
 /// Hard cap on how many top candidates the debug logger prints.
 const DEBUG_TOP_K: usize = 6;
 
-/// How the Exploration slider widens the search. Two dials, not one
-/// (§11): a bounded candidate pool *and* a softmax temperature. Guards
-/// prune before the pool, so even Adventurous stays coherent — a wider
-/// net with flatter sampling inside it, never a reach into the
-/// catastrophic tail.
+/// Each preset controls how far a run can wander from its opening,
+/// how many candidates compete, and how much their score gaps matter.
 struct Exploration {
     /// Pool size as a fraction of the eligible candidate count…
     pool_fraction: f32,
@@ -139,35 +127,43 @@ struct Exploration {
     pool_cap: usize,
     /// Softmax temperature: higher = flatter sampling within the pool.
     temperature: f32,
+    opening_weight: f32,
 }
 
 impl Exploration {
     fn for_entropy(entropy: SmartShuffleEntropy) -> Self {
-        // The temperature comes from the domain enum (shared with the
-        // settings layer); the pool dial lives here because it is a
-        // picker concern. Fractions/floors/caps are starting points to
-        // tune against a real library (§11).
-        let temperature = entropy.temperature();
+        // A 0.06 lead gives about 11:1 odds in Focused, 3:1 in
+        // Balanced and 1.65:1 in Adventurous.
         match entropy {
             SmartShuffleEntropy::Focused => Self {
                 pool_fraction: 0.01,
                 pool_floor: 8,
                 pool_cap: 50,
-                temperature,
+                temperature: 0.025,
+                opening_weight: 1.0,
             },
             SmartShuffleEntropy::Balanced => Self {
                 pool_fraction: 0.05,
                 pool_floor: 20,
                 pool_cap: 200,
-                temperature,
+                temperature: 0.055,
+                opening_weight: 0.5,
             },
             SmartShuffleEntropy::Adventurous => Self {
                 pool_fraction: 0.15,
                 pool_floor: 40,
                 pool_cap: 600,
-                temperature,
+                temperature: 0.12,
+                opening_weight: 0.0,
             },
         }
+    }
+
+    /// The history includes the opening track. Its influence halves
+    /// after twelve transitions while the current pair keeps full weight.
+    fn opening_strength(&self, history_len: usize) -> f32 {
+        let steps = history_len.saturating_sub(1);
+        self.opening_weight / (1.0 + steps as f32 / 12.0)
     }
 
     /// Pool size for `eligible` survivors, clamped to the floor/cap and
@@ -181,15 +177,14 @@ impl Exploration {
     }
 }
 
-/// A fully-scored candidate, retained so the debug log can show the
-/// whole decomposition.
+/// Per-candidate score terms. Keep the 16-feature breakdown off the heap.
 struct Scored<'a> {
     track: &'a Track,
-    affinity: Option<AffinityBreakdown>,
-    affinity_value: f32,
+    affinity: Option<f32>,
+    opening_fit: f32,
     rating_prior: f32,
     recency_penalty: f32,
-    streak_penalty: f32,
+    recent_match_penalty: f32,
     album_penalty: f32,
     session_penalty: f32,
     score: f32,
@@ -203,14 +198,18 @@ pub fn pick_next_track(
     index: Option<&SmartShuffleIndex>,
     context: PickContext<'_>,
 ) -> Option<(PickedTrack, Option<PickDebug>)> {
-    // Step 1 — eligibility guards. The seed cannot follow itself; the
-    // runtime has already dropped unavailable files; and the asymmetric
-    // loudness guard (§7) prunes catastrophic level jumps *before* the
-    // pool is formed, so no Exploration setting can rescue them. The
-    // guard masks gracefully — a candidate (or seed) without acoustics
-    // is never excluded, only un-guarded.
+    // The runtime has already removed unavailable and excluded tracks.
+    // Apply repetition and loudness guards before forming the pool.
     let played_ids: HashSet<TrackId> = context.played_history.iter().map(|t| t.id).collect();
-    let streak = same_artist_streak(context.seed, context.played_history);
+    let exploration = Exploration::for_entropy(context.entropy);
+    let mut current = Reference::new(index, context.seed);
+    let start = context
+        .played_history
+        .first()
+        .copied()
+        .unwrap_or(context.seed);
+    let mut opening = Reference::new(index, start);
+    let strength = exploration.opening_strength(context.played_history.len());
 
     let mut scored: Vec<Scored<'_>> = context
         .candidates
@@ -218,7 +217,16 @@ pub fn pick_next_track(
         .filter(|cand| cand.id != context.seed.id)
         .filter(|cand| context.repeat_mode == RepeatMode::All || !played_ids.contains(&cand.id))
         .filter(|cand| passes_loudness_guard(index, context.seed, cand))
-        .map(|cand| score_candidate(index, &context, cand, &played_ids, &streak))
+        .map(|cand| {
+            score_candidate(
+                &context,
+                cand,
+                &played_ids,
+                &mut current,
+                &mut opening,
+                strength,
+            )
+        })
         .collect();
 
     if scored.is_empty() {
@@ -227,24 +235,23 @@ pub fn pick_next_track(
 
     // Deterministic ordering: by score desc, ties broken by track id so
     // the pool boundary and the debug log are reproducible.
-    scored.sort_by(|a, b| {
+    let rank = |a: &Scored<'_>, b: &Scored<'_>| {
         b.score
-            .partial_cmp(&a.score)
-            .unwrap_or(std::cmp::Ordering::Equal)
+            .total_cmp(&a.score)
             .then_with(|| a.track.id.get().cmp(&b.track.id.get()))
-    });
-
-    // Step 7 — bounded pool from the survivors.
-    let exploration = Exploration::for_entropy(context.entropy);
+    };
     let pool_size = exploration.pool_size(scored.len());
+    // Only the pool can be sampled. Keep its exact rank order for the trace.
+    scored.select_nth_unstable_by(pool_size - 1, rank);
+    scored[..pool_size].sort_unstable_by(rank);
     let pool = &scored[..pool_size];
 
-    // Step 8 — temperature sampling within the pool.
+    // Sample within the pool.
     let mut rng = SplitMix64::new(sampler_seed(&context, context.entropy));
     let (chosen_index, probabilities) = softmax_sample(pool, exploration.temperature, &mut rng);
     let chosen = &pool[chosen_index];
 
-    let mode = match &chosen.affinity {
+    let mode = match chosen.affinity {
         Some(_) => PickMode::Perceptual,
         None => PickMode::Fallback,
     };
@@ -253,9 +260,10 @@ pub fn pick_next_track(
         .filter(|value| value == "1")
         .map(|_| {
             build_debug(
-                context.seed.id,
-                &scored,
-                pool_size,
+                index,
+                context.seed,
+                start.id,
+                pool,
                 &probabilities,
                 chosen_index,
             )
@@ -270,21 +278,43 @@ pub fn pick_next_track(
     ))
 }
 
+/// Give the opening style and energy a voice without pinning a run
+/// to the same album, artist, key or release year. Missing measurements
+/// contribute zero, just like a neutral match.
+fn opening_fit<'a>(opening: &mut Reference<'a>, cand: &'a Track, strength: f32) -> f32 {
+    use AffinityFeature::{Brightness, Genre, Loudness, OnsetDensity, Tempo};
+    if strength == 0.0 {
+        return 0.0;
+    }
+    // An unknown genre offers no evidence of a shared style. Only
+    // reward an actual overlap, so a blank tag cannot act as a bridge.
+    let mut fit = 0.18 * opening.similarity(Genre, cand).unwrap_or_default();
+    for (feature, weight) in [
+        (Tempo, 0.07),
+        (Loudness, 0.09),
+        (OnsetDensity, 0.05),
+        (Brightness, 0.05),
+    ] {
+        if let Some(value) = opening.similarity(feature, cand) {
+            fit += weight * (value - NEUTRAL_PRIOR);
+        }
+    }
+    fit * strength
+}
+
 fn score_candidate<'a>(
-    index: Option<&SmartShuffleIndex>,
     context: &PickContext<'a>,
     cand: &'a Track,
     played_ids: &HashSet<TrackId>,
-    streak: &ArtistStreak,
+    current: &mut Reference<'a>,
+    opening: &mut Reference<'a>,
+    strength: f32,
 ) -> Scored<'a> {
     // Step 2 — perceptual affinity. A candidate sharing no feature with
     // the seed has no affinity; it sits at the neutral prior so it can
     // still be drawn (especially in Adventurous) without dominating.
-    let affinity = affinity::compute_affinity(index, context.seed, cand);
-    let affinity_value = affinity
-        .as_ref()
-        .map(|b| b.final_affinity)
-        .unwrap_or(NEUTRAL_PRIOR);
+    let affinity = current.affinity(cand).map(|a| a.final_affinity);
+    let affinity_value = affinity.unwrap_or(NEUTRAL_PRIOR);
 
     // Step 3 — candidate prior.
     let rating_prior = rating_prior(cand);
@@ -296,22 +326,23 @@ fn score_candidate<'a>(
     } else {
         0.0
     };
-    let streak_penalty = streak.penalty_for(cand);
+    let recent_match_penalty = recent_match_penalty(context.played_history, cand);
     let album_penalty = same_album_penalty(context.seed, cand);
 
-    let score = affinity_value + rating_prior
+    let opening_fit = opening_fit(opening, cand, strength);
+    let score = affinity_value + opening_fit + rating_prior
         - recency_penalty
         - session_penalty
-        - streak_penalty
+        - recent_match_penalty
         - album_penalty;
 
     Scored {
         track: cand,
         affinity,
-        affinity_value,
+        opening_fit,
         rating_prior,
         recency_penalty,
-        streak_penalty,
+        recent_match_penalty,
         album_penalty,
         session_penalty,
         score,
@@ -363,62 +394,23 @@ fn decay(event: SystemTime, now: SystemTime) -> f32 {
     (-elapsed.as_secs_f32() / time_constant).exp()
 }
 
-/// The trailing run of same-artist picks at the end of the session.
-struct ArtistStreak {
-    /// Trimmed, lower-cased artist currently clumping, if any.
-    streak_artist: Option<String>,
-    /// How many consecutive most-recent picks share it.
-    length: u32,
-}
-
-impl ArtistStreak {
-    fn penalty_for(&self, cand: &Track) -> f32 {
-        let Some(streak_artist) = self.streak_artist.as_deref() else {
-            return 0.0;
-        };
-        let Some(cand_artist) = normalized_artist(cand) else {
-            return 0.0;
-        };
-        if cand_artist == streak_artist {
-            SAME_ARTIST_STREAK_STEP * self.length.min(SAME_ARTIST_STREAK_CAP) as f32
-        } else {
-            0.0
-        }
-    }
-}
-
-fn normalized_artist(track: &Track) -> Option<String> {
-    track
-        .metadata
-        .artist
-        .as_deref()
-        .map(str::trim)
-        .filter(|a| !a.is_empty())
-        .map(str::to_ascii_lowercase)
-}
-
-/// Count the trailing run of tracks (most-recent-last) sharing the
-/// seed's artist. A run of length `n` means the picker has landed on
-/// this artist `n` times in a row; a candidate by the same artist is
-/// then penalised proportionally.
-fn same_artist_streak(seed: &Track, played_history: &[&Track]) -> ArtistStreak {
-    let Some(seed_artist) = normalized_artist(seed) else {
-        return ArtistStreak {
-            streak_artist: None,
-            length: 0,
-        };
+fn recent_match_penalty(history: &[&Track], cand: &Track) -> f32 {
+    let matches = |a: Option<&str>, b: Option<&str>| match (a, b) {
+        (Some(a), Some(b)) => !a.trim().is_empty() && a.trim().eq_ignore_ascii_case(b.trim()),
+        _ => false,
     };
-    let mut length = 0_u32;
-    for track in played_history.iter().rev() {
-        match normalized_artist(track) {
-            Some(artist) if artist == seed_artist => length += 1,
-            _ => break,
-        }
-    }
-    ArtistStreak {
-        streak_artist: Some(seed_artist),
-        length,
-    }
+    history
+        .iter()
+        .rev()
+        .zip(RECENT_MATCH_PENALTIES)
+        .find_map(|(track, penalty)| {
+            let recent = &track.metadata;
+            let next = &cand.metadata;
+            (matches(recent.artist.as_deref(), next.artist.as_deref())
+                || matches(recent.title.as_deref(), next.title.as_deref()))
+            .then_some(penalty)
+        })
+        .unwrap_or(0.0)
 }
 
 fn same_album_penalty(seed: &Track, cand: &Track) -> f32 {
@@ -523,15 +515,16 @@ pub struct PickDebugEntry {
     pub affinity: Option<f32>,
     pub coverage: Option<f32>,
     pub final_affinity: f32,
+    pub opening_fit: f32,
     pub rating_prior: f32,
     pub recency_penalty: f32,
-    pub streak_penalty: f32,
+    pub recent_match_penalty: f32,
     pub album_penalty: f32,
     pub session_penalty: f32,
     pub total_score: f32,
-    /// 1-based rank within the bounded pool, or `None` if outside it.
-    pub pool_rank: Option<usize>,
-    pub sample_prob: Option<f32>,
+    /// 1-based rank within the bounded pool.
+    pub pool_rank: usize,
+    pub sample_prob: f32,
     /// Whether this is the candidate that was ultimately chosen.
     pub chosen: bool,
 }
@@ -542,18 +535,17 @@ pub struct PickDebugEntry {
 #[derive(Clone, Debug)]
 pub struct PickDebug {
     pub seed_track_id: TrackId,
+    pub opening_track_id: TrackId,
     pub entries: Vec<PickDebugEntry>,
 }
 
-/// Describe the top [`DEBUG_TOP_K`] candidates, plus the chosen one when
-/// temperature sampling reached below that sample: the trace exists to
-/// explain the pick, so it never omits it. `chosen_rank` is the 0-based
-/// position of the pick in `scored`, whose first `pool_size` entries
-/// form the pool.
+/// Reconstruct the full breakdown only for the logged candidates. All
+/// other candidates need just their final affinity during selection.
 fn build_debug(
-    seed_track_id: TrackId,
+    index: Option<&SmartShuffleIndex>,
+    seed: &Track,
+    opening_track_id: TrackId,
     scored: &[Scored<'_>],
-    pool_size: usize,
     probabilities: &[f32],
     chosen_rank: usize,
 ) -> PickDebug {
@@ -563,11 +555,10 @@ fn build_debug(
         .chain(chosen_below_top)
         .filter_map(|rank| scored.get(rank).map(|entry| (rank, entry)))
         .map(|(rank, entry)| {
-            let in_pool = rank < pool_size;
+            let breakdown = compute_affinity(index, seed, entry.track);
             PickDebugEntry {
                 track_id: entry.track.id,
-                contributions: entry
-                    .affinity
+                contributions: breakdown
                     .as_ref()
                     .map(|b| {
                         b.contributions
@@ -576,23 +567,25 @@ fn build_debug(
                             .collect()
                     })
                     .unwrap_or_default(),
-                affinity: entry.affinity.as_ref().map(|b| b.affinity),
-                coverage: entry.affinity.as_ref().map(|b| b.coverage),
-                final_affinity: entry.affinity_value,
+                affinity: breakdown.as_ref().map(|b| b.affinity),
+                coverage: breakdown.as_ref().map(|b| b.coverage),
+                final_affinity: entry.affinity.unwrap_or(NEUTRAL_PRIOR),
+                opening_fit: entry.opening_fit,
                 rating_prior: entry.rating_prior,
                 recency_penalty: entry.recency_penalty,
-                streak_penalty: entry.streak_penalty,
+                recent_match_penalty: entry.recent_match_penalty,
                 album_penalty: entry.album_penalty,
                 session_penalty: entry.session_penalty,
                 total_score: entry.score,
-                pool_rank: in_pool.then_some(rank + 1),
-                sample_prob: probabilities.get(rank).copied().filter(|_| in_pool),
+                pool_rank: rank + 1,
+                sample_prob: probabilities[rank],
                 chosen: rank == chosen_rank,
             }
         })
         .collect();
     PickDebug {
-        seed_track_id,
+        seed_track_id: seed.id,
+        opening_track_id,
         entries,
     }
 }
@@ -602,8 +595,9 @@ fn build_debug(
 /// id renders as a human-readable name.
 pub fn format_debug(debug: &PickDebug, track_label: impl Fn(TrackId) -> String) -> String {
     let mut lines = vec![format!(
-        "[smart-shuffle] seed: {}",
-        track_label(debug.seed_track_id)
+        "[smart-shuffle] seed: {}  opening: {}",
+        track_label(debug.seed_track_id),
+        track_label(debug.opening_track_id)
     )];
     for entry in &debug.entries {
         let marker = if entry.chosen { "→" } else { " " };
@@ -634,18 +628,18 @@ pub fn format_debug(debug: &PickDebug, track_label: impl Fn(TrackId) -> String) 
             )),
         }
         lines.push(format!(
-            "      rating {:+.3}  recency {:-.3}  streak {:-.3}  album {:-.3}  session {:-.3}",
+            "      opening {:+.3}  rating {:+.3}  recency {:-.3}  recent {:-.3}  album {:-.3}  session {:-.3}",
+            entry.opening_fit,
             entry.rating_prior,
             entry.recency_penalty,
-            entry.streak_penalty,
+            entry.recent_match_penalty,
             entry.album_penalty,
             entry.session_penalty,
         ));
-        let pool = match (entry.pool_rank, entry.sample_prob) {
-            (Some(rank), Some(prob)) => format!("pool #{rank}  p={prob:.3}"),
-            _ => "outside pool".to_owned(),
-        };
-        lines.push(format!("      score {:+.3}  {pool}", entry.total_score));
+        lines.push(format!(
+            "      score {:+.3}  pool #{}  p={:.3}",
+            entry.total_score, entry.pool_rank, entry.sample_prob
+        ));
         if entry.chosen
             && let Some(reason) = leading_reason(entry)
         {
@@ -730,14 +724,53 @@ mod tests {
         Scored {
             track,
             affinity: None,
-            affinity_value: 0.5,
+            opening_fit: 0.0,
             rating_prior: 0.0,
             recency_penalty: 0.0,
-            streak_penalty: 0.0,
+            recent_match_penalty: 0.0,
             album_penalty: 0.0,
             session_penalty: 0.0,
             score,
         }
+    }
+
+    #[test]
+    fn opening_influence_fades_and_depends_on_exploration() {
+        let focused = super::Exploration::for_entropy(SmartShuffleEntropy::Focused);
+        let balanced = super::Exploration::for_entropy(SmartShuffleEntropy::Balanced);
+        let adventurous = super::Exploration::for_entropy(SmartShuffleEntropy::Adventurous);
+        assert!(focused.opening_strength(1) > balanced.opening_strength(1));
+        assert!(balanced.opening_strength(1) > 0.0);
+        assert_eq!(adventurous.opening_strength(1), 0.0);
+        assert!(focused.opening_strength(1) > focused.opening_strength(13));
+        assert!(focused.opening_strength(13) > focused.opening_strength(41));
+    }
+
+    #[test]
+    fn recent_artist_or_title_discourages_alternation_without_excluding_tracks() {
+        let song = |id, artist: &str, title: &str| {
+            track(
+                id,
+                TrackMetadata {
+                    artist: Some(artist.into()),
+                    title: Some(title.into()),
+                    ..TrackMetadata::default()
+                },
+            )
+        };
+        let first = song(1, "North", "Lights");
+        let other = song(2, "West", "Tide");
+        let history = [&first, &other];
+        let artist = song(3, "NORTH", "Harbour");
+        let title = song(4, "East", "  lights");
+        let recent = super::recent_match_penalty(&history, &artist);
+        assert!(recent > 0.0);
+        assert_eq!(super::recent_match_penalty(&history, &title), recent);
+        assert!(super::recent_match_penalty(&[&first], &artist) > recent);
+        assert_eq!(super::recent_match_penalty(&[&other; 6], &artist), 0.0);
+        let (picked, _) =
+            pick_next_track(None, ctx(&other, &[&artist], &history)).expect("only candidate");
+        assert_eq!(picked.track_id, artist.id);
     }
 
     #[test]
@@ -751,9 +784,9 @@ mod tests {
             .map(|(rank, t)| scored(t, 1.0 - rank as f32 / 10.0))
             .collect();
         let probabilities = [0.1_f32; 10];
-        let seed = TrackId::new(99).expect("valid id");
+        let seed = track(99, TrackMetadata::default());
 
-        let below = build_debug(seed, &ranked, 10, &probabilities, 8);
+        let below = build_debug(None, &seed, seed.id, &ranked, &probabilities, 8);
         let ids: Vec<i64> = below.entries.iter().map(|e| e.track_id.get()).collect();
         assert_eq!(ids, [1, 2, 3, 4, 5, 6, 9]);
         let chosen: Vec<i64> = below
@@ -764,10 +797,10 @@ mod tests {
             .collect();
         assert_eq!(chosen, [9]);
         let last = below.entries.last().expect("chosen entry");
-        assert_eq!(last.pool_rank, Some(9));
-        assert_eq!(last.sample_prob, Some(0.1));
+        assert_eq!(last.pool_rank, 9);
+        assert_eq!(last.sample_prob, 0.1);
 
-        let within = build_debug(seed, &ranked, 10, &probabilities, 2);
+        let within = build_debug(None, &seed, seed.id, &ranked, &probabilities, 2);
         assert_eq!(within.entries.len(), DEBUG_TOP_K);
         assert!(within.entries[2].chosen);
         assert_eq!(within.entries.iter().filter(|e| e.chosen).count(), 1);
