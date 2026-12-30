@@ -26,8 +26,8 @@ use std::{
 use rustix::{
     fd::OwnedFd,
     fs::{
-        AtFlags, CWD, FileType, Mode, OFlags, RenameFlags, linkat, mkdirat, openat, renameat_with,
-        statat, unlinkat,
+        AtFlags, CWD, FileType, Mode, OFlags, RenameFlags, linkat, mkdirat, openat, renameat,
+        renameat_with, statat, unlinkat,
     },
     io::Errno,
 };
@@ -283,15 +283,46 @@ impl PinnedFilePath {
         .map_err(io::Error::from)
     }
 
+    /// Renames `self` to `destination` without overwriting an existing entry.
+    ///
+    /// Uses `renameat2(..., RENAME_NOREPLACE)` where the filesystem supports
+    /// it. Drivers that do not implement `renameat2` flags (such as `ntfs-3g`
+    /// over FUSE and some network filesystems) reject the call with `EINVAL`,
+    /// `ENOSYS`, or `EOPNOTSUPP`; on those, falls back to checking that
+    /// `destination` does not exist and calling `renameat`.
     pub(crate) fn rename_without_overwrite_to(&self, destination: &Self) -> io::Result<()> {
-        renameat_with(
-            self.parent.as_ref(),
-            &self.file_name,
-            destination.parent.as_ref(),
-            &destination.file_name,
-            RenameFlags::NOREPLACE,
-        )
-        .map_err(io::Error::from)
+        self.rename_without_overwrite_with(destination, |source, target| {
+            renameat_with(
+                source.parent.as_ref(),
+                &source.file_name,
+                target.parent.as_ref(),
+                &target.file_name,
+                RenameFlags::NOREPLACE,
+            )
+        })
+    }
+
+    fn rename_without_overwrite_with(
+        &self,
+        destination: &Self,
+        noreplace: impl FnOnce(&Self, &Self) -> Result<(), Errno>,
+    ) -> io::Result<()> {
+        match noreplace(self, destination) {
+            Ok(()) => Ok(()),
+            Err(Errno::INVAL | Errno::NOSYS | Errno::OPNOTSUPP) => {
+                if destination.exists()? {
+                    return Err(io::Error::from(Errno::EXIST));
+                }
+                renameat(
+                    self.parent.as_ref(),
+                    &self.file_name,
+                    destination.parent.as_ref(),
+                    &destination.file_name,
+                )
+                .map_err(io::Error::from)
+            }
+            Err(error) => Err(io::Error::from(error)),
+        }
     }
 
     pub(crate) fn unlink(&self) -> io::Result<()> {
@@ -1610,6 +1641,87 @@ mod tests {
         assert!(!outside.join("song.flac").exists());
         fs::remove_dir_all(root).expect("remove test root");
         fs::remove_dir_all(outside).expect("remove test outside");
+    }
+
+    #[test]
+    fn rename_without_overwrite_falls_back_when_noreplace_is_unsupported() {
+        for unsupported in [
+            rustix::io::Errno::INVAL,
+            rustix::io::Errno::NOSYS,
+            rustix::io::Errno::OPNOTSUPP,
+        ] {
+            let root = tempfile::tempdir().expect("create test root");
+            let source_path = root.path().join("source.flac");
+            let destination_path = root.path().join("trashed.flac");
+            fs::write(&source_path, b"audio bytes").expect("write source");
+            let source = super::PinnedFilePath::existing_parent(&source_path).expect("pin source");
+            let destination =
+                super::PinnedFilePath::existing_parent(&destination_path).expect("pin destination");
+
+            source
+                .rename_without_overwrite_with(&destination, |_, _| Err(unsupported))
+                .expect("fall back to plain renameat");
+
+            assert!(!source_path.exists());
+            assert_eq!(
+                fs::read(&destination_path).expect("read renamed file"),
+                b"audio bytes"
+            );
+        }
+    }
+
+    #[test]
+    fn rename_without_overwrite_fallback_refuses_to_overwrite_existing_entry() {
+        let root = tempfile::tempdir().expect("create test root");
+        let source_path = root.path().join("source.flac");
+        let existing_file = root.path().join("existing.flac");
+        let dangling_link = root.path().join("dangling.flac");
+        fs::write(&source_path, b"source bytes").expect("write source");
+        fs::write(&existing_file, b"existing bytes").expect("write existing");
+        std::os::unix::fs::symlink(root.path().join("absent"), &dangling_link)
+            .expect("create dangling symlink");
+        let source = super::PinnedFilePath::existing_parent(&source_path).expect("pin source");
+
+        for target_path in [&existing_file, &dangling_link] {
+            let destination =
+                super::PinnedFilePath::existing_parent(target_path).expect("pin target");
+            let error = source
+                .rename_without_overwrite_with(&destination, |_, _| Err(rustix::io::Errno::INVAL))
+                .expect_err("must refuse existing destination");
+            assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        }
+
+        assert_eq!(
+            fs::read(&source_path).expect("source must remain"),
+            b"source bytes"
+        );
+        assert_eq!(
+            fs::read(&existing_file).expect("existing file must remain untouched"),
+            b"existing bytes"
+        );
+        assert!(
+            fs::symlink_metadata(&dangling_link).is_ok(),
+            "dangling symlink must remain untouched"
+        );
+    }
+
+    #[test]
+    fn rename_without_overwrite_does_not_fall_back_on_other_errors() {
+        let root = tempfile::tempdir().expect("create test root");
+        let source_path = root.path().join("source.flac");
+        let destination_path = root.path().join("trashed.flac");
+        fs::write(&source_path, b"audio bytes").expect("write source");
+        let source = super::PinnedFilePath::existing_parent(&source_path).expect("pin source");
+        let destination =
+            super::PinnedFilePath::existing_parent(&destination_path).expect("pin destination");
+
+        let error = source
+            .rename_without_overwrite_with(&destination, |_, _| Err(rustix::io::Errno::XDEV))
+            .expect_err("unexpected error must propagate");
+
+        assert_eq!(error.raw_os_error(), Some(libc::EXDEV));
+        assert!(source_path.exists());
+        assert!(!destination_path.exists());
     }
 
     fn assert_no_temporary_files(root: &std::path::Path) {

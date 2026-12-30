@@ -596,8 +596,22 @@ impl ApplicationRuntime {
     ) -> ApplicationRuntimeResult<()> {
         self.move_track_to_trash_with_token(
             track_id,
-            |path| open_regular_file_if_present(path).map_err(|_| ()),
-            |path, source| freedesktop_trash::trash_regular_file(path, &source).map_err(|_| ()),
+            |path| {
+                open_regular_file_if_present(path).map_err(|error| {
+                    eprintln!(
+                        "Sustain: could not inspect {} before moving to trash: {error:?}",
+                        path.display()
+                    );
+                })
+            },
+            |path, source| {
+                freedesktop_trash::trash_regular_file(path, &source).map_err(|error| {
+                    eprintln!(
+                        "Sustain: could not move {} to trash: {error}",
+                        path.display()
+                    );
+                })
+            },
         )
     }
 

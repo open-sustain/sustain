@@ -51,8 +51,8 @@ fn trash_regular_file_to_location(
 ) -> io::Result<()> {
     let files_directory = location.root.join("files");
     let info_directory = location.root.join("info");
-    ensure_private_directory(&files_directory)?;
-    ensure_private_directory(&info_directory)?;
+    ensure_owned_directory(&files_directory)?;
+    ensure_owned_directory(&info_directory)?;
 
     let original_name = source_path.path().file_name().ok_or_else(|| {
         io::Error::new(io::ErrorKind::InvalidInput, "trash source has no file name")
@@ -74,7 +74,7 @@ fn trash_regular_file_to_location(
                 continue;
             }
             Err(error) => {
-                remove_info_file(&info, &info_capability)?;
+                let _ = remove_info_file(&info, &info_capability);
                 return Err(error);
             }
         }
@@ -163,7 +163,7 @@ fn topdir_trash_root(topdir: &Path, uid: u32) -> io::Result<PathBuf> {
     Ok(user_trash)
 }
 
-fn ensure_private_directory(path: &Path) -> io::Result<File> {
+fn ensure_owned_directory(path: &Path) -> io::Result<File> {
     let directory = ensure_directory_all_open(path, PRIVATE_DIRECTORY_MODE)?;
     if directory.metadata()?.uid() != getuid().as_raw() {
         return Err(io::Error::new(
@@ -171,12 +171,20 @@ fn ensure_private_directory(path: &Path) -> io::Result<File> {
             "desktop-trash directory does not belong to the current user",
         ));
     }
+    directory.sync_all()?;
+    Ok(directory)
+}
+
+fn ensure_private_directory(path: &Path) -> io::Result<File> {
+    let directory = ensure_owned_directory(path)?;
     // Best effort: a volume without POSIX permissions (FAT, exFAT, NTFS,
     // many network shares) refuses the mode or does not keep it, and the
     // specification only asks for the directory to exist. Ownership,
     // checked above, keeps another user's directory out of use.
-    let _ = fchmod(&directory, PRIVATE_DIRECTORY_MODE);
-    directory.sync_all()?;
+    if directory.metadata()?.mode() & 0o777 != PRIVATE_DIRECTORY_MODE.bits() {
+        let _ = fchmod(&directory, PRIVATE_DIRECTORY_MODE);
+        directory.sync_all()?;
+    }
     Ok(directory)
 }
 
